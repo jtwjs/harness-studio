@@ -7,6 +7,7 @@ seat는 herdr 안에서 지휘 · 트랙 칸을 펴고 상태판 · 보는 칸 �
 
 - 설치: `./install.sh` (`~/.config/herdr/seat/seat.py`로 복사)
 - herdr 설정(dotfiles `herdr/config.toml`)이 `~/.config/herdr/seat/seat.py bar`를 부른다.
+- 상태판 맨 위 진행 칸은 지휘 자리 `docs/progress.md`의 「지금 하는 묶음」 표를 읽는다. 표 쓰는 법: `docs/seat-progress-2026-12-19.md`
 
 ## 검증
 

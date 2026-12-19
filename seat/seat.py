@@ -550,9 +550,11 @@ def _group_mark(marks: List[str]) -> str:
 
 
 def parse_progress(text: str) -> Optional[dict]:
-    """진행판 글 → {"title", "done", "total", "cells": [{"label", "mark", "sub": [끝, 전체] | None}]}.
-    「## 지금 하는 묶음 — 이름 (설명)」 아래 첫 표를 읽는다. 순서 칸: 숫자는 한 칸, `2~7`은 칸 여럿,
-    `1a`는 숫자 1 칸의 하위, 그 밖(`D17`)은 보이되 전체 수에 넣지 않는다. 못 읽으면 None."""
+    """진행판 글 → {"title", "done", "total", "steps": [[칸, …], …], "side": [칸, …]}, 칸은 {"label", "mark", "sub"}.
+    「## 지금 하는 묶음 — 이름 (설명)」 아래 첫 표를 읽는다. 칸 이름은 「짧은 이름」 칸, 비었으면 순서 칸 글자.
+    steps 하나가 순서 하나고, 순서 값이 같은 줄은 같은 step에 모인다(같이 도는 일, 전체 수에는 하나).
+    `2~7`은 step 여럿(이름이 있으면 칸 하나, 전체 수는 그대로), `1a`는 숫자 1 칸의 하위(sub = [끝, 전체]),
+    숫자로 시작하지 않는 순서(`D17`)는 side. 전체 수에는 숫자 순서만 넣는다. 못 읽으면 None."""
     lines = str(text or "").splitlines()
     start = next((i for i, l in enumerate(lines) if _PROGRESS_HEAD_RE.match(l.strip())), None)
     if start is None:
@@ -570,38 +572,53 @@ def parse_progress(text: str) -> Optional[dict]:
     if len(rows) < 3 or not rows[0] or rows[0][0] != "순서" or "상태" not in rows[0]:
         return None
     col = rows[0].index("상태")
-    cells: List[dict] = []
-    groups: Dict[str, dict] = {}
+    name_col = rows[0].index("짧은 이름") if "짧은 이름" in rows[0] else None
+    steps: List[dict] = []  # {"cells", "count"}: count는 전체 수에 넣을 개수
+    by_order: Dict[str, dict] = {}  # 순서 값 → step(같이 도는 일)
+    subs: Dict[str, dict] = {}  # 숫자 → 하위 줄을 묶은 칸
+    side: List[dict] = []
     for r in rows[2:]:  # 머리 · 구분 줄 다음
         order = r[0] if r else ""
         mark = _progress_mark(r[col]) if col < len(r) else "❔"
+        name = r[name_col] if name_col is not None and name_col < len(r) else ""
+        if name in ("—", "-"):  # 진행판이 빈 칸을 적는 꼴
+            name = ""
+        cell = {"label": name or order, "mark": mark, "sub": None}
         rng = re.fullmatch(r"(\d+)~(\d+)", order)
         sub = re.fullmatch(r"(\d+)([a-z])", order)
-        if rng and 0 <= int(rng.group(2)) - int(rng.group(1)) < _PROGRESS_RANGE_MAX:
-            cells += [{"label": str(n), "mark": mark, "sub": None, "count": True}
-                      for n in range(int(rng.group(1)), int(rng.group(2)) + 1)]
+        if not re.match(r"\d", order):
+            side.append(cell)
+        elif rng and 0 <= int(rng.group(2)) - int(rng.group(1)) < _PROGRESS_RANGE_MAX:
+            nums = range(int(rng.group(1)), int(rng.group(2)) + 1)
+            if name:
+                steps.append({"cells": [cell], "count": len(nums)})
+            else:
+                steps += [{"cells": [{**cell, "label": str(n)}], "count": 1} for n in nums]
         elif sub:
-            g = groups.get(sub.group(1))
+            g = subs.get(sub.group(1))
             if g is None:
-                g = groups[sub.group(1)] = {"label": sub.group(1), "marks": [], "count": True}
-                cells.append(g)
+                g = subs[sub.group(1)] = {"label": name or sub.group(1), "marks": []}
+                steps.append({"cells": [g], "count": 1})
             g["marks"].append(mark)
+        elif order in by_order:
+            by_order[order]["cells"].append(cell)
         else:
-            cells.append({"label": order, "mark": mark, "sub": None, "count": bool(re.fullmatch(r"\d+", order))})
-    if not cells:
+            by_order[order] = {"cells": [cell], "count": int(bool(re.fullmatch(r"\d+", order)))}
+            steps.append(by_order[order])
+    if not steps and not side:
         return None
-    for c in cells:
-        if "marks" in c:
-            marks = c.pop("marks")
-            c["mark"] = _group_mark(marks)
-            c["sub"] = [marks.count("✅"), len(marks)]
-    counted = [c for c in cells if c.pop("count")]
-    return {"title": title, "done": sum(1 for c in counted if c["mark"] == "✅"), "total": len(counted),
-            "cells": cells}
+    for g in subs.values():
+        marks = g.pop("marks")
+        g["mark"] = _group_mark(marks)
+        g["sub"] = [marks.count("✅"), len(marks)]
+    return {"title": title, "total": sum(s["count"] for s in steps),
+            "done": sum(s["count"] for s in steps if all(c["mark"] == "✅" for c in s["cells"])),
+            "steps": [s["cells"] for s in steps], "side": side}
 
 
 def progress_lines(progress: Optional[dict], width: int) -> List[str]:
-    """parse_progress 결과 → 상태판 맨 위 줄들(이름 · 막대 · 끝/전체, 그 아래 칸 상태). 없으면 []."""
+    """parse_progress 결과 → 상태판 맨 위 줄들(이름 · 막대 · 끝/전체, 순서대로 `→`로 이은 칸, 맨 아래 곁 작업).
+    같이 도는 일은 ┬ ├ └로 세로로 쌓고, 넘치면 화살표 앞에서 줄을 바꾼다. 없으면 []."""
     if not progress:
         return []
     width = min(width, _PROGRESS_WIDTH)
@@ -610,12 +627,27 @@ def progress_lines(progress: Optional[dict], width: int) -> List[str]:
     title = _plain(progress["title"])
     title = _fit(title, max(1, width - display_width(tail)))
     out = [_fit(title + tail, width)]
-    for c in progress["cells"]:
-        part = c["mark"] + _plain(c["label"]) + (f"({c['sub'][0]}/{c['sub'][1]})" if c.get("sub") else "")
-        if len(out) > 1 and display_width(out[-1] + " " + part) <= width:
-            out[-1] += " " + part
+
+    def part(c: dict) -> str:
+        return c["mark"] + _plain(c["label"]) + (f"({c['sub'][0]}/{c['sub'][1]})" if c.get("sub") else "")
+
+    joinable = False  # 앞줄 끝에 이어 붙일 수 있나(제목 · 쌓은 묶음 뒤에는 새 줄)
+    for i, cells in enumerate(progress["steps"]):
+        arrow = "→ " if i else ""
+        if len(cells) > 1:
+            for j, c in enumerate(cells):
+                lead = arrow + "┬ " if j == 0 else " " * len(arrow) + ("└ " if j == len(cells) - 1 else "├ ")
+                out.append(_fit(lead + part(c), width))
+            joinable = False
+            continue
+        text = arrow + part(cells[0])
+        if joinable and display_width(out[-1] + " " + text) <= width:
+            out[-1] += " " + text
         else:
-            out.append(_fit(part, width))
+            out.append(_fit(text, width))
+        joinable = True
+    if progress["side"]:
+        out.append(_fit("곁: " + " ".join(part(c) for c in progress["side"]), width))
     return out
 
 
@@ -1643,7 +1675,7 @@ CONDUCTOR = "conductor-seat"
 
 # 지휘 탭 칸 비율(PRD 「결정」 seat-layout). `pane split --ratio r`이면 원래 칸이 r을 갖는다
 UP_CONDUCTOR_SPLIT = 0.5  # 왼쪽 지휘 50 : 오른쪽 열 50
-UP_BOARD_RATIO = 0.25  # 오른쪽 열에서 위 상태판 25 : 아래 보는 칸 75
+UP_BOARD_RATIO = 0.4  # 오른쪽 열에서 위 상태판 40 : 아래 보는 칸 60
 
 
 def cmd_up(h: Herdr, a) -> int:
