@@ -618,7 +618,7 @@ def parse_progress(text: str) -> Optional[dict]:
 
 def progress_lines(progress: Optional[dict], width: int) -> List[str]:
     """parse_progress 결과 → 상태판 맨 위 줄들(이름 · 막대 · 끝/전체, 순서대로 `→`로 이은 칸, 맨 아래 곁 작업).
-    같이 도는 일은 ┬ ├ └로 세로로 쌓고, 넘치면 화살표 앞에서 줄을 바꾼다. 없으면 []."""
+    같이 도는 일은 「 + 」로 잇는다. 넘치면 화살표 앞에서, 묶음 혼자 한 줄을 넘으면 「+」 앞에서도 줄을 바꾼다. 없으면 []."""
     if not progress:
         return []
     width = min(width, _PROGRESS_WIDTH)
@@ -631,21 +631,21 @@ def progress_lines(progress: Optional[dict], width: int) -> List[str]:
     def part(c: dict) -> str:
         return c["mark"] + _plain(c["label"]) + (f"({c['sub'][0]}/{c['sub'][1]})" if c.get("sub") else "")
 
-    joinable = False  # 앞줄 끝에 이어 붙일 수 있나(제목 · 쌓은 묶음 뒤에는 새 줄)
+    def fits(text: str) -> bool:
+        return display_width(out[-1] + " " + text) <= width
+
     for i, cells in enumerate(progress["steps"]):
-        arrow = "→ " if i else ""
-        if len(cells) > 1:
-            for j, c in enumerate(cells):
-                lead = arrow + "┬ " if j == 0 else " " * len(arrow) + ("└ " if j == len(cells) - 1 else "├ ")
-                out.append(_fit(lead + part(c), width))
-            joinable = False
+        pieces = [("+ " if j else "→ " if i else "") + part(c) for j, c in enumerate(cells)]
+        group = " ".join(pieces)
+        if i and fits(group):
+            out[-1] += " " + group
             continue
-        text = arrow + part(cells[0])
-        if joinable and display_width(out[-1] + " " + text) <= width:
-            out[-1] += " " + text
-        else:
-            out.append(_fit(text, width))
-        joinable = True
+        out.append(_fit(pieces[0], width))
+        for text in pieces[1:]:
+            if fits(text):
+                out[-1] += " " + text
+            else:
+                out.append(_fit(text, width))
     if progress["side"]:
         out.append(_fit("곁: " + " ".join(part(c) for c in progress["side"]), width))
     return out
