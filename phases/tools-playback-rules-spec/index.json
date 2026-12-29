@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "contract-types",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 5922598"
+      "summary": "테스트 5922598. 구현 3b71109. 무변경 판정 0 · 통과 판정 0 · 타입만 있음(값 · import 0줄). 판정 수에 「기록 없음」의 자리(Judgments)를 더했다(계획 26dcf4e)"
     },
     {
       "step": 2,
       "name": "record-maker",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 3b71109"
     }
   ]
 }
