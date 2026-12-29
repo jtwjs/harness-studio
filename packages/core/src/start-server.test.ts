@@ -60,6 +60,20 @@ describe("startServer", () => {
     expect((await ask("/missing")).status).toBe(404);
   });
 
+  describe("앱의 응답이 10초 넘게 걸리는 경우", () => {
+    test("연결을 끊지 않고 그 응답을 돌려준다", async () => {
+      start(async () => {
+        await Bun.sleep(14_000);
+
+        return Response.json({ late: true });
+      });
+
+      const response = await ask("/api/sample");
+
+      expect(await response.json()).toEqual({ late: true });
+    }, 30_000);
+  });
+
   describe("앱이 예외를 던진 경우", () => {
     test("500으로 답하고 예외의 글을 내보내지 않는다", async () => {
       const log = spyOn(console, "error").mockImplementation(() => undefined);
