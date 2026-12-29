@@ -325,6 +325,7 @@ const answerStatus = async (context: Context) => {
     brokenLines: ruleLog.brokenLines + hookLog.brokenLines,
     unreadKinds: ruleLog.unreadKinds,
     widerHookLines: hookLog.widerLines,
+    outsideHookLines: hookLog.outsideLines,
     undividedLines: hooks.undividedLines + rules.undividedLines,
     unreadableRepos: repos.unreadable,
     offListHooks: hooks.offListHooks,

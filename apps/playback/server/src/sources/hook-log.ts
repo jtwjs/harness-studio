@@ -18,10 +18,15 @@ export type HookLine = {
   test: boolean;
 };
 
+type Outside = "project" | "gate" | "other";
+
 export type HookLog = {
+  /** 출처가 빈 줄이다. */
   lines: HookLine[];
+  /** 출처가 적혀 `lines`에서 뺀 줄의 수다. 시험 줄은 세지 않는다. */
+  outsideLines: Record<Outside, number>;
   brokenLines: number;
-  /** 아는 칸보다 칸이 더 있는 줄의 수다. 그 줄은 `lines`에도 든다. */
+  /** 아는 칸보다 칸이 더 있는 줄의 수다. 그 줄을 빼지는 않는다. */
   widerLines: number;
   unreadableFiles: number;
   /** 깨진 줄을 뺀 모든 줄 가운데 가장 이른 시각이다. */
@@ -31,7 +36,13 @@ export type HookLog = {
 };
 
 type ParsedLine =
-  { kind: "broken" } | { kind: "read"; line: HookLine; wider: boolean };
+  | { kind: "broken" }
+  | {
+      kind: "read";
+      line: HookLine;
+      outside: Outside | null;
+      wider: boolean;
+    };
 
 const WORDS: Record<HookOutcome, string[]> = {
   passed: ["pass", "clean", "formatted", "paired"],
@@ -66,7 +77,7 @@ const SAW_TARGET: Record<HookOutcome, boolean> = {
   unseen: false,
 };
 
-const KNOWN_CELLS = 7;
+const KNOWN_CELLS = 9;
 const TEST_SESSION = "test";
 
 const OUTCOMES = Object.keys(WORDS) as HookOutcome[];
@@ -80,9 +91,15 @@ const outcomeOf = (word: string, detail: string): HookOutcome => {
 
 export const sawTarget = (outcome: HookOutcome) => SAW_TARGET[outcome];
 
+const outsideOf = (origin: string): Outside | null => {
+  if (origin === "") return null;
+
+  return origin === "project" || origin === "gate" ? origin : "other";
+};
+
 const parseLine = ({ text, unterminated }: LogLine): ParsedLine[] => {
   const cells = text.split("\t");
-  const [at, repo, hook, word, , detail, session = ""] = cells;
+  const [at, repo, hook, word, , detail, session = "", , origin = ""] = cells;
   if (
     at === undefined ||
     repo === undefined ||
@@ -111,6 +128,7 @@ const parseLine = ({ text, unterminated }: LogLine): ParsedLine[] => {
         session: test || session === "" ? null : session,
         test,
       },
+      outside: outsideOf(origin),
       wider: cells.length > KNOWN_CELLS,
     },
   ];
@@ -120,11 +138,21 @@ export const readHookLog = async (dir: string | null): Promise<HookLog> => {
   const { lines: logLines, unreadableFiles } = await readLogLines(dir, ".tsv");
   const parsed = logLines.flatMap(parseLine);
   const read = parsed.filter((entry) => entry.kind === "read");
-  const lines = read.map(({ line }) => line);
-  const byTime = lines.toSorted((a, b) => a.atMs - b.atMs);
+  const byTime = read
+    .map(({ line }) => line)
+    .toSorted((a, b) => a.atMs - b.atMs);
+  const countOutside = (origin: Outside) =>
+    read.filter(({ line, outside }) => outside === origin && !line.test).length;
 
   return {
-    lines,
+    lines: read
+      .filter(({ outside }) => outside === null)
+      .map(({ line }) => line),
+    outsideLines: {
+      project: countOutside("project"),
+      gate: countOutside("gate"),
+      other: countOutside("other"),
+    },
     brokenLines: parsed.length - read.length,
     widerLines: read.filter(({ wider }) => wider).length,
     unreadableFiles,

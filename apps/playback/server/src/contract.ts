@@ -174,6 +174,8 @@ export type StatusResponse = {
   brokenLines: number;
   unreadKinds: { kind: string; lines: number }[];
   widerHookLines: number;
+  /** 출처가 적혀 훅의 수에서 뺀 훅 기록의 줄이다. */
+  outsideHookLines: { project: number; gate: number; other: number };
   undividedLines: number;
   unreadableRepos: string[];
   /** `inTable`은 서버의 이름 표에 있는 훅이면 `true`, `rule-log-`로 시작하는 이름이라 뺐으면 `false`다. */
