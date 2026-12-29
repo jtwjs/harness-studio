@@ -14,15 +14,16 @@
     {
       "step": 2,
       "name": "web-alias-and-layer-lint",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 7ff5e2a"
+      "summary": "테스트 7ff5e2a. 구현 1c9569e. 무변경 판정 0 · 통과 판정 0. 일부러 어긴 shared/lib/probe.ts가 있을 때 lint 종료 1, 지운 뒤 0. 빌드 청크 218.36 kB로 앞과 같음"
     },
     {
       "step": 3,
       "name": "web-render-helper",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 5d73f55"
     },
     {
       "step": 4,
