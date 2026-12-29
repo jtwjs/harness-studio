@@ -28,9 +28,9 @@
     {
       "step": 4,
       "name": "session-log-source",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 2d05e58"
+      "summary": "테스트 2d05e58. 구현 8d43c94. 무변경 판정 0 · 통과 판정 0 · 실제 세션 기록 1171개를 읽어 깨진 줄 0, 사람이 친 줄의 수가 따로 센 수와 맞음 · 모두 읽으면 15초(경로 step은 거절이 난 세션만 끝까지 읽는다)"
     },
     {
       "step": 5,

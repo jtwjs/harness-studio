@@ -22,7 +22,7 @@
 ## 작업
 
 - `apps/playback/server/src/routes.ts`를 만든다
-  - `createHandler(deps: { config: Config; now: () => Date }): (request: Request) => Promise<Response | null>`
+  - `createHandler(deps: { config: Config; home: string; now: () => Date }): (request: Request) => Promise<Response | null>`
   - 경로 여섯: `GET /api/status` · `GET /api/rules` · `GET /api/rules/rule/<규칙 id>` · `GET /api/rules/hook/<훅 이름>` · `GET /api/rules/hook-unknown` · `GET /api/scenes/<부른 번호>/source`. 응답의 꼴은 `contract.ts`다
   - `/api/`로 시작하지 않는 경로는 `null`을 낸다. `/api/`로 시작하는데 위 여섯이 아니면 404와 `{"error":"not-found"}`다. `GET`이 아니면 400과 `{"error":"bad-request"}`다
   - 주소의 규칙 id · 훅 이름 · 부른 번호는 주소 글자를 풀어(`decodeURIComponent`) 쓴다. 풀 수 없으면 400이다. 목록에 없는 id와 이름은 404다
@@ -30,8 +30,8 @@
 - 요청 하나에서 하는 일(읽기는 이 파일이 `sources`를 불러 하고, 세기는 `model`이 한다)
   1. 기록 셋을 읽는다. 규칙 기록과 훅 기록의 `unreadableFiles`가 0보다 크면 `StatusResponse.unreadableFiles`에 그 폴더의 열쇠와 수를 싣는다. 세션 기록은 두 가지만 읽는다: 거절 줄에 나온 세션은 끝까지(`readSession`), 규칙 기록과 훅 기록에 나온 그 밖의 세션은 작업 폴더만(`readStartFolder`)
   2. 세션마다 시험인지 가른다: 작업 폴더가 `config.tempRoots` 가운데 하나의 안이면 시험이다. 「안」은 `config.ts`가 폴더를 견주는 법과 같은 함수로 본다
-  3. 세션들의 작업 폴더에서 레포를 찾아(`findRepoRoot`) 규칙 파일을 읽는다. 못 읽은 레포의 폴더 이름은 `StatusResponse.unreadableRepos`에 싣는다
-  4. `model`의 함수로 줄 · 장면 · 수를 내고 `orderRows`의 차례로 싣는다. `buildHookRows`가 낸 `offListHooks`는 `StatusResponse.offListHooks`에 그대로 싣는다. 목록에 넣지 않은 훅의 이름으로 `GET /api/rules/hook/<훅 이름>`을 부르면 404다(목록에 없는 이름이다)
+  3. 세션들의 작업 폴더에서 레포를 찾아(`findRepoRoot`. 홈 폴더는 `createHandler`가 `deps.home`으로 받는다) 규칙 파일을 읽는다. 못 읽은 레포의 폴더 이름은 `StatusResponse.unreadableRepos`에 싣는다
+  4. `model`의 함수로 줄 · 장면 · 수를 내고 `orderRows`의 차례로 싣는다. `buildHookRows`의 `hasRuleLog`는 `RuleLog.first`가 `null`이 아닌지다. `buildHookRows`가 낸 `offListHooks`는 `StatusResponse.offListHooks`에 그대로 싣는다. 목록에 넣지 않은 훅의 이름으로 `GET /api/rules/hook/<훅 이름>`을 부르면 404다(목록에 없는 이름이다)
 - 요청마다 다시 읽는다. 읽은 것을 요청 사이에 담아 두지 않는다. `StatusResponse.reading`은 첫 PR에서 늘 `false`다. 바뀐 파일만 다시 읽는 것은 색인이 생기는 PR이 한다
 - `GET /api/scenes/<부른 번호>/source`: 거절 줄에서 그 부른 번호의 세션을 찾고 `readCallSource`로 원문을 읽어 낸다. 거절 줄에 없는 부른 번호는 404다. 원문을 담아 두지 않고 서버 로그에 쓰지 않는다
 - `Measured`: `from`과 `to`는 규칙 기록과 훅 기록을 합친 첫 줄과 마지막 줄의 시각이다. `readAt`은 `now()`다

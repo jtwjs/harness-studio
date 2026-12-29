@@ -21,7 +21,7 @@
 ## 작업
 
 - `apps/playback/server/src/sources/rule-files.ts`를 만든다
-  - `findRepoRoot(startFolder: string): Promise<string | null>`: 그 폴더에서 위로 올라가며 `.claude/rules`가 있는 첫 폴더를 낸다. 없으면 `null`이다
+  - `findRepoRoot(startFolder: string, home: string): Promise<string | null>`: 그 폴더에서 위로 올라가며 `.claude/rules` 폴더가 있는 첫 폴더를 낸다. 없으면 `null`이다. 홈 폴더(`home`)와 그 위는 레포로 보지 않는다. 사용자 공통 규칙이 홈 폴더의 `.claude/rules`에 있을 수 있어, 거기까지 올라가면 레포가 아닌 곳에서 연 세션이 홈 폴더를 레포로 잡고 그 폴더 이름(사용자 이름)이 레포 이름으로 보인다. 시작한 폴더가 지워졌어도 있는 윗폴더에서 이어 찾는다
   - `readRuleFiles(repoRoot: string): Promise<RepoRules | null>`: 폴더가 지워졌거나 못 읽으면 `null`이다
   - `type RepoRules = { repo: string; root: string; rules: { id: string; strength: "must" | "recommended"; file: string }[] }`. `repo`는 `root`의 폴더 이름이다
 - 규칙 줄을 읽는 법
@@ -30,7 +30,9 @@
   - id 바로 뒤에 `(권함)`이 있으면 `recommended`, 없으면 `must`다. `(사람)` 표시는 구분에 쓰지 않는다
   - 파일 머리(`---` 사이)의 `enforced:` 항목의 `id`도 규칙이다. 구분은 `must`다. `retired:`에 든 id는 목록에 넣지 않는다
   - 코드 울타리(` ``` `) 안의 줄과 표의 칸 안의 글은 규칙 줄로 읽지 않는다
-  - 한 레포의 두 파일에 같은 id가 있으면 먼저 읽은 파일의 것 하나만 넣는다. 파일은 이름 차례로 읽는다
+  - 한 레포의 두 파일에 같은 id가 있으면 먼저 읽은 파일의 것 하나만 넣는다. 파일은 이름 차례로 읽는다. 한 파일 안에서는 머리의 `enforced:`가 먼저고 본문이 그다음이다. 한 파일의 `retired:`에 든 id는 다른 파일에 있어도 넣지 않는다
+  - `file`은 파일 이름이다(폴더를 뺀다)
+  - 폴더는 읽히는데 규칙 파일 하나를 못 읽으면 `null`을 낸다. 목록의 일부만 내면 빠진 규칙이 없는 규칙으로 보인다
 - 작업 폴더의 파일을 읽기만 한다. 깃 명령을 부르지 않는다. 고친 때를 깃 이력에서 읽는 것은 뒤의 PR이 한다
 - 머리 칸은 YAML 라이브러리를 더하지 않고 읽는다. `enforced:`와 `retired:`의 꼴은 `.claude/rules/rule-writing.md` 「머리 칸」에 있고, 이 레포의 규칙 파일들이 실제 보기다
 - 예상 냄새: `long_function`: 머리 칸을 읽는 것과 본문의 규칙 줄을 읽는 것을 가른다
