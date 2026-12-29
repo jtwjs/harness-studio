@@ -5,8 +5,8 @@
 - CLAUDE.md
 - 아래 설계문서는 적힌 칸만 읽는다. 제목을 grep으로 찾아 그 칸의 줄만 열고, 파일을 통째로 열지 않는다. 모자라면 필요한 칸 이름을 하나 더 찾아 연다
 - docs/plans/playback-first-2026-12-29/PRD.md: 「무엇을」 · 「상황별 동작」의 행 「작은 추세 그림의 날이 거절 기록의 첫 줄보다 앞이다」 · 「수용 조건」의 AC-50
-- docs/plans/playback-first-2026-12-29/ARCHITECTURE.md: 「코드 지도」의 `apps/playback/server/src/model/rules.ts` 줄 · 「화면이 부르는 경로」의 `GET /api/rules` 줄 · 「세는 법」의 「목록의 처음 차례는」 줄
-- apps/playback/server/src/model/rules.ts · apps/playback/server/src/model/status-words.ts(앞 step이 만든 것)
+- docs/plans/playback-first-2026-12-29/ARCHITECTURE.md: 「코드 지도」의 `apps/playback/server/src/model/rows.ts` · `apps/playback/server/src/model/hook-rows.ts` · `apps/playback/server/src/model/rule-rows.ts` 줄 · 「화면이 부르는 경로」의 `GET /api/rules` 줄 · 「세는 법」의 「목록의 처음 차례는」 줄
+- apps/playback/server/src/model/rules.ts · apps/playback/server/src/model/status-words.ts(앞 step이 만든 것) · apps/playback/server/fixtures/session-facts.ts(시험이 쓰는 도움 함수. `model/rows.ts`의 타입을 가져온다)
 - docs/plans/playback-first-2026-12-29/ARCHITECTURE.md: 「불변 규칙」의 R-3, R-4, R-5, R-12, R-14 · 「세는 법」
 - apps/playback/server/src/sources/rule-log.ts · apps/playback/server/src/sources/hook-log.ts · apps/playback/server/src/sources/session-log.ts · apps/playback/server/src/sources/rule-files.ts(이 step이 받는 값의 타입)
 - apps/playback/server/src/contract.ts(화면이 받는 꼴. 이 파일은 고치지 않는다)
@@ -22,9 +22,14 @@
 
 ## 작업
 
-- `apps/playback/server/src/model/rules.ts`에 더한다
+- 먼저 `apps/playback/server/src/model/rules.ts`를 셋으로 나누고 `rules.ts`를 지운다. 훅 줄과 글 규칙 줄은 바뀌는 까닭이 다르다. 동작은 바꾸지 않는다. 테스트 파일은 검증 세션이 이미 나눴다. 나누기와 아래의 더하기는 커밋을 가른다
+  - `model/hook-rows.ts`: `buildHookRows` · `createHookOf`와 그것들만 쓰는 것
+  - `model/rule-rows.ts`: `buildRuleRows` · `RuleCounts`와 그것들만 쓰는 것
+  - `model/rows.ts`: `SessionFacts`와 두 파일이 같이 쓰는 것(시험 가르기 · 가리지 못한 줄 세기 · 상태와 까닭 만들기 · `repoOf`의 타입). `hook-rows.ts`와 `rule-rows.ts`는 서로 import 하지 않는다
+- `apps/playback/server/src/model/rows.ts`에 `orderRows`를, `apps/playback/server/src/model/hook-rows.ts`에 `dailyBlocked`와 `blockedByRepo`를 더한다
   - `orderRows(rows: RuleRow[]): RuleRow[]`: 상태의 차례(`status-words.ts`의 배열)로 놓고, 같은 상태 안에서는 막은 횟수가 큰 것부터 놓는다. 막은 횟수가 센 값이 아닌 줄은 같은 상태 안에서 뒤다. 그래도 같으면 `id`의 글자 차례다. `hook-unknown` 줄은 늘 맨 아래다. 받은 배열을 바꾸지 않고 새 배열을 낸다
   - `dailyBlocked(input: { blockedAt: number[]; firstDenyMs: number | null; now: Date }): DayCount[]`: 그 줄의 막힘(한 메시지에서 같이 막힌 것은 한 번)의 시각을 받아 날마다의 수를 낸다
+  - `blockedByRepo(input: { denies: Deny[]; sessions: SessionFacts; repoOf: (line: { repo: string; session: string | null }) => string }): RepoCounts[]`: 훅 한 줄의 거절 줄들을 받아 레포마다의 막은 횟수를 낸다. 세는 법은 그 줄의 막은 횟수와 같다(한 메시지에서 같이 막힌 것은 한 번, 시험은 뺀다). `judgments`는 `null`이다. 차례는 레포 이름의 글자 차례다
 - `dailyBlocked`의 날
   - 날은 서버가 도는 컴퓨터의 시각으로 가른다. `day`는 `YYYY-MM-DD`다
   - 끝은 `now`의 날이다. 처음은 `now`의 날에서 29일 앞과, 거절 기록 전체의 첫 줄의 날 가운데 나중의 날이다(그 줄의 첫 막힘이 아니라 기록 전체의 첫 줄이다)

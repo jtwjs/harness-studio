@@ -49,9 +49,9 @@
     {
       "step": 7,
       "name": "rule-rows",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 2385a9a"
+      "summary": "테스트 2385a9a. 구현 0454baf. 무변경 판정 0 · 통과 판정 0 · 만든 기록 한 벌로 글 규칙의 줄을 냄 · 못 본 것: 한 번 부른 판정에 결과가 섞이는 일의 수, 기록이 많을 때 걸리는 시간(be 끝에서 본다)"
     },
     {
       "step": 8,

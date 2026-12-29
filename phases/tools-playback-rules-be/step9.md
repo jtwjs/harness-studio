@@ -6,7 +6,7 @@
 - 아래 설계문서는 적힌 칸만 읽는다. 제목을 grep으로 찾아 그 칸의 줄만 열고, 파일을 통째로 열지 않는다. 모자라면 필요한 칸 이름을 하나 더 찾아 연다
 - docs/plans/playback-first-2026-12-29/PRD.md: 「무엇을」 · 「상황별 동작」의 행 「막힌 뒤의 성공이 고친 것인지 돌아간 것인지」 · 「한 메시지에서 같이 부른 호출이 같이 막혔다」 · 「막힌 호출과 한 번에 같이 불린 호출이 있다」 · 「수용 조건」의 AC-37, AC-38, AC-103, AC-104, AC-105, AC-110, AC-113, AC-123, AC-130
 - docs/plans/playback-first-2026-12-29/ARCHITECTURE.md: 「코드 지도」의 `apps/playback/server/src/model/scenes.ts` 줄 · 「화면이 부르는 경로」의 `GET /api/rules/rule/<규칙 id>` 줄
-- apps/playback/server/src/model/rules.ts · apps/playback/server/src/model/status-words.ts(앞 step이 만든 것)
+- apps/playback/server/src/model/rows.ts · apps/playback/server/src/model/hook-rows.ts · apps/playback/server/src/model/status-words.ts(앞 step이 만든 것)
 - docs/plans/playback-first-2026-12-29/ARCHITECTURE.md: 「불변 규칙」의 R-3, R-4, R-5, R-12, R-14 · 「세는 법」
 - apps/playback/server/src/sources/rule-log.ts · apps/playback/server/src/sources/hook-log.ts · apps/playback/server/src/sources/session-log.ts · apps/playback/server/src/sources/rule-files.ts(이 step이 받는 값의 타입)
 - apps/playback/server/src/contract.ts(화면이 받는 꼴. 이 파일은 고치지 않는다)
@@ -24,7 +24,7 @@
 
 - `apps/playback/server/src/model/scenes.ts`를 만든다
   - `buildScenes(input: { denies: Deny[]; rowOf: (deny: Deny) => string | null; sessions: Map<string, SessionEvents | null>; facts: SessionFacts; denyOfCall: Map<string, Deny[]>; now: Date }): Scene[]`: 한 줄(훅 하나나 `hook-unknown`)의 거절 줄들을 받아 장면을 낸다. 거절 줄 하나가 장면 하나다. 시각이 나중인 것부터 놓는다
-  - `rowOf`는 거절 줄이 목록의 어느 줄에 드는지를 낸다(`model/rules.ts`의 `createHookOf`가 만든 함수를 부르는 쪽이 넘긴다). 「같은 규칙」은 이 값이 같다는 뜻이다. 이 값이 빈 글자(「훅 모름」)이면 규칙 값(`rule`)까지 같아야 같은 규칙이다
+  - `rowOf`는 거절 줄이 목록의 어느 줄에 드는지를 낸다(`model/hook-rows.ts`의 `createHookOf`가 만든 함수를 부르는 쪽이 넘긴다). 「같은 규칙」은 이 값이 같다는 뜻이다. 이 값이 빈 글자(「훅 모름」)이면 규칙 값(`rule`)까지 같아야 같은 규칙이다
   - `patternCounts(input: { denies: Deny[]; facts: SessionFacts }): { pattern: string; blocked: number }[]`: 상세마다의 막은 수다. 시험 세션의 거절 줄은 뺀다. 수가 큰 차례이고, 같으면 `pattern`의 글자 차례다. 메시지를 모르는 거절 줄은 줄마다 한 번이다. 한 메시지에서 같은 상세가 같이 막힌 것은 한 번, 다른 상세가 같이 막힌 것은 상세마다 한 번이다
 - 장면의 칸
   - `pattern`: 규칙 값이 `훅/상세` 꼴이면 `/` 뒤의 글자, 막는 패턴의 id이면 그 id, 훅 이름뿐이면 빈 글자다
@@ -42,7 +42,7 @@
 - 막힌 호출의 결과 줄이 세션 기록에 없으면 막힌 호출 바로 뒤부터 본다
 - 기준 시간은 `status-words.ts`에 둔다. 값은 ARCHITECTURE 「세는 법」이 정본이다
 - 「다음 행동의 부른 번호가 거절 줄에 있다」를 볼 때는 이 줄의 거절 줄만이 아니라 거절 기록 전체를 본다. 그래서 `buildScenes`는 전체 거절 줄에서 부른 번호로 찾는 표 `denyOfCall`을 받는다. 한 호출을 훅 여럿이 같이 막으면 거절 줄이 여럿이라 값은 배열이다
-- 같은 세션 안에서 다시 막힌 횟수와 막힌 세션 수는 `model/rules.ts`가 센 값을 그대로 쓴다. 이 파일에서 다시 세지 않는다. AC-37과 AC-105의 수는 상세 응답의 `row`에 있다
+- 같은 세션 안에서 다시 막힌 횟수와 막힌 세션 수는 `model/hook-rows.ts`가 센 값을 그대로 쓴다. 이 파일에서 다시 세지 않는다. AC-37과 AC-105의 수는 상세 응답의 `row`에 있다
 - 예상 냄새: `side_effects_in_calculation`: `model`의 함수는 파일을 읽지 않고 로그를 쓰지 않는다. 읽은 값을 인자로 받아 값을 돌려준다
 - 예상 냄새: `referential_opacity`: 지금 시각은 인자로 받는다
 - 예상 냄새: `long_function`: 위 여섯 갈래를 한 함수의 긴 분기로 쓰지 않는다. 「다음 행동을 찾기」와 「찾은 것을 열쇠로 바꾸기」를 가른다

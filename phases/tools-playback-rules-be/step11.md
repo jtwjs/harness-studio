@@ -7,7 +7,7 @@
 - docs/plans/playback-first-2026-12-29/PRD.md: 「무엇을」 · 「상황별 동작」의 행 「규칙 기록 폴더가 없다」 · 「세션 기록에 나온 레포의 폴더가 지워졌다」 · 「세션 기록이 없어 시험인지 가리지 못한다」 · 「규칙 기록이나 훅 기록의 폴더는 읽히는데 그 안의 파일 하나를 읽지 못한다」 · 「수용 조건」의 AC-18, AC-44, AC-45, AC-127, AC-131
 - docs/plans/playback-first-2026-12-29/ARCHITECTURE.md: 「불변 규칙」의 R-1, R-3, R-8, R-10 · 「코드 지도」의 `apps/playback/server/src/routes.ts` 줄 · 「화면이 부르는 경로」의 「들어오는 PR」이 「첫째」인 줄 · 「요청 하나 따라가기」
 - apps/playback/server/src/main.ts · packages/core/src/start-server.ts
-- apps/playback/server/src/config.ts · apps/playback/server/src/sources/ 아래 넷 · apps/playback/server/src/model/ 아래 셋(앞 step들이 만든 것)
+- apps/playback/server/src/config.ts · apps/playback/server/src/sources/ 아래 넷 · apps/playback/server/src/model/ 아래 다섯(앞 step들이 만든 것)
 - apps/playback/server/src/contract.ts(화면이 받는 꼴. 이 파일은 고치지 않는다)
 - apps/playback/server/fixtures/records.ts(만든 기록의 줄을 내는 함수. 줄의 꼴은 이 파일이 내는 것과 같다)
 - .claude/rules/typescript.md: contract-no-explicit-any, contract-any-reason, contract-validate-at-edge, contract-type-or-interface, contract-null-in-type. 첫 파일을 쓰기 전에 읽는다
@@ -30,12 +30,19 @@
 - 요청 하나에서 하는 일(읽기는 이 파일이 `sources`를 불러 하고, 세기는 `model`이 한다)
   1. 기록 셋을 읽는다. 규칙 기록과 훅 기록의 `unreadableFiles`가 0보다 크면 `StatusResponse.unreadableFiles`에 그 폴더의 열쇠와 수를 싣는다. 세션 기록은 두 가지만 읽는다: 거절 줄에 나온 세션은 끝까지(`readSession`), 규칙 기록과 훅 기록에 나온 그 밖의 세션은 작업 폴더만(`readStartFolder`)
   2. 세션마다 시험인지 가른다: 작업 폴더가 `config.tempRoots` 가운데 하나의 안이면 시험이다. 「안」은 `config.ts`가 폴더를 견주는 법과 같은 함수로 본다
-  3. 세션들의 작업 폴더에서 레포를 찾아(`findRepoRoot`. 홈 폴더는 `createHandler`가 `deps.home`으로 받는다) 규칙 파일을 읽는다. 못 읽은 레포의 폴더 이름은 `StatusResponse.unreadableRepos`에 싣는다
+  3. 세션들의 작업 폴더에서 레포를 찾아(`findRepoRoot`. 홈 폴더는 `createHandler`가 `deps.home`으로 받는다) 규칙 파일을 읽는다. 시험 세션의 작업 폴더에서는 레포를 찾지 않는다. 시험에 쓴 임시 폴더의 규칙이 목록에 오르지 않게 하려는 것이다
+     - 작업 폴더가 지워졌고 레포도 찾지 못했으면 그 작업 폴더의 이름(`basename`)을 `StatusResponse.unreadableRepos`에 싣는다. 찾은 레포의 규칙 파일을 읽지 못했으면(`readRuleFiles`가 `null`) 그 레포의 폴더 이름을 싣는다. 같은 이름은 한 번이고 글자 차례다. 작업 폴더가 남아 있는데 레포가 아니면 싣지 않는다
+     - `repoOf`는 세션의 작업 폴더에서 찾은 레포의 폴더 이름을 내고, 못 찾았으면 줄의 `repo`를 낸다
   4. `model`의 함수로 줄 · 장면 · 수를 내고 `orderRows`의 차례로 싣는다. `buildHookRows`의 `hasRuleLog`는 `RuleLog.first`가 `null`이 아닌지다. `buildHookRows`가 낸 `offListHooks`는 `StatusResponse.offListHooks`에 그대로 싣는다. 목록에 넣지 않은 훅의 이름으로 `GET /api/rules/hook/<훅 이름>`을 부르면 404다(목록에 없는 이름이다)
+- 상세의 칸
+  - 훅: `byRepo`는 `blockedByRepo`, `patterns`는 `patternCounts`의 값이다. `judgments`와 `rates`는 `null`, `pairs`는 빈 배열이다
+  - 글 규칙: `buildRuleRows`의 `details`를 싣는다. `scenes`는 빈 배열, `patterns`는 `null`이다
+  - `hook-unknown`: `row`와 `scenes`만 싣는다. `byRepo`와 `pairs`는 빈 배열, `patterns` · `judgments` · `rates`는 `null`이다. 그 줄이 목록에 없으면 404다
+- `StatusResponse.undividedLines`는 `buildHookRows`와 `buildRuleRows`가 낸 수의 합이다. `brokenLines`는 규칙 기록과 훅 기록의 합이다
 - 요청마다 다시 읽는다. 읽은 것을 요청 사이에 담아 두지 않는다. `StatusResponse.reading`은 첫 PR에서 늘 `false`다. 바뀐 파일만 다시 읽는 것은 색인이 생기는 PR이 한다
 - `GET /api/scenes/<부른 번호>/source`: 거절 줄에서 그 부른 번호의 세션을 찾고 `readCallSource`로 원문을 읽어 낸다. 거절 줄에 없는 부른 번호는 404다. 원문을 담아 두지 않고 서버 로그에 쓰지 않는다
 - `Measured`: `from`과 `to`는 규칙 기록과 훅 기록을 합친 첫 줄과 마지막 줄의 시각이다. `readAt`은 `now()`다
-- 서버 로그: 요청마다 경로의 꼴(예 `/api/rules/hook/:name`)과 걸린 시간만 쓴다. 주소에 든 id · 이름 · 부른 번호와 응답의 값은 쓰지 않는다. 아직 읽지 않는 종류의 줄은 종류 이름과 수만 쓴다
+- 서버 로그(`console.log`): 요청마다 경로의 꼴(예 `/api/rules/hook/:name`)과 걸린 시간만 쓴다. 주소에 든 id · 이름 · 부른 번호와 응답의 값은 쓰지 않는다. 아직 읽지 않는 종류의 줄은 종류 이름과 수만 쓴다
 - 이 파일은 도구의 자료 폴더에도 쓰지 않는다. 첫 PR의 서버는 어느 파일도 쓰지 않는다
 - 예상 냄새: `side_effects_in_calculation`: 세는 코드를 이 파일에 쓰지 않는다. 이 파일은 읽어서 `model`에 넘기고 응답으로 싸기만 한다
 - 예상 냄새: `long_function`: 경로를 가르는 것 · 기록을 읽어 모으는 것 · 응답을 싸는 것을 가른다
