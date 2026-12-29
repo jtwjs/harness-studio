@@ -22,11 +22,11 @@ const patternOf = (deny: Deny, rowOf: RowOf) => {
   return rule === rowOf(deny) ? "" : rule;
 };
 
-const isSameRule = (deny: Deny, other: Deny, rowOf: RowOf) => {
+/** 같은 규칙이면 같은 값이다. 훅을 모르는 줄에서는 규칙 값으로 가른다. */
+const ruleKeyOf = (deny: Deny, rowOf: RowOf) => {
   const row = rowOf(deny);
-  if (row !== rowOf(other)) return false;
 
-  return row !== "" || deny.rule === other.rule;
+  return JSON.stringify(row === "" ? [row, deny.rule] : [row]);
 };
 
 const callsIn = (events: SessionEvent[]) =>
@@ -76,7 +76,9 @@ const nextOf = (
   if (found.kind === "nothing") return only(isRunning ? "running" : "none");
 
   const nextDenies = denyOfCall.get(found.call) ?? [];
-  const again = nextDenies.find((other) => isSameRule(deny, other, rowOf));
+  const again = nextDenies.find(
+    (other) => ruleKeyOf(other, rowOf) === ruleKeyOf(deny, rowOf),
+  );
   if (again) {
     return { next: "blocked-again", nextPattern: patternOf(again, rowOf) };
   }
@@ -106,6 +108,27 @@ const findBlocked = (files: SessionEvents[], call: string | null) => {
 const isRunning = ({ lastMs }: SessionEvents, now: Date) =>
   lastMs !== null && now.getTime() - lastMs < RUNNING_WITHIN_MS;
 
+const countNth = (
+  denies: Deny[],
+  rowOf: RowOf,
+  facts: SessionFacts,
+): Map<Deny, number> => {
+  const bySessionAndRule = Map.groupBy(
+    denies
+      .filter(({ session }) => session !== null)
+      .toSorted((a, b) => a.atMs - b.atMs),
+    (deny) => JSON.stringify([deny.session, ruleKeyOf(deny, rowOf)]),
+  );
+
+  return new Map(
+    [...bySessionAndRule.values()].flatMap((own) =>
+      [...Map.groupBy(own, (deny) => blockKeyOf(deny, facts)).values()].flatMap(
+        (together, index) => together.map((deny) => [deny, index + 1] as const),
+      ),
+    ),
+  );
+};
+
 export const buildScenes = ({
   denies,
   rowOf,
@@ -126,6 +149,7 @@ export const buildScenes = ({
   const blockedTogether = Map.groupBy(denies, (deny) =>
     blockKeyOf(deny, facts),
   );
+  const nths = countNth(denies, rowOf, facts);
 
   return denies
     .toSorted((a, b) => b.atMs - a.atMs)
@@ -148,6 +172,7 @@ export const buildScenes = ({
         pattern: patternOf(deny, rowOf),
         together,
         alongside: found ? found.sameMessage - together : null,
+        nth: nths.get(deny) ?? null,
         ...(found
           ? nextOf(deny, findNext(found.file.events, found.blocked), {
               rowOf,

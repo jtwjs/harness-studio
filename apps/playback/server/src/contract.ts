@@ -96,6 +96,8 @@ export type Scene = {
   together: number;
   /** 같은 메시지에서 같이 냈고 이 줄에 막히지 않은 호출의 수다. 세션 기록을 읽지 못했으면 `null`이다. */
   alongside: number | null;
+  /** 그 세션에서 이 줄이 막은 몇 번째 차단인지다. 1부터 센다. 같이 막힌 장면은 같은 번째이고, 세션 번호가 없으면 `null`이다. */
+  nth: number | null;
   next: NextKey;
   /** `next`가 `blocked-again`일 때만 값이 있다. */
   nextPattern: string | null;
