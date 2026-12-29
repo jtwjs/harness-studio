@@ -77,8 +77,9 @@
     {
       "step": 11,
       "name": "scene",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "막힌 장면 한 줄과 세션 묶음의 머리를 넣었다. 올림 · 왼쪽 선 · 말줄임은 부품 페이지에서 본다. 테스트 9ff72db · 구현 b45b0a8"
     },
     {
       "step": 12,
