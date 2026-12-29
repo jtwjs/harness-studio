@@ -14,8 +14,9 @@
     {
       "step": 2,
       "name": "tokens",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "색 · 글자 · 모서리 · 움직임을 두 판의 이름으로 부른다. 글꼴 셋을 앱에 싣는다. CSS 59.04 kB. 테스트 ed34c67(새 테스트 없음) · 구현 02f1b7d"
     },
     {
       "step": 3,
