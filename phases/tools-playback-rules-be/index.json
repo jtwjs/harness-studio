@@ -92,7 +92,8 @@
       "step": 13,
       "name": "keep-read-sessions",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 5f4a8ee"
     }
   ]
 }
