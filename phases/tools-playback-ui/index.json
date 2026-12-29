@@ -71,7 +71,8 @@
       "step": 10,
       "name": "long-text",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 edf2db0"
     },
     {
       "step": 11,
