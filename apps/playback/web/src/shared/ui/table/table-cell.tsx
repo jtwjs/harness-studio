@@ -9,6 +9,8 @@ interface TableCellProps {
   isRowHeader?: boolean;
   /** 묶음 머리의 글에 맞춰 들여 쓴다. */
   isIndented?: boolean;
+  /** 문서 규칙의 줄처럼 한 칸이 여러 열을 차지할 때만 준다. */
+  colSpan?: number;
 }
 
 export const TableCell = ({
@@ -16,12 +18,14 @@ export const TableCell = ({
   isNumber = false,
   isRowHeader = false,
   isIndented = false,
+  colSpan,
 }: TableCellProps) => {
   const Cell = isRowHeader ? "th" : "td";
 
   return (
     <Cell
       scope={isRowHeader ? "row" : undefined}
+      colSpan={colSpan}
       className={cn(
         "h-8 border-b border-line px-2 text-left text-dense first:relative wide:px-3",
         isNumber && "text-right font-mono text-value",
