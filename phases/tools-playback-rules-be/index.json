@@ -112,9 +112,9 @@
     {
       "step": 16,
       "name": "scene-texts",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 472bf3b"
+      "summary": "펼친 장면의 막힌 행동 · 보인 글 · 다음 행동이 앞 8,000자까지 온다. 직후 결과는 규칙 값마다 온다. 테스트 472bf3b · 구현 883fcb1 · 9fc20fe"
     }
   ]
 }
