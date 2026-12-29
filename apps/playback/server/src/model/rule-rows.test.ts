@@ -1,0 +1,334 @@
+import { describe, expect, test } from "bun:test";
+import { factsOf } from "../../fixtures/session-facts.ts";
+import type { RuleRow } from "../contract.ts";
+import type { RepoRules } from "../sources/rule-files.ts";
+import type { Judgment, Load } from "../sources/rule-log.ts";
+import { buildRuleRows } from "./rule-rows.ts";
+
+const NO_RECORD = { none: "no-record" } as const;
+const AT = "2026-12-01T10:00:00+09:00";
+
+const TWO_SESSIONS = factsOf({ "sess-0001": {}, "sess-0002": {} });
+
+const judgment = (over: Partial<Judgment> = {}): Judgment => ({
+  t: AT,
+  atMs: Date.parse(AT),
+  repo: "sample-repo",
+  session: "sess-0001",
+  stage: "구현",
+  rule: "sample-rule",
+  result: "어김",
+  call: "agent-01",
+  nth: 1,
+  branch: "feature/sample",
+  ...over,
+});
+
+const load = (over: Partial<Load> = {}): Load => ({
+  t: AT,
+  atMs: Date.parse(AT),
+  repo: "sample-repo",
+  session: "sess-0001",
+  again: false,
+  file: ".claude/rules/sample.md",
+  ...over,
+});
+
+const repoRules = (
+  repo: string,
+  rules: Record<string, "must" | "recommended">,
+): RepoRules => ({
+  repo,
+  root: `/work/${repo}`,
+  rules: Object.entries(rules).map(([id, strength]) => ({
+    id,
+    strength,
+    file: "sample.md",
+  })),
+});
+
+const buildRules = (input: Partial<Parameters<typeof buildRuleRows>[0]>) =>
+  buildRuleRows({
+    judgments: [],
+    loads: [],
+    repoRules: [repoRules("sample-repo", { "sample-rule": "must" })],
+    sessions: TWO_SESSIONS,
+    repoOf: ({ repo }) => repo,
+    ...input,
+  });
+
+describe("글 규칙의 줄 만들기", () => {
+  describe("규칙 파일에는 있고 기록이 없는 규칙인 경우", () => {
+    test("수를 0이 아니라 기록 없음으로 낸다", () => {
+      const { rows, totals, details } = buildRules({});
+
+      expect(rows).toEqual([
+        {
+          kind: "rule",
+          id: "sample-rule",
+          strength: "must",
+          status: "no-record",
+          reason: { key: "no-record", n: null },
+          blocked: NO_RECORD,
+          againInSession: NO_RECORD,
+          sessions: NO_RECORD,
+          ran: null,
+          skipped: null,
+          unseen: null,
+          blockedRate: null,
+          noSession: 0,
+          daily: [],
+          test: { blocked: 0, judged: 0 },
+        },
+      ]);
+      expect(totals).toEqual({ must: NO_RECORD, recommended: NO_RECORD });
+      expect(details.get("sample-rule")).toEqual({
+        judgments: NO_RECORD,
+        rates: { byJudgment: NO_RECORD, byWork: NO_RECORD },
+        byRepo: [
+          { repo: "sample-repo", blocked: NO_RECORD, judgments: NO_RECORD },
+        ],
+        pairs: [],
+      });
+    });
+  });
+
+  describe("어김과 지킴과 해당 없음과 모름이 섞인 경우", () => {
+    test("어김과 지킴만 분모에 넣고 나머지 둘은 따로 낸다", () => {
+      const { details } = buildRules({
+        judgments: [
+          judgment({ call: "a", result: "어김" }),
+          judgment({ call: "b", result: "지킴" }),
+          judgment({ call: "c", result: "지킴" }),
+          judgment({ call: "d", result: "해당없음" }),
+          judgment({ call: "e", result: "모름" }),
+        ],
+      });
+      const detail = details.get("sample-rule");
+
+      expect(detail?.judgments).toEqual({
+        violated: 1,
+        kept: 2,
+        notApplicable: 1,
+        unknown: 1,
+      });
+      expect(detail?.rates.byJudgment).toEqual({ part: 1, whole: 3 });
+    });
+  });
+
+  describe("한 번 부른 판정에서 같은 규칙의 어김이 두 자리에 난 경우", () => {
+    test("판정 하나로 센다", () => {
+      const { details } = buildRules({
+        judgments: [
+          judgment(),
+          judgment(),
+          judgment({ nth: 2, result: "지킴" }),
+        ],
+      });
+
+      expect(details.get("sample-rule")?.judgments).toEqual({
+        violated: 1,
+        kept: 1,
+        notApplicable: 0,
+        unknown: 0,
+      });
+    });
+  });
+
+  describe("꼭 지킬 규칙과 권함과 규칙 파일에 없는 규칙의 판정이 있는 경우", () => {
+    test("합계를 둘로 가르고 구분을 모르는 판정은 넣지 않는다", () => {
+      const { rows, totals } = buildRules({
+        judgments: [
+          judgment({ rule: "rule-must" }),
+          judgment({ rule: "rule-should", result: "지킴" }),
+          judgment({ rule: "rule-gone", result: "지킴" }),
+        ],
+        repoRules: [
+          repoRules("sample-repo", {
+            "rule-must": "must",
+            "rule-should": "recommended",
+          }),
+        ],
+      });
+
+      expect(rows.map(({ id, strength }) => [id, strength])).toEqual([
+        ["rule-gone", null],
+        ["rule-must", "must"],
+        ["rule-should", "recommended"],
+      ]);
+      expect(totals).toEqual({
+        must: { violated: 1, kept: 0, notApplicable: 0, unknown: 0 },
+        recommended: { violated: 0, kept: 1, notApplicable: 0, unknown: 0 },
+      });
+    });
+  });
+
+  describe("두 레포에 같은 규칙 id가 있고 구분이 다르며 판정이 레포마다 있는 경우", () => {
+    test("한 줄로 내고 안에서 레포마다 수를 가른다", () => {
+      const { rows, totals, details } = buildRules({
+        judgments: [
+          judgment({ call: "a" }),
+          judgment({ call: "b", repo: "other-repo", result: "지킴" }),
+          judgment({ call: "c", repo: "other-repo", result: "지킴" }),
+        ],
+        repoRules: [
+          repoRules("sample-repo", { "sample-rule": "recommended" }),
+          repoRules("other-repo", { "sample-rule": "must" }),
+        ],
+      });
+
+      expect(rows.map(({ id, strength }) => [id, strength])).toEqual([
+        ["sample-rule", "must"],
+      ]);
+      expect(details.get("sample-rule")?.byRepo).toEqual([
+        {
+          repo: "other-repo",
+          blocked: NO_RECORD,
+          judgments: { violated: 0, kept: 2, notApplicable: 0, unknown: 0 },
+        },
+        {
+          repo: "sample-repo",
+          blocked: NO_RECORD,
+          judgments: { violated: 1, kept: 0, notApplicable: 0, unknown: 0 },
+        },
+      ]);
+      expect(totals).toEqual({
+        must: { violated: 0, kept: 2, notApplicable: 0, unknown: 0 },
+        recommended: { violated: 1, kept: 0, notApplicable: 0, unknown: 0 },
+      });
+    });
+  });
+
+  describe("기록에 적힌 레포 이름과 세션의 작업 폴더가 가리키는 레포가 다른 경우", () => {
+    test("작업 폴더가 가리키는 레포로 센다", () => {
+      const { details } = buildRules({
+        judgments: [judgment({ repo: "written-name" })],
+        repoOf: ({ session }) =>
+          session === "sess-0001" ? "sample-repo" : "other-repo",
+      });
+
+      expect(
+        details.get("sample-rule")?.byRepo.map(({ repo }) => repo),
+      ).toEqual(["sample-repo"]);
+    });
+  });
+
+  describe("한 브랜치에서 판정이 둘, 다른 브랜치에서 하나인 경우", () => {
+    test("일 기준으로는 두 건으로 세고 브랜치를 모르는 판정은 뺀다", () => {
+      const { details } = buildRules({
+        judgments: [
+          judgment({ call: "a", branch: "feature/a" }),
+          judgment({ call: "b", branch: "feature/a", result: "지킴" }),
+          judgment({ call: "c", branch: "feature/b", result: "지킴" }),
+          judgment({ call: "d", branch: "feature/c", result: "모름" }),
+          judgment({ call: "e", branch: null }),
+        ],
+      });
+
+      expect(details.get("sample-rule")?.rates).toEqual({
+        byJudgment: { part: 2, whole: 4 },
+        byWork: { part: 1, whole: 2 },
+      });
+    });
+  });
+
+  describe("한 번 부른 판정에서 규칙 여럿이 같이 어긋난 경우", () => {
+    test("같이 어긴 규칙을 수가 큰 차례로 낸다", () => {
+      const { details } = buildRules({
+        judgments: [
+          judgment({ call: "a" }),
+          judgment({ call: "a", rule: "rule-once" }),
+          judgment({ call: "a", rule: "rule-twice" }),
+          judgment({ call: "a", rule: "rule-kept", result: "지킴" }),
+          judgment({ call: "b" }),
+          judgment({ call: "b", rule: "rule-twice" }),
+          judgment({ call: "c", rule: "rule-once" }),
+        ],
+      });
+
+      expect(details.get("sample-rule")?.pairs).toEqual([
+        { id: "rule-twice", together: 2 },
+        { id: "rule-once", together: 1 },
+      ]);
+    });
+  });
+
+  describe("시험 세션의 판정과 세션을 가리지 못하는 판정이 섞인 경우", () => {
+    test("시험은 따로 세고 가리지 못한 줄은 기본 수에 넣고 센다", () => {
+      const { rows, undividedLines, details } = buildRules({
+        judgments: [
+          judgment({ call: "a", session: "sess-test" }),
+          judgment({ call: "a", session: "sess-test" }),
+          judgment({ call: "b", session: "sess-gone", result: "지킴" }),
+        ],
+        sessions: factsOf({ "sess-test": { test: true } }),
+      });
+
+      expect(rows[0]?.test).toEqual({ blocked: 0, judged: 2 });
+      expect(details.get("sample-rule")?.judgments).toEqual({
+        violated: 0,
+        kept: 1,
+        notApplicable: 0,
+        unknown: 0,
+      });
+      expect(undividedLines).toBe(1);
+    });
+  });
+
+  describe("상태 가르기", () => {
+    const cases: {
+      when: string;
+      input: Parameters<typeof buildRules>[0];
+      status: RuleRow["status"];
+      reason: RuleRow["reason"];
+    }[] = [
+      {
+        when: "지킨 판정만 있는 경우",
+        input: { judgments: [judgment({ result: "지킴" })] },
+        status: "never-hit",
+        reason: { key: "never-hit", n: 1 },
+      },
+      {
+        when: "어긴 판정이 있는 경우",
+        input: { judgments: [judgment()] },
+        status: "watching",
+        reason: { key: "watching-other", n: null },
+      },
+      {
+        when: "모름과 해당 없음뿐인 경우",
+        input: {
+          judgments: [
+            judgment({ call: "a", result: "모름" }),
+            judgment({ call: "b", result: "해당없음" }),
+          ],
+          loads: [load()],
+        },
+        status: "watching",
+        reason: { key: "watching-unknown-only", n: 2 },
+      },
+      {
+        when: "규칙 파일이 실리기만 한 경우",
+        input: {
+          loads: [
+            load(),
+            load({ again: true }),
+            load({ file: ".claude/rules/other.md" }),
+            load({ repo: "other-repo" }),
+          ],
+        },
+        status: "watching",
+        reason: { key: "watching-loaded-only", n: 2 },
+      },
+    ];
+
+    for (const { when, input, status, reason } of cases) {
+      describe(when, () => {
+        test(`${String(status)} 갈래로 낸다`, () => {
+          const { rows } = buildRules(input);
+
+          expect(rows[0]).toMatchObject({ status, reason });
+        });
+      });
+    }
+  });
+});
