@@ -116,9 +116,6 @@
   --radius-lg: 6px;
   --radius-xl: 8px;
 
-  --breakpoint-*: initial;
-  --breakpoint-wide: 1000px;
-
   --shadow-*: initial;
   --inset-shadow-*: initial;
   --drop-shadow-*: initial;
@@ -134,6 +131,12 @@
     var(--ease-out);
   --animate-fade-out: fade-out --theme(--transition-duration-panel)
     var(--ease-out) forwards;
+}
+
+/* static이 아니면 빌드가 이 변수를 빼서 화면 코드가 폭을 읽지 못한다. */
+@theme static {
+  --breakpoint-*: initial;
+  --breakpoint-wide: 1000px;
 }
 
 @keyframes running {
