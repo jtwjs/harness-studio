@@ -45,7 +45,7 @@ type ParsedLine =
     };
 
 const WORDS: Record<HookOutcome, string[]> = {
-  passed: ["pass", "clean", "formatted", "paired"],
+  passed: ["pass", "clean", "formatted", "paired", "scoring"],
   blocked: ["blocked"],
   asked: ["ask"],
   noticed: ["warn", "notice", "shown", "injected", "drift"],
@@ -64,6 +64,7 @@ const WORDS: Record<HookOutcome, string[]> = {
     "notool",
     "notworktree",
     "noword",
+    "nonhuman",
   ],
   unseen: ["error", "unknown", "badinput", "nofmt", "nopython", "noyaml"],
 };
