@@ -70,9 +70,9 @@
     {
       "step": 10,
       "name": "core-routes-and-origin",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 c774e66"
+      "summary": "테스트 c774e66. 구현 1041495. 무변경 판정 0 · 통과 판정 0 · /health도 출처 검사를 거친다 · 못 본 것: 실제 브라우저에서 다른 사이트의 화면이 부르는 것(화면을 띄우는 단계에서 본다)"
     },
     {
       "step": 11,
