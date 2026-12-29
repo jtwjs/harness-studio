@@ -98,9 +98,10 @@
     {
       "step": 14,
       "name": "parts-check",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "Aside로 /parts를 1440과 720, 두 판에서 봤다. 다른 곳은 step 15와 16에서 고쳤다. AC-55: 시스템이 어두우면 어두운 판으로 열린다. AC-143: vite preview의 /parts에 부품 페이지가 없다. 어두운 판의 번쩍임 없음(여덟 번 재서 판이 첫 그림보다 먼저). 번들: 첫 화면 JS 244.54kB, radix-ui는 창 · 메뉴 · 스위치와 그것이 부르는 것만 든다. 남긴 것: 한 줄이 긴 명령은 줄바꿈으로만 접는다(사용자에게 묻는다). 미확인: 낮은 부하에서의 첫 목록 시간"
     },
     {
       "step": 15,
@@ -112,8 +113,9 @@
     {
       "step": 16,
       "name": "narrow-table",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "720에서 표가 밀지 않아도 다 보인다(표의 자리와 내용이 모두 638px). 테스트 6a09023(새 테스트 없음) · 구현 a5c526d"
     }
   ]
 }
