@@ -28,9 +28,9 @@
     {
       "step": 4,
       "name": "product-facts",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 538e8e9"
+      "summary": "테스트 538e8e9. 구현 9b4569c. 무변경 판정 0 · 통과 판정 0 · 칸 수 6. 「푸는 문제」의 둘째 문장은 검증 세션이 사실의 꼴로 고쳤다(구현 세션이 지시로 읽힌다고 알림)"
     }
   ]
 }
