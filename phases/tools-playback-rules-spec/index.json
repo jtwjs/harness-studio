@@ -8,7 +8,8 @@
       "step": 1,
       "name": "contract-types",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 5922598"
     },
     {
       "step": 2,
