@@ -127,6 +127,20 @@
   --default-transition-timing-function: var(--ease-out);
 }
 
+@utility focus-inset {
+  &:focus-visible {
+    outline-offset: -2px;
+  }
+}
+
+@utility disabled-look {
+  &:disabled {
+    border-color: var(--line);
+    color: var(--ink-faint);
+    cursor: default;
+  }
+}
+
 @layer base {
   body {
     background-color: var(--canvas);
