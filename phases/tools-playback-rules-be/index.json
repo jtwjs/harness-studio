@@ -50,7 +50,8 @@
       "step": 7,
       "name": "rule-rows",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 2385a9a"
     },
     {
       "step": 8,
