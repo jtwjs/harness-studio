@@ -22,7 +22,8 @@
       "step": 3,
       "name": "hook-log-source",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 6c74302"
     },
     {
       "step": 4,
