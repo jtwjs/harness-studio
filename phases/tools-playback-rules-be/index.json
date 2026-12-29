@@ -1,0 +1,74 @@
+{
+  "project": "harness-studio",
+  "phase": "tools-playback-rules-be",
+  "docs": "docs/plans/playback-first-2026-12-29",
+  "after": ["tools-playback-rules-spec"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "config",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 2,
+      "name": "rule-log-source",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "hook-log-source",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 4,
+      "name": "session-log-source",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 5,
+      "name": "rule-files-source",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 6,
+      "name": "hook-rows",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 7,
+      "name": "rule-rows",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 8,
+      "name": "list-order-and-daily",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 9,
+      "name": "scenes-model",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 10,
+      "name": "core-routes-and-origin",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 11,
+      "name": "playback-routes",
+      "status": "pending",
+      "tdd": true
+    }
+  ]
+}

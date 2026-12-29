@@ -1,0 +1,32 @@
+{
+  "project": "harness-studio",
+  "phase": "tools-playback-base",
+  "docs": "docs/plans/playback-first-2026-12-29",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "server-pair-test-target",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "web-alias-and-layer-lint",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "web-render-helper",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 4,
+      "name": "product-facts",
+      "status": "pending",
+      "tdd": false
+    }
+  ]
+}
