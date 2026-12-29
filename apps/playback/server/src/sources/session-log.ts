@@ -1,8 +1,8 @@
 import { createReadStream } from "node:fs";
-import { readdir, readFile } from "node:fs/promises";
+import { readdir } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { createInterface } from "node:readline";
-import { splitLines } from "./log-lines.ts";
+import { readLines } from "./log-lines.ts";
 
 export type SessionEvent =
   | { kind: "call"; call: string; message: string; tool: string; atMs: number }
@@ -211,16 +211,20 @@ export const readCallSource = (
 export const readSession = async (
   file: string,
 ): Promise<SessionEvents | null> => {
-  const text = await readFile(file, "utf8").catch(() => null);
-  if (text === null) return null;
+  const events: SessionEvent[] = [];
+  let brokenLines = 0;
 
-  const parsed = splitLines(text).flatMap((line) => {
-    const json = parseJson(line.text);
-    if (json) return [parseLine(json.value)];
+  try {
+    for await (const { text, unterminated } of readLines(file)) {
+      const json = parseJson(text);
+      const parsed = json && parseLine(json.value);
+      if (parsed) events.push(...parsed);
+      else if (json || !unterminated) brokenLines += 1;
+    }
+  } catch {
+    return null;
+  }
 
-    return line.unterminated ? [] : [null];
-  });
-  const events = parsed.flatMap((line) => line ?? []);
   const lastMs = events
     .filter((event) => event.kind !== "user")
     .reduce((latest, { atMs }) => Math.max(latest, atMs), -Infinity);
@@ -228,6 +232,6 @@ export const readSession = async (
   return {
     events,
     lastMs: lastMs === -Infinity ? null : lastMs,
-    brokenLines: parsed.filter((line) => line === null).length,
+    brokenLines,
   };
 };

@@ -1,3 +1,4 @@
+import { createReadStream } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
@@ -18,6 +19,36 @@ export const splitLines = (text: string): LogLine[] => {
     }))
     .filter((line) => line.text.trim() !== "");
 };
+
+const NEWLINE = 0x0a;
+
+/** 큰 파일을 통째로 올리지 않고 조각마다 줄을 낸다. 빈 줄은 뺀다. 읽지 못하면 던진다. */
+export async function* readLines(path: string): AsyncGenerator<LogLine> {
+  const chunks: AsyncIterable<Buffer> = createReadStream(path);
+  /** 글자가 조각의 경계에 걸릴 수 있어, 줄이 끝날 때까지 바이트로 둔다. */
+  let pending: Buffer[] = [];
+
+  const takeLine = (unterminated: boolean): LogLine[] => {
+    const text = Buffer.concat(pending).toString("utf8");
+    pending = [];
+
+    return text.trim() === "" ? [] : [{ text, unterminated }];
+  };
+
+  for await (const chunk of chunks) {
+    let start = 0;
+    let end = chunk.indexOf(NEWLINE);
+    while (end !== -1) {
+      pending.push(chunk.subarray(start, end));
+      yield* takeLine(false);
+      start = end + 1;
+      end = chunk.indexOf(NEWLINE, start);
+    }
+    pending.push(chunk.subarray(start));
+  }
+
+  yield* takeLine(true);
+}
 
 /** 폴더에서 그 확장자의 파일을 이름 차례로 읽는다. 폴더를 읽지 못하면 줄도 못 읽은 파일도 없다. `null`은 설정하지 않은 폴더다. */
 export const readLogLines = async (

@@ -18,6 +18,11 @@ import {
 import { orderRows, type RepoOf, type SessionFacts } from "./model/rows.ts";
 import { buildRuleRows } from "./model/rule-rows.ts";
 import { buildScenes, patternCounts } from "./model/scenes.ts";
+import {
+  createFileMemory,
+  type FileMemory,
+  mapInBatches,
+} from "./sources/file-memory.ts";
 import { readHookLog } from "./sources/hook-log.ts";
 import {
   findRepoRoot,
@@ -35,6 +40,7 @@ import {
 } from "./sources/session-log.ts";
 
 type Deps = { config: Config; home: string; now: () => Date };
+type Context = Deps & { memory: FileMemory<SessionEvents> };
 
 type Logs = Awaited<ReturnType<typeof readLogs>>;
 type Records = Awaited<ReturnType<typeof readRecords>>;
@@ -51,7 +57,7 @@ type Route = {
   /** 서버 로그에 쓰는 경로의 꼴이다. */
   shape: string;
   path: RegExp;
-  answer: (deps: Deps, param: string) => Promise<Response>;
+  answer: (context: Context, param: string) => Promise<Response>;
 };
 
 const ERROR_STATUS = {
@@ -60,24 +66,10 @@ const ERROR_STATUS = {
   unreadable: 500,
 } as const satisfies Partial<Record<ApiError["error"], number>>;
 
-/** 세션 파일은 클 수 있어 한꺼번에 다 열지 않는다. */
-const FILES_AT_ONCE = 16;
-
 const json = (body: Body, status = 200) => Response.json(body, { status });
 
 const refuse = (error: keyof typeof ERROR_STATUS) =>
   json({ error }, ERROR_STATUS[error]);
-
-const mapInBatches = async <Item, Result>(
-  items: Item[],
-  run: (item: Item) => Promise<Result>,
-): Promise<Result[]> => {
-  if (items.length === 0) return [];
-
-  const done = await Promise.all(items.slice(0, FILES_AT_ONCE).map(run));
-
-  return [...done, ...(await mapInBatches(items.slice(FILES_AT_ONCE), run))];
-};
 
 const readLogs = async (config: Config) => {
   const [ruleLog, hookLog, sessionFiles] = await Promise.all([
@@ -93,38 +85,46 @@ type Session = {
   id: string;
   startFolder: string | null;
   test: boolean;
-  /** 세션 파일과 서브에이전트의 파일마다 하나다. 막힌 적이 없는 세션이면 비어 있다. */
+  /** 세션 파일과 서브에이전트의 파일마다 하나다. 막힌 적이 없거나 행동을 읽지 않았으면 비어 있다. */
   files: SessionEvents[];
 };
 
-/** 서브에이전트의 파일이 많은 세션이 있어, 세션이 아니라 파일을 묶어 읽는다. */
-const readBlockedFiles = async (sessionFiles: [string, string][]) => {
-  const paths = await mapInBatches(sessionFiles, async ([id, file]) =>
-    [file, ...(await findSubagentFiles(file))].map((path) => ({ id, path })),
-  );
-  const read = await mapInBatches(paths.flat(), async ({ id, path }) => ({
-    id,
-    file: await readSession(path),
-  }));
+type BlockedFiles = Map<string, SessionEvents[]>;
 
-  return Map.groupBy(read, ({ id }) => id);
+const readBlockedFiles = async (
+  { ruleLog, sessionFiles }: Logs,
+  memory: FileMemory<SessionEvents>,
+): Promise<BlockedFiles> => {
+  const blocked = new Set(ruleLog.denies.map(({ session }) => session));
+  const sessions = await mapInBatches(
+    [...sessionFiles].filter(([id]) => blocked.has(id)),
+    async ([id, file]) => ({
+      id,
+      paths: [file, ...(await findSubagentFiles(file))],
+    }),
+  );
+  const read = await memory.readAll(sessions.flatMap(({ paths }) => paths));
+
+  return new Map(
+    sessions.map(({ id, paths }) => [
+      id,
+      paths.flatMap((path) => read.get(path) ?? []),
+    ]),
+  );
 };
 
-const readSessions = async (
+const readSessions = (
   { ruleLog, hookLog, sessionFiles }: Logs,
+  blockedFiles: BlockedFiles,
   tempRoots: string[],
 ): Promise<Session[]> => {
   const { denies, judgments, loads } = ruleLog;
-  const blocked = new Set(denies.map(({ session }) => session));
   const named = new Set(
     [...denies, ...judgments, ...loads, ...hookLog.lines].flatMap(
       ({ session }) => session ?? [],
     ),
   );
   const files = [...sessionFiles].filter(([id]) => named.has(id));
-  const blockedFiles = await readBlockedFiles(
-    files.filter(([id]) => blocked.has(id)),
-  );
 
   return mapInBatches(files, async ([id, file]) => {
     const startFolder = await readStartFolder(file);
@@ -135,7 +135,7 @@ const readSessions = async (
       test:
         startFolder !== null &&
         tempRoots.some((root) => isInside(startFolder, root)),
-      files: (blockedFiles.get(id) ?? []).flatMap((read) => read.file ?? []),
+      files: blockedFiles.get(id) ?? [],
     };
   });
 };
@@ -205,9 +205,12 @@ const readRepos = async (sessions: Session[], home: string) => {
   };
 };
 
-const readRecords = async ({ config, home }: Deps) => {
-  const logs = await readLogs(config);
-  const sessions = await readSessions(logs, config.tempRoots);
+const readRecords = async (
+  { config, home }: Deps,
+  logs: Logs,
+  blockedFiles: BlockedFiles,
+) => {
+  const sessions = await readSessions(logs, blockedFiles, config.tempRoots);
   for (const { kind, lines } of logs.ruleLog.unreadKinds) {
     console.log(`읽지 않는 종류: ${kind} ${lines}줄`);
   }
@@ -272,8 +275,22 @@ const buildModel = (records: Records, now: Date) => {
   };
 };
 
-const readModel = async (deps: Deps) =>
-  buildModel(await readRecords(deps), deps.now());
+const readModel = async (context: Context) => {
+  const logs = await readLogs(context.config);
+  const blockedFiles = await readBlockedFiles(logs, context.memory);
+
+  return buildModel(
+    await readRecords(context, logs, blockedFiles),
+    context.now(),
+  );
+};
+
+/** 세션의 행동을 읽지 않는다. 상태는 행동을 다 읽기 전에도 답한다. */
+const readModelWithoutEvents = async (context: Context) => {
+  const logs = await readLogs(context.config);
+
+  return buildModel(await readRecords(context, logs, new Map()), context.now());
+};
 
 /** 앞의 파일부터 하나씩 읽다가 값이 나오면 멈춘다. */
 const firstFound = async (
@@ -304,13 +321,14 @@ const hasKnownLines = async (
   }
 };
 
-const answerStatus = async (deps: Deps) => {
-  const { records, hooks, rules, measured } = await readModel(deps);
+const answerStatus = async (context: Context) => {
+  const { records, hooks, rules, measured } =
+    await readModelWithoutEvents(context);
   const { ruleLog, hookLog, repos } = records;
 
   return json({
     folders: await checkFolders({
-      config: deps.config,
+      config: context.config,
       repoRoots: repos.roots,
       hasKnownLines: (key) => hasKnownLines(records, key),
     }),
@@ -324,13 +342,13 @@ const answerStatus = async (deps: Deps) => {
       { key: "rule-log" as const, files: ruleLog.unreadableFiles },
       { key: "hook-log" as const, files: hookLog.unreadableFiles },
     ].filter(({ files }) => files > 0),
-    reading: false,
+    reading: context.memory.isReading(),
     readAt: measured.readAt,
   });
 };
 
-const answerRules = async (deps: Deps) => {
-  const { hooks, rules, measured } = await readModel(deps);
+const answerRules = async (context: Context) => {
+  const { hooks, rules, measured } = await readModel(context);
 
   return json({
     rows: orderRows([...hooks.rows, ...rules.rows]),
@@ -339,8 +357,8 @@ const answerRules = async (deps: Deps) => {
   });
 };
 
-const answerRule = async (deps: Deps, id: string) => {
-  const { rules, measured } = await readModel(deps);
+const answerRule = async (context: Context, id: string) => {
+  const { rules, measured } = await readModel(context);
   const row = rules.rows.find((rule) => rule.id === id);
   const counts = rules.details.get(id);
   if (row === undefined || counts === undefined) return refuse("not-found");
@@ -386,8 +404,8 @@ const NOT_FOR_HOOKS = {
   fixedAt: "unknown",
 } as const satisfies Partial<RuleDetailResponse>;
 
-const answerHook = async (deps: Deps, name: string) => {
-  const model = await readModel(deps);
+const answerHook = async (context: Context, name: string) => {
+  const model = await readModel(context);
   const { hooks, facts, repoOf, measured } = model;
   const row = hooks.rows.find(({ kind, id }) => kind === "hook" && id === name);
   if (row === undefined) return refuse("not-found");
@@ -405,8 +423,8 @@ const answerHook = async (deps: Deps, name: string) => {
   });
 };
 
-const answerUnknownHook = async (deps: Deps) => {
-  const model = await readModel(deps);
+const answerUnknownHook = async (context: Context) => {
+  const model = await readModel(context);
   const row = model.hooks.rows.find(({ kind }) => kind === "hook-unknown");
   if (row === undefined) return refuse("not-found");
 
@@ -421,7 +439,7 @@ const answerUnknownHook = async (deps: Deps) => {
   });
 };
 
-const answerSource = async ({ config }: Deps, call: string) => {
+const answerSource = async ({ config }: Context, call: string) => {
   const { ruleLog, sessionFiles } = await readLogs(config);
   const deny = ruleLog.denies.find((line) => line.call === call);
   if (deny === undefined) return refuse("not-found");
@@ -472,29 +490,54 @@ const answerApi = (
   method: string,
   pathname: string,
   route: Route | undefined,
-  deps: Deps,
+  context: Context,
 ): Response | Promise<Response> => {
   if (method !== "GET") return refuse("bad-request");
   if (route === undefined) return refuse("not-found");
 
   const param = decode(route.path.exec(pathname)?.[1] ?? "");
 
-  return param === null ? refuse("bad-request") : route.answer(deps, param);
+  return param === null ? refuse("bad-request") : route.answer(context, param);
 };
 
-export const createHandler =
-  (deps: Deps) =>
-  async ({ url, method }: Request): Promise<Response | null> => {
-    const { pathname } = new URL(url);
-    if (!pathname.startsWith("/api/")) return null;
+const handle = async (
+  { url, method }: Request,
+  context: Context,
+): Promise<Response | null> => {
+  const { pathname } = new URL(url);
+  if (!pathname.startsWith("/api/")) return null;
 
-    const startedAt = performance.now();
-    const route = ROUTES.find(({ path }) => path.test(pathname));
+  const startedAt = performance.now();
+  const route = ROUTES.find(({ path }) => path.test(pathname));
 
-    try {
-      return await answerApi(method, pathname, route, deps);
-    } finally {
-      const took = Math.round(performance.now() - startedAt);
-      console.log(`${route?.shape ?? "/api/*"} ${took}ms`);
-    }
+  try {
+    return await answerApi(method, pathname, route, context);
+  } finally {
+    const took = Math.round(performance.now() - startedAt);
+    console.log(`${route?.shape ?? "/api/*"} ${took}ms`);
+  }
+};
+
+const readAhead = async ({ config, memory }: Context) => {
+  try {
+    await readBlockedFiles(await readLogs(config), memory);
+  } catch (error) {
+    // 예외의 메시지에는 경로가 들 수 있다.
+    console.error(error instanceof Error ? error.name : typeof error);
+  }
+};
+
+export const createPlayback = (
+  deps: Deps,
+): {
+  handle: (request: Request) => Promise<Response | null>;
+  /** 막힌 세션의 행동을 메모리에 읽어 둔다. 던지지 않는다. */
+  readAhead: () => Promise<void>;
+} => {
+  const context = { ...deps, memory: createFileMemory(readSession) };
+
+  return {
+    handle: (request) => handle(request, context),
+    readAhead: () => readAhead(context),
   };
+};
