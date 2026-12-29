@@ -21,9 +21,9 @@
     {
       "step": 3,
       "name": "class-merge",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 eb3bf5e"
+      "summary": "글자 크기와 색을 같이 준 클래스가 둘 다 남는다. 테스트 eb3bf5e · 구현 0c3d045"
     },
     {
       "step": 4,
