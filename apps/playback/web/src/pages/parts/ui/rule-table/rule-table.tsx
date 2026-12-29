@@ -1,5 +1,6 @@
 import { Fragment, type ReactNode, useState } from "react";
 
+import { useIsWideWindow } from "@/shared/model/wide-window";
 import { NoValue } from "@/shared/ui/no-value";
 import {
   GroupRow,
@@ -14,10 +15,9 @@ import { TrendBars } from "@/shared/ui/trend-bars";
 import {
   type DocRow,
   type HookRow,
-  RULE_COLUMN_WIDTHS,
   RULE_COLUMNS,
   RULE_GROUPS,
-  RULE_TABLE_MIN_WIDTH,
+  RULE_LAYOUTS,
 } from "../../config/rule-samples";
 
 interface RuleTableProps {
@@ -29,6 +29,8 @@ const ignore = () => {};
 
 export const RuleTable = ({ selectedName, onSelect }: RuleTableProps) => {
   const [closedIds, setClosedIds] = useState<string[]>([]);
+  const { columnWidths, minWidth, trendStep } =
+    RULE_LAYOUTS[useIsWideWindow() ? "wide" : "narrow"];
 
   const toggleGroup = (id: string) =>
     setClosedIds((ids) =>
@@ -38,8 +40,8 @@ export const RuleTable = ({ selectedName, onSelect }: RuleTableProps) => {
   return (
     <Table
       label="규칙"
-      columnWidths={RULE_COLUMN_WIDTHS}
-      minWidth={RULE_TABLE_MIN_WIDTH}
+      columnWidths={columnWidths}
+      minWidth={minWidth}
       head={RULE_COLUMNS.map((column, index) => (
         <SortHeader
           key={column}
@@ -78,7 +80,7 @@ export const RuleTable = ({ selectedName, onSelect }: RuleTableProps) => {
                       </RowButton>
                     </TableCell>
                     {row.type === "hook" ? (
-                      <HookCells row={row} />
+                      <HookCells row={row} trendStep={trendStep} />
                     ) : (
                       <DocCells row={row} />
                     )}
@@ -92,14 +94,19 @@ export const RuleTable = ({ selectedName, onSelect }: RuleTableProps) => {
   );
 };
 
-const HookCells = ({ row }: { row: HookRow }) => (
+interface HookCellsProps {
+  row: HookRow;
+  trendStep: 4 | 2;
+}
+
+const HookCells = ({ row, trendStep }: HookCellsProps) => (
   <>
     <TableCell>훅</TableCell>
     <TableCell isNumber>
       <div className="flex items-center justify-end gap-2">
         <TrendBars
           days={row.trend}
-          step={4}
+          step={trendStep}
           label={`최근 30일 차단 ${row.blocks}회`}
         />
         <span className="min-w-9 text-ink">{row.blocks}</span>
@@ -120,7 +127,9 @@ const HookCells = ({ row }: { row: HookRow }) => (
 
 const DocCells = ({ row: { judged } }: { row: DocRow }) => (
   <>
-    <TableCell>문서 규칙</TableCell>
+    <TableCell>
+      <span className="whitespace-nowrap">문서 규칙</span>
+    </TableCell>
     <TableCell isNumber colSpan={4}>
       {judged ? (
         <div className="flex items-baseline justify-end gap-4">

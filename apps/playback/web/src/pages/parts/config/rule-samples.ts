@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 
 import type { StatusKind } from "@/shared/ui/status-mark";
+import type { Table } from "@/shared/ui/table";
 import type { TrendBars } from "@/shared/ui/trend-bars";
 
 import { TRENDS } from "./trend-samples";
@@ -41,9 +42,23 @@ export const RULE_COLUMNS = [
   "차단 세션",
 ];
 
-export const RULE_COLUMN_WIDTHS = [null, 84, 196, 140, 98, 84];
+type RuleLayout = Pick<
+  ComponentProps<typeof Table>,
+  "columnWidths" | "minWidth"
+> & { trendStep: ComponentProps<typeof TrendBars>["step"] };
 
-export const RULE_TABLE_MIN_WIDTH = 800;
+export const RULE_LAYOUTS: Record<"wide" | "narrow", RuleLayout> = {
+  wide: {
+    columnWidths: [null, 84, 196, 140, 98, 84],
+    minWidth: 800,
+    trendStep: 4,
+  },
+  narrow: {
+    columnWidths: [null, 66, 122, 130, 82, 70],
+    minWidth: 620,
+    trendStep: 2,
+  },
+};
 
 export const RULE_GROUPS: RuleGroup[] = [
   {

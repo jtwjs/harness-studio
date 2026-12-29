@@ -1,14 +1,11 @@
 import { useState } from "react";
 
+import { useIsWideWindow } from "@/shared/model/wide-window";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { SortHeader, Table, TableCell, TableRow } from "@/shared/ui/table";
 import { TrendBars } from "@/shared/ui/trend-bars";
 
-import {
-  RULE_COLUMN_WIDTHS,
-  RULE_COLUMNS,
-  RULE_TABLE_MIN_WIDTH,
-} from "../../config/rule-samples";
+import { RULE_COLUMNS, RULE_LAYOUTS } from "../../config/rule-samples";
 import { TRENDS } from "../../config/trend-samples";
 import { PartSample } from "../part-sample";
 import { PartSection } from "../part-section";
@@ -19,6 +16,8 @@ const ignore = () => {};
 
 export const TableSection = () => {
   const [selectedName, setSelectedName] = useState("name-guard");
+  const { columnWidths, minWidth } =
+    RULE_LAYOUTS[useIsWideWindow() ? "wide" : "narrow"];
 
   return (
     <PartSection
@@ -31,8 +30,8 @@ export const TableSection = () => {
       <PartSample name="받는 동안">
         <Table
           label="받는 중"
-          columnWidths={RULE_COLUMN_WIDTHS}
-          minWidth={RULE_TABLE_MIN_WIDTH}
+          columnWidths={columnWidths}
+          minWidth={minWidth}
           head={RULE_COLUMNS.map((column, index) => (
             <SortHeader
               key={column}
