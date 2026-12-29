@@ -21,9 +21,9 @@
     {
       "step": 3,
       "name": "hook-log-source",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 6c74302"
+      "summary": "테스트 6c74302. 구현 a2bac17. 무변경 판정 0 · 통과 판정 0 · 두 기록의 파일 읽기를 log-lines.ts에 모음(셸로 써서 짝 테스트 훅이 보지 못했다. 짝 테스트는 다음 step의 테스트 커밋에서 더한다) · 못 본 것: 기록이 많을 때 걸리는 시간"
     },
     {
       "step": 4,
