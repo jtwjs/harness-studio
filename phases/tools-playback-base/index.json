@@ -21,15 +21,16 @@
     {
       "step": 3,
       "name": "web-render-helper",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 5d73f55"
+      "summary": "테스트 5d73f55. 구현 538e8e9. 무변경 판정 0 · 통과 판정 0(화면 테스트 4개 통과, Vitest가 @/ 별칭을 푼다). 청크 243.93 kB · gzip 75.69 kB(서버 상태 도구가 들어와 25.57 kB 늘었다)"
     },
     {
       "step": 4,
       "name": "product-facts",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 538e8e9"
     }
   ]
 }
