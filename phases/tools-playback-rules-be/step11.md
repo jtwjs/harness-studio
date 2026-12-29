@@ -35,7 +35,7 @@
      - `repoOf`는 세션의 작업 폴더에서 찾은 레포의 폴더 이름을 내고, 못 찾았으면 줄의 `repo`를 낸다
   4. `model`의 함수로 줄 · 장면 · 수를 내고 `orderRows`의 차례로 싣는다. `buildHookRows`의 `hasRuleLog`는 `RuleLog.first`가 `null`이 아닌지다. `buildHookRows`가 낸 `offListHooks`는 `StatusResponse.offListHooks`에 그대로 싣는다. 목록에 넣지 않은 훅의 이름으로 `GET /api/rules/hook/<훅 이름>`을 부르면 404다(목록에 없는 이름이다)
 - 상세의 칸
-  - 훅: `byRepo`는 `blockedByRepo`, `patterns`는 `patternCounts`의 값이다. `judgments`와 `rates`는 `null`, `pairs`는 빈 배열이다
+  - 훅: `byRepo`는 `blockedByRepo`, `patterns`는 `patternCounts`의 값이다(`buildScenes`에 넘긴 것과 같은 `rowOf`를 넘긴다). `judgments`와 `rates`는 `null`, `pairs`는 빈 배열이다
   - 글 규칙: `buildRuleRows`의 `details`를 싣는다. `scenes`는 빈 배열, `patterns`는 `null`이다
   - `hook-unknown`: `row`와 `scenes`만 싣는다. `byRepo`와 `pairs`는 빈 배열, `patterns` · `judgments` · `rates`는 `null`이다. 그 줄이 목록에 없으면 404다
 - `StatusResponse.undividedLines`는 `buildHookRows`와 `buildRuleRows`가 낸 수의 합이다. `brokenLines`는 규칙 기록과 훅 기록의 합이다

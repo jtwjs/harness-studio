@@ -25,7 +25,7 @@
 - `apps/playback/server/src/model/scenes.ts`를 만든다
   - `buildScenes(input: { denies: Deny[]; rowOf: (deny: Deny) => string | null; sessions: Map<string, SessionEvents | null>; facts: SessionFacts; denyOfCall: Map<string, Deny[]>; now: Date }): Scene[]`: 한 줄(훅 하나나 `hook-unknown`)의 거절 줄들을 받아 장면을 낸다. 거절 줄 하나가 장면 하나다. 시각이 나중인 것부터 놓는다
   - `rowOf`는 거절 줄이 목록의 어느 줄에 드는지를 낸다(`model/hook-rows.ts`의 `createHookOf`가 만든 함수를 부르는 쪽이 넘긴다). 「같은 규칙」은 이 값이 같다는 뜻이다. 이 값이 빈 글자(「훅 미상」)이면 규칙 값(`rule`)까지 같아야 같은 규칙이다
-  - `patternCounts(input: { denies: Deny[]; facts: SessionFacts }): { pattern: string; blocked: number }[]`: 상세마다의 막은 수다. 시험 세션의 거절 줄은 뺀다. 수가 큰 차례이고, 같으면 `pattern`의 글자 차례다. 메시지를 모르는 거절 줄은 줄마다 한 번이다. 한 메시지에서 같은 상세가 같이 막힌 것은 한 번, 다른 상세가 같이 막힌 것은 상세마다 한 번이다
+  - `patternCounts(input: { denies: Deny[]; rowOf: (deny: Deny) => string | null; facts: SessionFacts }): { pattern: string; blocked: number }[]`: 상세마다의 막은 수다. 상세의 글자는 `buildScenes`의 `pattern`과 같은 함수로 낸다. 시험 세션의 거절 줄은 뺀다. 수가 큰 차례이고, 같으면 `pattern`의 글자 차례다. 메시지를 모르는 거절 줄은 줄마다 한 번이다. 한 메시지에서 같은 상세가 같이 막힌 것은 한 번, 다른 상세가 같이 막힌 것은 상세마다 한 번이다
 - 장면의 칸
   - `pattern`: 규칙 값이 `훅/상세` 꼴이면 `/` 뒤의 글자, 막는 패턴의 id이면 그 id, 훅 이름뿐이면 빈 글자다
   - `together`: 같은 세션의 같은 메시지에서 그 줄에 같이 막힌 호출의 수다. 한 호출에 거절 줄이 둘이어도 호출은 하나다. 메시지를 모르면 1이다
