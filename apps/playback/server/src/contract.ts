@@ -55,6 +55,10 @@ export type RuleRow = {
   skipped: Count | null;
   unseen: Count | null;
   blockedRate: Ratio | null;
+  /** `judgments`와 `violationRate`는 글 규칙만 값이 있다. */
+  judgments: Judgments | null;
+  /** `part`는 어김, `whole`은 어김과 지킴의 합이다. 판정이 모두 해당 없음이나 모름이면 둘 다 0이다. */
+  violationRate: Ratio | null;
   /** 세션을 몰라 `againInSession`과 `sessions`에 못 넣은 거절 줄의 수다. */
   noSession: number;
   /** 기록의 첫 줄보다 앞의 날은 없고, 막음이 없는 날은 0이다. 최근 30일까지다. */
@@ -107,9 +111,8 @@ export type RuleDetailResponse = {
   row: RuleRow;
   scenes: Scene[];
   byRepo: RepoCounts[];
-  /** `judgments`와 `rates`는 글 규칙만 값이 있다. */
-  judgments: Judgments | null;
-  rates: { byJudgment: Ratio; byWork: Ratio } | null;
+  /** 글 규칙만 값이 있다. 브랜치를 아는 어김과 지킴이 없으면 `part`와 `whole`이 0이다. */
+  violationRateByWork: Ratio | null;
   pairs: { id: string; together: number }[];
   /** 훅만 값이 있다. 더한 값이 `row.blocked`보다 클 수 있다. */
   patterns: { pattern: string; blocked: number }[] | null;

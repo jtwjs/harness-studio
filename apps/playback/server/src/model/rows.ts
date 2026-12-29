@@ -64,10 +64,14 @@ const statusRank = ({ status }: RuleRow) =>
 const blockedRank = ({ blocked }: RuleRow) =>
   "value" in blocked ? blocked.value : -1;
 
+const violatedRank = ({ judgments }: RuleRow) =>
+  judgments !== null && "violated" in judgments ? judgments.violated : -1;
+
 export const orderRows = (rows: RuleRow[]): RuleRow[] =>
   rows.toSorted(
     (a, b) =>
       statusRank(a) - statusRank(b) ||
       blockedRank(b) - blockedRank(a) ||
+      violatedRank(b) - violatedRank(a) ||
       (a.id < b.id ? -1 : 1),
   );

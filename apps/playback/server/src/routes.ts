@@ -398,8 +398,7 @@ const hookScenes = ({ records, facts, repoOf, now }: Model, id: string) => {
 };
 
 const NOT_FOR_HOOKS = {
-  judgments: null,
-  rates: null,
+  violationRateByWork: null,
   fixedAt: "unknown",
 } as const satisfies Partial<RuleDetailResponse>;
 

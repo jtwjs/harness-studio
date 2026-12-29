@@ -233,6 +233,8 @@ const hookRow = (
     unseen: runCount(runs.unseen),
     blockedRate:
       runs.ran > 0 ? { part: runs.blocked, whole: runs.ran } : NO_RECORD,
+    judgments: null,
+    violationRate: null,
     noSession: real.filter(({ session }) => session === null).length,
     daily: dailyBlocked({
       blockedAt: blocks.map(({ atMs }) => atMs),
@@ -259,6 +261,8 @@ const unknownHookRow = (denies: Deny[], sessions: SessionFacts): RuleRow => {
     skipped: NO_RECORD,
     unseen: NO_RECORD,
     blockedRate: NO_RECORD,
+    judgments: null,
+    violationRate: null,
     noSession: 0,
     daily: [],
     test: { blocked: test.length, judged: 0 },

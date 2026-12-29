@@ -20,8 +20,7 @@ import {
 } from "./rows.ts";
 
 export type RuleCounts = {
-  judgments: Judgments;
-  rates: { byJudgment: Ratio; byWork: Ratio };
+  violationRateByWork: Ratio;
   byRepo: RepoCounts[];
   pairs: { id: string; together: number }[];
 };
@@ -67,28 +66,29 @@ const countJudgments = (verdicts: Verdict[]): Judgments => {
   };
 };
 
-const ratioOf = (part: number, whole: number): Ratio =>
-  whole === 0 ? NO_RECORD : { part, whole };
-
 const isViolated = ({ result }: Verdict) => result === "어김";
 
-const violationRates = (verdicts: Verdict[]): RuleCounts["rates"] => {
-  const decided = verdicts.filter(
-    ({ result }) => result === "어김" || result === "지킴",
-  );
-  const countWorks = (counted: Verdict[]) =>
-    new Set(
-      counted
-        .filter(({ branch }) => branch !== null)
-        .map(({ repo, branch }) => JSON.stringify([repo, branch])),
-    ).size;
-  const violated = decided.filter(isViolated);
+/** 판정이 한 줄도 없을 때만 「기록 없음」이다. */
+const violationRateOf = (
+  verdicts: Verdict[],
+  count: (counted: Verdict[]) => number,
+): Ratio => {
+  if (verdicts.length === 0) return NO_RECORD;
 
-  return {
-    byJudgment: ratioOf(violated.length, decided.length),
-    byWork: ratioOf(countWorks(violated), countWorks(decided)),
-  };
+  const violated = verdicts.filter(isViolated);
+  const kept = verdicts.filter(({ result }) => result === "지킴");
+
+  return { part: count(violated), whole: count([...violated, ...kept]) };
 };
+
+const countVerdicts = (verdicts: Verdict[]) => verdicts.length;
+
+const countWorks = (verdicts: Verdict[]) =>
+  new Set(
+    verdicts
+      .filter(({ branch }) => branch !== null)
+      .map(({ repo, branch }) => JSON.stringify([repo, branch])),
+  ).size;
 
 const countPairs = (
   id: string,
@@ -159,27 +159,40 @@ const ruleStatus = (judgments: Judgments, loaded: number): RowStatus => {
   return watching("watching-unknown-only", notApplicable + unknown);
 };
 
-const ruleRow = (
-  id: string,
-  strength: Strength | null,
-  status: RowStatus,
-  judgedInTest: number,
-): RuleRow => ({
-  kind: "rule",
+const ruleRow = ({
   id,
-  strength,
-  ...status,
-  blocked: NO_RECORD,
-  againInSession: NO_RECORD,
-  sessions: NO_RECORD,
-  ran: null,
-  skipped: null,
-  unseen: null,
-  blockedRate: null,
-  noSession: 0,
-  daily: [],
-  test: { blocked: 0, judged: judgedInTest },
-});
+  listed,
+  verdicts,
+  loaded,
+  judgedInTest,
+}: {
+  id: string;
+  listed: ListedRule[];
+  verdicts: Verdict[];
+  loaded: number;
+  judgedInTest: number;
+}): RuleRow => {
+  const judgments = countJudgments(verdicts);
+
+  return {
+    kind: "rule",
+    id,
+    strength: strengthOf(listed),
+    ...ruleStatus(judgments, loaded),
+    blocked: NO_RECORD,
+    againInSession: NO_RECORD,
+    sessions: NO_RECORD,
+    ran: null,
+    skipped: null,
+    unseen: null,
+    blockedRate: null,
+    judgments,
+    violationRate: violationRateOf(verdicts, countVerdicts),
+    noSession: 0,
+    daily: [],
+    test: { blocked: 0, judged: judgedInTest },
+  };
+};
 
 export const buildRuleRows = ({
   judgments,
@@ -247,8 +260,7 @@ export const buildRuleRows = ({
       return [
         id,
         {
-          judgments: countJudgments(own),
-          rates: violationRates(own),
+          violationRateByWork: violationRateOf(own, countWorks),
           byRepo: countByRepo(listedByRule.get(id) ?? [], own),
           pairs: countPairs(id, own, violatedTogether),
         },
@@ -257,13 +269,14 @@ export const buildRuleRows = ({
   );
 
   return {
-    rows: [...details].map(([id, counts]) =>
-      ruleRow(
+    rows: ids.map((id) =>
+      ruleRow({
         id,
-        strengthOf(listedByRule.get(id) ?? []),
-        ruleStatus(counts.judgments, countLoads(id)),
-        testLinesByRule.get(id)?.length ?? 0,
-      ),
+        listed: listedByRule.get(id) ?? [],
+        verdicts: verdictsByRule.get(id) ?? [],
+        loaded: countLoads(id),
+        judgedInTest: testLinesByRule.get(id)?.length ?? 0,
+      }),
     ),
     undividedLines: countUndivided(judgments, sessions),
     totals: { must: totalOf("must"), recommended: totalOf("recommended") },
