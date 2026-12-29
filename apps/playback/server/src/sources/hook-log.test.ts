@@ -101,7 +101,7 @@ describe("훅 기록 읽기", () => {
     describe("아는 칸보다 둘이 더 붙은 줄이 하나 있는 경우", () => {
       test("아는 칸으로 읽고 칸이 더 있는 줄의 수 1을 낸다", async () => {
         const log = await readLines([
-          hookLine({ extra: ["project", "more"] }),
+          hookLine({ extra: ["", "", "later", "more"] }),
           hookLine(),
         ]);
 
@@ -273,6 +273,7 @@ describe("훅 기록 읽기", () => {
           lines: [],
           brokenLines: 0,
           widerLines: 0,
+          outsideLines: { project: 0, gate: 0, other: 0 },
           unreadableFiles: 0,
           first: null,
           last: null,

@@ -127,13 +127,39 @@ describe("상태 경로", () => {
       );
       appendFileSync(
         join(dirs.hookLog, "2026-12.tsv"),
-        `broken\n${hookLine({ extra: ["project", "later", "x", "y"] })}\n`,
+        `broken\n${hookLine({ extra: ["", "", "later", "more"] })}\n`,
       );
 
       expect(await status()).toMatchObject({
         brokenLines: 2,
         unreadKinds: [{ kind: "관측", lines: 3 }],
         widerHookLines: 1,
+      });
+    });
+  });
+
+  describe("출처가 없는 옛 줄과 출처가 적힌 줄이 섞인 경우", () => {
+    test("출처가 적힌 줄은 훅의 줄과 수에서 빼고 출처마다 센 수를 낸다", async () => {
+      const before = await rules();
+      const lineFrom = (origin: string, over: Parameters<typeof hookLine>[0]) =>
+        hookLine({ word: "blocked", extra: ["call-sample", origin], ...over });
+      appendFileSync(
+        join(dirs.hookLog, "2026-12.tsv"),
+        [
+          lineFrom("gate", { hook: "tests-pass" }),
+          lineFrom("gate", { hook: "passing-hook" }),
+          lineFrom("gate", { hook: "tests-pass", session: "test" }),
+          lineFrom("project", { hook: "passing-hook" }),
+          lineFrom("brand-new", { hook: "passing-hook" }),
+          "",
+        ].join("\n"),
+      );
+
+      expect((await rules()).rows).toEqual(before.rows);
+      expect(await status()).toMatchObject({
+        outsideHookLines: { project: 1, gate: 2, other: 1 },
+        widerHookLines: 0,
+        brokenLines: 0,
       });
     });
   });
