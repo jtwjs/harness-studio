@@ -292,7 +292,6 @@ const readModelWithoutEvents = async (context: Context) => {
   return buildModel(await readRecords(context, logs, new Map()), context.now());
 };
 
-/** 앞의 파일부터 하나씩 읽다가 값이 나오면 멈춘다. */
 const firstFound = async (
   files: string[],
   read: (file: string) => Promise<string | null>,

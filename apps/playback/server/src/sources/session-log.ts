@@ -129,7 +129,6 @@ const parseLine = (value: unknown): SessionEvent[] | null => {
   return isBroken ? null : complete;
 };
 
-/** 줄을 차례로 읽다가 `pick`이 값을 내면 거기서 멈춘다. */
 const findInFile = async (
   path: string,
   pick: (line: Fields) => string | null,
