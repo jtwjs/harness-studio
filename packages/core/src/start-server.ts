@@ -54,6 +54,8 @@ export function startServer({
     // Bun의 기본값 0.0.0.0은 같은 네트워크의 다른 기기에도 열린다.
     hostname: "127.0.0.1",
     port,
+    // Bun의 기본값은 10초 동안 보낸 것이 없는 연결을 답하기 전에도 끊는다.
+    idleTimeout: 0,
     fetch: async (request, server) => {
       if (!isFromSelf(request, server.port)) {
         return errorResponse("forbidden-origin", 403);
