@@ -23,12 +23,12 @@
 ## 작업
 
 - `apps/playback/server/src/model/scenes.ts`를 만든다
-  - `buildScenes(input: { denies: Deny[]; rowOf: (deny: Deny) => string | null; sessions: Map<string, SessionEvents | null>; facts: SessionFacts; now: Date }): Scene[]`: 한 줄(훅 하나나 `hook-unknown`)의 거절 줄들을 받아 장면을 낸다. 거절 줄 하나가 장면 하나다. 시각이 나중인 것부터 놓는다
-  - `rowOf`는 거절 줄이 목록의 어느 줄에 드는지를 낸다(`model/rules.ts`의 `createHookOf`가 만든 함수를 부르는 쪽이 넘긴다). 「같은 규칙」은 이 값이 같다는 뜻이다
-  - `patternCounts(scenes: Scene[]): { pattern: string; blocked: number }[]`: 상세마다의 막은 수다. 한 메시지에서 같은 상세가 같이 막힌 것은 한 번, 다른 상세가 같이 막힌 것은 상세마다 한 번이다
+  - `buildScenes(input: { denies: Deny[]; rowOf: (deny: Deny) => string | null; sessions: Map<string, SessionEvents | null>; facts: SessionFacts; denyOfCall: Map<string, Deny[]>; now: Date }): Scene[]`: 한 줄(훅 하나나 `hook-unknown`)의 거절 줄들을 받아 장면을 낸다. 거절 줄 하나가 장면 하나다. 시각이 나중인 것부터 놓는다
+  - `rowOf`는 거절 줄이 목록의 어느 줄에 드는지를 낸다(`model/rules.ts`의 `createHookOf`가 만든 함수를 부르는 쪽이 넘긴다). 「같은 규칙」은 이 값이 같다는 뜻이다. 이 값이 빈 글자(「훅 모름」)이면 규칙 값(`rule`)까지 같아야 같은 규칙이다
+  - `patternCounts(input: { denies: Deny[]; facts: SessionFacts }): { pattern: string; blocked: number }[]`: 상세마다의 막은 수다. 시험 세션의 거절 줄은 뺀다. 수가 큰 차례이고, 같으면 `pattern`의 글자 차례다. 메시지를 모르는 거절 줄은 줄마다 한 번이다. 한 메시지에서 같은 상세가 같이 막힌 것은 한 번, 다른 상세가 같이 막힌 것은 상세마다 한 번이다
 - 장면의 칸
   - `pattern`: 규칙 값이 `훅/상세` 꼴이면 `/` 뒤의 글자, 막는 패턴의 id이면 그 id, 훅 이름뿐이면 빈 글자다
-  - `together`: 같은 세션의 같은 메시지에서 그 줄에 같이 막힌 호출의 수다. 메시지를 모르면 1이다
+  - `together`: 같은 세션의 같은 메시지에서 그 줄에 같이 막힌 호출의 수다. 한 호출에 거절 줄이 둘이어도 호출은 하나다. 메시지를 모르면 1이다
   - `alongside`: 막힌 호출과 메시지 번호가 같은 호출 가운데 `together`에 세지 않은 것의 수다. 다른 줄에 막힌 호출도 든다. 혼자 낸 호출이면 0이다. 그 세션의 `SessionEvents`가 없거나 막힌 호출을 세션 기록에서 못 찾았으면 `null`이다(`next`가 `no-record`인 첫 갈래와 같은 때다)
   - `after`: 늘 `unknown`이다
   - `test`: 그 세션이 시험이면 `true`다. 시험 장면도 목록에 넣는다
@@ -36,12 +36,12 @@
   1. 그 세션의 `SessionEvents`가 없다(`null`이거나 표에 없다) · 거절 줄에 부른 번호가 없다 · 그 부른 번호의 호출을 세션 기록에서 못 찾았다 → `no-record`
   2. 막힌 호출의 결과(`result`) 뒤의 일을 차례로 본다. 막힌 호출과 메시지 번호가 같은 호출은 건너뛴다(한 번에 같이 불린 호출이다). 메시지 번호가 다른 첫 호출이 「다음 행동」이다. 그 앞에 사람이 친 줄(`user`)이 먼저 나오면 → `user-interrupted`
   3. 다음 행동이 없다 → 그 세션의 마지막 일(`lastMs`)이 `now`에서 기준 시간 안이면 `running`, 아니면 `none`
-  4. 다음 행동의 부른 번호가 거절 줄에 있다 → 그 거절 줄이 같은 규칙이면 `blocked-again`, 아니면 `blocked-other`. `blocked-again`이면 `nextPattern`에 그 거절 줄의 `pattern`을 싣는다
+  4. 다음 행동의 부른 번호가 거절 줄에 있다 → 그 거절 줄 가운데 하나라도 같은 규칙이면 `blocked-again`, 아니면 `blocked-other`. `blocked-again`이면 `nextPattern`에 그 거절 줄의 `pattern`을 싣는다
   5. 다음 행동의 결과가 있다 → `failed`면 `failure`, 아니면 `success`
   6. 다음 행동의 결과가 없다 → 그 세션의 마지막 일이 기준 시간 안이면 `running`, 아니면 `no-record`
 - 막힌 호출의 결과 줄이 세션 기록에 없으면 막힌 호출 바로 뒤부터 본다
 - 기준 시간은 `status-words.ts`에 둔다. 값은 ARCHITECTURE 「세는 법」이 정본이다
-- 「다음 행동의 부른 번호가 거절 줄에 있다」를 볼 때는 이 줄의 거절 줄만이 아니라 거절 기록 전체를 본다. 그래서 `buildScenes`는 전체 거절 줄에서 부른 번호로 찾는 표를 인자로 더 받는다(`denyOfCall: Map<string, Deny>`)
+- 「다음 행동의 부른 번호가 거절 줄에 있다」를 볼 때는 이 줄의 거절 줄만이 아니라 거절 기록 전체를 본다. 그래서 `buildScenes`는 전체 거절 줄에서 부른 번호로 찾는 표 `denyOfCall`을 받는다. 한 호출을 훅 여럿이 같이 막으면 거절 줄이 여럿이라 값은 배열이다
 - 같은 세션 안에서 다시 막힌 횟수와 막힌 세션 수는 `model/rules.ts`가 센 값을 그대로 쓴다. 이 파일에서 다시 세지 않는다. AC-37과 AC-105의 수는 상세 응답의 `row`에 있다
 - 예상 냄새: `side_effects_in_calculation`: `model`의 함수는 파일을 읽지 않고 로그를 쓰지 않는다. 읽은 값을 인자로 받아 값을 돌려준다
 - 예상 냄새: `referential_opacity`: 지금 시각은 인자로 받는다

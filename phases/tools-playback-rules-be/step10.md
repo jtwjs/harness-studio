@@ -26,6 +26,7 @@
 - 출처와 호스트 이름을 보는 법. `handle`을 부르기 전에 본다. `/health`에도 건다
   - 호스트 이름(`Host` 머리)은 `127.0.0.1:<port>`나 `localhost:<port>`여야 한다. 아니면 403이다
   - 출처(`Origin` 머리)는 없거나, `http://127.0.0.1:<port>`나 `http://localhost:<port>`여야 한다. 아니면 403이다. 포트만 달라도 거절한다
+  - `<port>`는 서버가 실제로 붙은 포트다. `port`에 0을 넘기면 운영체제가 고른 포트로 견준다
   - 거절의 몸은 `{"error":"forbidden-origin"}`이고 `Content-Type`은 JSON이다. 다른 출처에 응답을 읽게 하는 머리(`Access-Control-Allow-Origin`)를 어느 응답에도 붙이지 않는다
 - core는 앱을 import 하지 않는다. `apps/playback/server/src/contract.ts`의 타입도 가져오지 않는다. 거절의 몸은 이 파일에 글자로 둔다
 - `handle`이 던진 예외는 500으로 바꾸고 `{"error":"unreadable"}`을 낸다. 서버 로그에는 예외의 이름만 쓴다. 메시지와 스택에는 경로와 기록의 글이 들 수 있다

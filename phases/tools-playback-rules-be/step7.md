@@ -35,7 +35,7 @@
   - 레포는 `repoOf`로 정한다(세션의 작업 폴더에서 찾은 레포의 폴더 이름, 못 찾으면 줄의 `repo`). `byRepo`는 레포마다의 `Judgments`다. 글 규칙의 `byRepo[].blocked`는 `{ none: "no-record" }`다
   - `totals`: 판정을 그 판정 줄의 레포의 규칙 파일이 말하는 구분으로 `must`와 `recommended`에 가른다. 구분을 모르는 판정은 어느 쪽에도 넣지 않는다
   - `pairs`: 한 번 부른 판정에서 이 규칙과 같이 어김이 난 다른 규칙의 id와, 그런 판정의 수다. 수가 큰 차례다
-- 시험: 세션이 `SessionFacts`에서 `test: true`인 판정 줄은 위 수에서 빼고 `row.test.judged`에 센다(판정의 수)
+- 시험: 세션이 `SessionFacts`에서 `test: true`인 판정 줄은 위 수에서 빼고 `row.test.judged`에 센다. 단위는 `row.test.blocked`와 같이 기록의 줄이다(`contract.ts`의 주석)
 - 글 규칙 줄의 수: `blocked` · `againInSession` · `sessions`는 `{ none: "no-record" }`다. 거절 줄은 훅이 남기고 글 규칙에는 잇지 않는다. `ran` · `skipped` · `unseen` · `blockedRate`는 `null`이다
 - 상태를 정하는 법: ARCHITECTURE 「세는 법」 첫 줄의 갈래 가운데 글 규칙에 맞는 것을 위에서부터 대 본다. 실린 기록은 `loads`의 `file`이 `.claude/rules/<규칙이 든 파일>`로 끝나고 레포(`repoOf`)가 같을 때다. 시험 세션의 줄은 갈래를 정하는 데도 쓰지 않는다
 

@@ -42,9 +42,9 @@
     {
       "step": 6,
       "name": "hook-rows",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 460b930"
+      "summary": "테스트 460b930. 구현 4f18185. 무변경 판정 0 · 통과 판정 0 · 시험 수의 단위는 기록의 줄이다(contract.ts의 주석) · 못 본 것: 기록이 많을 때 걸리는 시간(be 끝의 실제 폴더 확인에서 본다)"
     },
     {
       "step": 7,
