@@ -457,28 +457,22 @@ const judgedRules = (plan: SessionPlan): SceneRecords => {
   };
 };
 
-const quietHooks = (plan: SessionPlan): SceneRecords => {
-  const ran = [
-    { hook: "skipping-hook", word: "skip" },
-    { hook: "skipping-hook", word: "nofile" },
-    { hook: "passing-hook", word: "pass" },
-    { hook: "passing-hook", word: "pass" },
-  ];
-
-  return {
-    ruleLog: [],
-    hookLog: ran.map((line, index) =>
-      hookLine({
-        ...line,
-        at: localSeconds(new Date(plan.startMs + (index + 1) * MINUTE_MS)),
-        session: plan.session,
-      }),
-    ),
-    sessions: [
-      sessionFile(plan, [], plan.startMs + (ran.length + 1) * MINUTE_MS),
-    ],
-  };
-};
+const hookLogOnlyScene = (
+  plan: SessionPlan,
+  ran: Pick<HookLine, "hook" | "word">[],
+): SceneRecords => ({
+  ruleLog: [],
+  hookLog: ran.map((line, index) =>
+    hookLine({
+      ...line,
+      at: localSeconds(new Date(plan.startMs + (index + 1) * MINUTE_MS)),
+      session: plan.session,
+    }),
+  ),
+  sessions: [
+    sessionFile(plan, [], plan.startMs + (ran.length + 1) * MINUTE_MS),
+  ],
+});
 
 export const sampleRecords = (now: Date, reposDir: string): Records => {
   const plan = (session: string, daysAgo: number): SessionPlan => ({
@@ -530,8 +524,24 @@ export const sampleRecords = (now: Date, reposDir: string): Records => {
     ],
   });
 
+  const offListHooks = hookLogOnlyScene(plan("sess-0008", 8), [
+    { hook: "rule-log-observe", word: "pass" },
+    { hook: "rule-log-observe", word: "pass" },
+    { hook: "rule-log-judge", word: "error" },
+    { hook: "auto-format", word: "formatted" },
+    { hook: "auto-format", word: "formatted" },
+    { hook: "rule-log-sample", word: "error" },
+  ]);
+  const hooksWithoutBlocks = hookLogOnlyScene(plan("sess-0007", 7), [
+    { hook: "skipping-hook", word: "skip" },
+    { hook: "skipping-hook", word: "nofile" },
+    { hook: "passing-hook", word: "pass" },
+    { hook: "passing-hook", word: "pass" },
+  ]);
+
   const scenes = [
-    quietHooks(plan("sess-0007", 7)),
+    offListHooks,
+    hooksWithoutBlocks,
     judgedRules(plan("sess-0006", 6)),
     twoDetailsInOneMessage,
     detailThenBareName,

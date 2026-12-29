@@ -137,6 +137,8 @@ export type StatusResponse = {
   widerHookLines: number;
   undividedLines: number;
   unreadableRepos: string[];
+  /** `inTable`은 서버의 이름 표에 있는 훅이면 `true`, `rule-log-`로 시작하는 이름이라 뺐으면 `false`다. */
+  offListHooks: { name: string; lines: number; inTable: boolean }[];
   reading: boolean;
   readAt: string;
 };
