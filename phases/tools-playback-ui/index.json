@@ -29,7 +29,8 @@
       "step": 4,
       "name": "theme",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 cdf6e83"
     },
     {
       "step": 5,
