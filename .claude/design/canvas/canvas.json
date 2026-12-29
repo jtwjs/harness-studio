@@ -171,7 +171,7 @@
       "x": 0,
       "y": 6560,
       "w": 1240,
-      "h": 1951,
+      "h": 2050,
       "title": "탐색 · 규칙 화면 1 · 목록 한 줄",
       "page": "work-playback"
     },
@@ -179,7 +179,7 @@
       "x": 1320,
       "y": 6560,
       "w": 1480,
-      "h": 460,
+      "h": 484,
       "title": "탐색 · 규칙 화면 2 · 상세 칸의 수",
       "page": "work-playback"
     },
@@ -187,7 +187,7 @@
       "x": 2880,
       "y": 6560,
       "w": 1480,
-      "h": 729,
+      "h": 827,
       "title": "탐색 · 규칙 화면 3 · 차단 장면 가르기",
       "page": "work-playback"
     },
@@ -200,11 +200,27 @@
       "page": "work-playback"
     },
     "Rules-screen-dark.dc.html": {
-      "x": 5960,
+      "x": 7480,
       "y": 6560,
       "w": 1440,
       "h": 900,
       "title": "탐색 · 규칙 화면 4 · 추천안을 합친 화면 · 어두운 판",
+      "page": "work-playback"
+    },
+    "Rules-screen-doc.dc.html": {
+      "x": 5960,
+      "y": 6560,
+      "w": 1440,
+      "h": 900,
+      "title": "탐색 · 규칙 화면 5 · 문서 규칙을 고른 화면",
+      "page": "work-playback"
+    },
+    "Rules-screen-prev.dc.html": {
+      "x": 9000,
+      "y": 6560,
+      "w": 1440,
+      "h": 900,
+      "title": "이전 · 규칙 화면 4 · 추천안을 합친 화면 · 밝은 판",
       "page": "work-playback"
     }
   },
@@ -232,7 +248,9 @@
     "Rules-numbers.dc.html",
     "Rules-scenes.dc.html",
     "Rules-screen-light.dc.html",
-    "Rules-screen-dark.dc.html"
+    "Rules-screen-dark.dc.html",
+    "Rules-screen-doc.dc.html",
+    "Rules-screen-prev.dc.html"
   ],
   "notes": {},
   "designSystems": []
