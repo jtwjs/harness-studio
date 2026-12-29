@@ -6,6 +6,7 @@ import {
   mkdtempSync,
   realpathSync,
   rmSync,
+  symlinkSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -203,6 +204,18 @@ describe("폴더 상태 가르기", () => {
       test("레포 안이라고 낸다", async () => {
         const repo = makeDir("repo");
         const config = configOf({ dataDir: repo });
+        const row = await rowOf("data", config, { repoRoots: [repo] });
+
+        expect(row).toMatchObject({ state: "inside-repo" });
+      });
+    });
+
+    describe("레포를 가리키는 링크의 아래를 가리키는 경우", () => {
+      test("레포 안이라고 낸다", async () => {
+        const repo = makeDir("repo");
+        const link = join(root, "link");
+        symlinkSync(repo, link);
+        const config = configOf({ dataDir: join(link, "data") });
         const row = await rowOf("data", config, { repoRoots: [repo] });
 
         expect(row).toMatchObject({ state: "inside-repo" });
