@@ -49,9 +49,9 @@
     {
       "step": 7,
       "name": "trend-bars",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 2028180"
+      "summary": "날마다의 막은 수를 막대로 그린다. 기록 전의 날은 비고 0인 날은 바닥선이다. 테스트 2028180 · 구현 eaadfb6"
     },
     {
       "step": 8,
