@@ -285,7 +285,7 @@ const readModel = async (context: Context) => {
   );
 };
 
-/** 세션의 행동을 읽지 않는다. 상태는 행동을 다 읽기 전에도 답한다. */
+/** 상태는 행동을 다 읽기 전에도 답한다. */
 const readModelWithoutEvents = async (context: Context) => {
   const logs = await readLogs(context.config);
 
@@ -530,7 +530,7 @@ export const createPlayback = (
   deps: Deps,
 ): {
   handle: (request: Request) => Promise<Response | null>;
-  /** 막힌 세션의 행동을 메모리에 읽어 둔다. 던지지 않는다. */
+  /** 던지지 않는다. */
   readAhead: () => Promise<void>;
 } => {
   const context = { ...deps, memory: createFileMemory(readSession) };
