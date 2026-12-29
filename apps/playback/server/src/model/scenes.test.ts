@@ -24,6 +24,9 @@ const deny = (over: Partial<Deny> = {}): Deny => ({
   ...over,
 });
 
+const rowOf = ({ hook, rule }: Deny) =>
+  hook ?? (rule.startsWith("sample-guard") ? "sample-guard" : "");
+
 const call = (id: string, message: string): SessionEvent => ({
   kind: "call",
   call: id,
@@ -65,7 +68,7 @@ const build = (input: {
 
   return buildScenes({
     denies,
-    rowOf: ({ hook }) => hook ?? "",
+    rowOf,
     sessions: new Map([["sess-0001", events]]),
     facts,
     denyOfCall: Map.groupBy([...denies, ...others], (line) => line.call ?? ""),
@@ -119,6 +122,16 @@ describe("막힌 장면 만들기", () => {
         when: "규칙 값이 훅 이름뿐인 경우",
         over: { rule: "sample-guard" },
         pattern: "",
+      },
+      {
+        when: "훅 이름 키가 없고 규칙 값이 훅 이름뿐인 경우",
+        over: { rule: "sample-guard", hook: null },
+        pattern: "",
+      },
+      {
+        when: "어느 훅인지 모르고 규칙 값이 막는 패턴의 id인 경우",
+        over: { rule: "sample-pattern-id", hook: null },
+        pattern: "sample-pattern-id",
       },
     ];
 
@@ -393,11 +406,13 @@ describe("상세마다의 막은 수", () => {
         deny({ call: "b", rule: "sample-guard/pattern-b" }),
         deny({ call: "c" }),
         deny({ call: "d", rule: "sample-guard" }),
+        deny({ call: "f", rule: "sample-guard", hook: null }),
         deny({ call: null, rule: "sample-guard/pattern-c" }),
         deny({ call: null, rule: "sample-guard/pattern-c" }),
         deny({ call: null, rule: "sample-guard/pattern-c" }),
         deny({ call: "e", session: "sess-test" }),
       ],
+      rowOf,
       facts: new Map([
         [
           "sess-0001",
@@ -408,6 +423,7 @@ describe("상세마다의 막은 수", () => {
               ["b", "msg-1"],
               ["c", "msg-2"],
               ["d", "msg-3"],
+              ["f", "msg-4"],
             ]),
           },
         ],
@@ -417,8 +433,8 @@ describe("상세마다의 막은 수", () => {
 
     expect(counts).toEqual([
       { pattern: "pattern-c", blocked: 3 },
+      { pattern: "", blocked: 2 },
       { pattern: "pattern-a", blocked: 2 },
-      { pattern: "", blocked: 1 },
       { pattern: "pattern-b", blocked: 1 },
     ]);
   });
