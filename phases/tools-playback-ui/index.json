@@ -105,6 +105,13 @@
     {
       "step": 15,
       "name": "parts-fixes",
+      "status": "completed",
+      "tdd": false,
+      "summary": "표를 옆으로 밀어도 묶음의 이름이 왼쪽에 남고, 1440에서 상세를 열어도 모든 열이 보인다. 빌드에 라이선스 글을 싣는다. 실제 화면에서 확인. 테스트 c03a5ad(새 테스트 없음) · 구현 fcd4904, 3af60fc"
+    },
+    {
+      "step": 16,
+      "name": "narrow-table",
       "status": "pending",
       "tdd": false
     }
