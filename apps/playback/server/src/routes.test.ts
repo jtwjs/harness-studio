@@ -107,9 +107,9 @@ describe("상태 경로", () => {
         join(dirs.ruleLog, "2026-12.jsonl"),
         [
           "{ broken",
-          signalLine(),
-          signalLine(),
-          signalLine(),
+          signalLine({ at: "관측" }),
+          signalLine({ at: "관측" }),
+          signalLine({ at: "관측" }),
           JSON.stringify({ ...JSON.parse(denyLine()), later: "x" }),
           "",
         ].join("\n"),
@@ -121,7 +121,7 @@ describe("상태 경로", () => {
 
       expect(await status()).toMatchObject({
         brokenLines: 2,
-        unreadKinds: [{ kind: "신호", lines: 3 }],
+        unreadKinds: [{ kind: "관측", lines: 3 }],
         widerHookLines: 1,
       });
     });
@@ -239,6 +239,17 @@ describe("상세 경로", () => {
       pairs: [],
       fixedAt: "unknown",
     });
+  });
+
+  test("거절 줄의 레포 이름이 작업 폴더의 것과 달라도 장면과 레포마다의 수에 같은 이름을 낸다", async () => {
+    appendFileSync(
+      join(dirs.ruleLog, "2026-12.jsonl"),
+      `${denyLine({ session: "sess-0001", repo: "other-name", rule: "renamed-guard/pattern-a" })}\n`,
+    );
+    const { scenes, byRepo } = await detail("hook/renamed-guard");
+
+    expect(scenes.map(({ repo }) => repo)).toEqual(["sample-repo"]);
+    expect(byRepo.map(({ repo }) => repo)).toEqual(["sample-repo"]);
   });
 
   test("훅 이름 키가 없는 거절 줄의 상세 없음과 두 상세를 저마다 센다", async () => {
