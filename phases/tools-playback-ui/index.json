@@ -63,8 +63,9 @@
     {
       "step": 9,
       "name": "overlays",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "창과 여럿을 고르는 메뉴를 넣었다. 창을 닫으면 초점이 열기 전 자리로 돌아간다. 바깥 누르기 · Tab 가두기 · 긴 창은 부품 페이지에서 본다. 테스트 2bc5a02 · 구현 1cef8e9"
     },
     {
       "step": 10,
