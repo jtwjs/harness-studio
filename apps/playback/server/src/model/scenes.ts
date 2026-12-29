@@ -1,4 +1,9 @@
-import type { NextKey, Scene } from "../contract.ts";
+import type {
+  NextKey,
+  NoNextKey,
+  Scene,
+  SceneSourceResponse,
+} from "../contract.ts";
 import type { Deny } from "../sources/rule-log.ts";
 import type { SessionEvent, SessionEvents } from "../sources/session-log.ts";
 import { blockKeyOf, factOf, type SessionFacts, splitTests } from "./rows.ts";
@@ -59,6 +64,15 @@ const findNext = (events: SessionEvent[], blocked: CallEvent): FoundNext => {
 
 const only = (next: NextKey): SceneNext => ({ next, nextPattern: null });
 
+const whyNoNext = (
+  { kind }: Exclude<FoundNext, { kind: "call" }>,
+  running: boolean,
+): NoNextKey => {
+  if (kind === "user") return "user-interrupted";
+
+  return running ? "running" : "none";
+};
+
 const nextOf = (
   deny: Deny,
   found: FoundNext,
@@ -72,8 +86,7 @@ const nextOf = (
     isRunning: boolean;
   },
 ): SceneNext => {
-  if (found.kind === "user") return only("user-interrupted");
-  if (found.kind === "nothing") return only(isRunning ? "running" : "none");
+  if (found.kind !== "call") return only(whyNoNext(found, isRunning));
 
   const nextDenies = denyOfCall.get(found.call) ?? [];
   const again = nextDenies.find(
@@ -107,6 +120,50 @@ const findBlocked = (files: SessionEvents[], call: string | null) => {
 
 const isRunning = ({ lastMs }: SessionEvents, now: Date) =>
   lastMs !== null && now.getTime() - lastMs < RUNNING_WITHIN_MS;
+
+export const groupByCall = (denies: Deny[]): Map<string, Deny[]> =>
+  Map.groupBy(
+    denies.filter(({ call }) => call !== null),
+    ({ call }) => call ?? "",
+  );
+
+/** 막힌 호출이 그 파일에 없으면 `null`이다. */
+export const afterBlock = ({
+  call,
+  denies,
+  session,
+  rowOf,
+  denyOfCall,
+  now,
+}: {
+  call: string;
+  /** 그 호출을 막은 거절이다. */
+  denies: Deny[];
+  session: SessionEvents;
+  rowOf: RowOf;
+  denyOfCall: Map<string, Deny[]>;
+  now: Date;
+}): {
+  next: { call: string } | { none: NoNextKey };
+  results: SceneSourceResponse["results"];
+} | null => {
+  const found = findBlocked([session], call);
+  if (found === null) return null;
+
+  const next = findNext(session.events, found.blocked);
+  const running = isRunning(session, now);
+
+  return {
+    next:
+      next.kind === "call"
+        ? { call: next.call }
+        : { none: whyNoNext(next, running) },
+    results: denies.map((deny) => ({
+      ruleValue: deny.rule,
+      ...nextOf(deny, next, { rowOf, denyOfCall, isRunning: running }),
+    })),
+  };
+};
 
 const countNth = (
   denies: Deny[],

@@ -17,9 +17,11 @@ import {
 } from "./model/hook-rows.ts";
 import { orderRows, type RepoOf, type SessionFacts } from "./model/rows.ts";
 import { buildRuleRows } from "./model/rule-rows.ts";
-import { buildScenes, patternCounts } from "./model/scenes.ts";
+import { buildScenes, groupByCall, patternCounts } from "./model/scenes.ts";
+import { readSceneSource } from "./scene-source.ts";
 import {
   createFileMemory,
+  firstFound,
   type FileMemory,
   mapInBatches,
 } from "./sources/file-memory.ts";
@@ -33,7 +35,6 @@ import { readRuleLog } from "./sources/rule-log.ts";
 import {
   findSessionFiles,
   findSubagentFiles,
-  readCallSource,
   readSession,
   readStartFolder,
   type SessionEvents,
@@ -292,16 +293,6 @@ const readModelWithoutEvents = async (context: Context) => {
   return buildModel(await readRecords(context, logs, new Map()), context.now());
 };
 
-const firstFound = async (
-  files: string[],
-  read: (file: string) => Promise<string | null>,
-): Promise<string | null> => {
-  const [file, ...rest] = files;
-  if (file === undefined) return null;
-
-  return (await read(file)) ?? firstFound(rest, read);
-};
-
 const hasKnownLines = async (
   { ruleLog, hookLog, sessionFiles }: Records,
   key: FolderKey,
@@ -388,10 +379,7 @@ const hookScenes = ({ records, facts, repoOf, now }: Model, id: string) => {
       rowOf,
       sessions: new Map(sessions.map(({ id: key, files }) => [key, files])),
       facts,
-      denyOfCall: Map.groupBy(
-        ruleLog.denies.filter(({ call }) => call !== null),
-        ({ call }) => call ?? "",
-      ),
+      denyOfCall: groupByCall(ruleLog.denies),
       now,
     }).map((scene) => ({ ...scene, repo: repoOf(scene) })),
   };
@@ -437,18 +425,14 @@ const answerUnknownHook = async (context: Context) => {
   });
 };
 
-const answerSource = async ({ config }: Context, call: string) => {
-  const { ruleLog, sessionFiles } = await readLogs(config);
-  const deny = ruleLog.denies.find((line) => line.call === call);
-  if (deny === undefined) return refuse("not-found");
+const answerSource = async ({ config, now }: Context, call: string) => {
+  const source = await readSceneSource(await readLogs(config), call, now);
+  if (typeof source === "string") return refuse(source);
 
-  const file =
-    deny.session === null ? undefined : sessionFiles.get(deny.session);
-  const files =
-    file === undefined ? [] : [file, ...(await findSubagentFiles(file))];
-  const text = await firstFound(files, (path) => readCallSource(path, call));
+  const response = json(source);
+  response.headers.set("Cache-Control", "no-store");
 
-  return text === null ? refuse("unreadable") : json({ call, text });
+  return response;
 };
 
 const ROUTES: Route[] = [

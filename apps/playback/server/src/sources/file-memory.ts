@@ -22,6 +22,16 @@ export const mapInBatches = async <Item, Result>(
   return [...done, ...(await mapInBatches(items.slice(FILES_AT_ONCE), run))];
 };
 
+export const firstFound = async <Value>(
+  files: string[],
+  read: (file: string) => Promise<Value | null>,
+): Promise<Value | null> => {
+  const [file, ...rest] = files;
+  if (file === undefined) return null;
+
+  return (await read(file)) ?? firstFound(rest, read);
+};
+
 export const createFileMemory = <Value>(
   read: (file: string) => Promise<Value | null>,
 ): FileMemory<Value> => {

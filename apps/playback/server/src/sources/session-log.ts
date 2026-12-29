@@ -24,6 +24,17 @@ export type SessionEvents = {
   brokenLines: number;
 };
 
+/** `input`은 도구에 준 값이고 꼴이 도구마다 다르다. */
+export type Action = { tool: string; input: unknown };
+
+export type SessionTexts = {
+  session: SessionEvents;
+  /** 막힌 호출과 그 뒤의 호출이다. 부른 번호에서 간다. */
+  actions: Map<string, Action>;
+  /** 막힌 호출의 결과 줄이 없으면 `null`이다. */
+  said: string | null;
+};
+
 const SESSION_EXTENSION = ".jsonl";
 
 /** `origin`이 없는 줄 가운데 명령의 출력과 알림의 앞부분이다. */
@@ -106,6 +117,15 @@ const eventsOf = (line: Fields, atMs: number): (SessionEvent | null)[] => {
   }
 };
 
+const resultText = ({ content }: Fields): string => {
+  if (!Array.isArray(content)) return textOf(content) ?? "";
+
+  return content
+    .filter(isFields)
+    .flatMap(({ type, text }) => (type === "text" ? (textOf(text) ?? []) : []))
+    .join("\n");
+};
+
 /** 깨진 줄은 `null`이다. */
 const parseLine = (value: unknown): SessionEvent[] | null => {
   const line = fieldsOf(value);
@@ -119,16 +139,13 @@ const parseLine = (value: unknown): SessionEvent[] | null => {
   return isBroken ? null : complete;
 };
 
-const findInFile = async (
-  path: string,
-  pick: (line: Fields) => string | null,
-): Promise<string | null> => {
-  const stream = createReadStream(path);
+export const readStartFolder = async (file: string): Promise<string | null> => {
+  const stream = createReadStream(file);
 
   try {
     for await (const text of createInterface({ input: stream })) {
-      const found = pick(fieldsOf(parseJson(text)?.value));
-      if (found !== null) return found;
+      const folder = textOf(fieldsOf(parseJson(text)?.value).cwd);
+      if (folder !== null) return folder;
     }
 
     return null;
@@ -137,12 +154,6 @@ const findInFile = async (
   } finally {
     stream.destroy();
   }
-};
-
-const sourceOf = (input: unknown): string | null => {
-  if (input === undefined) return null;
-
-  return textOf(fieldsOf(input).command) ?? JSON.stringify(input);
 };
 
 export const findSessionFiles = async (
@@ -182,23 +193,9 @@ export const findSubagentFiles = async (
     .map((name) => join(dir, name));
 };
 
-export const readStartFolder = (file: string): Promise<string | null> =>
-  findInFile(file, (line) => textOf(line.cwd));
-
-export const readCallSource = (
+const collectEvents = async (
   file: string,
-  call: string,
-): Promise<string | null> =>
-  findInFile(file, (line) => {
-    if (line.type !== "assistant") return null;
-
-    const block = blocksOf(line, "tool_use").find(({ id }) => id === call);
-
-    return sourceOf(block?.input);
-  });
-
-export const readSession = async (
-  file: string,
+  see: (line: Fields) => void,
 ): Promise<SessionEvents | null> => {
   const events: SessionEvent[] = [];
   let brokenLines = 0;
@@ -207,8 +204,10 @@ export const readSession = async (
     for await (const { text, unterminated } of readLines(file)) {
       const json = parseJson(text);
       const parsed = json && parseLine(json.value);
-      if (parsed) events.push(...parsed);
-      else if (json || !unterminated) brokenLines += 1;
+      if (parsed) {
+        events.push(...parsed);
+        see(fieldsOf(json.value));
+      } else if (json || !unterminated) brokenLines += 1;
     }
   } catch {
     return null;
@@ -223,4 +222,37 @@ export const readSession = async (
     lastMs: lastMs === -Infinity ? null : lastMs,
     brokenLines,
   };
+};
+
+export const readSession = (file: string): Promise<SessionEvents | null> =>
+  collectEvents(file, () => undefined);
+
+/** 막힌 호출이 그 파일에 없으면 `null`이다. 글이 들어 있으니 부르는 쪽은 값을 담아 두지 않는다. */
+export const readSessionTexts = async (
+  file: string,
+  blocked: string,
+): Promise<SessionTexts | null> => {
+  const actions = new Map<string, Action>();
+  let said: string | null = null;
+
+  const session = await collectEvents(file, (line) => {
+    if (line.type === "user") {
+      const result = blocksOf(line, "tool_result").find(
+        ({ tool_use_id }) => tool_use_id === blocked,
+      );
+      if (result) said ??= resultText(result);
+    }
+    if (line.type !== "assistant") return;
+
+    for (const { id, name, input } of blocksOf(line, "tool_use")) {
+      const call = textOf(id);
+      const tool = textOf(name);
+      if (call === null || tool === null || actions.has(call)) continue;
+      if (call === blocked || actions.size > 0) {
+        actions.set(call, { tool, input });
+      }
+    }
+  });
+
+  return session && actions.has(blocked) ? { session, actions, said } : null;
 };

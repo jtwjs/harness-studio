@@ -121,7 +121,39 @@ export type RuleDetailResponse = {
   fixedAt: "unknown";
   measured: Measured;
 };
-export type SceneSourceResponse = { call: string; text: string };
+
+/** `text`는 앞 8,000자이고 `length`는 전체 글자 수다. 글자는 유니코드 코드 포인트로 센다. */
+export type Piece = { text: string; length: number; cut: boolean };
+export type ActionSource = { tool: string } & (
+  | { kind: "command"; command: Piece }
+  | { kind: "write"; path: string; content: Piece }
+  | { kind: "edit"; path: string; before: Piece; after: Piece }
+  | {
+      kind: "path";
+      path: string;
+      /** 시작 줄 · 줄 수 · 쪽이다. 셋 다 없으면 `null`이다. */
+      range: {
+        offset: number | null;
+        limit: number | null;
+        pages: string | null;
+      } | null;
+    }
+  /** `input`은 도구에 준 값의 JSON이다. */
+  | { kind: "input"; path: string | null; input: Piece }
+);
+export type NoNextKey = Extract<
+  NextKey,
+  "none" | "user-interrupted" | "running"
+>;
+export type SceneSourceResponse = {
+  call: string;
+  blocked: ActionSource;
+  /** 막을 때 에이전트에게 보인 글이다. */
+  said: Piece | { none: "no-record" };
+  next: ActionSource | { none: NoNextKey };
+  /** 이 호출을 막은 거절마다 하나다. 기록의 차례다. */
+  results: ({ ruleValue: string } & Pick<Scene, "next" | "nextPattern">)[];
+};
 
 export type FolderKey = "rule-log" | "hook-log" | "session-log" | "data";
 export type FolderState =
