@@ -71,7 +71,8 @@
       "step": 10,
       "name": "core-routes-and-origin",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 c774e66"
     },
     {
       "step": 11,
