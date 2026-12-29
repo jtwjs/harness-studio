@@ -24,20 +24,20 @@
   - `type HookLog = { lines: HookLine[]; brokenLines: number; widerLines: number; first: string | null; last: string | null }`
   - `type HookLine = { at: string; atMs: number; repo: string; hook: string; outcome: HookOutcome; word: string; session: string | null; test: boolean }`
   - `type HookOutcome = "passed" | "blocked" | "asked" | "noticed" | "skipped" | "unseen"`
-- 결과 낱말을 가르는 표를 이 파일에 한 곳 둔다. 표에 없는 낱말은 모두 `unseen`이다. 낱말의 앞 글자로 짐작해 가르지 않는다(`notice`는 `no`로 시작하지만 건너뛴 줄이 아니다)
+- 결과 낱말을 가르는 표를 이 파일에 한 곳 둔다. 표에 없는 낱말은 모두 `unseen`이다. 낱말의 앞 글자로 짐작해 가르지 않는다. `no`로 시작하는 낱말도 하나씩 표에 적는다(`notice`는 알림이고 `nofmt`는 못 본 줄이다)
 
-  | `outcome` | 뜻               | 결과 낱말                                                                                                                                                                          |
-  | --------- | ---------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-  | `passed`  | 대상을 봤고 통과 | `pass` · `clean` · `formatted`                                                                                                                                                     |
-  | `blocked` | 대상을 봤고 막음 | `blocked`                                                                                                                                                                          |
-  | `asked`   | 대상을 봤고 물음 | `ask`                                                                                                                                                                              |
-  | `noticed` | 대상을 봤고 알림 | `warn` · `notice` · `shown` · `injected` · `drift`                                                                                                                                 |
-  | `skipped` | 건너뜀           | `skip` · `excluded` · `ignore` · `nopython` · `norepo` · `noword` · `nocfg` · `notworktree` · `notool` · `noinput` · `nofmt` · `nolist` · `noseat` · `nogit` · `nofile` · `noyaml` |
-  | `unseen`  | 못 봄            | `error` · `unknown` · 표에 없는 낱말                                                                                                                                               |
+  | `outcome` | 뜻               | 결과 낱말                                                                                                                                                                                                     |
+  | --------- | ---------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+  | `passed`  | 대상을 봤고 통과 | `pass` · `clean` · `formatted` · `paired`                                                                                                                                                                     |
+  | `blocked` | 대상을 봤고 막음 | `blocked`                                                                                                                                                                                                     |
+  | `asked`   | 대상을 봤고 물음 | `ask`                                                                                                                                                                                                         |
+  | `noticed` | 대상을 봤고 알림 | `warn` · `notice` · `shown` · `injected` · `drift`                                                                                                                                                            |
+  | `skipped` | 건너뜀           | `skip`(상세 칸이 `error`가 아닐 때) · `excluded` · `ignore` · `off` · `nocfg` · `nofile` · `nogit` · `noinput` · `nolist` · `nopython` · `norepo` · `noseat` · `notool` · `notworktree` · `noword` · `noyaml` |
+  | `unseen`  | 못 봄            | `error` · `unknown` · `badinput` · `nofmt` · 상세 칸이 `error`인 `skip` · 표에 없는 낱말                                                                                                                      |
 
-- 이 표의 낱말은 하네스 플러그인 1.11.1의 훅 코드에서 모았다. 모은 판(1.11.1)을 이 파일 머리의 주석 한 줄에 적는다. 판이 오르면 낱말이 늘 수 있고, 늘어난 낱말은 `unseen`으로 간다
-- 지휘 확인 대기: `clean` · `formatted`(통과로 묶음)와 `shown` · `injected` · `drift`(알림으로 묶음) 다섯의 묶음은 검증 세션이 정했고, 하네스 쪽의 답을 기다린다. 답이 다르면 검증 세션이 이 표와 테스트를 고쳐 다시 넘긴다. 구현 세션은 이 표대로 쓴다
-
+- 결과 칸만 보고 가르지 않는다. 결과가 `skip`이고 상세 칸의 글이 `error`와 똑같으면 그 줄은 `unseen`이다(훅이 돌다가 죽은 줄이다). 그래서 가르는 함수는 결과 낱말과 상세 칸을 같이 받는다. 상세 칸은 이 비교에만 쓰고 `HookLine`에 담지 않는다
+- 이 표의 낱말은 하네스 플러그인 1.11.1의 훅 코드에서 모았고, 1.14.0의 훅 코드와 실제 기록의 낱말에 견줘 고쳤다(견준 곳: 하네스 쪽, 2026-12-29). 견준 판(1.14.0)을 이 파일 머리의 주석 한 줄에 적는다. 판이 오르면 낱말이 늘 수 있고, 늘어난 낱말은 `unseen`으로 간다
+- 없어진 훅의 낱말(`nonhuman` · `scoring`)은 표에 넣지 않는다. 표에 없는 낱말이라 `unseen`이다
 - 대상을 본 줄은 `passed` · `blocked` · `asked` · `noticed` 넷이다. 이 묶음을 묻는 함수 `sawTarget(outcome: HookOutcome): boolean`을 같이 내보낸다
 - 칸을 읽는 법
   - 탭으로 나눠 여섯 칸보다 적으면 깨진 줄이다. `brokenLines`에 센다. 시각 칸이 시각으로 읽히지 않아도 깨진 줄이다
