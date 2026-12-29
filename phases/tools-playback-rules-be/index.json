@@ -120,7 +120,8 @@
       "step": 17,
       "name": "bun-minimum",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 63c4ec3"
     }
   ]
 }
