@@ -28,7 +28,7 @@
   - `readAll`에 넘기지 않은 파일의 값은 버린다. 없어진 파일이 메모리에 남지 않는다
   - `read`가 `null`을 냈거나 파일이 없으면 값은 `null`이고 들고 있지 않는다. 다음 번에 다시 읽는다
   - 한꺼번에 읽는 파일의 수에 한도를 둔다. 지금 `routes.ts`의 `FILES_AT_ONCE`와 같은 뜻이다
-  - `isReading`은 도는 읽기가 하나라도 있거나 차례를 기다리는 파일이 있으면 `true`다
+  - `isReading`은 `readAll`을 부른 바로 그때부터 그 부름이 끝날 때까지 `true`다. 도는 부름이 여럿이면 모두 끝나야 `false`다
 - `apps/playback/server/src/sources/session-log.ts`의 `readSession`을 고친다: 파일을 통째로 글자로 올리지 않고 조각으로 나눠 줄마다 읽는다. 내는 값은 지금과 같다(줄바꿈 없이 끝난 마지막 줄을 깨진 줄로 세지 않는 것도 같다). 만든 실험에서 통째로 읽으면 서버가 1.5~2.1GB를 붙들고, 조각으로 읽으면 0.4GB 아래였다. 한글이 조각의 경계에서 잘리지 않게 바이트로 줄을 가른 뒤 글자로 바꾼다
 - `apps/playback/server/src/routes.ts`를 고친다
   - `createHandler`를 `createPlayback(deps: { config: Config; home: string; now: () => Date }): { handle: (request: Request) => Promise<Response | null>; readAhead: () => Promise<void> }`로 바꾼다. 파일의 메모리는 `createPlayback` 한 번에 하나다

@@ -84,9 +84,9 @@
     {
       "step": 12,
       "name": "subagent-records",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 ae44cf1"
+      "summary": "테스트 ae44cf1. 구현 206adeb. 무변경 판정 0 · 통과 판정 0 · 실제 기록 앞뒤: 막은 횟수 874 → 871, 다시 막힘 519 → 516, 직후 결과가 기록 없음인 장면 298 → 103(928 가운데) · 못 본 것: 서브에이전트까지 읽는 시간과 메모리는 step 13에서 잰다"
     },
     {
       "step": 13,
