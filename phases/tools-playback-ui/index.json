@@ -84,8 +84,9 @@
     {
       "step": 12,
       "name": "app-shell",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "옆 칸 · 본문 · 상세 칸을 놓는 껍데기를 넣었다. 1000px보다 좁으면 상세가 본문을 덮는다. 두 폭의 배치와 덮인 본문의 초점은 부품 페이지에서 본다. 구현 88834e8"
     },
     {
       "step": 13,
