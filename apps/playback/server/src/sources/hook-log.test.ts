@@ -1,0 +1,292 @@
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { hookLine, writeRecords } from "../../fixtures/records.ts";
+import {
+  type HookLine,
+  type HookOutcome,
+  readHookLog,
+  sawTarget,
+} from "./hook-log.ts";
+
+const AT = "2026-12-01T10:00:00";
+
+const sampleLine: HookLine = {
+  at: AT,
+  atMs: new Date(AT).getTime(),
+  repo: "sample-repo",
+  hook: "sample-guard",
+  outcome: "blocked",
+  word: "blocked",
+  session: "sess-0001",
+  test: false,
+};
+
+const WORDS: Record<HookOutcome, string[]> = {
+  passed: ["pass", "clean", "formatted", "paired"],
+  blocked: ["blocked"],
+  asked: ["ask"],
+  noticed: ["warn", "notice", "shown", "injected", "drift"],
+  skipped: [
+    "skip",
+    "excluded",
+    "ignore",
+    "off",
+    "nocfg",
+    "nofile",
+    "nogit",
+    "noinput",
+    "nolist",
+    "norepo",
+    "noseat",
+    "notool",
+    "notworktree",
+    "noword",
+  ],
+  unseen: ["error", "unknown", "badinput", "nofmt", "nopython", "noyaml"],
+};
+
+describe("훅 기록 읽기", () => {
+  let root: string;
+
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), "pb-hook-log-"));
+  });
+
+  afterEach(() => {
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  const readLines = (lines: string[]) => {
+    const dirs = writeRecords(root, {
+      ruleLog: [],
+      hookLog: lines,
+      sessions: [],
+      repos: [],
+    });
+
+    return readHookLog(dirs.hookLog);
+  };
+
+  const rawDir = () => {
+    const dir = join(root, "raw");
+    mkdirSync(dir, { recursive: true });
+
+    return dir;
+  };
+
+  const readText = (text: string) => {
+    const dir = rawDir();
+    writeFileSync(join(dir, "2026-12.tsv"), text);
+
+    return readHookLog(dir);
+  };
+
+  describe("줄의 칸", () => {
+    describe("일곱 칸인 경우", () => {
+      test("아는 칸만 읽고 상세 칸의 글은 담지 않는다", async () => {
+        const log = await readLines([hookLine()]);
+
+        expect(log.lines).toEqual([sampleLine]);
+      });
+    });
+
+    describe("아는 칸보다 둘이 더 붙은 줄이 하나 있는 경우", () => {
+      test("아는 칸으로 읽고 칸이 더 있는 줄의 수 1을 낸다", async () => {
+        const log = await readLines([
+          hookLine({ extra: ["project", "more"] }),
+          hookLine(),
+        ]);
+
+        expect(log.lines).toEqual([sampleLine, sampleLine]);
+        expect(log.widerLines).toBe(1);
+        expect(log.brokenLines).toBe(0);
+      });
+    });
+
+    describe("세션 칸이 없는 옛 줄이거나 세션 칸이 빈 경우", () => {
+      test("세션을 빈 값으로 읽고 깨진 줄로 세지 않는다", async () => {
+        const log = await readLines([
+          hookLine({ session: undefined }),
+          hookLine({ session: "" }),
+        ]);
+
+        const noSession = { ...sampleLine, session: null };
+        expect(log.lines).toEqual([noSession, noSession]);
+        expect(log.brokenLines).toBe(0);
+        expect(log.widerLines).toBe(0);
+      });
+    });
+
+    describe("세션 칸이 시험 표시인 경우", () => {
+      test("시험 줄로 가르고 세션은 빈 값으로 둔다", async () => {
+        const log = await readLines([hookLine({ session: "test" })]);
+
+        expect(log.lines).toEqual([
+          { ...sampleLine, session: null, test: true },
+        ]);
+      });
+    });
+
+    describe("칸이 모자란 줄과 시각을 읽을 수 없는 줄이 섞인 경우", () => {
+      test("나머지를 읽고 건너뛴 수 2를 낸다", async () => {
+        const log = await readLines([
+          hookLine(),
+          "2026-12-01T10:00:00\tsample-repo\tsample-guard",
+          hookLine({ at: "not a time" }),
+        ]);
+
+        expect(log.lines).toEqual([sampleLine]);
+        expect(log.brokenLines).toBe(2);
+      });
+    });
+  });
+
+  describe("결과 낱말", () => {
+    const outcomes = Object.keys(WORDS) as HookOutcome[];
+
+    for (const outcome of outcomes) {
+      describe(`${outcome} 묶음의 낱말인 경우`, () => {
+        test("그 묶음으로 가른다", async () => {
+          const words = WORDS[outcome];
+          const log = await readLines(words.map((word) => hookLine({ word })));
+
+          expect(log.lines.map((line) => [line.word, line.outcome])).toEqual(
+            words.map((word) => [word, outcome]),
+          );
+        });
+      });
+    }
+
+    describe("표에 없는 낱말인 경우", () => {
+      test("못 본 줄로 가른다", async () => {
+        const log = await readLines([
+          hookLine({ word: "nonhuman" }),
+          hookLine({ word: "passing" }),
+          hookLine({ word: "nobrandnew" }),
+        ]);
+
+        expect(log.lines.map((line) => line.outcome)).toEqual([
+          "unseen",
+          "unseen",
+          "unseen",
+        ]);
+        expect(log.brokenLines).toBe(0);
+      });
+    });
+
+    describe("건너뜀인데 상세 칸의 글이 오류 한 낱말인 경우", () => {
+      test("못 본 줄로 가른다", async () => {
+        const log = await readLines([
+          hookLine({ word: "skip", detail: "error" }),
+        ]);
+
+        expect(log.lines.map((line) => line.outcome)).toEqual(["unseen"]);
+      });
+    });
+
+    describe("건너뜀이고 상세 칸의 글에 오류라는 낱말이 섞여 있기만 한 경우", () => {
+      test("건너뛴 줄로 가른다", async () => {
+        const log = await readLines([
+          hookLine({ word: "skip", detail: "no error pattern file" }),
+        ]);
+
+        expect(log.lines.map((line) => line.outcome)).toEqual(["skipped"]);
+      });
+    });
+
+    describe("대상을 본 줄인지 묻는 경우", () => {
+      test("통과 · 막음 · 물음 · 알림만 대상을 본 줄이다", () => {
+        const outcomesThatSaw = outcomes.filter((outcome) =>
+          sawTarget(outcome),
+        );
+
+        expect(outcomesThatSaw).toEqual([
+          "passed",
+          "blocked",
+          "asked",
+          "noticed",
+        ]);
+      });
+    });
+  });
+
+  describe("파일", () => {
+    describe("달마다 파일이 나뉘어 있고 다른 꼴의 파일이 섞인 경우", () => {
+      test("기록 파일만 이름 차례로 읽고 처음과 마지막 시각을 낸다", async () => {
+        const november = "2026-11-30T23:00:00";
+        const december = "2026-12-02T08:00:00";
+        const dirs = writeRecords(root, {
+          ruleLog: [],
+          hookLog: [hookLine({ at: december }), hookLine({ at: november })],
+          sessions: [],
+          repos: [],
+        });
+        writeFileSync(join(dirs.hookLog, "notes.txt"), "not a record\n");
+
+        const log = await readHookLog(dirs.hookLog);
+
+        expect(log.lines.map((line) => line.at)).toEqual([november, december]);
+        expect(log.first).toBe(november);
+        expect(log.last).toBe(december);
+        expect(log.brokenLines).toBe(0);
+      });
+    });
+
+    describe("빈 줄이 섞인 경우", () => {
+      test("빈 줄을 세지 않는다", async () => {
+        const log = await readText(`${hookLine()}\n\n\n${hookLine()}\n`);
+
+        expect(log.lines).toHaveLength(2);
+        expect(log.brokenLines).toBe(0);
+      });
+    });
+
+    describe("마지막 줄이 줄바꿈 없이 칸이 모자란 채 끊겨 있는 경우", () => {
+      test("쓰는 중인 줄로 보고 세지 않는다", async () => {
+        const log = await readText(`${hookLine()}\n2026-12-01T10:00:01\tsam`);
+
+        expect(log.lines).toHaveLength(1);
+        expect(log.brokenLines).toBe(0);
+      });
+    });
+
+    describe("읽을 권한이 없는 파일 하나와 읽히는 파일 하나가 있는 경우", () => {
+      test("읽히는 파일의 줄을 읽고 못 읽은 파일의 수 1을 낸다", async () => {
+        const dir = rawDir();
+        const locked = join(dir, "2026-11.tsv");
+        writeFileSync(locked, `${hookLine()}\n`);
+        writeFileSync(join(dir, "2026-12.tsv"), `${hookLine()}\n`);
+        chmodSync(locked, 0o000);
+
+        const log = await readHookLog(dir);
+        chmodSync(locked, 0o600);
+
+        expect(log.lines).toEqual([sampleLine]);
+        expect(log.unreadableFiles).toBe(1);
+      });
+    });
+
+    describe("폴더가 없는 경우", () => {
+      test("예외 없이 빈 기록을 낸다", async () => {
+        const log = await readHookLog(join(root, "nowhere"));
+
+        expect(log).toEqual({
+          lines: [],
+          brokenLines: 0,
+          widerLines: 0,
+          unreadableFiles: 0,
+          first: null,
+          last: null,
+        });
+      });
+    });
+  });
+});

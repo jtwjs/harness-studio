@@ -1,5 +1,11 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -302,6 +308,23 @@ describe("규칙 기록 읽기", () => {
       });
     });
 
+    describe("읽을 권한이 없는 파일 하나와 읽히는 파일 하나가 있는 경우", () => {
+      test("읽히는 파일의 줄을 읽고 못 읽은 파일의 수 1을 낸다", async () => {
+        const dir = join(root, "raw");
+        mkdirSync(dir, { recursive: true });
+        const locked = join(dir, "2026-11.jsonl");
+        writeFileSync(locked, `${denyLine()}\n`);
+        writeFileSync(join(dir, "2026-12.jsonl"), `${denyLine()}\n`);
+        chmodSync(locked, 0o000);
+
+        const log = await readRuleLog(dir);
+        chmodSync(locked, 0o600);
+
+        expect(log.denies).toEqual([sampleDeny]);
+        expect(log.unreadableFiles).toBe(1);
+      });
+    });
+
     describe("폴더가 없는 경우", () => {
       test("예외 없이 빈 기록을 낸다", async () => {
         const log = await readRuleLog(join(root, "nowhere"));
@@ -312,6 +335,7 @@ describe("규칙 기록 읽기", () => {
           loads: [],
           brokenLines: 0,
           unreadKinds: [],
+          unreadableFiles: 0,
           first: null,
           last: null,
         });
