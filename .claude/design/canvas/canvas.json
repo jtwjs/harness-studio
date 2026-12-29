@@ -1,17 +1,77 @@
 {
   "v": 3,
-  "createdOnFiles": { "v": 1, "at": "2026-12-29T10:22:00.000Z" },
-  "title": "harness-studio 디자인 캔버스",
-  "launch": { "view": "canvas" },
-  "pages": [{ "id": "work-playback", "name": "작업: playback" }],
-  "boards": {
-    "Main.dc.html": { "x": 0, "y": 0, "w": 1200, "h": 2570, "title": "탐색 · 견본 밝은 판", "page": "work-playback" },
-    "Swatch-dark.dc.html": { "x": 1280, "y": 0, "w": 1200, "h": 2570, "title": "탐색 · 견본 어두운 판", "page": "work-playback" },
-    "Swatch-dark-blue.dc.html": { "x": 2560, "y": 0, "w": 1200, "h": 2620, "title": "탐색 · 견본 어두운 판 · 파란 강조", "page": "work-playback" },
-    "Ref-list-source.dc.html": { "x": 0, "y": 2690, "w": 1440, "h": 900, "title": "레퍼런스 · 목록 원본", "page": "work-playback" },
-    "Ref-list-copy.dc.html": { "x": 1520, "y": 2690, "w": 1440, "h": 900, "title": "레퍼런스 · 목록 따라", "page": "work-playback" }
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-12-29T10:22:00.000Z"
   },
-  "order": ["Main.dc.html", "Swatch-dark.dc.html", "Swatch-dark-blue.dc.html", "Ref-list-source.dc.html", "Ref-list-copy.dc.html"],
+  "title": "harness-studio 디자인 캔버스",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [
+    {
+      "id": "work-playback",
+      "name": "작업: playback"
+    }
+  ],
+  "boards": {
+    "Main.dc.html": {
+      "x": 1280,
+      "y": 0,
+      "w": 1200,
+      "h": 2951,
+      "title": "탐색 · 견본 밝은 판",
+      "page": "work-playback"
+    },
+    "Swatch-dark.dc.html": {
+      "x": 2560,
+      "y": 0,
+      "w": 1200,
+      "h": 2951,
+      "title": "탐색 · 견본 어두운 판",
+      "page": "work-playback"
+    },
+    "Swatch-dark-blue.dc.html": {
+      "x": 3840,
+      "y": 0,
+      "w": 1200,
+      "h": 2995,
+      "title": "탐색 · 견본 어두운 판 · 파란 강조",
+      "page": "work-playback"
+    },
+    "Ref-list-source.dc.html": {
+      "x": 0,
+      "y": 3115,
+      "w": 1440,
+      "h": 900,
+      "title": "레퍼런스 · 목록 원본",
+      "page": "work-playback"
+    },
+    "Ref-list-copy.dc.html": {
+      "x": 1520,
+      "y": 3115,
+      "w": 1440,
+      "h": 900,
+      "title": "레퍼런스 · 목록 따라",
+      "page": "work-playback"
+    },
+    "Swatch-light-prev.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1200,
+      "h": 2570,
+      "title": "이전 · 견본 밝은 판",
+      "page": "work-playback"
+    }
+  },
+  "order": [
+    "Swatch-light-prev.dc.html",
+    "Main.dc.html",
+    "Swatch-dark.dc.html",
+    "Swatch-dark-blue.dc.html",
+    "Ref-list-source.dc.html",
+    "Ref-list-copy.dc.html"
+  ],
   "notes": {},
   "designSystems": []
 }
