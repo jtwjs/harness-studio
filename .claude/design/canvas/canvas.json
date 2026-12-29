@@ -134,6 +134,38 @@
       "h": 1949,
       "title": "탐색 · 색 전체 후보 · 파랑 · 흐린 어두운 판",
       "page": "work-playback"
+    },
+    "Words-a.dc.html": {
+      "x": 0,
+      "y": 4420,
+      "w": 1200,
+      "h": 1936,
+      "title": "탐색 · 낱말 후보 가 · 쉬운 말 다듬기",
+      "page": "work-playback"
+    },
+    "Words-b.dc.html": {
+      "x": 1280,
+      "y": 4420,
+      "w": 1200,
+      "h": 1936,
+      "title": "탐색 · 낱말 후보 나 · 짧은 한국어 명사",
+      "page": "work-playback"
+    },
+    "Words-c.dc.html": {
+      "x": 2560,
+      "y": 4420,
+      "w": 1200,
+      "h": 1936,
+      "title": "탐색 · 낱말 후보 다 · 영어 딱지",
+      "page": "work-playback"
+    },
+    "Words-d.dc.html": {
+      "x": 3840,
+      "y": 4420,
+      "w": 1200,
+      "h": 1936,
+      "title": "탐색 · 낱말 후보 라 · 나를 고친 안",
+      "page": "work-playback"
     }
   },
   "order": [
@@ -151,7 +183,11 @@
     "Palette-blue-dark.dc.html",
     "Palette-blue-dim.dc.html",
     "Ref-list-source.dc.html",
-    "Ref-list-copy.dc.html"
+    "Ref-list-copy.dc.html",
+    "Words-a.dc.html",
+    "Words-b.dc.html",
+    "Words-c.dc.html",
+    "Words-d.dc.html"
   ],
   "notes": {},
   "designSystems": []
