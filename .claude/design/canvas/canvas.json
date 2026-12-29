@@ -166,6 +166,46 @@
       "h": 1936,
       "title": "탐색 · 낱말 후보 라 · 나를 고친 안",
       "page": "work-playback"
+    },
+    "Rules-list.dc.html": {
+      "x": 0,
+      "y": 6560,
+      "w": 1240,
+      "h": 1951,
+      "title": "탐색 · 규칙 화면 1 · 목록 한 줄",
+      "page": "work-playback"
+    },
+    "Rules-numbers.dc.html": {
+      "x": 1320,
+      "y": 6560,
+      "w": 1480,
+      "h": 460,
+      "title": "탐색 · 규칙 화면 2 · 상세 칸의 수",
+      "page": "work-playback"
+    },
+    "Rules-scenes.dc.html": {
+      "x": 2880,
+      "y": 6560,
+      "w": 1480,
+      "h": 729,
+      "title": "탐색 · 규칙 화면 3 · 차단 장면 가르기",
+      "page": "work-playback"
+    },
+    "Rules-screen-light.dc.html": {
+      "x": 4440,
+      "y": 6560,
+      "w": 1440,
+      "h": 900,
+      "title": "탐색 · 규칙 화면 4 · 추천안을 합친 화면 · 밝은 판",
+      "page": "work-playback"
+    },
+    "Rules-screen-dark.dc.html": {
+      "x": 5960,
+      "y": 6560,
+      "w": 1440,
+      "h": 900,
+      "title": "탐색 · 규칙 화면 4 · 추천안을 합친 화면 · 어두운 판",
+      "page": "work-playback"
     }
   },
   "order": [
@@ -187,7 +227,12 @@
     "Words-a.dc.html",
     "Words-b.dc.html",
     "Words-c.dc.html",
-    "Words-d.dc.html"
+    "Words-d.dc.html",
+    "Rules-list.dc.html",
+    "Rules-numbers.dc.html",
+    "Rules-scenes.dc.html",
+    "Rules-screen-light.dc.html",
+    "Rules-screen-dark.dc.html"
   ],
   "notes": {},
   "designSystems": []
