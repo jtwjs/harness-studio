@@ -31,12 +31,12 @@ describe("글자 크기 클래스를 받은 부품", () => {
 });
 
 describe("스타일 파일에 정한 글자 크기", () => {
-  test("이름마다 크기로 읽혀 뒤에 준 크기가 이긴다", () => {
-    const names = textSizeNames();
+  test("이름마다 크기로 읽혀 글자 색과 같이 남는다", () => {
+    const sizes = textSizeNames().map((name) => `text-${name}`);
 
-    expect(names).toHaveLength(7);
-    expect(names.map((name) => cn(`text-${name}`, "text-body"))).toEqual(
-      names.map(() => "text-body"),
+    expect(sizes).toHaveLength(7);
+    expect(sizes.map((size) => cn(size, "text-ink"))).toEqual(
+      sizes.map((size) => `${size} text-ink`),
     );
   });
 });
