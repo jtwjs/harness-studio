@@ -13,6 +13,9 @@ export const STATUS_ORDER = [
   "watching",
 ] as const satisfies StatusKey[];
 
+/** 날마다의 막은 수를 내는 날의 수다. 오늘도 든다. */
+export const DAILY_DAYS = 30;
+
 export const MIN_SESSIONS = {
   "again-in-session": 2,
   "again-across-sessions": 2,

@@ -1,4 +1,5 @@
 import type { NoCountKey, ReasonKey, RuleRow, StatusKey } from "../contract.ts";
+import { STATUS_ORDER } from "./status-words.ts";
 
 /** 세션 기록을 읽지 못한 세션은 없다. `messageOf`는 부른 번호에서 메시지 번호로 간다. */
 export type SessionFacts = Map<
@@ -42,3 +43,17 @@ export const watching = (key: ReasonKey, n: number | null): RowStatus => ({
   status: "watching",
   reason: { key, n },
 });
+
+const statusRank = ({ status }: RuleRow) =>
+  status === null ? STATUS_ORDER.length : STATUS_ORDER.indexOf(status);
+
+const blockedRank = ({ blocked }: RuleRow) =>
+  "value" in blocked ? blocked.value : -1;
+
+export const orderRows = (rows: RuleRow[]): RuleRow[] =>
+  rows.toSorted(
+    (a, b) =>
+      statusRank(a) - statusRank(b) ||
+      blockedRank(b) - blockedRank(a) ||
+      (a.id < b.id ? -1 : 1),
+  );
