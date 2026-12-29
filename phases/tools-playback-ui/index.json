@@ -1,0 +1,93 @@
+{
+  "project": "harness-studio",
+  "phase": "tools-playback-ui",
+  "docs": "docs/plans/playback-first-2026-12-29",
+  "after": ["tools-playback-rules-spec"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "design-ledger",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "tokens",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "class-merge",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 4,
+      "name": "theme",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 5,
+      "name": "controls",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "status-and-values",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "trend-bars",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 8,
+      "name": "table",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 9,
+      "name": "overlays",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 10,
+      "name": "long-text",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 11,
+      "name": "scene",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 12,
+      "name": "app-shell",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 13,
+      "name": "parts-page",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 14,
+      "name": "parts-check",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
