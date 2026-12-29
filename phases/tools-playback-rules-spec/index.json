@@ -24,6 +24,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 e38908d. 구현 0e13d2a. 무변경 판정 0 · 통과 판정 0 · 상태 응답에 offListHooks 한 칸 · 만든 기록에 뺄 훅의 줄 여섯"
+    },
+    {
+      "step": 4,
+      "name": "alongside-and-unreadable-files",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }

@@ -4,7 +4,7 @@
 
 - CLAUDE.md
 - 아래 설계문서는 적힌 칸만 읽는다. 제목을 grep으로 찾아 그 칸의 줄만 열고, 파일을 통째로 열지 않는다. 모자라면 필요한 칸 이름을 하나 더 찾아 연다
-- docs/plans/playback-first-2026-12-29/PRD.md: 「무엇을」 · 「상황별 동작」의 행 「훅 기록의 결과가 건너뜀이다」 · 「훅 기록의 결과가 오류이거나 모르는 낱말이다」 · 「훅 기록의 세션 칸이 시험 표시다」 · 「플러그인의 것이 아닌 훅의 줄이 훅 기록에 있다」 · 「수용 조건」의 AC-30, AC-45
+- docs/plans/playback-first-2026-12-29/PRD.md: 「무엇을」 · 「상황별 동작」의 행 「훅 기록의 결과가 건너뜀이다」 · 「훅 기록의 결과가 오류이거나 모르는 낱말이다」 · 「훅 기록의 세션 칸이 시험 표시다」 · 「플러그인의 것이 아닌 훅의 줄이 훅 기록에 있다」 · 「규칙 기록이나 훅 기록의 폴더는 읽히는데 그 안의 파일 하나를 읽지 못한다」 · 「수용 조건」의 AC-30, AC-45, AC-131
 - docs/plans/playback-first-2026-12-29/ARCHITECTURE.md: 「불변 규칙」의 R-8, R-16 · 「코드 지도」의 `apps/playback/server/src/sources/hook-log.ts` 줄 · 「세는 법」의 「훅 기록의 결과는」 줄과 「새 칸을 아는 코드가」 줄
 - apps/playback/server/src/contract.ts(화면이 받는 꼴. 이 파일은 고치지 않는다)
 - apps/playback/server/fixtures/records.ts(만든 기록의 줄을 내는 함수. 줄의 꼴은 이 파일이 내는 것과 같다)
@@ -16,12 +16,13 @@
 ## 의도
 
 - 채우는 수용 조건: AC-45 가운데 훅 기록 줄(칸이 더 있어도 아는 칸으로 읽고 그 줄의 수를 센다) · AC-30의 재료(줄을 대상을 본 줄 · 건너뛴 줄 · 못 본 줄 · 시험 줄로 가른다). 건너뛴 줄을 돈 횟수에 넣으면 막은 비율이 실제보다 낮게 나온다
+- AC-131 가운데 기록을 읽는 쪽(못 읽은 파일만 빼고 읽고 그 수를 낸다). 규칙 기록과 훅 기록 둘 다다. 한 달치가 말없이 덜 세지지 않게 한다
 
 ## 작업
 
 - `apps/playback/server/src/sources/hook-log.ts`를 만든다
   - `readHookLog(dir: string): Promise<HookLog>`
-  - `type HookLog = { lines: HookLine[]; brokenLines: number; widerLines: number; first: string | null; last: string | null }`
+  - `type HookLog = { lines: HookLine[]; brokenLines: number; widerLines: number; unreadableFiles: number; first: string | null; last: string | null }`
   - `type HookLine = { at: string; atMs: number; repo: string; hook: string; outcome: HookOutcome; word: string; session: string | null; test: boolean }`
   - `type HookOutcome = "passed" | "blocked" | "asked" | "noticed" | "skipped" | "unseen"`
 - 결과 낱말을 가르는 표를 이 파일에 한 곳 둔다. 표에 없는 낱말은 모두 `unseen`이다. 낱말의 앞 글자로 짐작해 가르지 않는다. `no`로 시작하는 낱말도 하나씩 표에 적는다(`notice`는 알림이고, `nofmt` · `nopython` · `noyaml`은 못 본 줄이다. 파이썬이나 패턴 파일이 없어 훅이 대상을 못 보고 지나간 줄이다)
@@ -46,6 +47,8 @@
   - 세션 칸이 `test`이면 `test: true`다. 세션 칸이 빈 글자면 `null`이다
 - 시각 칸에는 시간대가 없다. 서버가 도는 컴퓨터의 시각으로 읽는다. 규칙 기록의 시각(시간대가 붙어 있다)과 밀리초 값으로 견줄 수 있어야 한다
 - 폴더의 `*.tsv`를 이름 차례로 모두 읽는다. 빈 줄은 건너뛰고 세지 않는다. 폴더가 없거나 못 읽으면 빈 `HookLog`를 낸다
+- 폴더는 읽히는데 그 안의 `*.tsv` 하나를 읽지 못하면 그 파일만 빼고 나머지를 읽고, 못 읽은 파일의 수를 `unreadableFiles`에 센다
+- `apps/playback/server/src/sources/rule-log.ts`(앞 step이 만든 파일)를 고친다: `RuleLog`에 `unreadableFiles: number`를 더하고 `*.jsonl`에 같은 법으로 센다. 검증 세션이 `rule-log.test.ts`에 이 테스트를 더해 넘긴다. 파일을 읽어 모으는 일이 두 파일에서 같아지면 한 곳으로 모은다(`sources/` 안의 파일 하나)
 - 출처 칸(아홉째)은 첫 PR이 읽지 않는다. 그 칸이 있는 줄은 `widerLines`에 든다
 - 서버 로그에 상세 칸의 글을 쓰지 않는다
 - 가린 샘플
@@ -57,6 +60,7 @@
 - 예상 냄새: `repeated_switches`: 결과 낱말을 가르는 곳은 위 표 하나다. 다른 파일이 낱말(`word`)로 분기하지 않고 `outcome`으로 분기한다
 - 예상 냄새: `primitive_obsession`: 밖으로는 낱말 글자가 아니라 `HookOutcome`을 낸다
 - 예상 냄새: `leaky_boundary`: 칸의 차례(몇째 칸이 무엇인지)를 이 파일 밖에서 알지 못하게 한다
+- 예상 냄새: `duplicated_code`: 폴더의 파일을 이름 차례로 읽고 못 읽은 파일을 세는 코드를 규칙 기록과 훅 기록에 두 번 쓰지 않는다
 
 ## Acceptance Criteria
 

@@ -14,9 +14,9 @@
     {
       "step": 2,
       "name": "rule-log-source",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 2310638"
+      "summary": "테스트 2310638. 구현 0b0ba40. 무변경 판정 0 · 통과 판정 0 · 줄의 글은 타입에 싣지 않음 · 못 본 것: 기록이 많을 때 걸리는 시간(파일을 통째로 읽는다. be 끝의 실제 폴더 확인에서 본다)"
     },
     {
       "step": 3,
