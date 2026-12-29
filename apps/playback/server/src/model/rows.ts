@@ -1,4 +1,5 @@
 import type { NoCountKey, ReasonKey, RuleRow, StatusKey } from "../contract.ts";
+import type { Deny } from "../sources/rule-log.ts";
 import { STATUS_ORDER } from "./status-words.ts";
 
 /** 세션 기록을 읽지 못한 세션은 없다. `messageOf`는 부른 번호에서 메시지 번호로 간다. */
@@ -33,6 +34,19 @@ export const splitTests = <Line extends SessionLine>(
 /** 시험인지 가리지 못하는 줄의 수다. */
 export const countUndivided = (lines: SessionLine[], sessions: SessionFacts) =>
   lines.filter((line) => factOf(line, sessions) === undefined).length;
+
+/** 한 메시지에서 같이 막힌 줄은 같은 값이고, 메시지를 모르는 줄은 저마다 다른 값이다. */
+export const blockKeyOf = (
+  deny: Deny,
+  sessions: SessionFacts,
+): string | Deny => {
+  const message =
+    deny.call === null
+      ? undefined
+      : factOf(deny, sessions)?.messageOf.get(deny.call);
+
+  return message === undefined ? deny : JSON.stringify([deny.session, message]);
+};
 
 export const statusOf = (
   key: Exclude<StatusKey, "watching">,

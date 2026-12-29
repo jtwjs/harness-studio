@@ -8,8 +8,8 @@ import type {
 import { type HookLine, sawTarget } from "../sources/hook-log.ts";
 import type { Deny } from "../sources/rule-log.ts";
 import {
+  blockKeyOf,
   countUndivided,
-  factOf,
   NO_RECORD,
   type RepoOf,
   type RowStatus,
@@ -94,16 +94,6 @@ export const createHookOf = ({
 
     return names.has(deny.rule) ? deny.rule : UNKNOWN_HOOK;
   };
-};
-
-/** 한 메시지에서 같이 막힌 줄은 같은 값이고, 메시지를 모르는 줄은 저마다 다른 값이다. */
-const blockKeyOf = (deny: Deny, sessions: SessionFacts): string | Deny => {
-  const message =
-    deny.call === null
-      ? undefined
-      : factOf(deny, sessions)?.messageOf.get(deny.call);
-
-  return message === undefined ? deny : JSON.stringify([deny.session, message]);
 };
 
 const blocksOf = (denies: Deny[], sessions: SessionFacts): Block[] =>
