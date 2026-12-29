@@ -126,9 +126,15 @@
     {
       "step": 18,
       "name": "outside-hook-lines",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 b65be49"
+      "summary": "출처가 적힌 훅 기록 줄이 훅의 줄 · 수 · 상태를 바꾸지 않고, 뺀 수가 상태에 온다. 테스트 b65be49 · 구현 3852f13"
+    },
+    {
+      "step": 19,
+      "name": "no-idle-cut",
+      "status": "pending",
+      "tdd": true
     }
   ]
 }
