@@ -35,7 +35,7 @@
 - 행동의 꼴은 도구 이름이 아니라 준 값으로 가른다: `command`가 글자면 `command` · `file_path`와 `content`가 글자면 `write` · `file_path`와 `old_string`과 `new_string`이 글자면 `edit` · 키가 `file_path` · `offset` · `limit` · `pages`뿐이면 `path` · 그 밖은 `input`이다. `input`의 `path`는 `file_path`가 글자일 때만 있다
 - 보인 글은 막힌 호출의 결과 줄에 든 글이다. 글자면 그대로, 조각의 목록이면 글 조각을 줄바꿈으로 잇는다. 결과 줄이 없으면 `{ none: "no-record" }`다
 - 다음 행동과 「직후 결과」는 `apps/playback/server/src/model/scenes.ts`의 지금 코드(`findBlocked` · `findNext` · `nextOf`)로 고른다. 고르는 코드를 새로 쓰지 않는다. 막힌 호출이 든 파일 하나를 부를 때 다시 읽어 고른다. 파일의 메모리를 거치지 않는다: `readAll`은 넘기지 않은 파일의 값을 버린다
-- 글을 읽는 일은 `apps/playback/server/src/sources/session-log.ts`에 둔다. 부른 번호 둘(막힌 것 · 다음 것)의 준 값과 막힌 것의 결과만 꺼낸다
+- 글을 읽는 일은 `apps/playback/server/src/sources/session-log.ts`에 둔다. 부른 번호 둘(막힌 것 · 다음 것)의 준 값과 막힌 것의 결과만 꺼낸다. 지금의 `readCallSource`는 남기지 않는다. 그 단위 테스트는 검증 세션이 걷어 내고 경로의 테스트가 대신 본다
 - 이 경로의 답을 만드는 코드는 `apps/playback/server/src/scene-source.ts`를 만들어 옮긴다. `routes.ts`는 이미 크다
 - 글이 든 응답에만 `Cache-Control: no-store`를 붙인다
 - 거절 기록에 없는 번호는 지금처럼 `not-found`, 막힌 호출을 세션 기록에서 찾지 못하면 지금처럼 `unreadable`이다

@@ -105,9 +105,9 @@
     {
       "step": 15,
       "name": "scene-nth",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 f23fc73"
+      "summary": "장면마다 그 세션의 몇 번째 차단인지가 온다. 같이 막힌 장면은 같은 번째다. 테스트 f23fc73 · 구현 2e39037"
     },
     {
       "step": 16,
