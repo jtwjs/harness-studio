@@ -101,6 +101,12 @@
       "status": "pending",
       "tdd": false,
       "kind": "measure"
+    },
+    {
+      "step": 15,
+      "name": "parts-fixes",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }
