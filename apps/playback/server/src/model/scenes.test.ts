@@ -53,13 +53,24 @@ const build = (input: {
   /** 다른 줄에 든 거절 줄이다. */
   others?: Deny[];
   events?: SessionEvents | null;
+  /** 같은 세션의 다른 파일이다. */
+  otherFiles?: SessionEvents[];
   test?: boolean;
 }) => {
-  const { denies = [deny()], others = [], events = null, test = false } = input;
+  const {
+    denies = [deny()],
+    others = [],
+    events = null,
+    otherFiles = [],
+    test = false,
+  } = input;
+  const files = [...otherFiles, ...(events ? [events] : [])];
   const messageOf = new Map(
-    (events?.events ?? []).flatMap((event) =>
-      event.kind === "call" ? [[event.call, event.message] as const] : [],
-    ),
+    files
+      .flatMap((file) => file.events)
+      .flatMap((event) =>
+        event.kind === "call" ? [[event.call, event.message] as const] : [],
+      ),
   );
 
   const facts: SessionFacts = new Map(
@@ -69,7 +80,7 @@ const build = (input: {
   return buildScenes({
     denies,
     rowOf,
-    sessions: new Map([["sess-0001", events]]),
+    sessions: new Map([["sess-0001", files]]),
     facts,
     denyOfCall: Map.groupBy([...denies, ...others], (line) => line.call ?? ""),
     now: NOW,
@@ -103,6 +114,37 @@ describe("막힌 장면 만들기", () => {
           test: false,
         },
       ]);
+    });
+  });
+
+  describe("한 세션의 파일이 여럿인 경우", () => {
+    test("다음 행동과 같이 낸 호출을 막힌 호출이 든 파일에서만 찾는다", () => {
+      const [scene] = build({
+        otherFiles: [
+          session([
+            call("parent", "msg-1"),
+            result("parent"),
+            call("parent-next", "msg-9"),
+            result("parent-next"),
+          ]),
+        ],
+        events: session([
+          ...BLOCKED,
+          call("next", "msg-2"),
+          result("next", true),
+        ]),
+      });
+
+      expect(scene).toMatchObject({ next: "failure", alongside: 0 });
+    });
+
+    test("다른 파일이 아직 돌고 있어도 막힌 호출이 든 파일이 끝났으면 도는 중이 아니다", () => {
+      const [scene] = build({
+        otherFiles: [session([call("parent", "msg-9")], 1)],
+        events: session(BLOCKED, 60),
+      });
+
+      expect(scene?.next).toBe("none");
     });
   });
 

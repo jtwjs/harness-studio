@@ -10,6 +10,7 @@ import {
 } from "../../fixtures/records.ts";
 import {
   findSessionFiles,
+  findSubagentFiles,
   readCallSource,
   readSession,
   readStartFolder,
@@ -108,6 +109,36 @@ describe("세션 기록 읽기", () => {
         const files = await findSessionFiles(join(root, "nowhere"));
 
         expect(files.size).toBe(0);
+      });
+    });
+  });
+
+  describe("서브에이전트의 파일 찾기", () => {
+    describe("기록이 아닌 파일과 하위 폴더가 섞인 경우", () => {
+      test("바로 아래의 기록 파일만 이름 차례로 낸다", async () => {
+        const subagents = join(root, "sess-0001", "subagents");
+        mkdirSync(join(subagents, "deeper"), { recursive: true });
+        for (const name of [
+          "agent-b.jsonl",
+          "agent-a.jsonl",
+          "agent-a.meta.json",
+          join("deeper", "agent-c.jsonl"),
+        ]) {
+          writeFileSync(join(subagents, name), "");
+        }
+
+        expect(await findSubagentFiles(join(root, "sess-0001.jsonl"))).toEqual([
+          join(subagents, "agent-a.jsonl"),
+          join(subagents, "agent-b.jsonl"),
+        ]);
+      });
+    });
+
+    describe("서브에이전트가 없는 세션인 경우", () => {
+      test("빈 배열을 낸다", async () => {
+        expect(await findSubagentFiles(join(root, "sess-0001.jsonl"))).toEqual(
+          [],
+        );
       });
     });
   });

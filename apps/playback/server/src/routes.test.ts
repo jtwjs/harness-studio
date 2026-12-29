@@ -179,6 +179,7 @@ describe("목록 경로", () => {
       ["detail-guard", "awaiting-judgment"],
       ["bare-guard", "awaiting-judgment"],
       ["repeat-guard", "awaiting-judgment"],
+      ["subagent-guard", "awaiting-judgment"],
       ["beside-guard", "awaiting-judgment"],
       ["other-guard", "awaiting-judgment"],
       ["together-guard", "awaiting-judgment"],
@@ -284,6 +285,45 @@ describe("상세 경로", () => {
     });
   });
 
+  test("서브에이전트에서 막힌 장면의 다음 행동을 그 서브에이전트의 기록에서 찾고 한 세션으로 센다", async () => {
+    const { row, scenes } = await detail("hook/subagent-guard");
+
+    expect(row).toMatchObject({
+      blocked: { value: 2 },
+      againInSession: { value: 1 },
+      sessions: { value: 1 },
+    });
+    expect(
+      scenes
+        .map(({ call, together, alongside, next }) => ({
+          call,
+          together,
+          alongside,
+          next,
+        }))
+        .sort((a, b) => ((a.call ?? "") < (b.call ?? "") ? -1 : 1)),
+    ).toEqual([
+      {
+        call: "toolu_sess-0010_1_1",
+        together: 1,
+        alongside: 0,
+        next: "success",
+      },
+      {
+        call: "toolu_sess-0010_a1_1",
+        together: 2,
+        alongside: 0,
+        next: "failure",
+      },
+      {
+        call: "toolu_sess-0010_a1_2",
+        together: 2,
+        alongside: 0,
+        next: "failure",
+      },
+    ]);
+  });
+
   test("글 규칙의 판정과 위반율을 낸다", async () => {
     expect(await detail("rule/sample-mixed")).toMatchObject({
       scenes: [],
@@ -316,6 +356,13 @@ describe("장면의 원문 경로", () => {
     expect(await ask("/api/scenes/toolu_sess-0001_1_1/source")).toEqual({
       status: 200,
       body: { call: "toolu_sess-0001_1_1", text: "echo sample" },
+    });
+  });
+
+  test("서브에이전트에서 막힌 호출의 명령을 낸다", async () => {
+    expect(await ask("/api/scenes/toolu_sess-0010_a1_2/source")).toEqual({
+      status: 200,
+      body: { call: "toolu_sess-0010_a1_2", text: "echo sample" },
     });
   });
 

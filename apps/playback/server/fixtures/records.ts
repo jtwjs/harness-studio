@@ -90,7 +90,12 @@ export type UserText = SessionLine & {
 export type Records = {
   ruleLog: string[];
   hookLog: string[];
-  sessions: { project: string; session: string; lines: string[] }[];
+  sessions: {
+    project: string;
+    session: string;
+    lines: string[];
+    subagents?: { agent: string; lines: string[] }[];
+  }[];
   repos: { repo: string; ruleFiles: { name: string; text: string }[] }[];
 };
 export type RecordDirs = {
@@ -288,11 +293,15 @@ export const writeRecords = (dir: string, records: Records): RecordDirs => {
   writeByMonth(dirs.hookLog, "tsv", records.hookLog);
 
   mkdirSync(dirs.sessions, { recursive: true });
-  for (const { project, session, lines } of records.sessions) {
-    writeText(
-      join(dirs.sessions, project, `${session}.jsonl`),
-      joinLines(lines),
-    );
+  for (const { project, session, lines, subagents = [] } of records.sessions) {
+    const path = join(dirs.sessions, project, session);
+    writeText(`${path}.jsonl`, joinLines(lines));
+    for (const { agent, lines: agentLines } of subagents) {
+      writeText(
+        join(path, "subagents", `agent-${agent}.jsonl`),
+        joinLines(agentLines),
+      );
+    }
   }
 
   mkdirSync(dirs.repos, { recursive: true });
@@ -480,6 +489,76 @@ const blockedBesideOtherCalls = (plan: SessionPlan): SceneRecords => {
   };
 };
 
+/** 부모가 한 번 막히고, 서브에이전트가 한 메시지에서 낸 호출 둘이 막힌다. */
+const blockedInSubagent = (plan: SessionPlan): SceneRecords => {
+  const { session, startMs } = plan;
+  const minute = (count: number) => startMs + count * MINUTE_MS;
+  const inParent = `toolu_${session}_1_1`;
+  const inSubagent = [`toolu_${session}_a1_1`, `toolu_${session}_a1_2`];
+  const hook = "subagent-guard";
+  const denies = [
+    { call: inParent, atMs: minute(1) },
+    ...inSubagent.map((call) => ({ call, atMs: minute(2) })),
+  ];
+
+  return {
+    ruleLog: denies.map(({ call, atMs }) =>
+      denyLine({
+        t: localSecondsWithOffset(new Date(atMs)),
+        session,
+        call,
+        rule: `${hook}/pattern-a`,
+        hook,
+      }),
+    ),
+    hookLog: denies.map(({ atMs }) =>
+      hookLine({ at: localSeconds(new Date(atMs)), hook, session }),
+    ),
+    sessions: [
+      {
+        ...sessionFile(
+          plan,
+          sessionLines(
+            plan,
+            `msg_${session}_1`,
+            [{ call: inParent, failed: true }],
+            minute(1),
+          ),
+          minute(3),
+        ),
+        subagents: [
+          {
+            agent: "a",
+            lines: [
+              ...sessionLines(
+                plan,
+                `msg_${session}_a1`,
+                inSubagent.map((call) => ({ call, failed: true })),
+                minute(2),
+              ),
+              ...sessionLines(
+                plan,
+                `msg_${session}_a2`,
+                [{ call: `toolu_${session}_a2_1`, failed: true }],
+                minute(4),
+              ),
+            ],
+          },
+          {
+            agent: "b",
+            lines: sessionLines(
+              plan,
+              `msg_${session}_b1`,
+              [{ call: `toolu_${session}_b1_1`, failed: false }],
+              minute(3),
+            ),
+          },
+        ],
+      },
+    ],
+  };
+};
+
 const judgedRules = (plan: SessionPlan): SceneRecords => {
   const judged = [
     { call: "agent-judge-01", rule: "sample-mixed", result: "어김" },
@@ -588,6 +667,7 @@ export const sampleRecords = (now: Date, reposDir: string): Records => {
 
   const scenes = [
     blockedBesideOtherCalls(plan("sess-0009", 9)),
+    blockedInSubagent(plan("sess-0010", 6)),
     offListHooks,
     hooksWithoutBlocks,
     judgedRules(plan("sess-0006", 6)),
