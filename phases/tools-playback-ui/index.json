@@ -42,8 +42,9 @@
     {
       "step": 6,
       "name": "status-and-values",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "상태 표시 · 값 없음 · 뼈대 · 화면 위 띠 · 안내 글 · 수의 줄을 넣었다. 모양과 움직임은 부품 페이지에서 실제 화면으로 본다. 테스트 0d87e23 · 구현 fa8cc81"
     },
     {
       "step": 7,

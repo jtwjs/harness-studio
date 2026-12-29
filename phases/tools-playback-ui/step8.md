@@ -28,6 +28,7 @@
 `apps/playback/web/src/shared/ui/table/`에 둔다. 한 파일에 컴포넌트 하나씩이고 `index.ts`가 묶어 내보낸다
 
 - `Table`: 진짜 `<table>`이다. 가장자리 선과 모서리 8px. 칸보다 넓으면 이 안에서 가로로 움직인다
+- 넓은 창과 좁은 창을 가르는 폭 1000px를 `index.css`의 이름 하나에 둔다. 껍데기가 같은 이름을 쓴다. 칸의 좌우 여백은 넓은 창 12px, 좁은 창 8px다
 - `SortHeader`: 열 머리 단추. `sort`가 `"descending" | "ascending" | null`이고 `aria-sort`와 화살표를 같이 낸다
 - `TableRow` · `TableCell`: 줄 32px. 고른 줄은 `accent-soft` 바탕과 왼쪽 2px 선이다. 첫 칸은 `<th scope="row">`다. 수의 칸은 오른쪽으로 맞춘다. 좁은 창에서 첫 칸은 왼쪽에 붙는다
 - `RowButton`: 첫 칸의 이름 단추. 넘치면 한 줄로 자르고 올리면 다 보인다. 고른 줄이면 `aria-current`다
