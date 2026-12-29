@@ -11,7 +11,6 @@ import {
 import {
   findSessionFiles,
   findSubagentFiles,
-  readCallSource,
   readSession,
   readStartFolder,
 } from "./session-log.ts";
@@ -338,35 +337,6 @@ describe("세션 기록 읽기", () => {
           lastMs: null,
           brokenLines: 0,
         });
-      });
-    });
-  });
-
-  describe("호출의 원문", () => {
-    describe("명령이 글자인 호출과 아닌 호출이 있는 경우", () => {
-      test("명령은 그 글자로, 나머지는 입력의 JSON 글자로 낸다", async () => {
-        const input = { file_path: "/work/sample.ts", limit: 3 };
-        const file = writeLines([
-          toolUse(),
-          toolUse({ call: "toolu_sample_0002", tool: "Read", input }),
-        ]);
-
-        expect(await readCallSource(file, "toolu_sample_0001")).toBe(
-          "echo sample",
-        );
-        expect(await readCallSource(file, "toolu_sample_0002")).toBe(
-          JSON.stringify(input),
-        );
-      });
-    });
-
-    describe("그 부른 번호가 없거나 파일이 없는 경우", () => {
-      test("빈 값을 낸다", async () => {
-        const file = writeLines([toolUse()]);
-        const missing = join(root, "nowhere.jsonl");
-
-        expect(await readCallSource(file, "toolu_other")).toBeNull();
-        expect(await readCallSource(missing, "toolu_other")).toBeNull();
       });
     });
   });

@@ -81,7 +81,11 @@ export type ToolUse = SessionLine & {
   tool: string;
   input: Record<string, unknown>;
 };
-export type ToolResult = SessionLine & { call: string; failed: boolean };
+export type ToolResult = SessionLine & {
+  call: string;
+  failed: boolean;
+  content?: string | { type: "text"; text: string }[];
+};
 export type UserText = SessionLine & {
   content: string | { type: "text"; text: string }[];
   isMeta?: boolean;
@@ -220,7 +224,7 @@ export const toolUse = (over: Partial<ToolUse> = {}) => {
 };
 
 export const toolResult = (over: Partial<ToolResult> = {}) => {
-  const { call, failed, ...line } = {
+  const { call, failed, content, ...line } = {
     ...sessionDefaults,
     timestamp: "2026-12-01T01:00:01.000Z",
     call: SAMPLE_CALL,
@@ -233,7 +237,9 @@ export const toolResult = (over: Partial<ToolResult> = {}) => {
     ...line,
     toolUseResult: {},
     message: {
-      content: [{ type: "tool_result", tool_use_id: call, is_error: failed }],
+      content: [
+        { type: "tool_result", tool_use_id: call, is_error: failed, content },
+      ],
     },
   });
 };
