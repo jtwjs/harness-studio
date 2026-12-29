@@ -35,8 +35,9 @@
     {
       "step": 5,
       "name": "controls",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "누르는 부품 일곱(단추 · 아이콘 단추 · 글자 단추 · 칩 · 펼침 단추 · 키 표시 · 스위치)을 넣었다. 모양 · 움직임 · 초점은 부품 페이지에서 실제 화면으로 본다. 테스트 237800b · 구현 f6898e5"
     },
     {
       "step": 6,
