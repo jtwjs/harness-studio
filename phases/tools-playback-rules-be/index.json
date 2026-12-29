@@ -106,7 +106,8 @@
       "step": 15,
       "name": "scene-nth",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 f23fc73"
     },
     {
       "step": 16,
