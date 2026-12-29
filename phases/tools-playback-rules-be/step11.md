@@ -4,7 +4,7 @@
 
 - CLAUDE.md
 - 아래 설계문서는 적힌 칸만 읽는다. 제목을 grep으로 찾아 그 칸의 줄만 열고, 파일을 통째로 열지 않는다. 모자라면 필요한 칸 이름을 하나 더 찾아 연다
-- docs/plans/playback-first-2026-12-29/PRD.md: 「무엇을」 · 「상황별 동작」의 행 「규칙 기록 폴더가 없다」 · 「세션 기록에 나온 레포의 폴더가 지워졌다」 · 「세션 기록이 없어 시험인지 가리지 못한다」 · 「수용 조건」의 AC-18, AC-44, AC-45
+- docs/plans/playback-first-2026-12-29/PRD.md: 「무엇을」 · 「상황별 동작」의 행 「규칙 기록 폴더가 없다」 · 「세션 기록에 나온 레포의 폴더가 지워졌다」 · 「세션 기록이 없어 시험인지 가리지 못한다」 · 「수용 조건」의 AC-18, AC-44, AC-45, AC-127
 - docs/plans/playback-first-2026-12-29/ARCHITECTURE.md: 「불변 규칙」의 R-1, R-3, R-8, R-10 · 「코드 지도」의 `apps/playback/server/src/routes.ts` 줄 · 「화면이 부르는 경로」의 「들어오는 PR」이 「첫째」인 줄 · 「요청 하나 따라가기」
 - apps/playback/server/src/main.ts · packages/core/src/start-server.ts
 - apps/playback/server/src/config.ts · apps/playback/server/src/sources/ 아래 넷 · apps/playback/server/src/model/ 아래 셋(앞 step들이 만든 것)
@@ -17,7 +17,7 @@
 
 ## 의도
 
-- 채우는 수용 조건: AC-18 · AC-44 · AC-45의 「상태에 보인다」(읽은 수가 `GET /api/status`에 나온다). 그리고 앞 step들이 맡은 수용 조건의 값이 경로의 응답으로 나가게 잇는다. 이 step 뒤에 서버 phase의 수용 조건이 만든 기록 폴더 하나로 경로에서 확인된다
+- 채우는 수용 조건: AC-18 · AC-44 · AC-45의 「상태에 보인다」(읽은 수가 `GET /api/status`에 나온다) · AC-127(목록에 넣지 않은 훅의 이름과 줄 수가 `GET /api/status`에 나온다). 그리고 앞 step들이 맡은 수용 조건의 값이 경로의 응답으로 나가게 잇는다. 이 step 뒤에 서버 phase의 수용 조건이 만든 기록 폴더 하나로 경로에서 확인된다
 
 ## 작업
 
@@ -31,7 +31,7 @@
   1. 기록 셋을 읽는다. 세션 기록은 두 가지만 읽는다: 거절 줄에 나온 세션은 끝까지(`readSession`), 규칙 기록과 훅 기록에 나온 그 밖의 세션은 작업 폴더만(`readStartFolder`)
   2. 세션마다 시험인지 가른다: 작업 폴더가 `config.tempRoots` 가운데 하나의 안이면 시험이다. 「안」은 `config.ts`가 폴더를 견주는 법과 같은 함수로 본다
   3. 세션들의 작업 폴더에서 레포를 찾아(`findRepoRoot`) 규칙 파일을 읽는다. 못 읽은 레포의 폴더 이름은 `StatusResponse.unreadableRepos`에 싣는다
-  4. `model`의 함수로 줄 · 장면 · 수를 내고 `orderRows`의 차례로 싣는다
+  4. `model`의 함수로 줄 · 장면 · 수를 내고 `orderRows`의 차례로 싣는다. `buildHookRows`가 낸 `offListHooks`는 `StatusResponse.offListHooks`에 그대로 싣는다. 목록에 넣지 않은 훅의 이름으로 `GET /api/rules/hook/<훅 이름>`을 부르면 404다(목록에 없는 이름이다)
 - 요청마다 다시 읽는다. 읽은 것을 요청 사이에 담아 두지 않는다. `StatusResponse.reading`은 첫 PR에서 늘 `false`다. 바뀐 파일만 다시 읽는 것은 색인이 생기는 PR이 한다
 - `GET /api/scenes/<부른 번호>/source`: 거절 줄에서 그 부른 번호의 세션을 찾고 `readCallSource`로 원문을 읽어 낸다. 거절 줄에 없는 부른 번호는 404다. 원문을 담아 두지 않고 서버 로그에 쓰지 않는다
 - `Measured`: `from`과 `to`는 규칙 기록과 훅 기록을 합친 첫 줄과 마지막 줄의 시각이다. `readAt`은 `now()`다

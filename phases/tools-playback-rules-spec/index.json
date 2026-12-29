@@ -14,9 +14,15 @@
     {
       "step": 2,
       "name": "record-maker",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 3b71109"
+      "summary": "테스트 3b71109. 구현 132e008. 무변경 판정 0 · 통과 판정 0 · 만든 기록을 임시 폴더에 쓰는 명령 종료 0(폴더 넷)"
+    },
+    {
+      "step": 3,
+      "name": "off-list-hooks",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }

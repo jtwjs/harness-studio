@@ -4,7 +4,7 @@
 
 - CLAUDE.md
 - 아래 설계문서는 적힌 칸만 읽는다. 제목을 grep으로 찾아 그 칸의 줄만 열고, 파일을 통째로 열지 않는다. 모자라면 필요한 칸 이름을 하나 더 찾아 연다
-- docs/plans/playback-first-2026-12-29/PRD.md: 「무엇을」 · 「상황별 동작」의 행 「막은 횟수가 거절 기록과 훅 기록에서 다르다」 · 「거절 줄에 세션 칸이 없다」 · 「한 메시지에서 같이 부른 호출이 같이 막혔다」 · 「세션이 시작한 작업 폴더가 임시 폴더다」 · 「세션 기록이 없어 시험인지 가리지 못한다」 · 「훅 기록의 세션 칸이 시험 표시다」 · 「수용 조건」의 AC-30, AC-35, AC-39, AC-94
+- docs/plans/playback-first-2026-12-29/PRD.md: 「무엇을」 · 「상황별 동작」의 행 「막은 횟수가 거절 기록과 훅 기록에서 다르다」 · 「거절 줄에 세션 칸이 없다」 · 「한 메시지에서 같이 부른 호출이 같이 막혔다」 · 「세션이 시작한 작업 폴더가 임시 폴더다」 · 「세션 기록이 없어 시험인지 가리지 못한다」 · 「훅 기록의 세션 칸이 시험 표시다」 · 「규칙을 검사하지 않는 훅의 줄이 훅 기록에 있다」 · 「수용 조건」의 AC-30, AC-35, AC-39, AC-94, AC-126, AC-128, AC-129
 - docs/plans/playback-first-2026-12-29/ARCHITECTURE.md: 「코드 지도」의 `apps/playback/server/src/model/rules.ts` · `apps/playback/server/src/model/status-words.ts` 줄 · 「화면이 부르는 경로」의 `GET /api/rules` 줄 · 「ADR 문턱을 넘지 않은 기술 결정」의 「거절 줄을 목록의 훅 줄에 잇는 법」
 - docs/plans/playback-first-2026-12-29/ARCHITECTURE.md: 「불변 규칙」의 R-3, R-4, R-5, R-12, R-14 · 「세는 법」
 - apps/playback/server/src/sources/rule-log.ts · apps/playback/server/src/sources/hook-log.ts · apps/playback/server/src/sources/session-log.ts · apps/playback/server/src/sources/rule-files.ts(이 step이 받는 값의 타입)
@@ -17,19 +17,25 @@
 
 ## 의도
 
-- 채우는 수용 조건: AC-30(돈 횟수 · 막은 횟수 · 건너뛴 수) · AC-35(건너뛴 줄만 있는 훅의 갈래) · AC-39 가운데 거절 줄(시험을 따로 센다) · AC-94(거절 줄을 훅 한 줄에 잇는다). 훅 한 줄의 수가 틀리면 어느 훅을 볼지의 판단이 틀린다
+- 채우는 수용 조건: AC-30(돈 횟수 · 막은 횟수 · 건너뛴 수) · AC-35(건너뛴 줄만 있는 훅의 갈래) · AC-39 가운데 거절 줄(시험을 따로 센다) · AC-94(거절 줄을 훅 한 줄에 잇는다) · AC-126(목록에 넣지 않는 훅은 줄이 없다) · AC-128(표에 없는 `rule-log-` 이름) · AC-129(목록에 넣지 않는 이름인데 막은 훅은 줄이 있다). 훅 한 줄의 수가 틀리면 어느 훅을 볼지의 판단이 틀린다
 
 ## 작업
 
 - `apps/playback/server/src/model/status-words.ts`를 만든다. 상태 열쇠의 차례(`contract.ts`의 `StatusKey` 아홉을 ARCHITECTURE 「세는 법」 첫 줄의 차례로 둔 배열)와 기준 숫자를 이 파일 한 곳에 둔다. 기준 숫자의 값은 ARCHITECTURE 「세는 법」이 정본이다. 값을 다른 파일에 다시 적지 않는다. 이 파일은 선언만 있어 짝 테스트 검사에서 빠져 있다
 - `apps/playback/server/src/model/rules.ts`를 만든다
-  - `buildHookRows(input: { denies: Deny[]; hookLines: HookLine[]; sessions: SessionFacts; now: Date }): { rows: RuleRow[]; undividedLines: number }`
+  - `buildHookRows(input: { denies: Deny[]; hookLines: HookLine[]; sessions: SessionFacts; now: Date }): { rows: RuleRow[]; undividedLines: number; offListHooks: StatusResponse["offListHooks"] }`
   - `type SessionFacts = Map<string, { test: boolean; messageOf: Map<string, string> }>`: 세션 번호마다 시험인지와, 부른 번호에서 메시지 번호로 가는 표다. 세션 기록을 못 읽은 세션은 이 표에 없다. 이 타입은 이 파일이 내보내고 `routes.ts`가 채운다
 - 훅 줄을 만드는 법
   - 훅 이름으로 보는 것은 셋이다: 훅 기록의 훅 칸 · 거절 줄의 `hook` 키의 값 · 거절 줄의 규칙 값이 `훅/상세` 꼴일 때 `/` 앞의 글자
   - 거절 줄은 `hook` 키가 있으면 그 값의 줄에 잇는다. 없으면 규칙 값이 위 셋 가운데 하나와 같거나 `/` 앞의 글자가 있으면 그 줄에 잇는다. 그래도 못 이으면 `kind`가 `hook-unknown`인 줄 하나에 모은다
   - `origin`이 `project`인 거절 줄은 훅 줄을 만들거나 잇는 데 쓰지 않는다. 첫 PR은 그 줄을 어느 줄에도 세지 않는다
   - `hook-unknown` 줄은 거절 줄이 하나라도 그리로 갈 때만 만든다. 꼴은 `contract.ts`를 따른다(막은 횟수만 센 값이다)
+- 목록에 넣지 않는 훅(사용자가 정함: 규칙을 검사하지 않고 기록만 남기는 훅은 규칙 목록과 돈 횟수에서 빼고, 뺀 훅의 수를 보인다. 지휘가 같은 기준으로 넓힘: 호출이나 턴을 보고 막거나 알리는 훅만 목록에 둔다)
+  - 이름 표를 `rules.ts`의 상수 하나로 둔다. 이름은 열둘이다: `rule-log-judge` · `rule-log-loaded` · `rule-log-after-compact` · `rule-log-signal` · `rule-log-observe` · `rule-log-sweep` · `review-status` · `conductor-context` · `identifier-session` · `cadence-reminder` · `auto-format` · `prod-db-check`
+  - 표에 없어도 이름이 `rule-log-`로 시작하면 목록에 넣지 않는다
+  - 훅 기록의 줄 가운데 이 이름들의 줄로는 훅 줄을 만들지 않고, 어느 줄의 어느 수에도 넣지 않는다. 이름마다 줄 수를 세어 `offListHooks`에 싣는다(`name` · `lines` · `inTable`). 시험 줄(`test: true`)은 세지 않는다. `inTable`은 이름이 표에 있으면 `true`, `rule-log-`로 시작하기만 하면 `false`다. 차례는 이름의 글자 차례다
+  - 다만 그 이름의 훅에 이어지는 거절 줄이 하나라도 있으면 빼지 않는다. 여느 훅처럼 줄을 만들고 `offListHooks`에는 싣지 않는다. 막은 훅을 말없이 숨기지 않으려는 것이다(표가 틀린 때다)
+  - 표의 이름은 하네스 플러그인 1.14.0의 훅에서 모았다. 이 사실을 표 옆 주석 한 줄에 적는다
 - 수를 세는 법
   - 막은 횟수: 그 줄에 이은 거절 줄을 센다. 한 세션의 한 메시지에서 같이 막힌 호출들은 한 번이다. 메시지 번호를 모르는 거절 줄(세션 기록이 없다 · 부른 번호가 없다)은 줄마다 한 번이다
   - 같은 세션에서 다시 막힌 횟수: 세션마다 그 줄의 막힘을 세어, 둘째 막힘부터의 수를 모두 더한다. 막힌 세션 수: 그 줄이 한 번이라도 막은 세션의 수다. `hook-unknown` 줄 안에서는 규칙 값이 같은 것끼리만 같은 규칙으로 본다
@@ -45,7 +51,8 @@
 - 예상 냄새: `side_effects_in_calculation`: `model`의 함수는 파일을 읽지 않고 로그를 쓰지 않는다. 읽은 값을 인자로 받아 값을 돌려준다
 - 예상 냄새: `referential_opacity`: 지금 시각은 인자로 받는다
 - 예상 냄새: `long_function`: 잇기 · 세기 · 상태 정하기를 함수로 가른다
-- 예상 냄새: `duplicated_source_of_truth`: 갈래를 가르는 기준 숫자는 `status-words.ts`에서만 읽는다
+- 예상 냄새: `duplicated_source_of_truth`: 갈래를 가르는 기준 숫자는 `status-words.ts`에서만 읽는다. 목록에 넣지 않는 이름은 위 상수에서만 읽는다
+- 예상 냄새: `repeated_switches`: 「목록에 넣지 않는 이름인가」를 묻는 곳은 함수 하나다
 
 ## Acceptance Criteria
 
