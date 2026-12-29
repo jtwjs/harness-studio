@@ -1,0 +1,83 @@
+{
+  "$comment": "harness-init 이 실제로 돌려보고 통과한 것만 채운다. 없는 키는 비워 둔다 — 지어내지 않는다.",
+  "harness": {
+    "$comment": "이 파일을 만든 플러그인 버전. harness-init 이 ${CLAUDE_PLUGIN_ROOT}/.claude-plugin/plugin.json 의 version 으로 채우고, harness-doctor 검사 0 이 현재 플러그인과 비교해 스키마 표류를 잡는다. (2026-10-08 — 실레포 9개의 키 모양이 4종으로 갈라져 있었는데 어느 버전으로 깔렸는지 알 길이 없었다.)",
+    "version": "1.11.1"
+  },
+  "stacks": {
+    "$comment": "harness-init 이 빌드 파일로 판정한 스택 팩. 예: [{ \"pack\": \"be/kotlin-spring\", \"root\": \".\" }], [{ \"pack\": \"fe/nextjs\", \"root\": \".\" }]. 비어 있으면 팩 없음. kitRef 는 project-new 가 degit 한 kit 과 고정 ref(예: \"<kits.repoPath>/fullstack#<태그>\"). kit 없이 깔았으면 비운다.",
+    "packs": [
+      {
+        "pack": "fe/react-vite",
+        "root": "apps/playback/web"
+      }
+    ],
+    "kitRef": ""
+  },
+  "git": {
+    "$comment": "baseBranch 는 harness-init 이 git symbolic-ref refs/remotes/origin/HEAD 에서 채운다. commitScope=false 면 'feat(x):' 괄호 스코프를 쓰지 않고 영역은 본문에 적는다.",
+    "baseBranch": "main",
+    "commitScope": false
+  },
+  "packageManager": "bun",
+  "verify": {
+    "$comment": "format 은 읽기 전용(--check 계열). 포맷 적용은 auto-format 훅이 편집 직후에 한다. 형태 둘: ① 단일 앱 — 지금처럼 키→명령 문자열, 레포 루트에서 실행. ② 앱별 — { \"<root>\": { \"format\": \"…\", \"lint\": \"…\", \"typecheck\": \"…\", \"test\": \"…\", \"build\": \"…\" } }, root 는 stacks.packs[].root 와 같은 값이고 명령은 그 폴더에서 실행한다. 앱별이면 아래 단일 앱 키 5개는 지운다(섞으면 앱별만 읽힌다). step 명령(선택): 앱(단일 앱이면 여기)에 \"$step\": { \"test\": \"vitest run --changed {since}\" } 처럼 두면 바뀐 부분만 돈다. {since} 자리에 커밋이 들어가고, 명령이 그 뒤 바뀐 파일로 영향받은 테스트만 고른다(하네스 레포 ADR-025): 리뷰 · 트랙 작업 · 테스트 통과 판정(skills/sdd/scripts/tests_pass.py)은 {since} 에 브랜치 시작점(git merge-base HEAD origin/<base>)을 채워 바꾼 부분만 돌리고, 전체 test 는 PR CI 가 한 번 돈다(CI 가 없으면 PR 직전 로컬 1번). 테스트 도구가 바뀐 파일로 고르지 못하면 레포가 「바뀐 파일 → 테스트 묶음」 표와 고르는 스크립트를 두고 이 명령이 부른다. 표에 없는 파일이 바뀌면 전체를 돌고, 새 테스트 묶음을 더할 때 표에 한 줄을 같이 쓴다. $step 이 없으면 어디서나 전체 test 를 돈다.",
+    "format": "bun run format:check",
+    "lint": "bun run lint",
+    "typecheck": "bun run typecheck",
+    "test": "bun run test",
+    "build": "bun run build",
+    "$step": {
+      "test": "bun test packages/core/src && cd apps/playback/web && bun run vitest run --changed {since}"
+    }
+  },
+  "test": {
+    "$comment": "bddAlias 가 false 면 테스트를 쓰는 세션은 별칭 파일을 심지 않고 중첩 describe 로 3계층을 만든다.",
+    "runner": "vitest",
+    "bddAlias": false
+  },
+  "ci": {
+    "$comment": "test 게이트가 없으면 'deferred'. 비워 두지 말고 deferred 라고 적어야 매번 보고된다.",
+    "test": "required"
+  },
+  "tdd": {
+    "$comment": "exclude 는 .claude/rules/testing.md §0 과 같은 내용을 가리켜야 한다. 어긋나면 막는 것과 적힌 것이 달라진다.",
+    "enabled": true,
+    "include": [
+      "apps/playback/web/src/entities/*/model/*",
+      "apps/playback/web/src/shared/lib/*",
+      "packages/core/src/*"
+    ],
+    "exclude": [
+      "*/use-*.ts",
+      "*/ui/*",
+      "*.stories.tsx",
+      "*/generated*",
+      "packages/core/src/index.ts"
+    ]
+  },
+  "review": {
+    "$comment": "새 세션 리뷰의 설정이다. 머지 가드와 리뷰를 부르는 스크립트는 PR 기준 브랜치의 값을, 리뷰가 끝날 때 도는 훅은 기본 브랜치의 값을 읽는다. 작업 폴더의 값은 안 본다. 값이 틀리면 리뷰를 더 하는 쪽으로 본다. gatePaths: 위험한 코드의 경로 목록. 바뀐 코드가 여기 닿으면 code-reviewer 가 검증 역할로 한 번 더 본다. 예: [\"server/src/main/resources/openapi/**\", \"**/db/migration/**\"]. 비었거나 없으면 기본 목록(마이그레이션 · *.sql · 로그인과 권한 · 결제 · 공개 API 계약 · CI 설정)을 쓴다. docPaths(선택): 글 리뷰(doc-review)를 받을 마크다운의 경로 목록. 있으면 거기 닿은 글만 리뷰하고 나머지 마크다운은 리뷰하지 않는다. 없으면 기본 표(CLAUDE.md · AGENTS.md · .claude/ · 스킬 · 에이전트 · 규칙 · 틀의 글, docs/system/, ADR)를 쓴다. verify(선택): 검증 역할을 언제 돌리나. risky(위험한 코드만) · always(코드가 바뀔 때마다) · manual(사용자가 시킬 때만). 없으면 risky 다. requireReviewCheck(선택): false 면 머지 가드가 리뷰 체크를 안 보고 새 세션 리뷰도 부르지 않는다(하네스 레포 ADR-072). 없으면 본다. 경로 꼴: *.sql 은 레포 맨 위만 맞는다. 어느 깊이에서나 보려면 **/*.sql 로 쓴다.",
+    "gatePaths": []
+  },
+  "release": {
+    "$comment": "null 이면 changeset 스킬이 스스로 skip 한다.",
+    "tool": null
+  },
+  "rules": {
+    "$comment": "업그레이드 모드가 권한 규칙 파일이나 운영 장부를 거절하면 파일 이름과 그때 하네스 버전을 적는다. 예: { \"llm-pipeline.md\": \"0.101.0\" }",
+    "declined": {}
+  },
+  "docs": {
+    "$comment": "archive: \"hub\" 또는 \"pr\". 키가 없거나 비면 \"pr\". 개인 폴더 경로는 적지 않는다.",
+    "archive": "hub"
+  },
+  "ops": {
+    "$comment": "owner: 배포와 서버를 누가 맡나. \"other\"(다른 사람이 맡는다) · \"frontend\"(화면 배포만 한다) · \"full\"(서버와 DB까지 맡는다). harness-init 이 물어서 채운다. 키가 없거나 비었거나 셋 밖의 값이면 모르는 것으로 보고 다음 설치 · 업그레이드가 묻는다. 맡는 사람이 바뀌면 사람이 이 값을 고친다.",
+    "owner": "full"
+  },
+  "hooks": {
+    "$comment": "wholeRead: 프롬프트 글을 잘라 읽지 못하게 하는 훅(whole-read)의 설정이다. 키가 없거나 빈 목록이면 기본 자리(.claude/references/ 아래 글과 이 플러그인의 설치된 글)를 본다. 레포 기준 패턴 목록(예: [\"prompts/**\"])을 적으면 프로젝트 자리는 그 목록만 본다. 끄려면 false 를 적는다. stopGate: 참이면 차례가 끝날 때 바뀐 파일이 있으면 verify.typecheck 를 돌려 오류면 한 번 막고, 바뀐 부분 테스트(verify.$step.test)의 실패는 알리기만 한다(stop-gate 훅).",
+    "stopGate": false
+  }
+}

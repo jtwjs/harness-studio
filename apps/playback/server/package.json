@@ -1,0 +1,16 @@
+{
+  "name": "@harness-studio/playback-server",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "bun --watch src/main.ts",
+    "start": "bun src/main.ts",
+    "typecheck": "tsc"
+  },
+  "dependencies": {
+    "@harness-studio/core": "workspace:*"
+  },
+  "devDependencies": {
+    "@types/bun": "1.2.18"
+  }
+}
