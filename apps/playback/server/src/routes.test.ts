@@ -153,7 +153,7 @@ describe("상태 경로", () => {
       rmSync(join(dirs.repos, "sample-repo"), { recursive: true });
 
       expect((await status()).unreadableRepos).toEqual(["sample-repo"]);
-      expect((await detail("rule/sample-mixed")).judgments).toMatchObject({
+      expect((await detail("rule/sample-mixed")).row.judgments).toMatchObject({
         violated: 1,
         kept: 1,
       });
@@ -323,6 +323,24 @@ describe("목록 경로", () => {
     );
   });
 
+  test("글 규칙의 줄에 판정의 수와 위반율을 내고 훅의 줄에는 내지 않는다", async () => {
+    const { rows } = await rules();
+    const rowOf = (id: string) => rows.find((row) => row.id === id);
+
+    expect(rowOf("sample-mixed")).toMatchObject({
+      judgments: { violated: 1, kept: 1, notApplicable: 0, unknown: 0 },
+      violationRate: { part: 1, whole: 2 },
+    });
+    expect(rowOf("sample-no-record")).toMatchObject({
+      judgments: { none: "no-record" },
+      violationRate: { none: "no-record" },
+    });
+    expect(rowOf("detail-guard")).toMatchObject({
+      judgments: null,
+      violationRate: null,
+    });
+  });
+
   describe("세션이 임시 폴더에서 시작한 경우", () => {
     test("거절과 판정을 시험으로 세고 기본 수에 넣지 않는다", async () => {
       const { rows, judgments } = await rules(handlerWith([dir]));
@@ -355,8 +373,8 @@ describe("상세 경로", () => {
     expect(body.patterns).toEqual([{ pattern: "pattern-a", blocked: 2 }]);
     expect(body).toMatchObject({
       byRepo: [{ repo: "sample-repo", blocked: { value: 2 }, judgments: null }],
-      judgments: null,
-      rates: null,
+      row: { judgments: null, violationRate: null },
+      violationRateByWork: null,
       pairs: [],
       fixedAt: "unknown",
     });
@@ -449,11 +467,11 @@ describe("상세 경로", () => {
   test("글 규칙의 판정과 위반율을 낸다", async () => {
     expect(await detail("rule/sample-mixed")).toMatchObject({
       scenes: [],
-      judgments: { violated: 1, kept: 1, notApplicable: 0, unknown: 0 },
-      rates: {
-        byJudgment: { part: 1, whole: 2 },
-        byWork: { part: 1, whole: 1 },
+      row: {
+        judgments: { violated: 1, kept: 1, notApplicable: 0, unknown: 0 },
+        violationRate: { part: 1, whole: 2 },
       },
+      violationRateByWork: { part: 1, whole: 1 },
       patterns: null,
       fixedAt: "unknown",
     });

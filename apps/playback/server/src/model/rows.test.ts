@@ -15,6 +15,8 @@ const row = (over: Partial<RuleRow>): RuleRow => ({
   skipped: null,
   unseen: null,
   blockedRate: null,
+  judgments: null,
+  violationRate: null,
   noSession: 0,
   daily: [],
   test: { blocked: 0, judged: 0 },
@@ -57,5 +59,37 @@ describe("목록의 처음 차례", () => {
       "",
     ]);
     expect(rows).toEqual(before);
+  });
+
+  test("같은 상태의 글 규칙은 훅 뒤에 두고 어김이 많은 것부터 놓는다", () => {
+    const rule = (id: string, violated: number) =>
+      row({
+        kind: "rule",
+        id,
+        status: "watching",
+        blocked: { none: "no-record" },
+        judgments: { violated, kept: 1, notApplicable: 0, unknown: 0 },
+      });
+    const rows = [
+      row({
+        kind: "rule",
+        id: "a-no-judgment",
+        status: "watching",
+        blocked: { none: "no-record" },
+        judgments: { none: "no-record" },
+      }),
+      rule("few-b", 2),
+      rule("few-a", 2),
+      rule("many", 10),
+      row({ id: "z-hook", status: "watching" }),
+    ];
+
+    expect(orderRows(rows).map(({ id }) => id)).toEqual([
+      "z-hook",
+      "many",
+      "few-a",
+      "few-b",
+      "a-no-judgment",
+    ]);
   });
 });

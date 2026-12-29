@@ -76,6 +76,8 @@ describe("글 규칙의 줄 만들기", () => {
           skipped: null,
           unseen: null,
           blockedRate: null,
+          judgments: NO_RECORD,
+          violationRate: NO_RECORD,
           noSession: 0,
           daily: [],
           test: { blocked: 0, judged: 0 },
@@ -83,8 +85,7 @@ describe("글 규칙의 줄 만들기", () => {
       ]);
       expect(totals).toEqual({ must: NO_RECORD, recommended: NO_RECORD });
       expect(details.get("sample-rule")).toEqual({
-        judgments: NO_RECORD,
-        rates: { byJudgment: NO_RECORD, byWork: NO_RECORD },
+        violationRateByWork: NO_RECORD,
         byRepo: [
           { repo: "sample-repo", blocked: NO_RECORD, judgments: NO_RECORD },
         ],
@@ -95,7 +96,7 @@ describe("글 규칙의 줄 만들기", () => {
 
   describe("어김과 지킴과 해당 없음과 모름이 섞인 경우", () => {
     test("어김과 지킴만 분모에 넣고 나머지 둘은 따로 낸다", () => {
-      const { details } = buildRules({
+      const { rows } = buildRules({
         judgments: [
           judgment({ call: "a", result: "어김" }),
           judgment({ call: "b", result: "지킴" }),
@@ -104,21 +105,41 @@ describe("글 규칙의 줄 만들기", () => {
           judgment({ call: "e", result: "모름" }),
         ],
       });
-      const detail = details.get("sample-rule");
 
-      expect(detail?.judgments).toEqual({
+      expect(rows[0]?.judgments).toEqual({
         violated: 1,
         kept: 2,
         notApplicable: 1,
         unknown: 1,
       });
-      expect(detail?.rates.byJudgment).toEqual({ part: 1, whole: 3 });
+      expect(rows[0]?.violationRate).toEqual({ part: 1, whole: 3 });
+    });
+  });
+
+  describe("판정이 모두 해당 없음이나 모름인 경우", () => {
+    test("판정의 수를 내고 위반율은 기록 없음이 아니라 0 가운데 0으로 낸다", () => {
+      const { rows, details } = buildRules({
+        judgments: [
+          judgment({ call: "a", result: "해당없음" }),
+          judgment({ call: "b", result: "해당없음" }),
+          judgment({ call: "c", result: "모름" }),
+        ],
+      });
+
+      expect(rows[0]).toMatchObject({
+        judgments: { violated: 0, kept: 0, notApplicable: 2, unknown: 1 },
+        violationRate: { part: 0, whole: 0 },
+      });
+      expect(details.get("sample-rule")?.violationRateByWork).toEqual({
+        part: 0,
+        whole: 0,
+      });
     });
   });
 
   describe("한 번 부른 판정에서 같은 규칙의 어김이 두 자리에 난 경우", () => {
     test("판정 하나로 센다", () => {
-      const { details } = buildRules({
+      const { rows } = buildRules({
         judgments: [
           judgment(),
           judgment(),
@@ -126,7 +147,7 @@ describe("글 규칙의 줄 만들기", () => {
         ],
       });
 
-      expect(details.get("sample-rule")?.judgments).toEqual({
+      expect(rows[0]?.judgments).toEqual({
         violated: 1,
         kept: 1,
         notApplicable: 0,
@@ -215,7 +236,7 @@ describe("글 규칙의 줄 만들기", () => {
 
   describe("한 브랜치에서 판정이 둘, 다른 브랜치에서 하나인 경우", () => {
     test("일 기준으로는 두 건으로 세고 브랜치를 모르는 판정은 뺀다", () => {
-      const { details } = buildRules({
+      const { rows, details } = buildRules({
         judgments: [
           judgment({ call: "a", branch: "feature/a" }),
           judgment({ call: "b", branch: "feature/a", result: "지킴" }),
@@ -225,9 +246,10 @@ describe("글 규칙의 줄 만들기", () => {
         ],
       });
 
-      expect(details.get("sample-rule")?.rates).toEqual({
-        byJudgment: { part: 2, whole: 4 },
-        byWork: { part: 1, whole: 2 },
+      expect(rows[0]?.violationRate).toEqual({ part: 2, whole: 4 });
+      expect(details.get("sample-rule")?.violationRateByWork).toEqual({
+        part: 1,
+        whole: 2,
       });
     });
   });
@@ -255,7 +277,7 @@ describe("글 규칙의 줄 만들기", () => {
 
   describe("시험 세션의 판정과 세션을 가리지 못하는 판정이 섞인 경우", () => {
     test("시험은 따로 세고 가리지 못한 줄은 기본 수에 넣고 센다", () => {
-      const { rows, undividedLines, details } = buildRules({
+      const { rows, undividedLines } = buildRules({
         judgments: [
           judgment({ call: "a", session: "sess-test" }),
           judgment({ call: "a", session: "sess-test" }),
@@ -265,7 +287,7 @@ describe("글 규칙의 줄 만들기", () => {
       });
 
       expect(rows[0]?.test).toEqual({ blocked: 0, judged: 2 });
-      expect(details.get("sample-rule")?.judgments).toEqual({
+      expect(rows[0]?.judgments).toEqual({
         violated: 0,
         kept: 1,
         notApplicable: 0,
