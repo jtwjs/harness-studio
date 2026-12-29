@@ -1,0 +1,272 @@
+import type {
+  Judgments,
+  Ratio,
+  RepoCounts,
+  RuleRow,
+  RulesResponse,
+  Strength,
+} from "../contract.ts";
+import type { RepoRules } from "../sources/rule-files.ts";
+import type { Judgment, Load } from "../sources/rule-log.ts";
+import {
+  countUndivided,
+  NO_RECORD,
+  type RepoOf,
+  type RowStatus,
+  type SessionFacts,
+  splitTests,
+  statusOf,
+  watching,
+} from "./rows.ts";
+
+export type RuleCounts = {
+  judgments: Judgments;
+  rates: { byJudgment: Ratio; byWork: Ratio };
+  byRepo: RepoCounts[];
+  pairs: { id: string; together: number }[];
+};
+
+/** 한 번 부른 판정에서 규칙 하나에 난 결과다. */
+type Verdict = Pick<Judgment, "rule" | "result" | "branch"> & {
+  /** 부른 번호를 모르면 그 줄 자신이다. */
+  invocation: string | Judgment;
+  repo: string;
+};
+
+type ListedRule = RepoRules["rules"][number] & { repo: string };
+
+const invocationOf = (judgment: Judgment): Verdict["invocation"] => {
+  const { call, session, nth } = judgment;
+
+  return call === null ? judgment : JSON.stringify([call, session, nth]);
+};
+
+const verdictsOf = (judgments: Judgment[], repoOf: RepoOf): Verdict[] =>
+  [...Map.groupBy(judgments, invocationOf)].flatMap(([invocation, lines]) =>
+    [...Map.groupBy(lines, ({ rule }) => rule).values()].flatMap((same) => {
+      const line = same.find(({ result }) => result === "어김") ?? same[0];
+      if (line === undefined) return [];
+
+      const { rule, result, branch } = line;
+
+      return { invocation, rule, result, branch, repo: repoOf(line) };
+    }),
+  );
+
+const countJudgments = (verdicts: Verdict[]): Judgments => {
+  if (verdicts.length === 0) return NO_RECORD;
+
+  const count = (result: Verdict["result"]) =>
+    verdicts.filter((verdict) => verdict.result === result).length;
+
+  return {
+    violated: count("어김"),
+    kept: count("지킴"),
+    notApplicable: count("해당없음"),
+    unknown: count("모름"),
+  };
+};
+
+const ratioOf = (part: number, whole: number): Ratio =>
+  whole === 0 ? NO_RECORD : { part, whole };
+
+const isViolated = ({ result }: Verdict) => result === "어김";
+
+const violationRates = (verdicts: Verdict[]): RuleCounts["rates"] => {
+  const decided = verdicts.filter(
+    ({ result }) => result === "어김" || result === "지킴",
+  );
+  const countWorks = (counted: Verdict[]) =>
+    new Set(
+      counted
+        .filter(({ branch }) => branch !== null)
+        .map(({ repo, branch }) => JSON.stringify([repo, branch])),
+    ).size;
+  const violated = decided.filter(isViolated);
+
+  return {
+    byJudgment: ratioOf(violated.length, decided.length),
+    byWork: ratioOf(countWorks(violated), countWorks(decided)),
+  };
+};
+
+const countPairs = (
+  id: string,
+  verdicts: Verdict[],
+  violatedTogether: Map<Verdict["invocation"], Verdict[]>,
+): RuleCounts["pairs"] => {
+  const others = verdicts
+    .filter(isViolated)
+    .flatMap(({ invocation }) => violatedTogether.get(invocation) ?? [])
+    .map(({ rule }) => rule)
+    .filter((rule) => rule !== id);
+
+  return [...Map.groupBy(others, (rule) => rule)]
+    .map(([rule, same]) => ({ id: rule, together: same.length }))
+    .sort((a, b) => b.together - a.together || (a.id < b.id ? -1 : 1));
+};
+
+const countByRepo = (listed: ListedRule[], verdicts: Verdict[]): RepoCounts[] =>
+  [...new Set([...listed, ...verdicts].map(({ repo }) => repo))]
+    .sort()
+    .map((repo) => ({
+      repo,
+      blocked: NO_RECORD,
+      judgments: countJudgments(
+        verdicts.filter((verdict) => verdict.repo === repo),
+      ),
+    }));
+
+const strengthOf = (listed: ListedRule[]): Strength | null => {
+  if (listed.length === 0) return null;
+
+  return listed.some(({ strength }) => strength === "must")
+    ? "must"
+    : "recommended";
+};
+
+const LOADED_RULE_FILE = /\.claude\/rules\/([^/]+)$/;
+
+const ruleFileKey = (repo: string, file: string) =>
+  JSON.stringify([repo, file]);
+
+const countLoadsByFile = (loads: Load[], repoOf: RepoOf) => {
+  const keys = loads.flatMap((load) => {
+    const file = LOADED_RULE_FILE.exec(load.file ?? "")?.[1];
+
+    return file === undefined ? [] : ruleFileKey(repoOf(load), file);
+  });
+
+  return new Map(
+    [...Map.groupBy(keys, (key) => key)].map(([key, same]) => [
+      key,
+      same.length,
+    ]),
+  );
+};
+
+const ruleStatus = (judgments: Judgments, loaded: number): RowStatus => {
+  if ("none" in judgments) {
+    return loaded > 0
+      ? watching("watching-loaded-only", loaded)
+      : statusOf("no-record", null);
+  }
+
+  const { violated, kept, notApplicable, unknown } = judgments;
+  if (violated > 0) return watching("watching-other", null);
+  if (kept > 0) return statusOf("never-hit", kept);
+
+  return watching("watching-unknown-only", notApplicable + unknown);
+};
+
+const ruleRow = (
+  id: string,
+  strength: Strength | null,
+  status: RowStatus,
+  judgedInTest: number,
+): RuleRow => ({
+  kind: "rule",
+  id,
+  strength,
+  ...status,
+  blocked: NO_RECORD,
+  againInSession: NO_RECORD,
+  sessions: NO_RECORD,
+  ran: null,
+  skipped: null,
+  unseen: null,
+  blockedRate: null,
+  noSession: 0,
+  daily: [],
+  test: { blocked: 0, judged: judgedInTest },
+});
+
+export const buildRuleRows = ({
+  judgments,
+  loads,
+  repoRules,
+  sessions,
+  repoOf,
+}: {
+  judgments: Judgment[];
+  loads: Load[];
+  repoRules: RepoRules[];
+  sessions: SessionFacts;
+  repoOf: RepoOf;
+}): {
+  rows: RuleRow[];
+  undividedLines: number;
+  totals: RulesResponse["judgments"];
+  details: Map<string, RuleCounts>;
+} => {
+  const { real, test } = splitTests(judgments, sessions);
+  const verdicts = verdictsOf(real, repoOf);
+  const verdictsByRule = Map.groupBy(verdicts, ({ rule }) => rule);
+  const violatedTogether = Map.groupBy(
+    verdicts.filter(isViolated),
+    ({ invocation }) => invocation,
+  );
+  const listedByRule = Map.groupBy(
+    repoRules.flatMap(({ repo, rules }) =>
+      rules.map((rule) => ({ ...rule, repo })),
+    ),
+    ({ id }) => id,
+  );
+  const testLinesByRule = Map.groupBy(test, ({ rule }) => rule);
+  const loadsByFile = countLoadsByFile(
+    splitTests(loads, sessions).real,
+    repoOf,
+  );
+
+  const countLoads = (id: string) =>
+    [
+      ...new Set(
+        (listedByRule.get(id) ?? []).map(({ repo, file }) =>
+          ruleFileKey(repo, file),
+        ),
+      ),
+    ].reduce((sum, key) => sum + (loadsByFile.get(key) ?? 0), 0);
+  const totalOf = (strength: Strength) =>
+    countJudgments(
+      verdicts.filter(({ rule, repo }) => {
+        const listed = listedByRule.get(rule) ?? [];
+
+        return (
+          strengthOf(listed.filter((entry) => entry.repo === repo)) === strength
+        );
+      }),
+    );
+
+  const ids = [
+    ...new Set([...listedByRule.keys(), ...judgments.map(({ rule }) => rule)]),
+  ].sort();
+  const details = new Map(
+    ids.map((id): [string, RuleCounts] => {
+      const own = verdictsByRule.get(id) ?? [];
+
+      return [
+        id,
+        {
+          judgments: countJudgments(own),
+          rates: violationRates(own),
+          byRepo: countByRepo(listedByRule.get(id) ?? [], own),
+          pairs: countPairs(id, own, violatedTogether),
+        },
+      ];
+    }),
+  );
+
+  return {
+    rows: [...details].map(([id, counts]) =>
+      ruleRow(
+        id,
+        strengthOf(listedByRule.get(id) ?? []),
+        ruleStatus(counts.judgments, countLoads(id)),
+        testLinesByRule.get(id)?.length ?? 0,
+      ),
+    ),
+    undividedLines: countUndivided(judgments, sessions),
+    totals: { must: totalOf("must"), recommended: totalOf("recommended") },
+    details,
+  };
+};
