@@ -1,6 +1,6 @@
 # ARCHITECTURE: playback 첫 판
 
-<!-- 설계서 지문: 맨 앞 글=b6490453 · 기준선=6e49e9ce · 추정 모음=8f98495b · 스펙 카드=cbd7df47 · 전체 구조=044b5d25 · 가설=c58b2710 · 간단히=e06dec5f · 한 줄 요약=e7eacd77 · 문제=01bd8715 · 맥락=04b7de68 · 고른 안과 버린 안=c2453ac3 · 트레이드오프=78152100 · 우리 칸=0bc93f4e · 자세히=6025240d · 목표와 비목표=d261a400 · 대안 비교=cf26c8cd · 상황별 동작=e6b85b07 · 테스트 계획=116d4592 · 열린 질문과 누가 정하나=18d418fa · 아주 자세히=d9d5794a · 상세 설계=5dd473cc · 공통 관심사=7d0c7dbc · 배포와 롤백=c15e5a1a -->
+<!-- 설계서 지문: 맨 앞 글=b6490453 · 기준선=6e49e9ce · 추정 모음=8f98495b · 스펙 카드=cbd7df47 · 전체 구조=044b5d25 · 가설=c58b2710 · 간단히=e06dec5f · 한 줄 요약=e7eacd77 · 문제=01bd8715 · 맥락=04b7de68 · 고른 안과 버린 안=c2453ac3 · 트레이드오프=78152100 · 우리 칸=878c5a49 · 자세히=6025240d · 목표와 비목표=a88e39f4 · 대안 비교=cf26c8cd · 상황별 동작=f5ef4f3b · 테스트 계획=6fcde4d2 · 열린 질문과 누가 정하나=69e54da3 · 아주 자세히=d9d5794a · 상세 설계=5dd473cc · 공통 관심사=7d0c7dbc · 배포와 롤백=c15e5a1a -->
 
 ## 개요
 
@@ -105,31 +105,32 @@ flowchart LR
 
 첫 PR(규칙 판단 화면)이 만드는 파일이다. 둘째 PR부터의 파일은 그 PR의 계획에서 적는다. 파일 이름은 검증 세션이 정한 구현 선택이다.
 
-| 파일                                                                             | 이번에 하는 일                                                                                                                                                       | 출처             |
-| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------- |
-| `packages/core/src/start-server.ts`                                              | 앱이 넘긴 경로를 달고, 출처와 호스트 이름을 본다                                                                                                                     | 11. 공통 관심사  |
-| `apps/playback/server/src/config.ts`                                             | 기록 폴더와 자료 폴더의 설정을 읽고, 틀린 설정을 까닭으로 가른다                                                                                                     | 8. 상황별 동작   |
-| `apps/playback/server/src/sources/rule-log.ts`                                   | 규칙 기록의 줄을 읽는다. 깨진 줄은 건너뛰어 세고, 아직 읽지 않는 종류의 줄은 종류마다 센다. 모르는 키는 두고 읽는다. 못 읽은 파일은 빼고 읽고 그 수를 낸다           | 8. 상황별 동작   |
-| `apps/playback/server/src/sources/hook-log.ts`                                   | 훅 기록의 줄을 아는 칸까지 읽고 결과를 대상을 본 줄 · 건너뛴 줄 · 못 본 줄로 가른다. 칸이 더 있는 줄을 센다. 못 읽은 파일은 빼고 읽고 그 수를 낸다                   | 10. 상세 설계    |
-| `apps/playback/server/src/sources/session-log.ts`                                | 거절이 난 세션의 기록에서 장면과 다음 행동을 읽는다. 기록에 나온 모든 세션의 첫 줄에서 작업 폴더만 읽는다                                                            | 6. 목표와 비목표 |
-| `apps/playback/server/src/sources/rule-files.ts`                                 | 레포들의 `.claude/rules/`에서 규칙의 목록과 꼭 지킬 규칙 · 권함을 읽는다. 규칙 id가 없는 줄은 목록에 넣지 않는다                                                     | 10. 상세 설계    |
-| `apps/playback/server/src/model/rows.ts`                                         | 훅 줄과 글 규칙 줄이 같이 쓰는 것과 목록의 처음 차례를 둔다                                                                                                          | 10. 상세 설계    |
-| `apps/playback/server/src/model/hook-rows.ts`                                    | 훅마다 수 넷과 날마다의 막은 수, 상태 열쇠를 낸다. 거절 줄을 `hook` 키나 규칙 값으로 훅 줄에 잇는다. 목록에 넣지 않는 훅의 이름 표를 두고, 그 훅의 줄 수를 따로 낸다 | 10. 상세 설계    |
-| `apps/playback/server/src/model/rule-rows.ts`                                    | 글 규칙마다 판정의 수와 위반율, 상태 열쇠를 낸다                                                                                                                     | 10. 상세 설계    |
-| `apps/playback/server/src/model/scenes.ts`                                       | 장면, 다음 행동, 같은 메시지에서 같이 낸 호출의 수, 같은 세션 안에서 다시 막힌 횟수, 막힌 세션 수를 낸다                                                             | 10. 상세 설계    |
-| `apps/playback/server/src/model/status-words.ts`                                 | 상태 열쇠의 목록과 기준 숫자를 한 파일에 둔다                                                                                                                        | 10. 상세 설계    |
-| `apps/playback/server/src/contract.ts`                                           | 화면이 받는 꼴                                                                                                                                                       | 10. 상세 설계    |
-| `apps/playback/server/src/routes.ts`                                             | 경로를 model에 잇는다                                                                                                                                                | 검증 세션        |
-| `apps/playback/web/src/shared/api/`                                              | 계약 타입을 다시 내보내고 요청을 보낸다                                                                                                                              | 10. 상세 설계    |
-| `apps/playback/web/src/shared/config/status-words.ts`                            | 상태 열쇠에 화면의 낱말을 잇는 낱말 파일                                                                                                                             | 10. 상세 설계    |
-| `apps/playback/web/src/app/styles/index.css`                                     | 색 · 글자 · 간격 값과 밝은 판 · 어두운 판                                                                                                                            | 우리 칸          |
-| `apps/playback/web/src/shared/ui/`                                               | 흔한 부품. 바탕은 shadcn/ui이고 이름과 값은 이 앱의 것이다                                                                                                           | 우리 칸          |
-| `apps/playback/web/src/shared/lib/keys.ts`                                       | 키 한 벌과 끄는 스위치                                                                                                                                               | 10. 상세 설계    |
-| `apps/playback/web/src/widgets/key-help/`                                        | 키 조작 안내 창. 그 PR에 있는 키만 보인다                                                                                                                            | 6. 목표와 비목표 |
-| `apps/playback/web/src/entities/rule/`                                           | 규칙과 훅 하나를 읽고 보이는 부품                                                                                                                                    | 6. 목표와 비목표 |
-| `apps/playback/web/src/pages/rules/`                                             | 규칙 판단 화면과 규칙 상세. 목록의 차례와 고른 규칙 · 장면을 주소에 담고, 상세에서 앞뒤 장면으로 넘긴다                                                              | 6. 목표와 비목표 |
-| `docs/product.md`                                                                | 제품 사실 여섯 칸                                                                                                                                                    | 6. 목표와 비목표 |
-| `.claude/harness.json` · `eslint.config.js` · `apps/playback/web/vite.config.ts` | 서버의 짝 테스트 대상, 화면 층 폴더 린트, `@/` 별칭과 테스트 렌더 헬퍼                                                                                               | 6. 목표와 비목표 |
+| 파일                                                                             | 이번에 하는 일                                                                                                                                                       | 출처                       |
+| -------------------------------------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| `packages/core/src/start-server.ts`                                              | 앱이 넘긴 경로를 달고, 출처와 호스트 이름을 본다                                                                                                                     | 11. 공통 관심사            |
+| `apps/playback/server/src/config.ts`                                             | 기록 폴더와 자료 폴더의 설정을 읽고, 틀린 설정을 까닭으로 가른다                                                                                                     | 8. 상황별 동작             |
+| `apps/playback/server/src/sources/rule-log.ts`                                   | 규칙 기록의 줄을 읽는다. 깨진 줄은 건너뛰어 세고, 아직 읽지 않는 종류의 줄은 종류마다 센다. 모르는 키는 두고 읽는다. 못 읽은 파일은 빼고 읽고 그 수를 낸다           | 8. 상황별 동작             |
+| `apps/playback/server/src/sources/hook-log.ts`                                   | 훅 기록의 줄을 아는 칸까지 읽고 결과를 대상을 본 줄 · 건너뛴 줄 · 못 본 줄로 가른다. 칸이 더 있는 줄을 센다. 못 읽은 파일은 빼고 읽고 그 수를 낸다                   | 10. 상세 설계              |
+| `apps/playback/server/src/sources/session-log.ts`                                | 거절이 난 세션과 그 서브에이전트의 기록에서 장면과 다음 행동을 읽는다. 파일을 통째로 올리지 않고 나눠 읽는다. 기록에 나온 모든 세션의 첫 줄에서 작업 폴더만 읽는다   | 6. 목표와 비목표           |
+| `apps/playback/server/src/sources/file-memory.ts`                                | 파일마다 추린 값을 메모리에 들고 바뀐 파일만 다시 읽는다. 도는 읽기를 함께 기다리게 한다                                                                             | 9. 열린 질문과 누가 정하나 |
+| `apps/playback/server/src/sources/rule-files.ts`                                 | 레포들의 `.claude/rules/`에서 규칙의 목록과 꼭 지킬 규칙 · 권함을 읽는다. 규칙 id가 없는 줄은 목록에 넣지 않는다                                                     | 10. 상세 설계              |
+| `apps/playback/server/src/model/rows.ts`                                         | 훅 줄과 글 규칙 줄이 같이 쓰는 것과 목록의 처음 차례를 둔다                                                                                                          | 10. 상세 설계              |
+| `apps/playback/server/src/model/hook-rows.ts`                                    | 훅마다 수 넷과 날마다의 막은 수, 상태 열쇠를 낸다. 거절 줄을 `hook` 키나 규칙 값으로 훅 줄에 잇는다. 목록에 넣지 않는 훅의 이름 표를 두고, 그 훅의 줄 수를 따로 낸다 | 10. 상세 설계              |
+| `apps/playback/server/src/model/rule-rows.ts`                                    | 글 규칙마다 판정의 수와 위반율, 상태 열쇠를 낸다                                                                                                                     | 10. 상세 설계              |
+| `apps/playback/server/src/model/scenes.ts`                                       | 장면, 다음 행동, 같은 메시지에서 같이 낸 호출의 수, 같은 세션 안에서 다시 막힌 횟수, 막힌 세션 수를 낸다                                                             | 10. 상세 설계              |
+| `apps/playback/server/src/model/status-words.ts`                                 | 상태 열쇠의 목록과 기준 숫자를 한 파일에 둔다                                                                                                                        | 10. 상세 설계              |
+| `apps/playback/server/src/contract.ts`                                           | 화면이 받는 꼴                                                                                                                                                       | 10. 상세 설계              |
+| `apps/playback/server/src/routes.ts`                                             | 경로를 model에 잇는다                                                                                                                                                | 검증 세션                  |
+| `apps/playback/web/src/shared/api/`                                              | 계약 타입을 다시 내보내고 요청을 보낸다                                                                                                                              | 10. 상세 설계              |
+| `apps/playback/web/src/shared/config/status-words.ts`                            | 상태 열쇠에 화면의 낱말을 잇는 낱말 파일                                                                                                                             | 10. 상세 설계              |
+| `apps/playback/web/src/app/styles/index.css`                                     | 색 · 글자 · 간격 값과 밝은 판 · 어두운 판                                                                                                                            | 우리 칸                    |
+| `apps/playback/web/src/shared/ui/`                                               | 흔한 부품. 바탕은 shadcn/ui이고 이름과 값은 이 앱의 것이다                                                                                                           | 우리 칸                    |
+| `apps/playback/web/src/shared/lib/keys.ts`                                       | 키 한 벌과 끄는 스위치                                                                                                                                               | 10. 상세 설계              |
+| `apps/playback/web/src/widgets/key-help/`                                        | 키 조작 안내 창. 그 PR에 있는 키만 보인다                                                                                                                            | 6. 목표와 비목표           |
+| `apps/playback/web/src/entities/rule/`                                           | 규칙과 훅 하나를 읽고 보이는 부품                                                                                                                                    | 6. 목표와 비목표           |
+| `apps/playback/web/src/pages/rules/`                                             | 규칙 판단 화면과 규칙 상세. 목록의 차례와 고른 규칙 · 장면을 주소에 담고, 상세에서 앞뒤 장면으로 넘긴다                                                              | 6. 목표와 비목표           |
+| `docs/product.md`                                                                | 제품 사실 여섯 칸                                                                                                                                                    | 6. 목표와 비목표           |
+| `.claude/harness.json` · `eslint.config.js` · `apps/playback/web/vite.config.ts` | 서버의 짝 테스트 대상, 화면 층 폴더 린트, `@/` 별칭과 테스트 렌더 헬퍼                                                                                               | 6. 목표와 비목표           |
 
 ## 요청 하나 따라가기
 
@@ -138,7 +139,7 @@ flowchart LR
 1. 화면의 `pages/rules`가 `entities/rule`의 요청으로 `GET /api/rules/rule/<규칙 id>`를 부른다.
 2. `packages/core`가 출처와 호스트 이름을 보고, 허락한 것이면 `routes.ts`로 넘긴다.
 3. `model/hook-rows.ts`와 `model/rule-rows.ts`가 `sources/rule-log.ts`의 거절 줄 · 판정 줄 · 관측 줄 · 실림 줄과 `sources/hook-log.ts`의 돈 횟수를 모은다.
-4. `model/scenes.ts`가 거절 줄의 부른 번호로 `sources/session-log.ts`에서 장면과 다음 행동을 찾는다.
+4. `model/scenes.ts`가 거절 줄의 부른 번호로 `sources/session-log.ts`가 추린 행동에서 장면과 다음 행동을 찾는다. 다음 행동은 막힌 호출이 든 그 파일 안에서만 찾는다.
 5. 수마다 분모와 잰 시각을, 어림한 값마다 「추정」을, 셀 기록이 없는 수에는 까닭을 붙여 `contract.ts`의 꼴로 돌려준다.
 6. 화면은 받은 값을 보인다. 상태 열쇠는 낱말 파일로 낱말로 바꾼다.
 
@@ -165,7 +166,7 @@ flowchart LR
 | 색인    | 행동마다 세션 · 브랜치 · 작업 폴더 · 시각 · 부른 번호 · 도구 이름 · 파일 경로 · 프로그램 이름 · 지시 번호 · 같이 부른 묶음의 메시지 번호 · 서브에이전트를 부른 호출 번호 · 결과가 온 시각 · 결과 상태 · 막은 훅이 플러그인의 것인지 · 단계 줄 · PR 번호 · 지시문 파일 이름(정한 꼴 `brief-<레포>-<트랙>`일 때만) · 셸 명령에서 뽑은 대상 파일 이름. 원본 파일마다 크기 · 고친 시각 · 추리는 코드의 판을 같이 적는다                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 | 9. 열린 질문과 누가 정하나 |
 
 - 자료 폴더는 설정 하나(`PLAYBACK_DATA_DIR`)로 받는다. 기본값은 사용자 상태 폴더(`XDG_STATE_HOME`, 없으면 `~/.local/state`) 아래 `harness-studio/playback/`이다. 레포나 하네스 기록 폴더 안을 가리키면 쓰지 않는다. (← 10. 상세 설계)
-- 색인은 둘째 PR에서 들어온다. 첫 PR은 거절이 난 세션만 골라 읽는다. (← 6. 목표와 비목표)
+- 색인은 둘째 PR에서 들어온다. 첫 PR은 거절이 난 세션과 그 서브에이전트의 파일만 골라 읽고, 추린 값을 서버의 메모리에 든다. 크기나 고친 시각이 바뀐 파일만 다시 읽고, 없어진 파일은 메모리에서도 뺀다. 명령 원문 · 도구 결과 · 지시 글 · 답 글은 메모리에도 담지 않는다. 디스크에는 쓰지 않는다. (← 6. 목표와 비목표)
 - 색인에 단계 줄은 단계 이름 · 시작인지 끝인지 · 작업 이름만 담는다. 도구 호출이 시작한 때도 시각으로 담는다. (← 10. 상세 설계)
 
 ### 화면이 부르는 경로
