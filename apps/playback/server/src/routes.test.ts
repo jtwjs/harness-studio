@@ -244,7 +244,7 @@ describe("상세 경로", () => {
   test("거절 줄의 레포 이름이 작업 폴더의 것과 달라도 장면과 레포마다의 수에 같은 이름을 낸다", async () => {
     appendFileSync(
       join(dirs.ruleLog, "2026-12.jsonl"),
-      `${denyLine({ session: "sess-0001", repo: "other-name", rule: "renamed-guard/pattern-a" })}\n`,
+      `${denyLine({ session: "sess-0001", repo: "other-name", hook: "renamed-guard", rule: "renamed-guard/pattern-a" })}\n`,
     );
     const { scenes, byRepo } = await detail("hook/renamed-guard");
 
