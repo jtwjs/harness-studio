@@ -7,8 +7,9 @@
     {
       "step": 1,
       "name": "design-ledger",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "디자인 장부의 빈칸 일곱을 채웠다. 올림 색과 창 뒤 막의 값을 DESIGN.md에 적었다. 구현 f2ea4cf"
     },
     {
       "step": 2,
