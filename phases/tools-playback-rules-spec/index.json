@@ -22,7 +22,8 @@
       "step": 3,
       "name": "off-list-hooks",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 e38908d"
     }
   ]
 }
