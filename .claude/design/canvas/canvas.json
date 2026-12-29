@@ -226,38 +226,38 @@
     "Flow-rules.dc.html": {
       "x": 0,
       "y": 9000,
-      "w": 2792,
-      "h": 649,
+      "w": 3480,
+      "h": 676,
       "title": "흐름 · 규칙을 고칠지 뺄지 정하기",
       "page": "work-playback"
     },
     "Impl-rules-ready.dc.html": {
       "x": 0,
-      "y": 9849,
+      "y": 10776,
       "w": 2280,
-      "h": 1764,
+      "h": 3180,
       "title": "구현 · 규칙 · 정상",
       "page": "work-playback"
     },
     "Impl-rules-detail.dc.html": {
       "x": 2360,
-      "y": 9849,
+      "y": 10776,
       "w": 2280,
-      "h": 3420,
+      "h": 3740,
       "title": "구현 · 규칙 · 상세 칸 열림",
       "page": "work-playback"
     },
     "Impl-rules-limit.dc.html": {
       "x": 4720,
-      "y": 9849,
+      "y": 10776,
       "w": 2280,
-      "h": 1688,
+      "h": 2148,
       "title": "구현 · 규칙 · 한계 데이터",
       "page": "work-playback"
     },
     "Impl-rules-loading.dc.html": {
       "x": 0,
-      "y": 13469,
+      "y": 14716,
       "w": 2280,
       "h": 748,
       "title": "구현 · 규칙 · 로딩",
@@ -265,7 +265,7 @@
     },
     "Impl-rules-empty.dc.html": {
       "x": 2360,
-      "y": 13469,
+      "y": 14716,
       "w": 2280,
       "h": 748,
       "title": "구현 · 규칙 · 빈",
@@ -273,7 +273,7 @@
     },
     "Impl-rules-error.dc.html": {
       "x": 4720,
-      "y": 13469,
+      "y": 14716,
       "w": 2280,
       "h": 748,
       "title": "구현 · 규칙 · 에러",
@@ -281,47 +281,47 @@
     },
     "Impl-rules-zero.dc.html": {
       "x": 7080,
-      "y": 13469,
+      "y": 14716,
       "w": 2280,
-      "h": 1048,
+      "h": 1248,
       "title": "구현 · 규칙 · 진짜 0",
       "page": "work-playback"
     },
     "Impl-rules-refreshing.dc.html": {
       "x": 9440,
-      "y": 13469,
+      "y": 14716,
       "w": 2280,
-      "h": 948,
+      "h": 1148,
       "title": "구현 · 규칙 · 새로 고치는 중",
       "page": "work-playback"
     },
     "Impl-rules-stale.dc.html": {
       "x": 11800,
-      "y": 13469,
+      "y": 14716,
       "w": 2280,
-      "h": 948,
+      "h": 1148,
       "title": "구현 · 규칙 · 오래된 값",
       "page": "work-playback"
     },
     "Impl-rules-failed.dc.html": {
       "x": 14160,
-      "y": 13469,
+      "y": 14716,
       "w": 2280,
-      "h": 948,
+      "h": 1148,
       "title": "구현 · 규칙 · 못 가져옴",
       "page": "work-playback"
     },
     "Impl-shell-ready.dc.html": {
       "x": 0,
-      "y": 14717,
+      "y": 16164,
       "w": 2280,
-      "h": 1048,
+      "h": 1188,
       "title": "구현 · 껍데기 · 정상",
       "page": "work-playback"
     },
     "Impl-shell-loading.dc.html": {
       "x": 2360,
-      "y": 14717,
+      "y": 16164,
       "w": 2280,
       "h": 748,
       "title": "구현 · 껍데기 · 로딩",
@@ -329,7 +329,7 @@
     },
     "Impl-shell-reading.dc.html": {
       "x": 4720,
-      "y": 14717,
+      "y": 16164,
       "w": 2280,
       "h": 748,
       "title": "구현 · 껍데기 · 읽는 중",
@@ -337,23 +337,23 @@
     },
     "Impl-shell-empty.dc.html": {
       "x": 7080,
-      "y": 14717,
+      "y": 16164,
       "w": 2280,
-      "h": 748,
+      "h": 1148,
       "title": "구현 · 껍데기 · 빈",
       "page": "work-playback"
     },
     "Impl-shell-unset.dc.html": {
       "x": 9440,
-      "y": 14717,
+      "y": 16164,
       "w": 2280,
-      "h": 748,
+      "h": 1404,
       "title": "구현 · 껍데기 · 설정 없음",
       "page": "work-playback"
     },
     "Impl-shell-error.dc.html": {
       "x": 11800,
-      "y": 14717,
+      "y": 16164,
       "w": 2280,
       "h": 748,
       "title": "구현 · 껍데기 · 에러",
@@ -361,18 +361,74 @@
     },
     "Impl-shell-notfound.dc.html": {
       "x": 14160,
-      "y": 14717,
+      "y": 16164,
       "w": 2280,
-      "h": 988,
+      "h": 1148,
       "title": "구현 · 껍데기 · 주소의 값을 못 찾음",
       "page": "work-playback"
     },
     "Impl-shell-keys.dc.html": {
       "x": 16520,
-      "y": 14717,
+      "y": 16164,
       "w": 2280,
-      "h": 988,
+      "h": 1148,
       "title": "구현 · 껍데기 · 안내 창 열림",
+      "page": "work-playback"
+    },
+    "Explore-doc-rows.dc.html": {
+      "x": 0,
+      "y": 9876,
+      "w": 2176,
+      "h": 620,
+      "title": "탐색 · 문서 규칙의 줄에 무엇을 보이나",
+      "page": "work-playback"
+    },
+    "Explore-scene.dc.html": {
+      "x": 2256,
+      "y": 9876,
+      "w": 2176,
+      "h": 700,
+      "title": "탐색 · 펼친 장면에 무엇을 보이나",
+      "page": "work-playback"
+    },
+    "Prev-rules-ready.dc.html": {
+      "x": 0,
+      "y": 17768,
+      "w": 2280,
+      "h": 1764,
+      "title": "이전 · 규칙 · 정상",
+      "page": "work-playback"
+    },
+    "Prev-rules-detail.dc.html": {
+      "x": 2360,
+      "y": 17768,
+      "w": 2280,
+      "h": 3420,
+      "title": "이전 · 규칙 · 상세 칸 열림",
+      "page": "work-playback"
+    },
+    "Prev-rules-limit.dc.html": {
+      "x": 4720,
+      "y": 17768,
+      "w": 2280,
+      "h": 1688,
+      "title": "이전 · 규칙 · 한계 데이터",
+      "page": "work-playback"
+    },
+    "Prev-rules-error.dc.html": {
+      "x": 7080,
+      "y": 17768,
+      "w": 2280,
+      "h": 748,
+      "title": "이전 · 규칙 · 에러",
+      "page": "work-playback"
+    },
+    "Prev-shell-empty.dc.html": {
+      "x": 9440,
+      "y": 17768,
+      "w": 2280,
+      "h": 748,
+      "title": "이전 · 껍데기 · 빈",
       "page": "work-playback"
     }
   },
@@ -421,7 +477,14 @@
     "Impl-shell-unset.dc.html",
     "Impl-shell-error.dc.html",
     "Impl-shell-notfound.dc.html",
-    "Impl-shell-keys.dc.html"
+    "Impl-shell-keys.dc.html",
+    "Explore-doc-rows.dc.html",
+    "Explore-scene.dc.html",
+    "Prev-rules-ready.dc.html",
+    "Prev-rules-detail.dc.html",
+    "Prev-rules-limit.dc.html",
+    "Prev-rules-error.dc.html",
+    "Prev-shell-empty.dc.html"
   ],
   "notes": {},
   "designSystems": []
