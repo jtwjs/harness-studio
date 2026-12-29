@@ -32,7 +32,7 @@
   2. 세션마다 시험인지 가른다: 작업 폴더가 `config.tempRoots` 가운데 하나의 안이면 시험이다. 「안」은 `config.ts`가 폴더를 견주는 법과 같은 함수로 본다
   3. 세션들의 작업 폴더에서 레포를 찾아(`findRepoRoot`. 홈 폴더는 `createHandler`가 `deps.home`으로 받는다) 규칙 파일을 읽는다. 시험 세션의 작업 폴더에서는 레포를 찾지 않는다. 시험에 쓴 임시 폴더의 규칙이 목록에 오르지 않게 하려는 것이다
      - 작업 폴더가 지워졌고 레포도 찾지 못했으면 그 작업 폴더의 이름(`basename`)을 `StatusResponse.unreadableRepos`에 싣는다. 찾은 레포의 규칙 파일을 읽지 못했으면(`readRuleFiles`가 `null`) 그 레포의 폴더 이름을 싣는다. 같은 이름은 한 번이고 글자 차례다. 작업 폴더가 남아 있는데 레포가 아니면 싣지 않는다
-     - `repoOf`는 세션의 작업 폴더에서 찾은 레포의 폴더 이름을 내고, 못 찾았으면 줄의 `repo`를 낸다
+     - `repoOf`는 세션의 작업 폴더에서 찾은 레포의 폴더 이름을 내고, 못 찾았으면 줄의 `repo`를 낸다. 장면의 `repo`도 이 값으로 싣는다. 장면과 `byRepo`가 같은 이름을 낸다
   4. `model`의 함수로 줄 · 장면 · 수를 내고 `orderRows`의 차례로 싣는다. `buildHookRows`의 `hasRuleLog`는 `RuleLog.first`가 `null`이 아닌지다. `buildHookRows`가 낸 `offListHooks`는 `StatusResponse.offListHooks`에 그대로 싣는다. 목록에 넣지 않은 훅의 이름으로 `GET /api/rules/hook/<훅 이름>`을 부르면 404다(목록에 없는 이름이다)
 - 상세의 칸
   - 훅: `byRepo`는 `blockedByRepo`, `patterns`는 `patternCounts`의 값이다(`buildScenes`에 넘긴 것과 같은 `rowOf`를 넘긴다). `judgments`와 `rates`는 `null`, `pairs`는 빈 배열이다
