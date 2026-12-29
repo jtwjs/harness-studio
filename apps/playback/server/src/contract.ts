@@ -1,0 +1,146 @@
+export type Count = { value: number } | { none: NoCountKey };
+export type NoCountKey = "no-record" | "counting" | "unreadable";
+export type Ratio = { part: number; whole: number } | { none: NoCountKey };
+/** `from` · `to`는 센 기록의 첫 줄과 마지막 줄의 시각이다. 기록이 없으면 `null`이다. */
+export type Measured = {
+  from: string | null;
+  to: string | null;
+  readAt: string;
+};
+
+export type StatusKey =
+  | "harm-heavy"
+  | "again-in-session"
+  | "again-across-sessions"
+  | "measuring-after-fix"
+  | "awaiting-judgment"
+  | "never-hit"
+  | "nothing-to-see"
+  | "no-record"
+  | "watching";
+export type ReasonKey =
+  | Exclude<StatusKey, "watching">
+  | "watching-errors-only"
+  | "watching-loaded-only"
+  | "watching-unknown-only"
+  | "watching-other";
+export type StatusReason = { key: ReasonKey; n: number | null };
+
+export type RowKind = "rule" | "hook" | "hook-unknown";
+export type Strength = "must" | "recommended";
+/** `day`는 `YYYY-MM-DD`다. */
+export type DayCount = { day: string; blocked: number };
+export type JudgmentCounts = {
+  violated: number;
+  kept: number;
+  notApplicable: number;
+  unknown: number;
+};
+/** 셀 판정이 한 줄도 없으면 `none`이다. 수로 낸 0은 센 0이다. */
+export type Judgments = JudgmentCounts | { none: NoCountKey };
+
+/** `hook-unknown` 줄은 `id`가 빈 글자이고 `status`와 `reason`이 `null`이다. */
+export type RuleRow = {
+  kind: RowKind;
+  id: string;
+  /** 글 규칙만 값이 있다. */
+  strength: Strength | null;
+  status: StatusKey | null;
+  reason: StatusReason | null;
+  blocked: Count;
+  againInSession: Count;
+  sessions: Count;
+  /** `ran` · `skipped` · `unseen` · `blockedRate`는 글 규칙이면 `null`이다. */
+  ran: Count | null;
+  skipped: Count | null;
+  unseen: Count | null;
+  blockedRate: Ratio | null;
+  /** 세션을 몰라 `againInSession`과 `sessions`에 못 넣은 거절 줄의 수다. */
+  noSession: number;
+  /** 기록의 첫 줄보다 앞의 날은 없고, 막음이 없는 날은 0이다. 최근 30일까지다. */
+  daily: DayCount[];
+  /** 시험으로 가른 줄의 수다. 다른 칸의 수에는 들지 않는다. */
+  test: { blocked: number; judged: number };
+};
+export type RulesResponse = {
+  rows: RuleRow[];
+  judgments: { must: Judgments; recommended: Judgments };
+  measured: Measured;
+};
+
+export type NextKey =
+  | "blocked-again"
+  | "blocked-other"
+  | "success"
+  | "failure"
+  | "user-interrupted"
+  | "none"
+  | "running"
+  | "no-record";
+export type AfterKey = "fixed" | "detour" | "still-blocked" | "unknown";
+export type Scene = {
+  call: string | null;
+  at: string;
+  repo: string;
+  branch: string | null;
+  session: string | null;
+  tool: string | null;
+  ruleValue: string;
+  /** 훅 이름만 알고 상세를 모르면 빈 글자다. */
+  pattern: string;
+  /** 한 메시지에서 같이 막힌 호출의 수다. 혼자 막혔으면 1이다. */
+  together: number;
+  next: NextKey;
+  /** `next`가 `blocked-again`일 때만 값이 있다. */
+  nextPattern: string | null;
+  after: AfterKey;
+  test: boolean;
+};
+export type RepoCounts = {
+  repo: string;
+  blocked: Count;
+  judgments: Judgments | null;
+};
+export type RuleDetailResponse = {
+  row: RuleRow;
+  scenes: Scene[];
+  byRepo: RepoCounts[];
+  /** `judgments`와 `rates`는 글 규칙만 값이 있다. */
+  judgments: Judgments | null;
+  rates: { byJudgment: Ratio; byWork: Ratio } | null;
+  pairs: { id: string; together: number }[];
+  /** 훅만 값이 있다. 더한 값이 `row.blocked`보다 클 수 있다. */
+  patterns: { pattern: string; blocked: number }[] | null;
+  fixedAt: "unknown";
+  measured: Measured;
+};
+export type SceneSourceResponse = { call: string; text: string };
+
+export type FolderKey = "rule-log" | "hook-log" | "session-log" | "data";
+export type FolderState =
+  | "ok"
+  | "unset"
+  | "missing"
+  | "denied"
+  | "no-known-lines"
+  | "inside-repo"
+  | "inside-records";
+export type StatusResponse = {
+  folders: {
+    key: FolderKey;
+    setting: string;
+    path: string | null;
+    state: FolderState;
+  }[];
+  brokenLines: number;
+  unreadKinds: { kind: string; lines: number }[];
+  widerHookLines: number;
+  undividedLines: number;
+  unreadableRepos: string[];
+  reading: boolean;
+  readAt: string;
+};
+
+export type ApiErrorKey =
+  "not-found" | "bad-request" | "forbidden-origin" | "unreadable";
+export type ApiError = { error: ApiErrorKey };
