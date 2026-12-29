@@ -29,7 +29,8 @@
       "step": 4,
       "name": "session-log-source",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 2d05e58"
     },
     {
       "step": 5,
