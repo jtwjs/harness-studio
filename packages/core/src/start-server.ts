@@ -1,3 +1,5 @@
+import { describeOldBun, readRequiredBun } from "./bun-version.ts";
+
 type Handle = (request: Request) => Response | null | Promise<Response | null>;
 
 const errorResponse = (error: string, status: number) =>
@@ -13,6 +15,17 @@ const isFromSelf = ({ headers }: Request, port: number | undefined) => {
     hosts.includes(host) &&
     (origin === null || hosts.some((own) => origin === `http://${own}`))
   );
+};
+
+const exitOnOldBun = () => {
+  const message = describeOldBun({
+    current: Bun.version,
+    required: readRequiredBun(),
+  });
+  if (message === null) return;
+
+  console.error(message);
+  process.exit(1);
 };
 
 const respond = async (request: Request, handle?: Handle) => {
@@ -35,6 +48,8 @@ export function startServer({
   /** 맡지 않은 요청이면 `null`을 낸다. */
   handle?: Handle;
 }) {
+  exitOnOldBun();
+
   return Bun.serve({
     // Bun의 기본값 0.0.0.0은 같은 네트워크의 다른 기기에도 열린다.
     hostname: "127.0.0.1",
