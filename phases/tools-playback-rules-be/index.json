@@ -98,9 +98,21 @@
     {
       "step": 14,
       "name": "judgments-in-rows",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 175b715"
+      "summary": "글 규칙의 줄에 판정의 수와 위반율이 실리고, 같은 상태 안에서 어김이 많은 것부터 놓인다. 판정이 없는 줄은 어김 0인 줄 뒤다. 테스트 175b715 · 구현 96f1e2a"
+    },
+    {
+      "step": 15,
+      "name": "scene-nth",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 16,
+      "name": "scene-texts",
+      "status": "pending",
+      "tdd": true
     }
   ]
 }
