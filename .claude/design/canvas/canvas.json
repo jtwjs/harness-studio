@@ -222,6 +222,158 @@
       "h": 900,
       "title": "이전 · 규칙 화면 4 · 추천안을 합친 화면 · 밝은 판",
       "page": "work-playback"
+    },
+    "Flow-rules.dc.html": {
+      "x": 0,
+      "y": 9000,
+      "w": 2792,
+      "h": 649,
+      "title": "흐름 · 규칙을 고칠지 뺄지 정하기",
+      "page": "work-playback"
+    },
+    "Impl-rules-ready.dc.html": {
+      "x": 0,
+      "y": 9849,
+      "w": 2280,
+      "h": 1764,
+      "title": "구현 · 규칙 · 정상",
+      "page": "work-playback"
+    },
+    "Impl-rules-detail.dc.html": {
+      "x": 2360,
+      "y": 9849,
+      "w": 2280,
+      "h": 3420,
+      "title": "구현 · 규칙 · 상세 칸 열림",
+      "page": "work-playback"
+    },
+    "Impl-rules-limit.dc.html": {
+      "x": 4720,
+      "y": 9849,
+      "w": 2280,
+      "h": 1428,
+      "title": "구현 · 규칙 · 한계 데이터",
+      "page": "work-playback"
+    },
+    "Impl-rules-loading.dc.html": {
+      "x": 0,
+      "y": 13469,
+      "w": 2280,
+      "h": 748,
+      "title": "구현 · 규칙 · 로딩",
+      "page": "work-playback"
+    },
+    "Impl-rules-empty.dc.html": {
+      "x": 2360,
+      "y": 13469,
+      "w": 2280,
+      "h": 748,
+      "title": "구현 · 규칙 · 빈",
+      "page": "work-playback"
+    },
+    "Impl-rules-error.dc.html": {
+      "x": 4720,
+      "y": 13469,
+      "w": 2280,
+      "h": 748,
+      "title": "구현 · 규칙 · 에러",
+      "page": "work-playback"
+    },
+    "Impl-rules-zero.dc.html": {
+      "x": 7080,
+      "y": 13469,
+      "w": 2280,
+      "h": 1048,
+      "title": "구현 · 규칙 · 진짜 0",
+      "page": "work-playback"
+    },
+    "Impl-rules-refreshing.dc.html": {
+      "x": 9440,
+      "y": 13469,
+      "w": 2280,
+      "h": 948,
+      "title": "구현 · 규칙 · 새로 고치는 중",
+      "page": "work-playback"
+    },
+    "Impl-rules-stale.dc.html": {
+      "x": 11800,
+      "y": 13469,
+      "w": 2280,
+      "h": 948,
+      "title": "구현 · 규칙 · 오래된 값",
+      "page": "work-playback"
+    },
+    "Impl-rules-failed.dc.html": {
+      "x": 14160,
+      "y": 13469,
+      "w": 2280,
+      "h": 948,
+      "title": "구현 · 규칙 · 못 가져옴",
+      "page": "work-playback"
+    },
+    "Impl-shell-ready.dc.html": {
+      "x": 0,
+      "y": 14717,
+      "w": 2280,
+      "h": 1048,
+      "title": "구현 · 껍데기 · 정상",
+      "page": "work-playback"
+    },
+    "Impl-shell-loading.dc.html": {
+      "x": 2360,
+      "y": 14717,
+      "w": 2280,
+      "h": 748,
+      "title": "구현 · 껍데기 · 로딩",
+      "page": "work-playback"
+    },
+    "Impl-shell-reading.dc.html": {
+      "x": 4720,
+      "y": 14717,
+      "w": 2280,
+      "h": 748,
+      "title": "구현 · 껍데기 · 읽는 중",
+      "page": "work-playback"
+    },
+    "Impl-shell-empty.dc.html": {
+      "x": 7080,
+      "y": 14717,
+      "w": 2280,
+      "h": 748,
+      "title": "구현 · 껍데기 · 빈",
+      "page": "work-playback"
+    },
+    "Impl-shell-unset.dc.html": {
+      "x": 9440,
+      "y": 14717,
+      "w": 2280,
+      "h": 748,
+      "title": "구현 · 껍데기 · 설정 없음",
+      "page": "work-playback"
+    },
+    "Impl-shell-error.dc.html": {
+      "x": 11800,
+      "y": 14717,
+      "w": 2280,
+      "h": 748,
+      "title": "구현 · 껍데기 · 에러",
+      "page": "work-playback"
+    },
+    "Impl-shell-notfound.dc.html": {
+      "x": 14160,
+      "y": 14717,
+      "w": 2280,
+      "h": 988,
+      "title": "구현 · 껍데기 · 주소의 값을 못 찾음",
+      "page": "work-playback"
+    },
+    "Impl-shell-keys.dc.html": {
+      "x": 16520,
+      "y": 14717,
+      "w": 2280,
+      "h": 988,
+      "title": "구현 · 껍데기 · 안내 창 열림",
+      "page": "work-playback"
     }
   },
   "order": [
@@ -250,7 +402,26 @@
     "Rules-screen-light.dc.html",
     "Rules-screen-dark.dc.html",
     "Rules-screen-doc.dc.html",
-    "Rules-screen-prev.dc.html"
+    "Rules-screen-prev.dc.html",
+    "Flow-rules.dc.html",
+    "Impl-rules-ready.dc.html",
+    "Impl-rules-detail.dc.html",
+    "Impl-rules-limit.dc.html",
+    "Impl-rules-loading.dc.html",
+    "Impl-rules-empty.dc.html",
+    "Impl-rules-error.dc.html",
+    "Impl-rules-zero.dc.html",
+    "Impl-rules-refreshing.dc.html",
+    "Impl-rules-stale.dc.html",
+    "Impl-rules-failed.dc.html",
+    "Impl-shell-ready.dc.html",
+    "Impl-shell-loading.dc.html",
+    "Impl-shell-reading.dc.html",
+    "Impl-shell-empty.dc.html",
+    "Impl-shell-unset.dc.html",
+    "Impl-shell-error.dc.html",
+    "Impl-shell-notfound.dc.html",
+    "Impl-shell-keys.dc.html"
   ],
   "notes": {},
   "designSystems": []
