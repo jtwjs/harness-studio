@@ -7,7 +7,8 @@ export type LogLine = {
   unterminated: boolean;
 };
 
-const splitLines = (text: string): LogLine[] => {
+/** 빈 줄은 뺀다. */
+export const splitLines = (text: string): LogLine[] => {
   const texts = text.split("\n");
 
   return texts
