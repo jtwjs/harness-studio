@@ -7,10 +7,11 @@
   "boards": {
     "Main.dc.html": { "x": 0, "y": 0, "w": 1200, "h": 2570, "title": "탐색 · 견본 밝은 판", "page": "work-playback" },
     "Swatch-dark.dc.html": { "x": 1280, "y": 0, "w": 1200, "h": 2570, "title": "탐색 · 견본 어두운 판", "page": "work-playback" },
+    "Swatch-dark-blue.dc.html": { "x": 2560, "y": 0, "w": 1200, "h": 2620, "title": "탐색 · 견본 어두운 판 · 파란 강조", "page": "work-playback" },
     "Ref-list-source.dc.html": { "x": 0, "y": 2690, "w": 1440, "h": 900, "title": "레퍼런스 · 목록 원본", "page": "work-playback" },
     "Ref-list-copy.dc.html": { "x": 1520, "y": 2690, "w": 1440, "h": 900, "title": "레퍼런스 · 목록 따라", "page": "work-playback" }
   },
-  "order": ["Main.dc.html", "Swatch-dark.dc.html", "Ref-list-source.dc.html", "Ref-list-copy.dc.html"],
+  "order": ["Main.dc.html", "Swatch-dark.dc.html", "Swatch-dark-blue.dc.html", "Ref-list-source.dc.html", "Ref-list-copy.dc.html"],
   "notes": {},
   "designSystems": []
 }
