@@ -90,6 +90,8 @@ export type Scene = {
   pattern: string;
   /** 한 메시지에서 같이 막힌 호출의 수다. 혼자 막혔으면 1이다. */
   together: number;
+  /** 같은 메시지에서 같이 냈고 이 줄에 막히지 않은 호출의 수다. 세션 기록을 읽지 못했으면 `null`이다. */
+  alongside: number | null;
   next: NextKey;
   /** `next`가 `blocked-again`일 때만 값이 있다. */
   nextPattern: string | null;
@@ -139,6 +141,7 @@ export type StatusResponse = {
   unreadableRepos: string[];
   /** `inTable`은 서버의 이름 표에 있는 훅이면 `true`, `rule-log-`로 시작하는 이름이라 뺐으면 `false`다. */
   offListHooks: { name: string; lines: number; inTable: boolean }[];
+  unreadableFiles: { key: "rule-log" | "hook-log"; files: number }[];
   reading: boolean;
   readAt: string;
 };

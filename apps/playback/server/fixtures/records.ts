@@ -330,19 +330,19 @@ type BlockedScene = SessionPlan & {
   /** 안쪽 배열 하나가 한 메시지에서 같이 부른 호출들이다. */
   messages: BlockedCall[][];
 };
+type SessionCall = { call: string; failed: boolean };
 type SceneRecords = Pick<Records, "ruleLog" | "hookLog" | "sessions">;
 
 const sessionLines = (
   { session, cwd }: SessionPlan,
   message: string,
-  calls: string[],
+  calls: SessionCall[],
   atMs: number,
-  failed: boolean,
 ) => {
   const line = { sessionId: session, cwd };
 
   return [
-    ...calls.map((call) =>
+    ...calls.map(({ call }) =>
       toolUse({
         ...line,
         timestamp: new Date(atMs).toISOString(),
@@ -350,7 +350,7 @@ const sessionLines = (
         call,
       }),
     ),
-    ...calls.map((call) =>
+    ...calls.map(({ call, failed }) =>
       toolResult({
         ...line,
         timestamp: new Date(atMs + 1000).toISOString(),
@@ -374,9 +374,8 @@ const sessionFile = (plan: SessionPlan, middle: string[], endMs: number) => ({
     ...sessionLines(
       plan,
       `msg_${plan.session}_end`,
-      [`toolu_${plan.session}_end`],
+      [{ call: `toolu_${plan.session}_end`, failed: false }],
       endMs,
-      false,
     ),
   ],
 });
@@ -422,12 +421,60 @@ const blockedScene = (scene: BlockedScene): SceneRecords => {
           sessionLines(
             scene,
             message,
-            calls.map(({ call }) => call),
+            calls.map(({ call }) => ({ call, failed: true })),
             atMs,
-            true,
           ),
         ),
         startMs + (turns.length + 1) * MINUTE_MS,
+      ),
+    ],
+  };
+};
+
+const blockedBesideOtherCalls = (plan: SessionPlan): SceneRecords => {
+  const { session, startMs } = plan;
+  const togetherMs = startMs + MINUTE_MS;
+  const nextMs = togetherMs + MINUTE_MS;
+  const blocked = { call: `toolu_${session}_1_1`, hook: "beside-guard" };
+  const succeeded = `toolu_${session}_1_2`;
+  const blockedByOther = { call: `toolu_${session}_1_3`, hook: "other-guard" };
+  const blocks = [blocked, blockedByOther];
+
+  return {
+    ruleLog: blocks.map(({ call, hook }) =>
+      denyLine({
+        t: localSecondsWithOffset(new Date(togetherMs)),
+        session,
+        call,
+        rule: `${hook}/pattern-a`,
+        hook,
+      }),
+    ),
+    hookLog: blocks.map(({ hook }) =>
+      hookLine({ at: localSeconds(new Date(togetherMs)), hook, session }),
+    ),
+    sessions: [
+      sessionFile(
+        plan,
+        [
+          ...sessionLines(
+            plan,
+            `msg_${session}_1`,
+            [
+              { call: blocked.call, failed: true },
+              { call: succeeded, failed: false },
+              { call: blockedByOther.call, failed: true },
+            ],
+            togetherMs,
+          ),
+          ...sessionLines(
+            plan,
+            `msg_${session}_2`,
+            [{ call: `toolu_${session}_2_1`, failed: true }],
+            nextMs,
+          ),
+        ],
+        nextMs + MINUTE_MS,
       ),
     ],
   };
@@ -540,6 +587,7 @@ export const sampleRecords = (now: Date, reposDir: string): Records => {
   ]);
 
   const scenes = [
+    blockedBesideOtherCalls(plan("sess-0009", 9)),
     offListHooks,
     hooksWithoutBlocks,
     judgedRules(plan("sess-0006", 6)),
