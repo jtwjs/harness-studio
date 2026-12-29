@@ -22,13 +22,18 @@
 - `apps/playback/server/src/sources/rule-log.ts`를 만든다
   - `readRuleLog(dir: string): Promise<RuleLog>`
   - `type RuleLog = { denies: Deny[]; judgments: Judgment[]; loads: Load[]; brokenLines: number; unreadKinds: { kind: string; lines: number }[]; first: string | null; last: string | null }`
-  - `Deny` · `Judgment` · `Load`는 아는 키만 가진 타입이다. 줄에 없는 키는 `null`이다. 시각은 `Date`가 아니라 줄의 글자 그대로 두고, 견줄 때 쓸 밀리초 값을 같이 둔다
+  - `type Deny = { t: string; atMs: number; repo: string; session: string | null; rule: string; tool: string | null; call: string | null; branch: string | null; dir: string | null; hook: string | null; origin: string | null; harness: string | null }`
+  - `type Judgment = { t: string; atMs: number; repo: string; session: string | null; stage: "계획" | "구현"; rule: string; result: "어김" | "지킴" | "해당없음" | "모름"; call: string | null; nth: number | null; branch: string | null }`
+  - `type Load = { t: string; atMs: number; repo: string; session: string | null; again: boolean; file: string | null }`
+  - 셋은 아는 키만 가진다. 줄에 없는 키는 `null`이다. 줄의 글(`cmd` · `detail` · `where` · `reason` · `trigger`)은 싣지 않는다. `t`는 줄의 글자 그대로이고 `atMs`는 그 시각의 밀리초 값이다. 판정 줄의 `at`은 `stage`에 싣는다. 실림 줄의 `at`이 `다시 실음`이면 `again`이 `true`다
+  - `first` · `last`는 깨진 줄을 뺀 모든 줄(신호 줄과 아직 읽지 않는 종류의 줄도 든다) 가운데 가장 이른 시각과 가장 늦은 시각이다. 줄의 글자 그대로 싣는다. 줄이 없으면 `null`이다
+  - `unreadKinds`는 종류 이름의 글자 차례로 놓는다. `denies` · `judgments` · `loads`는 읽은 차례(파일 이름 차례, 파일 안에서는 줄 차례)다
 - 줄을 셋으로 가른다
-  - 깨진 줄: JSON으로 읽히지 않거나, 객체가 아니거나, `at`이나 `t`가 글자가 아닌 줄이다. `brokenLines`에 센다
+  - 깨진 줄: JSON으로 읽히지 않거나, 객체가 아니거나, `at`이나 `t`가 글자가 아니거나, `t`가 시각으로 읽히지 않는 줄이다. `brokenLines`에 센다. 시각이 없는 줄은 어느 기간의 수에도 넣을 수 없다
   - 아직 읽지 않는 종류의 줄: `at`이 `거절` · `계획` · `구현` · `실림` · `다시 실음` · `신호` 밖인 줄이다. `at`의 값마다 `unreadKinds`에 센다. `brokenLines`에는 넣지 않는다
   - 아는 종류의 줄: 모르는 키가 있어도 아는 키로 읽는다. 어디에도 따로 세지 않는다
 - `신호` 줄은 아는 종류지만 첫 PR은 쓰지 않는다. 읽고 버린다. `unreadKinds`에 넣지 않는다
-- 아는 종류의 줄에서 꼭 있어야 할 키가 없으면 깨진 줄로 센다: 거절 줄의 `rule`, 판정 줄의 `result`. 그 밖의 키는 없어도 읽는다
+- 아는 종류의 줄에서 꼭 있어야 할 키가 없으면 깨진 줄로 센다: 거절 줄 · 판정 줄 · 실림 줄의 `repo`, 거절 줄의 `rule`, 판정 줄의 `rule` · `result`. `source`가 `hook`이 아닌 판정 줄의 `result`가 아는 낱말 넷 밖이어도 깨진 줄로 센다. 꼴이 바뀐 것이 조용히 빠지지 않게 하려는 것이다. 그 밖의 키는 없거나 꼴이 달라도 `null`로 읽는다
 - 판정 줄 가운데 `source`가 `hook`인 줄(결과가 `판정 없음` · `답 없음` · `모르는 id`)은 `judgments`에 넣지 않는다. 깨진 줄도 아니다
 - 폴더의 `*.jsonl`을 이름 차례로 모두 읽는다. 빈 줄은 건너뛰고 세지 않는다. 마지막 줄이 줄바꿈 없이 끝나고 JSON으로 읽히지 않으면 쓰는 중인 줄로 보고 세지 않는다
 - 폴더가 없거나 못 읽으면 예외를 던지지 않고 빈 `RuleLog`를 낸다. 폴더의 상태는 `config.ts`가 가른다
