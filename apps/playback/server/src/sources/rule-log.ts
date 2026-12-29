@@ -1,4 +1,12 @@
-import { type LogLine, readLogLines } from "./log-lines.ts";
+import {
+  type Fields,
+  isFields,
+  type LogLine,
+  numberOf,
+  parseJson,
+  readLogLines,
+  textOf,
+} from "./log-lines.ts";
 
 type Stamp = { t: string; atMs: number };
 
@@ -48,7 +56,6 @@ export type RuleLog = {
   last: string | null;
 };
 
-type Fields = Record<string, unknown>;
 type ParsedLine =
   | { kind: "broken" }
   | { kind: "deny"; stamp: Stamp; deny: Deny }
@@ -58,20 +65,6 @@ type ParsedLine =
   | { kind: "unread"; stamp: Stamp; name: string };
 
 const BROKEN: ParsedLine = { kind: "broken" };
-
-const textOf = (value: unknown) => (typeof value === "string" ? value : null);
-const numberOf = (value: unknown) => (typeof value === "number" ? value : null);
-
-const isFields = (value: unknown): value is Fields =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-const parseJson = (line: string): { value: unknown } | null => {
-  try {
-    return { value: JSON.parse(line) };
-  } catch {
-    return null;
-  }
-};
 
 const parseDeny = (stamp: Stamp, fields: Fields): ParsedLine => {
   const repo = textOf(fields.repo);

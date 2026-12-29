@@ -2,7 +2,14 @@ import { createReadStream } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { createInterface } from "node:readline";
-import { readLines } from "./log-lines.ts";
+import {
+  type Fields,
+  fieldsOf,
+  isFields,
+  parseJson,
+  readLines,
+  textOf,
+} from "./log-lines.ts";
 
 export type SessionEvent =
   | { kind: "call"; call: string; message: string; tool: string; atMs: number }
@@ -17,8 +24,6 @@ export type SessionEvents = {
   brokenLines: number;
 };
 
-type Fields = Record<string, unknown>;
-
 const SESSION_EXTENSION = ".jsonl";
 
 /** `origin`이 없는 줄 가운데 명령의 출력과 알림의 앞부분이다. */
@@ -28,21 +33,6 @@ const NOT_TYPED_PREFIXES = [
   "<bash-stderr",
   "<task-notification",
 ];
-
-const textOf = (value: unknown) => (typeof value === "string" ? value : null);
-
-const isFields = (value: unknown): value is Fields =>
-  typeof value === "object" && value !== null && !Array.isArray(value);
-
-const fieldsOf = (value: unknown): Fields => (isFields(value) ? value : {});
-
-const parseJson = (text: string): { value: unknown } | null => {
-  try {
-    return { value: JSON.parse(text) };
-  } catch {
-    return null;
-  }
-};
 
 const blocksOf = (line: Fields, type: string): Fields[] => {
   const { content } = fieldsOf(line.message);

@@ -8,6 +8,29 @@ export type LogLine = {
   unterminated: boolean;
 };
 
+export type Fields = Record<string, unknown>;
+
+export const textOf = (value: unknown) =>
+  typeof value === "string" ? value : null;
+
+export const numberOf = (value: unknown) =>
+  typeof value === "number" ? value : null;
+
+export const isFields = (value: unknown): value is Fields =>
+  typeof value === "object" && value !== null && !Array.isArray(value);
+
+export const fieldsOf = (value: unknown): Fields =>
+  isFields(value) ? value : {};
+
+/** 깨진 글이면 `null`이다. 글이 `null`인 JSON과 갈리게 값을 싸서 낸다. */
+export const parseJson = (text: string): { value: unknown } | null => {
+  try {
+    return { value: JSON.parse(text) };
+  } catch {
+    return null;
+  }
+};
+
 /** 빈 줄은 뺀다. */
 export const splitLines = (text: string): LogLine[] => {
   const texts = text.split("\n");
