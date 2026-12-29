@@ -130,11 +130,27 @@
   --default-transition-timing-function: var(--ease-out);
 
   --animate-running: running 2s var(--ease-out) infinite;
+  --animate-fade-in: fade-in --theme(--transition-duration-panel)
+    var(--ease-out);
+  --animate-fade-out: fade-out --theme(--transition-duration-panel)
+    var(--ease-out) forwards;
 }
 
 @keyframes running {
   50% {
     opacity: 0.4;
+  }
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes fade-out {
+  to {
+    opacity: 0;
   }
 }
 
