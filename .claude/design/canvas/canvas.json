@@ -62,6 +62,38 @@
       "h": 2570,
       "title": "이전 · 견본 밝은 판",
       "page": "work-playback"
+    },
+    "Accent-ink-light.dc.html": {
+      "x": 5120,
+      "y": 0,
+      "w": 1200,
+      "h": 1500,
+      "title": "탐색 · 강조색 후보 · 색 없음 · 밝은 판",
+      "page": "work-playback"
+    },
+    "Accent-ink-dark.dc.html": {
+      "x": 6400,
+      "y": 0,
+      "w": 1200,
+      "h": 1500,
+      "title": "탐색 · 강조색 후보 · 색 없음 · 어두운 판",
+      "page": "work-playback"
+    },
+    "Accent-magenta-light.dc.html": {
+      "x": 5120,
+      "y": 1660,
+      "w": 1200,
+      "h": 1480,
+      "title": "탐색 · 강조색 후보 · 자홍 · 밝은 판",
+      "page": "work-playback"
+    },
+    "Accent-magenta-dark.dc.html": {
+      "x": 6400,
+      "y": 1660,
+      "w": 1200,
+      "h": 1500,
+      "title": "탐색 · 강조색 후보 · 자홍 · 어두운 판",
+      "page": "work-playback"
     }
   },
   "order": [
@@ -69,6 +101,10 @@
     "Main.dc.html",
     "Swatch-dark.dc.html",
     "Swatch-dark-blue.dc.html",
+    "Accent-ink-light.dc.html",
+    "Accent-ink-dark.dc.html",
+    "Accent-magenta-light.dc.html",
+    "Accent-magenta-dark.dc.html",
     "Ref-list-source.dc.html",
     "Ref-list-copy.dc.html"
   ],
