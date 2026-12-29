@@ -127,6 +127,22 @@ describe("파일의 메모리", () => {
     });
   });
 
+  describe("읽기가 예외를 던진 경우", () => {
+    test("읽는 중에 머물지 않고 다음에 다시 읽는다", async () => {
+      const file = write("a.txt", "a");
+      let isBroken = true;
+      const memory = createFileMemory(() =>
+        isBroken ? Promise.reject(new Error("sample")) : Promise.resolve("a"),
+      );
+      const failed = await memory.readAll([file]).catch(() => "failed");
+      isBroken = false;
+
+      expect(failed).toBe("failed");
+      expect(memory.isReading()).toBe(false);
+      expect((await memory.readAll([file])).get(file)).toBe("a");
+    });
+  });
+
   describe("한도보다 많은 파일을 넘긴 경우", () => {
     test("한꺼번에 다 열지 않고 모두 읽는다", async () => {
       const files = Array.from({ length: 200 }, (_, index) =>

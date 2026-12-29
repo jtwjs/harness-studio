@@ -40,15 +40,17 @@ describe("startServer", () => {
     expect(start().hostname).toBe("127.0.0.1");
   });
 
-  test("앱이 응답을 내면 그 응답을 돌려준다", async () => {
-    start((request) =>
-      Promise.resolve(Response.json({ path: new URL(request.url).pathname })),
-    );
+  describe("앱이 응답을 낸 경우", () => {
+    test("그 응답을 돌려준다", async () => {
+      start((request) =>
+        Promise.resolve(Response.json({ path: new URL(request.url).pathname })),
+      );
 
-    const response = await ask("/api/sample");
+      const response = await ask("/api/sample");
 
-    expect(response.status).toBe(200);
-    expect(await response.json()).toEqual({ path: "/api/sample" });
+      expect(response.status).toBe(200);
+      expect(await response.json()).toEqual({ path: "/api/sample" });
+    });
   });
 
   test("앱이 맡지 않은 경로는 처음부터 있던 경로로 간다", async () => {
@@ -58,18 +60,20 @@ describe("startServer", () => {
     expect((await ask("/missing")).status).toBe(404);
   });
 
-  test("앱이 예외를 던지면 500으로 답하고 예외의 글을 내보내지 않는다", async () => {
-    const log = spyOn(console, "error").mockImplementation(() => undefined);
-    start(() => Promise.reject(new TypeError("secret-path")));
+  describe("앱이 예외를 던진 경우", () => {
+    test("500으로 답하고 예외의 글을 내보내지 않는다", async () => {
+      const log = spyOn(console, "error").mockImplementation(() => undefined);
+      start(() => Promise.reject(new TypeError("secret-path")));
 
-    const response = await ask("/api/sample");
-    const logged = JSON.stringify(log.mock.calls);
-    log.mockRestore();
+      const response = await ask("/api/sample");
+      const logged = JSON.stringify(log.mock.calls);
+      log.mockRestore();
 
-    expect(response.status).toBe(500);
-    expect(await response.json()).toEqual({ error: "unreadable" });
-    expect(logged).toContain("TypeError");
-    expect(logged).not.toContain("secret-path");
+      expect(response.status).toBe(500);
+      expect(await response.json()).toEqual({ error: "unreadable" });
+      expect(logged).toContain("TypeError");
+      expect(logged).not.toContain("secret-path");
+    });
   });
 
   describe("요청이 온 곳을 보기", () => {
@@ -91,32 +95,38 @@ describe("startServer", () => {
       }
     });
 
-    test("호스트 이름이 서버 자신의 주소가 아니면 403으로 거절한다", async () => {
-      const { port } = start();
-      const response = await ask("/health", {
-        Host: `rebound.example:${port}`,
-      });
-
-      expect(response.status).toBe(403);
-      expect(await response.json()).toEqual({ error: "forbidden-origin" });
-    });
-
-    test("출처가 서버 자신의 주소가 아니면 403으로 거절한다", async () => {
-      for (const origin of ["https://other.example", "null"]) {
-        const response = await ask("/health", { Origin: origin });
+    describe("호스트 이름이 서버 자신의 주소가 아닌 경우", () => {
+      test("403으로 거절한다", async () => {
+        const { port } = start();
+        const response = await ask("/health", {
+          Host: `rebound.example:${port}`,
+        });
 
         expect(response.status).toBe(403);
         expect(await response.json()).toEqual({ error: "forbidden-origin" });
-      }
+      });
     });
 
-    test("출처의 포트만 달라도 거절한다", async () => {
-      const { port } = start();
-      const response = await ask("/health", {
-        Origin: `http://127.0.0.1:${(port ?? 0) + 1}`,
-      });
+    describe("출처가 서버 자신의 주소가 아닌 경우", () => {
+      test("403으로 거절한다", async () => {
+        for (const origin of ["https://other.example", "null"]) {
+          const response = await ask("/health", { Origin: origin });
 
-      expect(response.status).toBe(403);
+          expect(response.status).toBe(403);
+          expect(await response.json()).toEqual({ error: "forbidden-origin" });
+        }
+      });
+    });
+
+    describe("출처의 포트만 다른 경우", () => {
+      test("403으로 거절한다", async () => {
+        const { port } = start();
+        const response = await ask("/health", {
+          Origin: `http://127.0.0.1:${(port ?? 0) + 1}`,
+        });
+
+        expect(response.status).toBe(403);
+      });
     });
 
     test("거절한 요청은 앱이 넘긴 경로까지 가지 않는다", async () => {

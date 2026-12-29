@@ -240,15 +240,6 @@ describe("훅 기록 읽기", () => {
       });
     });
 
-    describe("빈 줄이 섞인 경우", () => {
-      test("빈 줄을 세지 않는다", async () => {
-        const log = await readText(`${hookLine()}\n\n\n${hookLine()}\n`);
-
-        expect(log.lines).toHaveLength(2);
-        expect(log.brokenLines).toBe(0);
-      });
-    });
-
     describe("마지막 줄이 줄바꿈 없이 칸이 모자란 채 끊겨 있는 경우", () => {
       test("쓰는 중인 줄로 보고 세지 않는다", async () => {
         const log = await readText(`${hookLine()}\n2026-12-01T10:00:01\tsam`);

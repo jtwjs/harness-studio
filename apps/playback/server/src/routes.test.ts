@@ -206,10 +206,65 @@ describe("서버를 켠 뒤 미리 읽기", () => {
     expect((await status(handle)).reading).toBe(false);
   });
 
-  test("기록 폴더를 읽지 못해도 던지지 않는다", async () => {
-    rmSync(dir, { recursive: true, force: true });
+  describe("기록 폴더가 없는 경우", () => {
+    test("던지지 않는다", async () => {
+      rmSync(dir, { recursive: true, force: true });
 
-    expect(await playbackWith().readAhead()).toBeUndefined();
+      expect(await playbackWith().readAhead()).toBeUndefined();
+    });
+  });
+});
+
+describe("미리 읽기가 실패한 경우", () => {
+  describe("설정을 읽다 예외가 난 경우", () => {
+    test("던지지 않고 예외의 이름만 적으며, 상태는 읽는 중에 머물지 않는다", async () => {
+      const error = spyOn(console, "error").mockImplementation(() => undefined);
+      let isBroken = true;
+      const { handle, readAhead } = createPlayback({
+        config: {
+          get ruleLogDir() {
+            if (isBroken) throw new TypeError("/home/sample/rule-log");
+            return dirs.ruleLog;
+          },
+          hookLogDir: dirs.hookLog,
+          sessionLogDir: dirs.sessions,
+          dataDir: join(dir, "data"),
+          tempRoots: [],
+        },
+        home: join(dir, "home"),
+        now: () => NOW,
+      });
+      await readAhead();
+      isBroken = false;
+      const logged = error.mock.calls;
+      error.mockRestore();
+
+      expect(logged).toEqual([["TypeError"]]);
+      expect((await status(handle)).reading).toBe(false);
+    });
+  });
+
+  describe("서브에이전트의 파일을 읽을 권한이 없는 경우", () => {
+    test("그 장면만 기록 없음으로 낸다", async () => {
+      chmodSync(
+        join(
+          dirs.sessions,
+          "sample-repo",
+          "sess-0010",
+          "subagents",
+          "agent-a.jsonl",
+        ),
+        0,
+      );
+      const { handle, readAhead } = playbackWith();
+      await readAhead();
+      const { scenes } = await detail("hook/subagent-guard", handle);
+      const nextOf = new Map(scenes.map(({ call, next }) => [call, next]));
+
+      expect((await status(handle)).reading).toBe(false);
+      expect(nextOf.get("toolu_sess-0010_a1_1")).toBe("no-record");
+      expect(nextOf.get("toolu_sess-0010_1_1")).toBe("success");
+    });
   });
 });
 
@@ -307,15 +362,17 @@ describe("상세 경로", () => {
     });
   });
 
-  test("거절 줄의 레포 이름이 작업 폴더의 것과 달라도 장면과 레포마다의 수에 같은 이름을 낸다", async () => {
-    appendFileSync(
-      join(dirs.ruleLog, "2026-12.jsonl"),
-      `${denyLine({ session: "sess-0001", repo: "other-name", hook: "renamed-guard", rule: "renamed-guard/pattern-a" })}\n`,
-    );
-    const { scenes, byRepo } = await detail("hook/renamed-guard");
+  describe("거절 줄의 레포 이름이 작업 폴더의 것과 다른 경우", () => {
+    test("장면과 레포마다의 수에 같은 이름을 낸다", async () => {
+      appendFileSync(
+        join(dirs.ruleLog, "2026-12.jsonl"),
+        `${denyLine({ session: "sess-0001", repo: "other-name", hook: "renamed-guard", rule: "renamed-guard/pattern-a" })}\n`,
+      );
+      const { scenes, byRepo } = await detail("hook/renamed-guard");
 
-    expect(scenes.map(({ repo }) => repo)).toEqual(["sample-repo"]);
-    expect(byRepo.map(({ repo }) => repo)).toEqual(["sample-repo"]);
+      expect(scenes.map(({ repo }) => repo)).toEqual(["sample-repo"]);
+      expect(byRepo.map(({ repo }) => repo)).toEqual(["sample-repo"]);
+    });
   });
 
   test("훅 이름 키가 없는 거절 줄의 상세 없음과 두 상세를 저마다 센다", async () => {
@@ -479,18 +536,22 @@ describe("경로 가르기", () => {
   ];
 
   for (const { when, path, ...expected } of refused) {
-    test(`${when}이면 ${expected.status}로 답한다`, async () => {
-      expect(await ask(path)).toEqual({
-        status: expected.status,
-        body: { error: expected.error },
+    describe(`${when}인 경우`, () => {
+      test(`${expected.status}로 답한다`, async () => {
+        expect(await ask(path)).toEqual({
+          status: expected.status,
+          body: { error: expected.error },
+        });
       });
     });
   }
 
-  test("읽는 요청이 아니면 400으로 답한다", async () => {
-    expect(await ask("/api/rules", { method: "POST" })).toEqual({
-      status: 400,
-      body: { error: "bad-request" },
+  describe("읽는 요청이 아닌 경우", () => {
+    test("400으로 답한다", async () => {
+      expect(await ask("/api/rules", { method: "POST" })).toEqual({
+        status: 400,
+        body: { error: "bad-request" },
+      });
     });
   });
 

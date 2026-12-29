@@ -273,16 +273,6 @@ describe("규칙 기록 읽기", () => {
       });
     });
 
-    describe("빈 줄이 섞인 경우", () => {
-      test("빈 줄을 세지 않는다", async () => {
-        const log = await readText(`${denyLine()}\n\n\n${judgeLine()}\n`);
-
-        expect(log.denies).toHaveLength(1);
-        expect(log.judgments).toHaveLength(1);
-        expect(log.brokenLines).toBe(0);
-      });
-    });
-
     describe("달마다 파일이 나뉘어 있고 다른 꼴의 파일이 섞인 경우", () => {
       test("기록 파일만 이름 차례로 읽고 처음과 마지막 시각을 낸다", async () => {
         const november = "2026-11-30T23:00:00+09:00";

@@ -138,13 +138,15 @@ describe("막힌 장면 만들기", () => {
       expect(scene).toMatchObject({ next: "failure", alongside: 0 });
     });
 
-    test("다른 파일이 아직 돌고 있어도 막힌 호출이 든 파일이 끝났으면 도는 중이 아니다", () => {
-      const [scene] = build({
-        otherFiles: [session([call("parent", "msg-9")], 1)],
-        events: session(BLOCKED, 60),
-      });
+    describe("막힌 호출이 든 파일은 끝났고 다른 파일만 돌고 있는 경우", () => {
+      test("도는 중으로 내지 않는다", () => {
+        const [scene] = build({
+          otherFiles: [session([call("parent", "msg-9")], 1)],
+          events: session(BLOCKED, 60),
+        });
 
-      expect(scene?.next).toBe("none");
+        expect(scene?.next).toBe("none");
+      });
     });
   });
 
