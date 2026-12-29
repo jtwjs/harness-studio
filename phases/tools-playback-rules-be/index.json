@@ -85,7 +85,8 @@
       "step": 12,
       "name": "subagent-records",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 ae44cf1"
     },
     {
       "step": 13,
