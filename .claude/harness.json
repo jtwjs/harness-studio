@@ -46,14 +46,18 @@
     "include": [
       "apps/playback/web/src/entities/*/model/*",
       "apps/playback/web/src/shared/lib/*",
-      "packages/core/src/*"
+      "packages/core/src/*",
+      "apps/playback/server/src/*"
     ],
     "exclude": [
       "*/use-*.ts",
       "*/ui/*",
       "*.stories.tsx",
       "*/generated*",
-      "packages/core/src/index.ts"
+      "packages/core/src/index.ts",
+      "apps/playback/server/src/main.ts",
+      "apps/playback/server/src/contract.ts",
+      "apps/playback/server/src/model/status-words.ts"
     ]
   },
   "review": {

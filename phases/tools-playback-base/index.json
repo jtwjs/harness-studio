@@ -7,8 +7,9 @@
     {
       "step": 1,
       "name": "server-pair-test-target",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "검증 세션이 함. 짝 테스트 대상에 서버 src를 넣고 main.ts · contract.ts · model/status-words.ts를 뺐다. fnmatch 대상 판정 종료 0, 검증 명령 다섯 종료 0"
     },
     {
       "step": 2,
