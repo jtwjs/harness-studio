@@ -119,9 +119,15 @@
     {
       "step": 17,
       "name": "bun-minimum",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 63c4ec3"
+      "summary": "Bun이 레포가 정한 판보다 낮으면 까닭을 한 줄로 쓰고 켜지 않는다. `bun apps/playback/server/src/main.ts`를 1.2.18로 켜서 종료 코드 1과 한 줄을 봤다. 테스트 63c4ec3 · 구현 f6f3de2 · 14c71a1"
+    },
+    {
+      "step": 18,
+      "name": "outside-hook-lines",
+      "status": "pending",
+      "tdd": true
     }
   ]
 }
