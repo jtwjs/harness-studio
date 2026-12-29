@@ -64,7 +64,8 @@
       "step": 9,
       "name": "scenes-model",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 42e7ecd"
     },
     {
       "step": 10,
