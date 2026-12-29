@@ -1,3 +1,8 @@
 node_modules
 dist
 bun.lock
+
+# 하네스가 까는 파일은 틀과 글자가 같아야 다음 판과 견줄 수 있다
+.claude/
+CLAUDE.md
+.github/PULL_REQUEST_TEMPLATE.md
