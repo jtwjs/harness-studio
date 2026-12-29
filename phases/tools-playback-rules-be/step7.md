@@ -24,14 +24,15 @@
 
 - `apps/playback/server/src/model/rules.ts`에 더한다
   - `buildRuleRows(input: { judgments: Judgment[]; loads: Load[]; repoRules: RepoRules[]; sessions: SessionFacts; repoOf: (line: { repo: string; session: string | null }) => string; now: Date }): { rows: RuleRow[]; totals: RulesResponse["judgments"]; details: Map<string, RuleCounts> }`
-  - `type RuleCounts = { judgments: JudgmentCounts; rates: { byJudgment: Ratio; byWork: Ratio }; byRepo: RepoCounts[]; pairs: { id: string; together: number }[] }`
+  - `type RuleCounts = { judgments: Judgments; rates: { byJudgment: Ratio; byWork: Ratio }; byRepo: RepoCounts[]; pairs: { id: string; together: number }[] }`
 - 목록에 오르는 글 규칙: 레포들의 규칙 파일에 있는 id와, 판정 줄에 나온 id를 모은다. 같은 id는 한 줄이다. 판정 줄에만 있는 id의 `strength`는 `null`이다. 레포마다 구분이 다르면 줄의 `strength`는 `must`다
 - 판정을 세는 법
   - 한 번 부른 판정은 `call` · `session` · `nth`가 같은 줄들이다. 그 안에서 같은 규칙의 줄이 여럿이면 판정 하나다. 결과는 어김이 하나라도 있으면 어김이다
   - `JudgmentCounts`의 넷은 판정의 수다(줄의 수가 아니다)
+  - 셀 판정이 하나도 없는 자리는 `{ none: "no-record" }`다. 넷이 다 0인 값으로 내지 않는다(R-4). 자리는 셋이다: 규칙 하나의 `judgments` · 레포마다의 `judgments` · 합계의 `must`와 `recommended` 각각
   - 판정 기준 위반율: 분자는 어김, 분모는 어김과 지킴의 합이다. 해당없음과 모름은 분모에 넣지 않는다. 분모가 0이면 `{ none: "no-record" }`다
   - 일 기준 위반율: 일 한 건은 레포와 브랜치의 쌍이다. 분모는 그 규칙에 어김이나 지킴 판정이 있는 일의 수, 분자는 어김 판정이 있는 일의 수다. `branch`가 없는 판정 줄은 일 기준에 넣지 않는다. 지시문 파일 이름은 쓰지 않는다
-  - 레포는 `repoOf`로 정한다(세션의 작업 폴더에서 찾은 레포의 폴더 이름, 못 찾으면 줄의 `repo`). `byRepo`는 레포마다의 `JudgmentCounts`다. 글 규칙의 `byRepo[].blocked`는 `{ none: "no-record" }`다
+  - 레포는 `repoOf`로 정한다(세션의 작업 폴더에서 찾은 레포의 폴더 이름, 못 찾으면 줄의 `repo`). `byRepo`는 레포마다의 `Judgments`다. 글 규칙의 `byRepo[].blocked`는 `{ none: "no-record" }`다
   - `totals`: 판정을 그 판정 줄의 레포의 규칙 파일이 말하는 구분으로 `must`와 `recommended`에 가른다. 구분을 모르는 판정은 어느 쪽에도 넣지 않는다
   - `pairs`: 한 번 부른 판정에서 이 규칙과 같이 어김이 난 다른 규칙의 id와, 그런 판정의 수다. 수가 큰 차례다
 - 시험: 세션이 `SessionFacts`에서 `test: true`인 판정 줄은 위 수에서 빼고 `row.test.judged`에 센다(판정의 수)

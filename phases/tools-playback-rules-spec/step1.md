@@ -59,6 +59,7 @@ type JudgmentCounts = {
   notApplicable: number;
   unknown: number;
 };
+type Judgments = JudgmentCounts | { none: NoCountKey };
 
 type RuleRow = {
   kind: RowKind;
@@ -79,7 +80,7 @@ type RuleRow = {
 };
 type RulesResponse = {
   rows: RuleRow[];
-  judgments: { must: JudgmentCounts; recommended: JudgmentCounts };
+  judgments: { must: Judgments; recommended: Judgments };
   measured: Measured;
 };
 
@@ -108,16 +109,12 @@ type Scene = {
   after: AfterKey;
   test: boolean;
 };
-type RepoCounts = {
-  repo: string;
-  blocked: Count;
-  judgments: JudgmentCounts | null;
-};
+type RepoCounts = { repo: string; blocked: Count; judgments: Judgments | null };
 type RuleDetailResponse = {
   row: RuleRow;
   scenes: Scene[];
   byRepo: RepoCounts[];
-  judgments: JudgmentCounts | null;
+  judgments: Judgments | null;
   rates: { byJudgment: Ratio; byWork: Ratio } | null;
   pairs: { id: string; together: number }[];
   patterns: { pattern: string; blocked: number }[] | null;
@@ -168,6 +165,7 @@ type ApiError = { error: ApiErrorKey };
   - `Scene.together`: 한 메시지에서 같이 막힌 호출의 수다. 혼자 막혔으면 1이다
   - `Scene.nextPattern`: `next`가 `blocked-again`일 때만 값이 있다
   - `Scene.after`: 첫 PR은 늘 `unknown`이다. 다른 값은 관측 줄을 읽는 PR에서 낸다
+  - `Judgments`: 셀 판정이 한 줄도 없으면 `{ none: "no-record" }`다. 넷이 다 0인 `JudgmentCounts`로 내지 않는다(R-4). 판정이 하나라도 있으면 네 칸은 센 수이고 그때의 0은 센 0이다. `null`은 훅의 줄이라 판정이 없는 자리다
   - `RuleDetailResponse.judgments` · `rates`: 글 규칙만 값이 있다. `byJudgment`는 판정 기준, `byWork`는 일 기준이다. 분모는 어김과 지킴만이다
   - `patterns`: 훅만 값이 있다. 상세마다의 막은 수다. 한 메시지에서 다른 상세가 같이 막히면 상세마다 한 번씩 세어, 더한 값이 `row.blocked`보다 클 수 있다
   - `fixedAt`: 첫 PR은 늘 `unknown`이다. 고친 때는 뒤의 PR에서 낸다
