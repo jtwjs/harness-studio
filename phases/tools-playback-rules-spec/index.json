@@ -29,7 +29,8 @@
       "step": 4,
       "name": "alongside-and-unreadable-files",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 66f81f4"
     }
   ]
 }
