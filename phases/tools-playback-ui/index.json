@@ -56,8 +56,9 @@
     {
       "step": 8,
       "name": "table",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "표 · 열 머리 · 줄 · 칸 · 이름 단추 · 묶음 머리를 넣었다. 가로로 움직일 때 왼쪽에 남는 칸은 첫 칸이 아니라 이름 칸이다. 테스트 4e609dc · 구현 8eb19c0"
     },
     {
       "step": 9,

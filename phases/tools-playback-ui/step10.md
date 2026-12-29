@@ -25,7 +25,7 @@
 ## 작업
 
 - `apps/playback/web/src/shared/lib/fold-lines.ts`: `foldLines(text: string, limit: number): { head: string; restCount: number }`. 줄은 줄바꿈으로 가른다. `limit` 줄까지면 `restCount`가 0이다. 글 끝의 줄바꿈 하나는 줄로 세지 않는다
-- `apps/playback/web/src/shared/ui/text-block/` `TextBlock`: 이름(`label`)과 글. 여덟 줄까지 보이고 넘으면 「나머지 N줄 보기」 단추를 둔다. 누르면 다 펴지고 다시 접을 수 있다. 글은 고정폭 글자로 줄바꿈을 살려 보인다. 잘린 글이면 펼친 끝에 부모가 준 글(`cutNote`)을 보인다. 단추의 낱말은 부모가 준다
+- `apps/playback/web/src/shared/ui/text-block/` `TextBlock`: 이름(`label`)과 글. 여덟 줄까지 보이고 넘으면 「나머지 N줄 보기」 단추를 둔다. 누르면 다 펴지고 다시 접을 수 있다. 글은 줄바꿈을 살려 보인다. 명령 · 파일 내용 · 경로는 고정폭(`value`)이고, 문장(막을 때 보인 글)은 화면 글꼴(`dense`)이다. 부모가 고른다. 잘린 글이면 펼친 끝에 부모가 준 글(`cutNote`)을 보인다. 단추의 낱말은 부모가 준다
 - `apps/playback/web/src/shared/ui/text-block/` 옆에 `apps/playback/web/src/shared/ui/folded-block/` `FoldedBlock`: 이름과 늘 보이는 한 줄(경로)이 있고, 내용은 접혀 있다가 누르면 보인다. 내용에 `TextBlock`을 여럿 넣을 수 있다
 - 기록의 글은 글자로만 그린다. `dangerouslySetInnerHTML`을 쓰지 않는다
 - 예상 냄새: `duplicated_code`: 두 부품의 테두리와 이름 줄은 한 곳에서 그린다
