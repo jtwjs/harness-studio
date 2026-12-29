@@ -92,7 +92,8 @@
       "step": 13,
       "name": "parts-page",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 dd264e4"
     },
     {
       "step": 14,
