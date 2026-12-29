@@ -30,7 +30,7 @@ const sampleLine: HookLine = {
 };
 
 const WORDS: Record<HookOutcome, string[]> = {
-  passed: ["pass", "clean", "formatted", "paired"],
+  passed: ["pass", "clean", "formatted", "paired", "scoring"],
   blocked: ["blocked"],
   asked: ["ask"],
   noticed: ["warn", "notice", "shown", "injected", "drift"],
@@ -49,6 +49,7 @@ const WORDS: Record<HookOutcome, string[]> = {
     "notool",
     "notworktree",
     "noword",
+    "nonhuman",
   ],
   unseen: ["error", "unknown", "badinput", "nofmt", "nopython", "noyaml"],
 };
@@ -168,7 +169,7 @@ describe("훅 기록 읽기", () => {
     describe("표에 없는 낱말인 경우", () => {
       test("못 본 줄로 가른다", async () => {
         const log = await readLines([
-          hookLine({ word: "nonhuman" }),
+          hookLine({ word: "unlisted" }),
           hookLine({ word: "passing" }),
           hookLine({ word: "nobrandnew" }),
         ]);
