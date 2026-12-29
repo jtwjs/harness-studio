@@ -50,7 +50,8 @@
       "step": 7,
       "name": "trend-bars",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 2028180"
     },
     {
       "step": 8,
