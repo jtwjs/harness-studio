@@ -27,6 +27,7 @@ import {
 import { readRuleLog } from "./sources/rule-log.ts";
 import {
   findSessionFiles,
+  findSubagentFiles,
   readCallSource,
   readSession,
   readStartFolder,
@@ -92,11 +93,24 @@ type Session = {
   id: string;
   startFolder: string | null;
   test: boolean;
-  /** 막힌 적이 없는 세션이거나 읽지 못했으면 `null`이다. */
-  events: SessionEvents | null;
+  /** 세션 파일과 서브에이전트의 파일마다 하나다. 막힌 적이 없는 세션이면 비어 있다. */
+  files: SessionEvents[];
 };
 
-const readSessions = (
+/** 서브에이전트의 파일이 많은 세션이 있어, 세션이 아니라 파일을 묶어 읽는다. */
+const readBlockedFiles = async (sessionFiles: [string, string][]) => {
+  const paths = await mapInBatches(sessionFiles, async ([id, file]) =>
+    [file, ...(await findSubagentFiles(file))].map((path) => ({ id, path })),
+  );
+  const read = await mapInBatches(paths.flat(), async ({ id, path }) => ({
+    id,
+    file: await readSession(path),
+  }));
+
+  return Map.groupBy(read, ({ id }) => id);
+};
+
+const readSessions = async (
   { ruleLog, hookLog, sessionFiles }: Logs,
   tempRoots: string[],
 ): Promise<Session[]> => {
@@ -108,6 +122,9 @@ const readSessions = (
     ),
   );
   const files = [...sessionFiles].filter(([id]) => named.has(id));
+  const blockedFiles = await readBlockedFiles(
+    files.filter(([id]) => blocked.has(id)),
+  );
 
   return mapInBatches(files, async ([id, file]) => {
     const startFolder = await readStartFolder(file);
@@ -118,7 +135,7 @@ const readSessions = (
       test:
         startFolder !== null &&
         tempRoots.some((root) => isInside(startFolder, root)),
-      events: blocked.has(id) ? await readSession(file) : null,
+      files: (blockedFiles.get(id) ?? []).flatMap((read) => read.file ?? []),
     };
   });
 };
@@ -127,16 +144,18 @@ const factsOf = (sessions: Session[]): SessionFacts =>
   new Map(
     sessions
       .filter(({ startFolder }) => startFolder !== null)
-      .map(({ id, test, events }) => [
+      .map(({ id, test, files }) => [
         id,
         {
           test,
           messageOf: new Map(
-            (events?.events ?? []).flatMap((event) =>
-              event.kind === "call"
-                ? [[event.call, event.message] as const]
-                : [],
-            ),
+            files
+              .flatMap(({ events }) => events)
+              .flatMap((event) =>
+                event.kind === "call"
+                  ? [[event.call, event.message] as const]
+                  : [],
+              ),
           ),
         },
       ]),
@@ -256,26 +275,32 @@ const buildModel = (records: Records, now: Date) => {
 const readModel = async (deps: Deps) =>
   buildModel(await readRecords(deps), deps.now());
 
-const hasSessionLine = async (files: string[]): Promise<boolean> => {
+/** 앞의 파일부터 하나씩 읽다가 값이 나오면 멈춘다. */
+const firstFound = async (
+  files: string[],
+  read: (file: string) => Promise<string | null>,
+): Promise<string | null> => {
   const [file, ...rest] = files;
-  if (file === undefined) return false;
+  if (file === undefined) return null;
 
-  return (await readStartFolder(file)) !== null || hasSessionLine(rest);
+  return (await read(file)) ?? firstFound(rest, read);
 };
 
-const hasKnownLines = (
+const hasKnownLines = async (
   { ruleLog, hookLog, sessionFiles }: Records,
   key: FolderKey,
 ): Promise<boolean> => {
   switch (key) {
     case "rule-log":
-      return Promise.resolve(ruleLog.first !== null);
+      return ruleLog.first !== null;
     case "hook-log":
-      return Promise.resolve(hookLog.first !== null);
+      return hookLog.first !== null;
     case "session-log":
-      return hasSessionLine([...sessionFiles.values()]);
+      return (
+        (await firstFound([...sessionFiles.values()], readStartFolder)) !== null
+      );
     case "data":
-      return Promise.resolve(true);
+      return true;
   }
 };
 
@@ -344,7 +369,7 @@ const hookScenes = ({ records, facts, repoOf, now }: Model, id: string) => {
     scenes: buildScenes({
       denies,
       rowOf,
-      sessions: new Map(sessions.map(({ id: key, events }) => [key, events])),
+      sessions: new Map(sessions.map(({ id: key, files }) => [key, files])),
       facts,
       denyOfCall: Map.groupBy(
         ruleLog.denies.filter(({ call }) => call !== null),
@@ -403,7 +428,9 @@ const answerSource = async ({ config }: Deps, call: string) => {
 
   const file =
     deny.session === null ? undefined : sessionFiles.get(deny.session);
-  const text = file === undefined ? null : await readCallSource(file, call);
+  const files =
+    file === undefined ? [] : [file, ...(await findSubagentFiles(file))];
+  const text = await firstFound(files, (path) => readCallSource(path, call));
 
   return text === null ? refuse("unreadable") : json({ call, text });
 };

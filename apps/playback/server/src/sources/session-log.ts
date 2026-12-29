@@ -1,6 +1,6 @@
 import { createReadStream } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import { splitLines } from "./log-lines.ts";
 
@@ -175,6 +175,22 @@ export const findSessionFiles = async (
   return new Map(
     paths.flat().map((path) => [basename(path, SESSION_EXTENSION), path]),
   );
+};
+
+export const findSubagentFiles = async (
+  sessionFile: string,
+): Promise<string[]> => {
+  const dir = join(
+    dirname(sessionFile),
+    basename(sessionFile, SESSION_EXTENSION),
+    "subagents",
+  );
+  const names = await readdir(dir).catch(() => []);
+
+  return names
+    .filter((name) => name.endsWith(SESSION_EXTENSION))
+    .sort()
+    .map((name) => join(dir, name));
 };
 
 export const readStartFolder = (file: string): Promise<string | null> =>

@@ -86,6 +86,26 @@ const nextOf = (
   return only(found.failed ? "failure" : "success");
 };
 
+/** 다른 에이전트의 행동이 섞이지 않게 막힌 호출이 든 파일 하나만 본다. */
+const findBlocked = (files: SessionEvents[], call: string | null) => {
+  for (const file of files) {
+    const calls = callsIn(file.events);
+    const blocked = calls.find((event) => event.call === call);
+    if (blocked) {
+      const sameMessage = calls.filter(
+        ({ message }) => message === blocked.message,
+      ).length;
+
+      return { file, blocked, sameMessage };
+    }
+  }
+
+  return null;
+};
+
+const isRunning = ({ lastMs }: SessionEvents, now: Date) =>
+  lastMs !== null && now.getTime() - lastMs < RUNNING_WITHIN_MS;
+
 export const buildScenes = ({
   denies,
   rowOf,
@@ -96,8 +116,8 @@ export const buildScenes = ({
 }: {
   denies: Deny[];
   rowOf: RowOf;
-  /** 읽지 못한 세션은 없거나 `null`이다. */
-  sessions: Map<string, SessionEvents | null>;
+  /** 세션 파일과 서브에이전트의 파일마다 하나다. 읽지 못한 파일은 빠진다. */
+  sessions: Map<string, SessionEvents[]>;
   facts: SessionFacts;
   /** 거절 기록 전체에서 부른 번호로 찾는다. */
   denyOfCall: Map<string, Deny[]>;
@@ -110,20 +130,12 @@ export const buildScenes = ({
   return denies
     .toSorted((a, b) => b.atMs - a.atMs)
     .map((deny) => {
-      const session =
-        deny.session === null ? null : (sessions.get(deny.session) ?? null);
-      const calls = callsIn(session?.events ?? []);
-      const blocked = calls.find(({ call }) => call === deny.call);
-      const sameMessage = calls.filter(
-        ({ message }) => message === blocked?.message,
-      );
+      const files =
+        deny.session === null ? [] : (sessions.get(deny.session) ?? []);
+      const found = findBlocked(files, deny.call);
       const together = new Set(
         blockedTogether.get(blockKeyOf(deny, facts))?.map(({ call }) => call),
       ).size;
-      const isRunning =
-        session !== null &&
-        session.lastMs !== null &&
-        now.getTime() - session.lastMs < RUNNING_WITHIN_MS;
 
       return {
         call: deny.call,
@@ -135,12 +147,12 @@ export const buildScenes = ({
         ruleValue: deny.rule,
         pattern: patternOf(deny, rowOf),
         together,
-        alongside: blocked ? sameMessage.length - together : null,
-        ...(session && blocked
-          ? nextOf(deny, findNext(session.events, blocked), {
+        alongside: found ? found.sameMessage - together : null,
+        ...(found
+          ? nextOf(deny, findNext(found.file.events, found.blocked), {
               rowOf,
               denyOfCall,
-              isRunning,
+              isRunning: isRunning(found.file, now),
             })
           : only("no-record")),
         after: "unknown",
