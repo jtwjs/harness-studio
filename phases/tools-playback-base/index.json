@@ -15,7 +15,8 @@
       "step": 2,
       "name": "web-alias-and-layer-lint",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 7ff5e2a"
     },
     {
       "step": 3,
