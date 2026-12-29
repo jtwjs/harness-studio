@@ -2,8 +2,12 @@ import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import {
   appendFileSync,
   chmodSync,
+  closeSync,
+  constants,
   mkdtempSync,
+  openSync,
   readdirSync,
+  readFileSync,
   rmSync,
   writeFileSync,
 } from "node:fs";
@@ -22,7 +26,7 @@ import type {
   RulesResponse,
   StatusResponse,
 } from "./contract.ts";
-import { createHandler } from "./routes.ts";
+import { createPlayback } from "./routes.ts";
 
 const NOW = new Date(2026, 11, 20, 12);
 
@@ -30,8 +34,8 @@ let dir: string;
 let dirs: RecordDirs;
 let log: ReturnType<typeof spyOn<Console, "log">>;
 
-const handlerWith = (tempRoots: string[] = [], ruleLogDir?: string | null) =>
-  createHandler({
+const playbackWith = (tempRoots: string[] = [], ruleLogDir?: string | null) =>
+  createPlayback({
     config: {
       ruleLogDir: ruleLogDir === undefined ? dirs.ruleLog : ruleLogDir,
       hookLogDir: dirs.hookLog,
@@ -42,6 +46,8 @@ const handlerWith = (tempRoots: string[] = [], ruleLogDir?: string | null) =>
     home: join(dir, "home"),
     now: () => NOW,
   });
+const handlerWith = (...options: Parameters<typeof playbackWith>) =>
+  playbackWith(...options).handle;
 
 const ask = async (
   path: string,
@@ -168,6 +174,65 @@ describe("상태 경로", () => {
       expect(row.blocked).toEqual({ none: "no-record" });
       expect(row.ran).toEqual({ value: 2 });
     });
+  });
+});
+
+describe("서버를 켠 뒤 미리 읽기", () => {
+  test("읽는 동안 상태는 기다리지 않고 읽는 중이라고 내고, 다 읽으면 아니라고 낸다", async () => {
+    const pipe = join(
+      dirs.sessions,
+      "sample-repo",
+      "sess-0010",
+      "subagents",
+      "agent-slow.jsonl",
+    );
+    Bun.spawnSync(["mkfifo", pipe]);
+    const { handle, readAhead } = playbackWith();
+    const ahead = readAhead();
+
+    const during = await Promise.race([
+      status(handle),
+      Bun.sleep(2000).then(() => null),
+    ]);
+    const writer = openSync(pipe, constants.O_RDWR | constants.O_NONBLOCK);
+    await Bun.sleep(50);
+    closeSync(writer);
+    rmSync(pipe);
+
+    expect(during).toMatchObject({ reading: true, undividedLines: 0 });
+
+    await ahead;
+
+    expect((await status(handle)).reading).toBe(false);
+  });
+
+  test("기록 폴더를 읽지 못해도 던지지 않는다", async () => {
+    rmSync(dir, { recursive: true, force: true });
+
+    expect(await playbackWith().readAhead()).toBeUndefined();
+  });
+});
+
+describe("세션 기록이 자란 경우", () => {
+  test("같은 서버의 다음 답에 새 행동이 든다", async () => {
+    const { handle } = playbackWith();
+    const nextOf = async () =>
+      (await detail("hook/subagent-guard", handle)).scenes.find(
+        ({ call }) => call === "toolu_sess-0010_a1_1",
+      )?.next;
+    const agent = join(
+      dirs.sessions,
+      "sample-repo",
+      "sess-0010",
+      "subagents",
+      "agent-a.jsonl",
+    );
+    const lines = readFileSync(agent, "utf8").split("\n");
+    writeFileSync(agent, `${lines.slice(0, 4).join("\n")}\n`);
+    const before = await nextOf();
+    appendFileSync(agent, lines.slice(4).join("\n"));
+
+    expect([before, await nextOf()]).toEqual(["none", "failure"]);
   });
 });
 

@@ -310,6 +310,26 @@ describe("세션 기록 읽기", () => {
       });
     });
 
+    describe("한글이 든 줄 하나가 몇 메가바이트인 경우", () => {
+      test("글자가 잘리지 않고 앞뒤 줄도 그대로 읽는다", async () => {
+        const long = "가".repeat(1_000_000);
+        const file = writeLines([
+          toolUse({ call: "앞" }),
+          toolUse({ call: long }),
+          toolUse({ call: "뒤" }),
+        ]);
+
+        const read = await readSession(file);
+        const calls = (read?.events ?? []).map((event) =>
+          event.kind === "call" ? event.call : "",
+        );
+
+        expect(calls.map((call) => call.length)).toEqual([1, 1_000_000, 1]);
+        expect(calls[1] === long).toBe(true);
+        expect(read?.brokenLines).toBe(0);
+      });
+    });
+
     describe("파일이 없는 경우", () => {
       test("행동이 없는 세션과 갈리게 빈 값을 낸다", async () => {
         expect(await readSession(join(root, "nowhere.jsonl"))).toBeNull();
