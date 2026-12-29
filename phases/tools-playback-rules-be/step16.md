@@ -23,16 +23,16 @@
 ## 작업
 
 - `apps/playback/server/src/contract.ts`의 `SceneSourceResponse`를 바꾼다
-  - `Piece = { text: string; length: number; cut: boolean }`. `text`는 앞 8,000자, `length`는 전체 글자 수다. 글자는 유니코드 코드 포인트로 센다. 그림 글자가 반으로 잘리지 않는다
+  - `Piece = { text: string; length: number; cut: boolean }`. `text`는 앞 8,000자, `length`는 전체 글자 수다. 글자는 유니코드 코드 포인트로 센다. 그림 글자가 반으로 잘리지 않는다. 8,000자의 근거: 실제 기록의 막힌 장면에서 센 글 1,197조각 가운데 29조각만 잘린다(2026-12-30에 셈). 4,000자면 86조각이 잘린다
   - `ActionSource`는 `tool`과 `kind`를 갖는다
     - `command`: `command: Piece`
     - `write`: `path: string`, `content: Piece`
     - `edit`: `path: string`, `before: Piece`, `after: Piece`
-    - `path`: `path: string`, `range: { offset: number | null; limit: number | null } | null`
+    - `path`: `path: string`, `range: { offset: number | null; limit: number | null; pages: string | null } | null`. 시작 줄 · 줄 수 · 쪽이다. 셋 다 없으면 `null`이다
     - `input`: `path: string | null`, `input: Piece`. 도구에 준 값의 JSON이다
   - `SceneSourceResponse = { call: string; blocked: ActionSource; said: Piece | { none: "no-record" }; next: ActionSource | { none: "none" | "user-interrupted" | "running" }; results: { ruleValue: string; next: NextKey; nextPattern: string | null }[] }`
   - `results`는 이 호출을 막은 거절마다 하나다. 한 호출을 규칙 둘이 막으면 「직후 결과」가 규칙마다 다를 수 있다. 화면은 장면의 `ruleValue`로 고른다
-- 행동의 꼴은 도구 이름이 아니라 준 값으로 가른다: `command`가 글자면 `command` · `file_path`와 `content`가 글자면 `write` · `file_path`와 `old_string`과 `new_string`이 글자면 `edit` · 키가 `file_path` · `offset` · `limit`뿐이면 `path` · 그 밖은 `input`이다. `input`의 `path`는 `file_path`가 글자일 때만 있다
+- 행동의 꼴은 도구 이름이 아니라 준 값으로 가른다: `command`가 글자면 `command` · `file_path`와 `content`가 글자면 `write` · `file_path`와 `old_string`과 `new_string`이 글자면 `edit` · 키가 `file_path` · `offset` · `limit` · `pages`뿐이면 `path` · 그 밖은 `input`이다. `input`의 `path`는 `file_path`가 글자일 때만 있다
 - 보인 글은 막힌 호출의 결과 줄에 든 글이다. 글자면 그대로, 조각의 목록이면 글 조각을 줄바꿈으로 잇는다. 결과 줄이 없으면 `{ none: "no-record" }`다
 - 다음 행동과 「직후 결과」는 `apps/playback/server/src/model/scenes.ts`의 지금 코드(`findBlocked` · `findNext` · `nextOf`)로 고른다. 고르는 코드를 새로 쓰지 않는다. 막힌 호출이 든 파일 하나를 부를 때 다시 읽어 고른다. 파일의 메모리를 거치지 않는다: `readAll`은 넘기지 않은 파일의 값을 버린다
 - 글을 읽는 일은 `apps/playback/server/src/sources/session-log.ts`에 둔다. 부른 번호 둘(막힌 것 · 다음 것)의 준 값과 막힌 것의 결과만 꺼낸다
