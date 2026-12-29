@@ -35,6 +35,9 @@
   | `skipped` | 건너뜀           | `skip` · `excluded` · `ignore` · `nopython` · `norepo` · `noword` · `nocfg` · `notworktree` · `notool` · `noinput` · `nofmt` · `nolist` · `noseat` · `nogit` · `nofile` · `noyaml` |
   | `unseen`  | 못 봄            | `error` · `unknown` · 표에 없는 낱말                                                                                                                                               |
 
+- 이 표의 낱말은 하네스 플러그인 1.11.1의 훅 코드에서 모았다. 모은 판(1.11.1)을 이 파일 머리의 주석 한 줄에 적는다. 판이 오르면 낱말이 늘 수 있고, 늘어난 낱말은 `unseen`으로 간다
+- 지휘 확인 대기: `clean` · `formatted`(통과로 묶음)와 `shown` · `injected` · `drift`(알림으로 묶음) 다섯의 묶음은 검증 세션이 정했고, 하네스 쪽의 답을 기다린다. 답이 다르면 검증 세션이 이 표와 테스트를 고쳐 다시 넘긴다. 구현 세션은 이 표대로 쓴다
+
 - 대상을 본 줄은 `passed` · `blocked` · `asked` · `noticed` 넷이다. 이 묶음을 묻는 함수 `sawTarget(outcome: HookOutcome): boolean`을 같이 내보낸다
 - 칸을 읽는 법
   - 탭으로 나눠 여섯 칸보다 적으면 깨진 줄이다. `brokenLines`에 센다. 시각 칸이 시각으로 읽히지 않아도 깨진 줄이다
