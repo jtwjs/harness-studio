@@ -81,7 +81,7 @@
     },
     "Accent-magenta-light.dc.html": {
       "x": 5120,
-      "y": 1660,
+      "y": 1900,
       "w": 1200,
       "h": 1480,
       "title": "탐색 · 강조색 후보 · 자홍 · 밝은 판",
@@ -89,10 +89,50 @@
     },
     "Accent-magenta-dark.dc.html": {
       "x": 6400,
-      "y": 1660,
+      "y": 1900,
       "w": 1200,
       "h": 1500,
       "title": "탐색 · 강조색 후보 · 자홍 · 어두운 판",
+      "page": "work-playback"
+    },
+    "Accent-blue-light.dc.html": {
+      "x": 7680,
+      "y": 0,
+      "w": 1200,
+      "h": 1480,
+      "title": "탐색 · 강조색 후보 · 파랑 · 밝은 판",
+      "page": "work-playback"
+    },
+    "Accent-blue-dark.dc.html": {
+      "x": 8960,
+      "y": 0,
+      "w": 1200,
+      "h": 1500,
+      "title": "탐색 · 강조색 후보 · 파랑 · 어두운 판",
+      "page": "work-playback"
+    },
+    "Palette-blue-light.dc.html": {
+      "x": 7680,
+      "y": 1900,
+      "w": 1200,
+      "h": 1949,
+      "title": "탐색 · 색 전체 후보 · 파랑 · 밝은 판",
+      "page": "work-playback"
+    },
+    "Palette-blue-dark.dc.html": {
+      "x": 8960,
+      "y": 1900,
+      "w": 1200,
+      "h": 1949,
+      "title": "탐색 · 색 전체 후보 · 파랑 · 어두운 판",
+      "page": "work-playback"
+    },
+    "Palette-blue-dim.dc.html": {
+      "x": 10240,
+      "y": 1900,
+      "w": 1200,
+      "h": 1949,
+      "title": "탐색 · 색 전체 후보 · 파랑 · 흐린 어두운 판",
       "page": "work-playback"
     }
   },
@@ -105,6 +145,11 @@
     "Accent-ink-dark.dc.html",
     "Accent-magenta-light.dc.html",
     "Accent-magenta-dark.dc.html",
+    "Accent-blue-light.dc.html",
+    "Accent-blue-dark.dc.html",
+    "Palette-blue-light.dc.html",
+    "Palette-blue-dark.dc.html",
+    "Palette-blue-dim.dc.html",
     "Ref-list-source.dc.html",
     "Ref-list-copy.dc.html"
   ],
