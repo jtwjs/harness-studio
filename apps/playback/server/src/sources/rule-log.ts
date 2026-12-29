@@ -1,5 +1,4 @@
-import { readdir, readFile } from "node:fs/promises";
-import { join } from "node:path";
+import { type LogLine, readLogLines } from "./log-lines.ts";
 
 type Stamp = { t: string; atMs: number };
 
@@ -42,6 +41,7 @@ export type RuleLog = {
   loads: Load[];
   brokenLines: number;
   unreadKinds: { kind: string; lines: number }[];
+  unreadableFiles: number;
   /** 깨진 줄을 뺀 모든 줄 가운데 가장 이른 시각이다. */
   first: string | null;
   /** 깨진 줄을 뺀 모든 줄 가운데 가장 늦은 시각이다. */
@@ -173,28 +173,11 @@ const parseFields = (fields: unknown): ParsedLine => {
   }
 };
 
-const parseText = (text: string): ParsedLine[] => {
-  const lines = text.split("\n");
+const parseLine = ({ text, unterminated }: LogLine): ParsedLine[] => {
+  const json = parseJson(text);
+  if (json) return [parseFields(json.value)];
 
-  return lines.flatMap((line, index) => {
-    if (line.trim() === "") return [];
-
-    const json = parseJson(line);
-    if (json) return parseFields(json.value);
-
-    const isBeingWritten = index === lines.length - 1;
-
-    return isBeingWritten ? [] : BROKEN;
-  });
-};
-
-const readTexts = async (dir: string): Promise<string[]> => {
-  const names = await readdir(dir).catch(() => []);
-  const files = names.filter((name) => name.endsWith(".jsonl")).sort();
-
-  return Promise.all(
-    files.map((name) => readFile(join(dir, name), "utf8").catch(() => "")),
-  );
+  return unterminated ? [] : [BROKEN];
 };
 
 const countKinds = (lines: ParsedLine[]) => {
@@ -208,7 +191,11 @@ const countKinds = (lines: ParsedLine[]) => {
 };
 
 export const readRuleLog = async (dir: string): Promise<RuleLog> => {
-  const lines = (await readTexts(dir)).flatMap(parseText);
+  const { lines: logLines, unreadableFiles } = await readLogLines(
+    dir,
+    ".jsonl",
+  );
+  const lines = logLines.flatMap(parseLine);
   const stamps = lines
     .flatMap((line) => (line.kind === "broken" ? [] : line.stamp))
     .sort((a, b) => a.atMs - b.atMs);
@@ -221,6 +208,7 @@ export const readRuleLog = async (dir: string): Promise<RuleLog> => {
     loads: lines.flatMap((line) => (line.kind === "load" ? line.load : [])),
     brokenLines: lines.filter((line) => line.kind === "broken").length,
     unreadKinds: countKinds(lines),
+    unreadableFiles,
     first: stamps[0]?.t ?? null,
     last: stamps.at(-1)?.t ?? null,
   };
