@@ -28,9 +28,9 @@
     {
       "step": 4,
       "name": "theme",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 cdf6e83"
+      "summary": "처음에는 시스템의 판으로 열고, 바꾸면 고른 판을 기억한다. 기억과 번쩍임은 부품 페이지에서 실제 화면으로 본다. 테스트 cdf6e83 · 구현 2abdd27"
     },
     {
       "step": 5,
