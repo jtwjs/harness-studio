@@ -108,6 +108,7 @@ describe("막힌 장면 만들기", () => {
           pattern: "pattern-a",
           together: 1,
           alongside: 0,
+          nth: 1,
           next: "success",
           nextPattern: null,
           after: "unknown",
@@ -146,6 +147,86 @@ describe("막힌 장면 만들기", () => {
         });
 
         expect(scene?.next).toBe("none");
+      });
+    });
+  });
+
+  describe("그 세션의 몇 번째 차단인지", () => {
+    const at = (time: string, over: Partial<Deny>) =>
+      deny({
+        t: `2026-12-01T${time}:00+09:00`,
+        atMs: Date.parse(`2026-12-01T${time}:00+09:00`),
+        ...over,
+      });
+    const nthByCall = (scenes: Scene[]) =>
+      scenes.map(({ call: id, nth }) => [id, nth]);
+
+    describe("한 훅이 세 번 막았고 둘째는 한 메시지의 호출 둘이 같이 막힌 경우", () => {
+      test("같이 막힌 장면에는 같은 번째를, 세션 번호가 없는 장면에는 없음을 낸다", () => {
+        const scenes = build({
+          denies: [
+            at("10:20", { call: "third" }),
+            at("10:10", { call: "second-a" }),
+            at("10:00", { call: "first" }),
+            at("10:10", { call: "second-b", rule: "sample-guard/pattern-b" }),
+            at("10:05", { call: "no-session", session: null }),
+          ],
+          events: session([
+            call("first", "msg-1"),
+            call("second-a", "msg-2"),
+            call("second-b", "msg-2"),
+            call("third", "msg-3"),
+          ]),
+        });
+
+        expect(nthByCall(scenes)).toEqual([
+          ["third", 3],
+          ["second-a", 2],
+          ["second-b", 2],
+          ["no-session", null],
+          ["first", 1],
+        ]);
+      });
+    });
+
+    describe("두 세션에서 막힌 경우", () => {
+      test("세션마다 처음부터 센다", () => {
+        const scenes = build({
+          denies: [
+            at("10:00", { call: "one" }),
+            at("10:10", { call: "two", session: "sess-0002" }),
+          ],
+        });
+
+        expect(nthByCall(scenes)).toEqual([
+          ["two", 1],
+          ["one", 1],
+        ]);
+      });
+    });
+
+    describe("어느 훅인지 모르는 줄에 규칙 값 둘이 섞인 경우", () => {
+      test("규칙 값마다 따로 센다", () => {
+        const unknown = (time: string, id: string, rule: string) =>
+          at(time, { call: id, rule, hook: null });
+        const scenes = build({
+          denies: [
+            unknown("10:00", "first", "lone-a"),
+            unknown("10:10", "second", "lone-b"),
+            unknown("10:20", "third", "lone-a"),
+          ],
+          events: session([
+            call("first", "msg-1"),
+            call("second", "msg-2"),
+            call("third", "msg-3"),
+          ]),
+        });
+
+        expect(nthByCall(scenes)).toEqual([
+          ["third", 2],
+          ["second", 1],
+          ["first", 1],
+        ]);
       });
     });
   });
