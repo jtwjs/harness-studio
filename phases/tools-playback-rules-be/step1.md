@@ -24,7 +24,7 @@
 - `apps/playback/server/src/config.ts`를 만든다
   - `type Config = { ruleLogDir: string | null; hookLogDir: string | null; sessionLogDir: string | null; dataDir: string; tempRoots: string[] }`
   - `readConfig(env: Record<string, string | undefined>, home: string): Config`. 환경 변수를 스스로 읽지 않고 인자로 받는다
-  - `checkFolders(input: {{ config: Config; repoRoots: string[]; hasKnownLines: (key: FolderKey, dir: string) => Promise<boolean> }}): Promise<StatusResponse["folders"]>`. 폴더 넷마다 `FolderState` 하나를 낸다. 차례는 `rule-log` · `hook-log` · `session-log` · `data`다. `setting`은 그 폴더의 환경 변수 이름이고, `path`는 설정이 비었으면 `null`이다
+  - `checkFolders(input: { config: Config; repoRoots: string[]; hasKnownLines: (key: FolderKey, dir: string) => Promise<boolean> }): Promise<StatusResponse["folders"]>`. 폴더 넷마다 `FolderState` 하나를 낸다. 차례는 `rule-log` · `hook-log` · `session-log` · `data`다. `setting`은 그 폴더의 환경 변수 이름이고, `path`는 설정이 비었으면 `null`이다
   - `isInside(path: string, root: string): boolean`. 폴더가 다른 폴더의 안인지(같은 폴더도 안이다) 묻는다. 뒤의 step이 시험 세션을 가를 때 같은 함수를 쓴다
 - 설정의 이름과 기본값
   - `PLAYBACK_RULE_LOG_DIR`: 기본값이 없다. 비었으면 `unset`이다
