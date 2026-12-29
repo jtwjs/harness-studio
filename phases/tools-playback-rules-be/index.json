@@ -99,7 +99,8 @@
       "step": 14,
       "name": "judgments-in-rows",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 175b715"
     }
   ]
 }
