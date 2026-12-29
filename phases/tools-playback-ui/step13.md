@@ -49,7 +49,7 @@
 - `verify.typecheck`(`bun run typecheck`) 통과
 - `verify.test` 통과. 검증 세션이 `verify.$step.test`로 판정한다
 - `verify.build`(`bun run build`) 통과
-- 빌드 뒤 `grep -rl "부품 페이지" apps/playback/web/dist` 출력 0줄. 부품 페이지의 제목은 「부품 페이지」다
+- 빌드 뒤 `grep -rl "부품" apps/playback/web/dist` 출력 0줄. 부품 페이지의 제목은 「부품」이다
 
 ## 검증 절차
 

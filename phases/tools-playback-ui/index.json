@@ -91,9 +91,9 @@
     {
       "step": 13,
       "name": "parts-page",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 dd264e4"
+      "summary": "개발로 켜고 /parts를 열면 부품마다의 상태가 보인다. 빌드에는 그 페이지가 없다(dist에서 「부품」을 찾아 0개). 테스트 dd264e4 · 구현 e8e9fd1"
     },
     {
       "step": 14,
