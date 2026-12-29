@@ -28,9 +28,9 @@
     {
       "step": 4,
       "name": "alongside-and-unreadable-files",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 66f81f4"
+      "summary": "테스트 66f81f4. 구현 a3bc24e. 무변경 판정 0 · 통과 판정 0 · 응답에 칸 둘 · 만든 기록에 장면 하나(sess-0009, 막은 훅 beside-guard, 셋째 호출은 새 훅 other-guard에 막힘. 이미 있는 훅에 거절을 더하면 다른 장면의 수가 틀어져 새 이름을 썼다)"
     }
   ]
 }
