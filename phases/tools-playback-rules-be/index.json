@@ -35,9 +35,9 @@
     {
       "step": 5,
       "name": "rule-files-source",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 cad2032"
+      "summary": "테스트 cad2032. 구현 4ba2b91. 무변경 판정 0 · 통과 판정 0 · 이 레포의 규칙 118개가 따로 센 수와 맞음 · 못 본 것: 다른 레포의 규칙 파일(be 끝의 실제 폴더 확인에서 본다)"
     },
     {
       "step": 6,

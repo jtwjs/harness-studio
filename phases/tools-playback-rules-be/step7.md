@@ -23,7 +23,7 @@
 ## 작업
 
 - `apps/playback/server/src/model/rules.ts`에 더한다
-  - `buildRuleRows(input: { judgments: Judgment[]; loads: Load[]; repoRules: RepoRules[]; sessions: SessionFacts; repoOf: (line: { repo: string; session: string | null }) => string; now: Date }): { rows: RuleRow[]; totals: RulesResponse["judgments"]; details: Map<string, RuleCounts> }`
+  - `buildRuleRows(input: { judgments: Judgment[]; loads: Load[]; repoRules: RepoRules[]; sessions: SessionFacts; repoOf: (line: { repo: string; session: string | null }) => string }): { rows: RuleRow[]; undividedLines: number; totals: RulesResponse["judgments"]; details: Map<string, RuleCounts> }`
   - `type RuleCounts = { judgments: Judgments; rates: { byJudgment: Ratio; byWork: Ratio }; byRepo: RepoCounts[]; pairs: { id: string; together: number }[] }`
 - 목록에 오르는 글 규칙: 레포들의 규칙 파일에 있는 id와, 판정 줄에 나온 id를 모은다. 같은 id는 한 줄이다. 판정 줄에만 있는 id의 `strength`는 `null`이다. 레포마다 구분이 다르면 줄의 `strength`는 `must`다
 - 판정을 세는 법
@@ -37,7 +37,18 @@
   - `pairs`: 한 번 부른 판정에서 이 규칙과 같이 어김이 난 다른 규칙의 id와, 그런 판정의 수다. 수가 큰 차례다
 - 시험: 세션이 `SessionFacts`에서 `test: true`인 판정 줄은 위 수에서 빼고 `row.test.judged`에 센다(판정의 수)
 - 글 규칙 줄의 수: `blocked` · `againInSession` · `sessions`는 `{ none: "no-record" }`다. 거절 줄은 훅이 남기고 글 규칙에는 잇지 않는다. `ran` · `skipped` · `unseen` · `blockedRate`는 `null`이다
-- 상태를 정하는 법: ARCHITECTURE 「세는 법」 첫 줄의 갈래 가운데 글 규칙에 맞는 것을 위에서부터 대 본다. 실린 기록은 `loads`의 `file`이 그 규칙이 든 규칙 파일일 때다. `watching`의 까닭 열쇠는 `contract.ts`의 `ReasonKey`에서 고른다
+- 상태를 정하는 법: ARCHITECTURE 「세는 법」 첫 줄의 갈래 가운데 글 규칙에 맞는 것을 위에서부터 대 본다. 실린 기록은 `loads`의 `file`이 `.claude/rules/<규칙이 든 파일>`로 끝나고 레포(`repoOf`)가 같을 때다. 시험 세션의 줄은 갈래를 정하는 데도 쓰지 않는다
+
+  | 갈래(`status`) | 글 규칙이 드는 때               | `reason.key`            | `reason.n`     |
+  | -------------- | ------------------------------- | ----------------------- | -------------- |
+  | `never-hit`    | 지킴 판정이 1 이상이고 어김이 0 | 같은 글자               | 지킴 판정의 수 |
+  | `no-record`    | 판정도 실린 기록도 없다         | 같은 글자               | `null`         |
+  | `watching`     | 판정이 없고 실린 기록만 있다    | `watching-loaded-only`  | 실린 줄의 수   |
+  | `watching`     | 판정이 모름과 해당없음뿐이다    | `watching-unknown-only` | 그 판정의 수   |
+  | `watching`     | 나머지(어김이 있다)             | `watching-other`        | `null`         |
+
+- `undividedLines`: 세션이 없거나 `SessionFacts`에 없는 판정 줄의 수다. 기본 수에는 넣는다
+- `pairs`의 수가 같으면 id의 글자 차례다. `byRepo`는 레포 이름의 글자 차례이고, 그 규칙이 규칙 파일에 있거나 판정이 있는 레포를 싣는다. `rows`는 id의 글자 차례다. `details`의 열쇠는 규칙 id다
 - 예상 냄새: `side_effects_in_calculation`: `model`의 함수는 파일을 읽지 않고 로그를 쓰지 않는다. 읽은 값을 인자로 받아 값을 돌려준다
 - 예상 냄새: `referential_opacity`: 지금 시각은 인자로 받는다
 - 예상 냄새: `duplicated_code`: 판정을 「한 번 부른 판정」으로 묶는 코드는 한 곳에 두고 위반율 · 합계 · 쌍이 같이 쓴다
