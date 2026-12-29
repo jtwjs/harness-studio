@@ -43,7 +43,8 @@
       "step": 6,
       "name": "hook-rows",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 460b930"
     },
     {
       "step": 7,
