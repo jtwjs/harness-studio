@@ -19,11 +19,13 @@ export const splitLines = (text: string): LogLine[] => {
     .filter((line) => line.text.trim() !== "");
 };
 
-/** 폴더에서 그 확장자의 파일을 이름 차례로 읽는다. 폴더를 읽지 못하면 줄도 못 읽은 파일도 없다. */
+/** 폴더에서 그 확장자의 파일을 이름 차례로 읽는다. 폴더를 읽지 못하면 줄도 못 읽은 파일도 없다. `null`은 설정하지 않은 폴더다. */
 export const readLogLines = async (
-  dir: string,
+  dir: string | null,
   extension: ".jsonl" | ".tsv",
 ): Promise<{ lines: LogLine[]; unreadableFiles: number }> => {
+  if (dir === null) return { lines: [], unreadableFiles: 0 };
+
   const names = await readdir(dir).catch(() => []);
   const files = names.filter((name) => name.endsWith(extension)).sort();
   const texts = await Promise.all(

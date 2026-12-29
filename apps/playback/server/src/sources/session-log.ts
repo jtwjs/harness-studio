@@ -157,8 +157,10 @@ const sourceOf = (input: unknown): string | null => {
 };
 
 export const findSessionFiles = async (
-  dir: string,
+  dir: string | null,
 ): Promise<Map<string, string>> => {
+  if (dir === null) return new Map();
+
   const projects = await readdir(dir).catch(() => []);
   const paths = await Promise.all(
     projects.sort().map(async (project) => {

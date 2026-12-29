@@ -190,7 +190,7 @@ const countKinds = (lines: ParsedLine[]) => {
     .sort((a, b) => (a.kind < b.kind ? -1 : 1));
 };
 
-export const readRuleLog = async (dir: string): Promise<RuleLog> => {
+export const readRuleLog = async (dir: string | null): Promise<RuleLog> => {
   const { lines: logLines, unreadableFiles } = await readLogLines(
     dir,
     ".jsonl",

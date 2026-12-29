@@ -1,0 +1,473 @@
+import { access } from "node:fs/promises";
+import { basename } from "node:path";
+import { checkFolders, type Config, isInside } from "./config.ts";
+import type {
+  ApiError,
+  FolderKey,
+  Measured,
+  RuleDetailResponse,
+  RulesResponse,
+  SceneSourceResponse,
+  StatusResponse,
+} from "./contract.ts";
+import {
+  blockedByRepo,
+  buildHookRows,
+  createHookOf,
+} from "./model/hook-rows.ts";
+import { orderRows, type RepoOf, type SessionFacts } from "./model/rows.ts";
+import { buildRuleRows } from "./model/rule-rows.ts";
+import { buildScenes, patternCounts } from "./model/scenes.ts";
+import { readHookLog } from "./sources/hook-log.ts";
+import {
+  findRepoRoot,
+  readRuleFiles,
+  type RepoRules,
+} from "./sources/rule-files.ts";
+import { readRuleLog } from "./sources/rule-log.ts";
+import {
+  findSessionFiles,
+  readCallSource,
+  readSession,
+  readStartFolder,
+  type SessionEvents,
+} from "./sources/session-log.ts";
+
+type Deps = { config: Config; home: string; now: () => Date };
+
+type Logs = Awaited<ReturnType<typeof readLogs>>;
+type Records = Awaited<ReturnType<typeof readRecords>>;
+type Model = ReturnType<typeof buildModel>;
+
+type Body =
+  | StatusResponse
+  | RulesResponse
+  | RuleDetailResponse
+  | SceneSourceResponse
+  | ApiError;
+
+type Route = {
+  /** 서버 로그에 쓰는 경로의 꼴이다. */
+  shape: string;
+  path: RegExp;
+  answer: (deps: Deps, param: string) => Promise<Response>;
+};
+
+const ERROR_STATUS = {
+  "bad-request": 400,
+  "not-found": 404,
+  unreadable: 500,
+} as const satisfies Partial<Record<ApiError["error"], number>>;
+
+/** 세션 파일은 클 수 있어 한꺼번에 다 열지 않는다. */
+const FILES_AT_ONCE = 16;
+
+const json = (body: Body, status = 200) => Response.json(body, { status });
+
+const refuse = (error: keyof typeof ERROR_STATUS) =>
+  json({ error }, ERROR_STATUS[error]);
+
+const mapInBatches = async <Item, Result>(
+  items: Item[],
+  run: (item: Item) => Promise<Result>,
+): Promise<Result[]> => {
+  if (items.length === 0) return [];
+
+  const done = await Promise.all(items.slice(0, FILES_AT_ONCE).map(run));
+
+  return [...done, ...(await mapInBatches(items.slice(FILES_AT_ONCE), run))];
+};
+
+const readLogs = async (config: Config) => {
+  const [ruleLog, hookLog, sessionFiles] = await Promise.all([
+    readRuleLog(config.ruleLogDir),
+    readHookLog(config.hookLogDir),
+    findSessionFiles(config.sessionLogDir),
+  ]);
+
+  return { ruleLog, hookLog, sessionFiles };
+};
+
+type Session = {
+  id: string;
+  startFolder: string | null;
+  test: boolean;
+  /** 막힌 적이 없는 세션이거나 읽지 못했으면 `null`이다. */
+  events: SessionEvents | null;
+};
+
+const readSessions = (
+  { ruleLog, hookLog, sessionFiles }: Logs,
+  tempRoots: string[],
+): Promise<Session[]> => {
+  const { denies, judgments, loads } = ruleLog;
+  const blocked = new Set(denies.map(({ session }) => session));
+  const named = new Set(
+    [...denies, ...judgments, ...loads, ...hookLog.lines].flatMap(
+      ({ session }) => session ?? [],
+    ),
+  );
+  const files = [...sessionFiles].filter(([id]) => named.has(id));
+
+  return mapInBatches(files, async ([id, file]) => {
+    const startFolder = await readStartFolder(file);
+
+    return {
+      id,
+      startFolder,
+      test:
+        startFolder !== null &&
+        tempRoots.some((root) => isInside(startFolder, root)),
+      events: blocked.has(id) ? await readSession(file) : null,
+    };
+  });
+};
+
+const factsOf = (sessions: Session[]): SessionFacts =>
+  new Map(
+    sessions
+      .filter(({ startFolder }) => startFolder !== null)
+      .map(({ id, test, events }) => [
+        id,
+        {
+          test,
+          messageOf: new Map(
+            (events?.events ?? []).flatMap((event) =>
+              event.kind === "call"
+                ? [[event.call, event.message] as const]
+                : [],
+            ),
+          ),
+        },
+      ]),
+  );
+
+const isThere = (path: string) =>
+  access(path).then(
+    () => true,
+    () => false,
+  );
+
+const readRepos = async (sessions: Session[], home: string) => {
+  const startFolders = new Set(
+    sessions.flatMap(({ startFolder, test }) =>
+      startFolder === null || test ? [] : startFolder,
+    ),
+  );
+  const found = await mapInBatches([...startFolders], async (startFolder) => {
+    const root = await findRepoRoot(startFolder, home);
+
+    return {
+      startFolder,
+      root,
+      isGone: root === null && !(await isThere(startFolder)),
+    };
+  });
+  const roots = [...new Set(found.flatMap(({ root }) => root ?? []))];
+  const read = await mapInBatches(roots, async (root) => ({
+    root,
+    rules: await readRuleFiles(root),
+  }));
+
+  return {
+    roots,
+    rootOf: new Map(found.map(({ startFolder, root }) => [startFolder, root])),
+    rules: read.flatMap(({ rules }): RepoRules[] => (rules ? [rules] : [])),
+    unreadable: [
+      ...new Set([
+        ...found
+          .filter(({ isGone }) => isGone)
+          .map(({ startFolder }) => basename(startFolder)),
+        ...read
+          .filter(({ rules }) => rules === null)
+          .map(({ root }) => basename(root)),
+      ]),
+    ].sort(),
+  };
+};
+
+const readRecords = async ({ config, home }: Deps) => {
+  const logs = await readLogs(config);
+  const sessions = await readSessions(logs, config.tempRoots);
+  for (const { kind, lines } of logs.ruleLog.unreadKinds) {
+    console.log(`읽지 않는 종류: ${kind} ${lines}줄`);
+  }
+
+  return { ...logs, sessions, repos: await readRepos(sessions, home) };
+};
+
+const createRepoOf = ({ sessions, repos }: Records): RepoOf => {
+  const repoBySession = new Map(
+    sessions.flatMap(({ id, startFolder }) => {
+      const root = startFolder === null ? null : repos.rootOf.get(startFolder);
+
+      return root ? [[id, basename(root)] as const] : [];
+    }),
+  );
+
+  return ({ session, repo }) =>
+    (session === null ? undefined : repoBySession.get(session)) ?? repo;
+};
+
+const measuredOf = ({ ruleLog, hookLog }: Records, now: Date): Measured => {
+  const byTime = (times: (string | null)[]) =>
+    times
+      .flatMap((time) => time ?? [])
+      .sort((a, b) => Date.parse(a) - Date.parse(b));
+
+  return {
+    from: byTime([ruleLog.first, hookLog.first])[0] ?? null,
+    to: byTime([ruleLog.last, hookLog.last]).at(-1) ?? null,
+    readAt: now.toISOString(),
+  };
+};
+
+const buildModel = (records: Records, now: Date) => {
+  const { ruleLog, hookLog, sessions, repos } = records;
+  const { denies, judgments, loads } = ruleLog;
+  const facts = factsOf(sessions);
+  const repoOf = createRepoOf(records);
+  const hooks = buildHookRows({
+    denies,
+    hookLines: hookLog.lines,
+    sessions: facts,
+    hasRuleLog: ruleLog.first !== null,
+    now,
+  });
+  const rules = buildRuleRows({
+    judgments,
+    loads,
+    repoRules: repos.rules,
+    sessions: facts,
+    repoOf,
+  });
+
+  return {
+    records,
+    facts,
+    repoOf,
+    hooks,
+    rules,
+    now,
+    measured: measuredOf(records, now),
+  };
+};
+
+const readModel = async (deps: Deps) =>
+  buildModel(await readRecords(deps), deps.now());
+
+const hasSessionLine = async (files: string[]): Promise<boolean> => {
+  const [file, ...rest] = files;
+  if (file === undefined) return false;
+
+  return (await readStartFolder(file)) !== null || hasSessionLine(rest);
+};
+
+const hasKnownLines = (
+  { ruleLog, hookLog, sessionFiles }: Records,
+  key: FolderKey,
+): Promise<boolean> => {
+  switch (key) {
+    case "rule-log":
+      return Promise.resolve(ruleLog.first !== null);
+    case "hook-log":
+      return Promise.resolve(hookLog.first !== null);
+    case "session-log":
+      return hasSessionLine([...sessionFiles.values()]);
+    case "data":
+      return Promise.resolve(true);
+  }
+};
+
+const answerStatus = async (deps: Deps) => {
+  const { records, hooks, rules, measured } = await readModel(deps);
+  const { ruleLog, hookLog, repos } = records;
+
+  return json({
+    folders: await checkFolders({
+      config: deps.config,
+      repoRoots: repos.roots,
+      hasKnownLines: (key) => hasKnownLines(records, key),
+    }),
+    brokenLines: ruleLog.brokenLines + hookLog.brokenLines,
+    unreadKinds: ruleLog.unreadKinds,
+    widerHookLines: hookLog.widerLines,
+    undividedLines: hooks.undividedLines + rules.undividedLines,
+    unreadableRepos: repos.unreadable,
+    offListHooks: hooks.offListHooks,
+    unreadableFiles: [
+      { key: "rule-log" as const, files: ruleLog.unreadableFiles },
+      { key: "hook-log" as const, files: hookLog.unreadableFiles },
+    ].filter(({ files }) => files > 0),
+    reading: false,
+    readAt: measured.readAt,
+  });
+};
+
+const answerRules = async (deps: Deps) => {
+  const { hooks, rules, measured } = await readModel(deps);
+
+  return json({
+    rows: orderRows([...hooks.rows, ...rules.rows]),
+    judgments: rules.totals,
+    measured,
+  });
+};
+
+const answerRule = async (deps: Deps, id: string) => {
+  const { rules, measured } = await readModel(deps);
+  const row = rules.rows.find((rule) => rule.id === id);
+  const counts = rules.details.get(id);
+  if (row === undefined || counts === undefined) return refuse("not-found");
+
+  return json({
+    row,
+    scenes: [],
+    ...counts,
+    patterns: null,
+    fixedAt: "unknown",
+    measured,
+  });
+};
+
+const hookScenes = ({ records, facts, repoOf, now }: Model, id: string) => {
+  const { ruleLog, hookLog, sessions } = records;
+  const rowOf = createHookOf({
+    denies: ruleLog.denies,
+    hookLines: hookLog.lines,
+  });
+  const denies = ruleLog.denies.filter((deny) => rowOf(deny) === id);
+
+  return {
+    denies,
+    patterns: patternCounts({ denies, rowOf, facts }),
+    scenes: buildScenes({
+      denies,
+      rowOf,
+      sessions: new Map(sessions.map(({ id: key, events }) => [key, events])),
+      facts,
+      denyOfCall: Map.groupBy(
+        ruleLog.denies.filter(({ call }) => call !== null),
+        ({ call }) => call ?? "",
+      ),
+      now,
+    }).map((scene) => ({ ...scene, repo: repoOf(scene) })),
+  };
+};
+
+const NOT_FOR_HOOKS = {
+  judgments: null,
+  rates: null,
+  fixedAt: "unknown",
+} as const satisfies Partial<RuleDetailResponse>;
+
+const answerHook = async (deps: Deps, name: string) => {
+  const model = await readModel(deps);
+  const { hooks, facts, repoOf, measured } = model;
+  const row = hooks.rows.find(({ kind, id }) => kind === "hook" && id === name);
+  if (row === undefined) return refuse("not-found");
+
+  const { denies, patterns, scenes } = hookScenes(model, name);
+
+  return json({
+    ...NOT_FOR_HOOKS,
+    pairs: [],
+    row,
+    scenes,
+    byRepo: blockedByRepo({ denies, sessions: facts, repoOf }),
+    patterns,
+    measured,
+  });
+};
+
+const answerUnknownHook = async (deps: Deps) => {
+  const model = await readModel(deps);
+  const row = model.hooks.rows.find(({ kind }) => kind === "hook-unknown");
+  if (row === undefined) return refuse("not-found");
+
+  return json({
+    ...NOT_FOR_HOOKS,
+    pairs: [],
+    row,
+    scenes: hookScenes(model, row.id).scenes,
+    byRepo: [],
+    patterns: null,
+    measured: model.measured,
+  });
+};
+
+const answerSource = async ({ config }: Deps, call: string) => {
+  const { ruleLog, sessionFiles } = await readLogs(config);
+  const deny = ruleLog.denies.find((line) => line.call === call);
+  if (deny === undefined) return refuse("not-found");
+
+  const file =
+    deny.session === null ? undefined : sessionFiles.get(deny.session);
+  const text = file === undefined ? null : await readCallSource(file, call);
+
+  return text === null ? refuse("unreadable") : json({ call, text });
+};
+
+const ROUTES: Route[] = [
+  { shape: "/api/status", path: /^\/api\/status$/, answer: answerStatus },
+  { shape: "/api/rules", path: /^\/api\/rules$/, answer: answerRules },
+  {
+    shape: "/api/rules/rule/:id",
+    path: /^\/api\/rules\/rule\/([^/]+)$/,
+    answer: answerRule,
+  },
+  {
+    shape: "/api/rules/hook/:name",
+    path: /^\/api\/rules\/hook\/([^/]+)$/,
+    answer: answerHook,
+  },
+  {
+    shape: "/api/rules/hook-unknown",
+    path: /^\/api\/rules\/hook-unknown$/,
+    answer: answerUnknownHook,
+  },
+  {
+    shape: "/api/scenes/:call/source",
+    path: /^\/api\/scenes\/([^/]+)\/source$/,
+    answer: answerSource,
+  },
+];
+
+const decode = (text: string) => {
+  try {
+    return decodeURIComponent(text);
+  } catch {
+    return null;
+  }
+};
+
+const answerApi = (
+  method: string,
+  pathname: string,
+  route: Route | undefined,
+  deps: Deps,
+): Response | Promise<Response> => {
+  if (method !== "GET") return refuse("bad-request");
+  if (route === undefined) return refuse("not-found");
+
+  const param = decode(route.path.exec(pathname)?.[1] ?? "");
+
+  return param === null ? refuse("bad-request") : route.answer(deps, param);
+};
+
+export const createHandler =
+  (deps: Deps) =>
+  async ({ url, method }: Request): Promise<Response | null> => {
+    const { pathname } = new URL(url);
+    if (!pathname.startsWith("/api/")) return null;
+
+    const startedAt = performance.now();
+    const route = ROUTES.find(({ path }) => path.test(pathname));
+
+    try {
+      return await answerApi(method, pathname, route, deps);
+    } finally {
+      const took = Math.round(performance.now() - startedAt);
+      console.log(`${route?.shape ?? "/api/*"} ${took}ms`);
+    }
+  };

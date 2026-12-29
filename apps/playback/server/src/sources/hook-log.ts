@@ -116,7 +116,7 @@ const parseLine = ({ text, unterminated }: LogLine): ParsedLine[] => {
   ];
 };
 
-export const readHookLog = async (dir: string): Promise<HookLog> => {
+export const readHookLog = async (dir: string | null): Promise<HookLog> => {
   const { lines: logLines, unreadableFiles } = await readLogLines(dir, ".tsv");
   const parsed = logLines.flatMap(parseLine);
   const read = parsed.filter((entry) => entry.kind === "read");
