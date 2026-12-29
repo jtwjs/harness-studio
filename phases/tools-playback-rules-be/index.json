@@ -36,7 +36,8 @@
       "step": 5,
       "name": "rule-files-source",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 cad2032"
     },
     {
       "step": 6,
