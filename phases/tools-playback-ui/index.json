@@ -70,9 +70,9 @@
     {
       "step": 10,
       "name": "long-text",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 edf2db0"
+      "summary": "긴 글은 여덟 줄에서 접고 나머지 줄의 수를 보인다. 파일 내용처럼 접어 둘 것은 경로만 보인다. 테스트 edf2db0 · 구현 cb43a8b"
     },
     {
       "step": 11,
