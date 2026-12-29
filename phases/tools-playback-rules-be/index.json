@@ -63,9 +63,9 @@
     {
       "step": 9,
       "name": "scenes-model",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 c6315df"
+      "summary": "테스트 c6315df. 구현 d33c6bb. 무변경 판정 0 · 통과 판정 0 · 다음 행동이 상세 없는 거절 줄에 막히면 nextPattern은 빈 글자다(화면은 「상세 없음」으로 보인다) · 못 본 것: 거절이 많은 큰 세션에서 걸리는 시간(be 끝의 실제 폴더 확인에서 본다)"
     },
     {
       "step": 10,
