@@ -18,7 +18,7 @@
 
 - 「미정」 일곱 칸을 승인된 글자로 채운다. 다른 줄은 고치지 않는다
 - `.claude/design/design-system-map.md` 「자리」 표의 토큰 줄을 그 결정에 맞춘다: `apps/playback/web/src/app/styles/index.css`
-- `.claude/design/DESIGN.md`에 주 단추를 올렸을 때의 색(`accent-hover`)과 창 뒤를 덮는 막(`scrim`)의 값을 두 판에 적는다
+- `.claude/design/DESIGN.md`에 주 단추를 올렸을 때의 색(`accent-hover`)과 창 뒤를 덮는 막(`scrim`)의 값을 두 판에 적는다. 같은 파일 「States」의 「주 단추는 한 단계 밝아진다」를 「주 단추는 한 단계 어두워진다」로 고친다. 올림 색은 밝은 판 `#0861c9`, 어두운 판 `#1d66d8`이다
 - 테스트를 먼저 쓰지 않는 까닭: 글만 고친다
 
 ## Acceptance Criteria
