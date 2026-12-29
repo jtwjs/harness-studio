@@ -25,7 +25,7 @@ export const GroupRow = ({
       <Disclosure
         aria-expanded={isOpen}
         onClick={onToggle}
-        className="px-2 wide:px-3"
+        className="sticky left-0 w-[100cqi] px-2 wide:px-3"
       >
         <StatusMark kind={kind} className="text-dense font-semibold">
           {name}

@@ -23,7 +23,7 @@ export const Table = ({
 }: TableProps) => (
   <div
     className={cn(
-      "overflow-x-auto rounded-xl border border-line bg-surface",
+      "@container overflow-x-auto rounded-xl border border-line bg-surface",
       className,
     )}
   >

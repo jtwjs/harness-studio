@@ -43,7 +43,7 @@ export const RULE_COLUMNS = [
 
 export const RULE_COLUMN_WIDTHS = [null, 84, 196, 140, 98, 84];
 
-export const RULE_TABLE_MIN_WIDTH = 860;
+export const RULE_TABLE_MIN_WIDTH = 800;
 
 export const RULE_GROUPS: RuleGroup[] = [
   {

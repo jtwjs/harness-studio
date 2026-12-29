@@ -123,7 +123,7 @@ const DocCells = ({ row: { judged } }: { row: DocRow }) => (
     <TableCell>문서 규칙</TableCell>
     <TableCell isNumber colSpan={4}>
       {judged ? (
-        <div className="flex justify-end gap-4">
+        <div className="flex items-baseline justify-end gap-4">
           <Count name="어김">{judged.broken}</Count>
           <Count name="지킴">{judged.kept}</Count>
           <Count name="위반율">
