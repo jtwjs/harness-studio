@@ -125,6 +125,22 @@
   --transition-duration-panel: 200ms;
   --default-transition-duration: 120ms;
   --default-transition-timing-function: var(--ease-out);
+
+  --animate-running: running 2s var(--ease-out) infinite;
+}
+
+@keyframes running {
+  50% {
+    opacity: 0.4;
+  }
+}
+
+@utility hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    currentColor 0 2px,
+    transparent 2px 4px
+  );
 }
 
 @utility focus-inset {
