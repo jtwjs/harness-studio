@@ -15,9 +15,9 @@
     {
       "step": 2,
       "name": "made-events",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 9cfda56"
+      "summary": "테스트 9cfda56 · 커밋과 PR을 만든 행동과 지시문 파일의 이름을 읽는다"
     },
     {
       "step": 3,
