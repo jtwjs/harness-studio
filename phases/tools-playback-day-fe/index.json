@@ -15,7 +15,8 @@
       "step": 2,
       "name": "day-entity",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 1e66b0c"
     },
     {
       "step": 3,

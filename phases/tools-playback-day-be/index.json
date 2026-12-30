@@ -22,7 +22,8 @@
       "step": 3,
       "name": "work-log",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 2a3c703"
     },
     {
       "step": 4,
