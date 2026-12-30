@@ -1,0 +1,250 @@
+import { z } from "zod";
+
+import type {
+  ApiError,
+  RuleDetailResponse,
+  RulesResponse,
+  SceneSourceResponse,
+  StatusResponse,
+} from "./contract.ts";
+
+/** 스키마가 계약보다 좁아도, 넓어도 타입 오류가 난다. */
+const matching =
+  <Contract>() =>
+  <Schema extends z.ZodType<Contract>>(
+    schema: [Contract] extends [z.output<Schema>] ? Schema : never,
+  ): Schema =>
+    schema;
+
+const noCount = z.object({
+  none: z.enum(["no-record", "counting", "unreadable"]),
+});
+const count = z.union([z.object({ value: z.number() }), noCount]);
+const ratio = z.union([
+  z.object({ part: z.number(), whole: z.number() }),
+  noCount,
+]);
+const judgments = z.union([
+  z.object({
+    violated: z.number(),
+    kept: z.number(),
+    notApplicable: z.number(),
+    unknown: z.number(),
+  }),
+  noCount,
+]);
+const measured = z.object({
+  from: z.string().nullable(),
+  to: z.string().nullable(),
+  readAt: z.string(),
+});
+
+const status = z.enum([
+  "harm-heavy",
+  "again-in-session",
+  "again-across-sessions",
+  "measuring-after-fix",
+  "awaiting-judgment",
+  "never-hit",
+  "nothing-to-see",
+  "no-record",
+  "watching",
+]);
+const reason = z.object({
+  key: z.enum([
+    ...status.exclude(["watching"]).options,
+    "watching-errors-only",
+    "watching-loaded-only",
+    "watching-unknown-only",
+    "watching-other",
+  ]),
+  n: z.number().nullable(),
+});
+
+const row = z.object({
+  kind: z.enum(["rule", "hook", "hook-unknown"]),
+  id: z.string(),
+  strength: z.enum(["must", "recommended"]).nullable(),
+  status: status.nullable(),
+  reason: reason.nullable(),
+  blocked: count,
+  againInSession: count,
+  sessions: count,
+  ran: count.nullable(),
+  skipped: count.nullable(),
+  unseen: count.nullable(),
+  blockedRate: ratio.nullable(),
+  judgments: judgments.nullable(),
+  violationRate: ratio.nullable(),
+  noSession: z.number(),
+  daily: z.array(z.object({ day: z.string(), blocked: z.number() })),
+  test: z.object({ blocked: z.number(), judged: z.number() }),
+});
+
+const next = z.enum([
+  "blocked-again",
+  "blocked-other",
+  "success",
+  "failure",
+  "user-interrupted",
+  "none",
+  "running",
+  "no-record",
+]);
+
+const scene = z.object({
+  call: z.string().nullable(),
+  at: z.string(),
+  repo: z.string(),
+  branch: z.string().nullable(),
+  session: z.string().nullable(),
+  tool: z.string().nullable(),
+  ruleValue: z.string(),
+  pattern: z.string(),
+  together: z.number(),
+  alongside: z.number().nullable(),
+  nth: z.number().nullable(),
+  next,
+  nextPattern: z.string().nullable(),
+  after: z.enum(["fixed", "detour", "still-blocked", "unknown"]),
+  test: z.boolean(),
+});
+
+const piece = z.object({
+  text: z.string(),
+  length: z.number(),
+  cut: z.boolean(),
+});
+const action = z.discriminatedUnion("kind", [
+  z.object({ tool: z.string(), kind: z.literal("command"), command: piece }),
+  z.object({
+    tool: z.string(),
+    kind: z.literal("write"),
+    path: z.string(),
+    content: piece,
+  }),
+  z.object({
+    tool: z.string(),
+    kind: z.literal("edit"),
+    path: z.string(),
+    before: piece,
+    after: piece,
+  }),
+  z.object({
+    tool: z.string(),
+    kind: z.literal("path"),
+    path: z.string(),
+    range: z
+      .object({
+        offset: z.number().nullable(),
+        limit: z.number().nullable(),
+        pages: z.string().nullable(),
+      })
+      .nullable(),
+  }),
+  z.object({
+    tool: z.string(),
+    kind: z.literal("input"),
+    path: z.string().nullable(),
+    input: piece,
+  }),
+]);
+
+export const rulesSchema = matching<RulesResponse>()(
+  z.object({
+    rows: z.array(row),
+    judgments: z.object({ must: judgments, recommended: judgments }),
+    measured,
+  }),
+);
+
+export const ruleDetailSchema = matching<RuleDetailResponse>()(
+  z.object({
+    row,
+    scenes: z.array(scene),
+    byRepo: z.array(
+      z.object({
+        repo: z.string(),
+        blocked: count,
+        judgments: judgments.nullable(),
+      }),
+    ),
+    violationRateByWork: ratio.nullable(),
+    pairs: z.array(z.object({ id: z.string(), together: z.number() })),
+    patterns: z
+      .array(z.object({ pattern: z.string(), blocked: z.number() }))
+      .nullable(),
+    nextCounts: z.array(z.object({ next, blocked: z.number() })).nullable(),
+    fixedAt: z.literal("unknown"),
+    measured,
+  }),
+);
+
+export const sceneSourceSchema = matching<SceneSourceResponse>()(
+  z.object({
+    call: z.string(),
+    blocked: action,
+    said: z.union([piece, z.object({ none: z.literal("no-record") })]),
+    next: z.union([
+      action,
+      z.object({ none: next.extract(["none", "user-interrupted", "running"]) }),
+    ]),
+    results: z.array(
+      z.object({
+        ruleValue: z.string(),
+        next,
+        nextPattern: z.string().nullable(),
+      }),
+    ),
+  }),
+);
+
+export const statusSchema = matching<StatusResponse>()(
+  z.object({
+    folders: z.array(
+      z.object({
+        key: z.enum(["rule-log", "hook-log", "session-log", "data"]),
+        setting: z.string(),
+        path: z.string().nullable(),
+        state: z.enum([
+          "ok",
+          "unset",
+          "missing",
+          "denied",
+          "no-known-lines",
+          "inside-repo",
+          "inside-records",
+        ]),
+      }),
+    ),
+    brokenLines: z.number(),
+    unreadKinds: z.array(z.object({ kind: z.string(), lines: z.number() })),
+    widerHookLines: z.number(),
+    outsideHookLines: z.object({
+      project: z.number(),
+      gate: z.number(),
+      other: z.number(),
+    }),
+    undividedLines: z.number(),
+    unreadableRepos: z.array(z.string()),
+    offListHooks: z.array(
+      z.object({ name: z.string(), lines: z.number(), inTable: z.boolean() }),
+    ),
+    unreadableFiles: z.array(
+      z.object({ key: z.enum(["rule-log", "hook-log"]), files: z.number() }),
+    ),
+    reading: z.boolean(),
+    readAt: z.string(),
+  }),
+);
+
+export const apiErrorSchema = matching<ApiError>()(
+  z.object({
+    error: z.enum([
+      "not-found",
+      "bad-request",
+      "forbidden-origin",
+      "unreadable",
+    ]),
+  }),
+);
