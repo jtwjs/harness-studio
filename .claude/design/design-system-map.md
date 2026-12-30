@@ -67,6 +67,10 @@
 | 큰 수 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 먼저 볼 것의 줄 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 상세 칸 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
+| 작업별의 줄 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
+| 스크롤 막대 | | `Parts-light` · `Parts-dark` | 아직 없음 |
+| 고른 막대의 기둥 | | `Parts-light` · `Parts-dark` | 아직 없음 |
+| 횟수를 견주는 가로 막대 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 풍선 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 
 ### 견본에 맞춰 고칠 부품
@@ -75,5 +79,5 @@
 | --- | --- | --- |
 | `AppShell` | 옆 메뉴의 어두운 바탕과 항목의 상태 | `Parts-light` · `Parts-dark` · `Parts-narrow` |
 | `Button` · `LinkButton` · `IconButton` | 테두리 `line-control`, 초점 `accent-ink`, 글 단추의 밑줄 | `Parts-light` · `Parts-dark` |
-| `Table` · `TableRow` · `GroupRow` | 줄 높이, 여는 꺾쇠, 초점과 고른 줄의 선 | `Parts-light` · `Parts-dark` |
+| `Table` · `TableRow` · `GroupRow` | 줄 높이, 줄 안의 그래프의 바닥선(`base-row`), 여는 꺾쇠, 올린 줄의 밑줄, 초점과 고른 줄의 선 | `Parts-light` · `Parts-dark` |
 | `Dialog` | 도움말과 「읽은 폴더」의 머리 · 닫기 | `Parts-light` · `Parts-dark` |

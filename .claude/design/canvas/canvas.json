@@ -22,6 +22,10 @@
       "name": "와이어프레임"
     },
     {
+      "id": "screen",
+      "name": "화면"
+    },
+    {
       "id": "ds",
       "name": "디자인 시스템"
     },
@@ -35,7 +39,7 @@
       "x": 0,
       "y": 0,
       "w": 1320,
-      "h": 4035,
+      "h": 4230,
       "title": "playback",
       "page": "start"
     },
@@ -279,6 +283,54 @@
       "title": "후보 견주기 · 앱이 여럿인 레포",
       "page": "wire"
     },
+    "Head-screen-day.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 2400,
+      "h": 130,
+      "title": "화면 · 프로젝트의 작업별",
+      "page": "screen"
+    },
+    "Day-screen.dc.html": {
+      "x": 0,
+      "y": 210,
+      "w": 3000,
+      "h": 5493,
+      "title": "프로젝트 · 작업별 · 화면",
+      "page": "screen"
+    },
+    "Head-screen-device.dc.html": {
+      "x": 0,
+      "y": 5843,
+      "w": 2400,
+      "h": 130,
+      "title": "화면 · 장치별",
+      "page": "screen"
+    },
+    "Device-screen.dc.html": {
+      "x": 0,
+      "y": 6053,
+      "w": 3028,
+      "h": 5611,
+      "title": "장치별 · 화면",
+      "page": "screen"
+    },
+    "Head-screen-gate.dc.html": {
+      "x": 0,
+      "y": 11804,
+      "w": 2400,
+      "h": 130,
+      "title": "화면 · 하네스의 게이트",
+      "page": "screen"
+    },
+    "Gate-screen.dc.html": {
+      "x": 0,
+      "y": 12014,
+      "w": 3000,
+      "h": 3741,
+      "title": "하네스 · 장치별 · 게이트 · 화면",
+      "page": "screen"
+    },
     "Head-ds-style.dc.html": {
       "x": 0,
       "y": 0,
@@ -315,7 +367,7 @@
       "x": 0,
       "y": 3183,
       "w": 1520,
-      "h": 5780,
+      "h": 6356,
       "title": "견본 · 밝은 판",
       "page": "ds"
     },
@@ -323,7 +375,7 @@
       "x": 1600,
       "y": 3183,
       "w": 1520,
-      "h": 5780,
+      "h": 6356,
       "title": "견본 · 어두운 판",
       "page": "ds"
     },
@@ -337,7 +389,7 @@
     },
     "Head-ds-color.dc.html": {
       "x": 0,
-      "y": 9103,
+      "y": 9679,
       "w": 2400,
       "h": 130,
       "title": "견준 후보 · 강조색",
@@ -345,7 +397,7 @@
     },
     "Accent-ink-light.dc.html": {
       "x": 0,
-      "y": 9313,
+      "y": 9889,
       "w": 1200,
       "h": 1500,
       "title": "후보 A · 강조색 없음",
@@ -353,7 +405,7 @@
     },
     "Accent-magenta-light.dc.html": {
       "x": 1280,
-      "y": 9313,
+      "y": 9889,
       "w": 1200,
       "h": 1480,
       "title": "후보 B · 강조색 자홍",
@@ -361,7 +413,7 @@
     },
     "Accent-blue-light.dc.html": {
       "x": 2560,
-      "y": 9313,
+      "y": 9889,
       "w": 1200,
       "h": 1480,
       "title": "후보 C · 강조색 파랑 · 고름",
@@ -369,7 +421,7 @@
     },
     "Palette-blue-light.dc.html": {
       "x": 3840,
-      "y": 9313,
+      "y": 9889,
       "w": 1200,
       "h": 1949,
       "title": "후보 D · 바탕과 선과 글자까지 파랑",
@@ -377,7 +429,7 @@
     },
     "Head-ds-words.dc.html": {
       "x": 0,
-      "y": 11402,
+      "y": 11978,
       "w": 2400,
       "h": 130,
       "title": "견준 후보 · 화면의 낱말",
@@ -385,7 +437,7 @@
     },
     "Words-a.dc.html": {
       "x": 0,
-      "y": 11612,
+      "y": 12188,
       "w": 1200,
       "h": 1936,
       "title": "후보 A · 쉬운 말 다듬기",
@@ -393,7 +445,7 @@
     },
     "Words-b.dc.html": {
       "x": 1280,
-      "y": 11612,
+      "y": 12188,
       "w": 1200,
       "h": 1936,
       "title": "후보 B · 짧은 한국어 명사",
@@ -401,7 +453,7 @@
     },
     "Words-c.dc.html": {
       "x": 2560,
-      "y": 11612,
+      "y": 12188,
       "w": 1200,
       "h": 1936,
       "title": "후보 C · 영어 딱지",
@@ -409,7 +461,7 @@
     },
     "Words-d.dc.html": {
       "x": 3840,
-      "y": 11612,
+      "y": 12188,
       "w": 1200,
       "h": 1936,
       "title": "후보 D · B를 고친 안 · 고름",
@@ -1048,6 +1100,12 @@
     "Wire-origin.dc.html",
     "Wire-version.dc.html",
     "Wire-mono.dc.html",
+    "Head-screen-day.dc.html",
+    "Day-screen.dc.html",
+    "Head-screen-device.dc.html",
+    "Device-screen.dc.html",
+    "Head-screen-gate.dc.html",
+    "Gate-screen.dc.html",
     "Head-ds-style.dc.html",
     "Style-a.dc.html",
     "Style-b.dc.html",
