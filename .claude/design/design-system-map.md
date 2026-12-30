@@ -67,7 +67,7 @@
 | 큰 수 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 먼저 볼 것의 줄 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 상세 칸 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
-| 작업별의 줄 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
+| 작업의 줄 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 스크롤 막대 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 고른 막대의 기둥 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 횟수를 견주는 가로 막대 | | `Parts-light` · `Parts-dark` | 아직 없음 |
