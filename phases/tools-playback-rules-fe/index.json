@@ -1,0 +1,56 @@
+{
+  "project": "harness-studio",
+  "phase": "tools-playback-rules-fe",
+  "docs": "docs/plans/playback-first-2026-12-29",
+  "after": ["tools-playback-rules-be", "tools-playback-ui"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "fe-foundation",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "words-and-queries",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "rule-model",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 4,
+      "name": "rule-list",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 5,
+      "name": "shell-status",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 6,
+      "name": "rule-detail",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 7,
+      "name": "scene-source",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 8,
+      "name": "keys",
+      "status": "pending",
+      "tdd": true
+    }
+  ]
+}

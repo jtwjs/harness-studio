@@ -143,6 +143,12 @@
       "status": "completed",
       "tdd": true,
       "summary": "옛 훅 기록의 낱말 scoring은 통과로, nonhuman은 건너뜀으로 센다. 테스트 1e98e36 · 구현 1631d34"
+    },
+    {
+      "step": 21,
+      "name": "next-counts",
+      "status": "pending",
+      "tdd": true
     }
   ]
 }
