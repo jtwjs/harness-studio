@@ -35,8 +35,9 @@
     {
       "step": 5,
       "name": "user-wait",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "결과 줄에서 사용자가 정했는지를 읽는다. 테스트 29c873e, 구현 d2a07f8. 두 판정 모두 0"
     },
     {
       "step": 6,
