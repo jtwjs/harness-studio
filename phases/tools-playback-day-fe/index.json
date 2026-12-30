@@ -22,7 +22,8 @@
       "step": 3,
       "name": "time-layout",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 8d57765"
     },
     {
       "step": 4,
