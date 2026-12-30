@@ -25,15 +25,15 @@
 
 ## 작업
 
-- `apps/playback/web/src/entities/rule/config/status-words.ts`: 상태 · 까닭 · `next` · `after` · 수 없음의 열쇠에 화면의 낱말을 잇는다. `satisfies Record<<열쇠 타입>, …>`로 빠진 열쇠를 타입 검사가 잡는다. 표시의 종류(`StatusKind`)도 여기서 잇는다. 상태색은 지금 값 그대로다
+- `apps/playback/web/src/entities/rule/config/status-words.ts`: 상태 · 까닭 · `next` · `after` · 수 없음의 열쇠에 화면의 낱말을 잇는다. `satisfies Record<<열쇠 타입>, …>`로 빠진 열쇠를 타입 검사가 잡는다. 까닭은 짧은 문장(목록)과 수가 든 문장(상세) 둘이다. 브리프 「화면의 낱말」의 까닭 표를 그대로 쓴다. 표시의 종류(`StatusKind`)도 여기서 잇는다. 상태색은 지금 값 그대로다
 - `apps/playback/web/src/shared/api/request.ts`: `requestJson(path, schema)`. 실패는 `RequestError` 하나로 던지고 종류는 셋이다: 답이 없음 · 서버가 준 오류(`ApiErrorKey`) · 답의 꼴이 다름
 - `apps/playback/web/src/shared/api/`의 스키마: 응답 넷을 zod로 검사한다. 스키마가 내는 타입과 계약 타입이 두 방향으로 다 맞는지 타입 검사가 보게 한다. `satisfies z.ZodType<계약 타입>` 한 방향만 보면, 스키마의 허용 값이 계약보다 적어도 통과하고 정상 답을 거절한다. 옛 서버가 떠 있는 채 화면만 새것일 때 그리다가 죽지 않게 한다. 꼴이 다르면 화면은 서버와 화면의 판이 다르다는 까닭과 할 일을 말한다. 글자는 브리프 「전이표: 규칙 판단 화면」의 표 아래 「까닭은 셋으로 가른다」 줄에 있다. 콘솔에는 틀린 칸의 이름만 내고 받은 값은 내지 않는다
-- `apps/playback/web/src/entities/rule/api/rule-queries.ts`: `all` → `lists` → `list()` → `detail(kind, id)` → `source(call)`, 따로 `status()`. 주소에 넣는 id는 `encodeURIComponent`를 거친다
+- `apps/playback/web/src/entities/rule/api/rule-queries.ts`: `ruleQueries` 하나로 내보내고 `queryOptions`를 돌려준다. `all` → `lists` → `list()` → `detail(kind, id)` → `source(call)`, 따로 `status()`. `kind`는 줄의 `kind`다. `hook-unknown`이면 `id`를 쓰지 않고 `/api/rules/hook-unknown`을 부른다. 주소에 넣는 id와 부른 번호는 `encodeURIComponent`를 거친다
 - `source`는 `gcTime: 0`이다. 화면은 이것만 `useQuery`로 읽는다. `useSuspenseQuery`는 `gcTime`을 1,000ms 아래로 못 내려, 접은 뒤에도 글이 남는다. 규칙 `fail-boundary`의 예외로 지휘가 받았고 범위는 이 요청 하나다. 이 까닭을 코드 주석 한 줄로 남긴다
 - `source`는 창으로 돌아온 때와 다시 이어진 때에 스스로 다시 부르지 않는다. 글은 사용자가 펼친 때만 읽는다
-- `status`는 목록을 처음 받는 동안에만 2초마다 다시 묻는다. 목록이 오면 마지막 답이 `reading: true`여도 멈춘다
+- `status()`에는 다시 묻는 간격을 넣지 않는다. 간격은 목록의 상태를 아는 step 5가 부르는 자리에서 준다: `status`는 목록을 처음 받는 동안에만 2초마다 다시 묻는다. 목록이 오면 마지막 답이 `reading: true`여도 멈춘다
 - MSW 핸들러 `apps/playback/web/src/entities/rule/api/rule.msw.ts`는 검증 세션이 넘기기 전에 쓴다
-- 테스트: AC-161. 계약의 열쇠 타입마다 `Record<열쇠, true>`로 값을 빠짐없이 적고(빠지면 타입 검사가 잡는다), 그 값이 든 답을 `requestJson`으로 받아 모두 통과하는지 본다. 낱말 파일과 쿼리 팩토리는 선언이라 테스트하지 않는다(testing.md §0). 실패의 갈래는 화면의 통합 테스트가 본다: 꼴이 다른 답은 step 4의 AC-160과 step 7의 AC-158, 답이 없음은 AC-158
+- 테스트: AC-161. 계약의 열쇠 타입마다 `Record<열쇠, true>`로 값을 빠짐없이 적고(빠지면 타입 검사가 잡는다), 그 값이 든 답 넷을 쿼리 팩토리로 받아 보낸 것과 같은지 본다. 테스트는 `entities/rule/api/rule-queries.test.ts`다. 낱말 파일과 쿼리 팩토리는 선언이라 테스트하지 않는다(testing.md §0). 실패의 갈래는 화면의 통합 테스트가 본다: 꼴이 다른 답은 step 4의 AC-160과 step 7의 AC-158, 답이 없음은 AC-158
 - 멈춤: 없음
 - 예상 냄새: `duplicated_code`: 응답마다 fetch를 다시 쓰지 않는다. `shotgun_surgery`: 낱말을 두 파일에 두지 않는다
 
