@@ -44,7 +44,8 @@
       "step": 6,
       "name": "running-work",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 b39fa25"
     },
     {
       "step": 7,
