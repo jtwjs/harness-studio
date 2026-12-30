@@ -1,5 +1,5 @@
 import { createReadStream } from "node:fs";
-import { readdir } from "node:fs/promises";
+import { readdir, readFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { createInterface } from "node:readline";
 import {
@@ -11,10 +11,24 @@ import {
   textOf,
 } from "./log-lines.ts";
 
+type Place = {
+  branch: string | null;
+  /** 그 줄을 쓸 때의 작업 폴더다. 경로 전체다. */
+  folder: string | null;
+};
+
 export type SessionEvent =
-  | { kind: "call"; call: string; message: string; tool: string; atMs: number }
+  | ({
+      kind: "call";
+      call: string;
+      message: string;
+      tool: string;
+      atMs: number;
+      /** 경로를 뺀 파일이나 폴더의 이름이다. */
+      targetName: string | null;
+    } & Place)
   | { kind: "result"; call: string; failed: boolean; atMs: number }
-  | { kind: "user"; atMs: number };
+  | ({ kind: "user"; atMs: number } & Place);
 
 export type SessionEvents = {
   /** 파일의 줄 차례다. 시각의 차례가 아닐 수 있다. */
@@ -36,6 +50,7 @@ export type SessionTexts = {
 };
 
 const SESSION_EXTENSION = ".jsonl";
+const AGENT_INFO_EXTENSION = ".meta.json";
 
 /** `origin`이 없는 줄 가운데 명령의 출력과 알림의 앞부분이다. */
 const NOT_TYPED_PREFIXES = [
@@ -75,6 +90,19 @@ const isTypedWhileWorking = (line: Fields) => {
   return type === "queued_command" && isFromHuman(origin);
 };
 
+const placeOf = (line: Fields): Place => ({
+  branch: textOf(line.gitBranch),
+  folder: textOf(line.cwd),
+});
+
+const targetNameOf = (input: unknown) => {
+  const { file_path, notebook_path, path } = fieldsOf(input);
+  const target = textOf(file_path) ?? textOf(notebook_path) ?? textOf(path);
+  const name = basename(target ?? "");
+
+  return name === "" ? null : name;
+};
+
 const callEvent = (
   line: Fields,
   block: Fields,
@@ -85,8 +113,22 @@ const callEvent = (
   const tool = textOf(block.name);
   if (message === null || call === null || tool === null) return null;
 
-  return { kind: "call", call, message, tool, atMs };
+  return {
+    kind: "call",
+    call,
+    message,
+    tool,
+    atMs,
+    targetName: targetNameOf(block.input),
+    ...placeOf(line),
+  };
 };
+
+const userEvent = (line: Fields, atMs: number): SessionEvent => ({
+  kind: "user",
+  atMs,
+  ...placeOf(line),
+});
 
 const resultEvent = (block: Fields, atMs: number): SessionEvent | null => {
   const call = textOf(block.tool_use_id);
@@ -108,10 +150,10 @@ const eventsOf = (line: Fields, atMs: number): (SessionEvent | null)[] => {
         return results.map((block) => resultEvent(block, atMs));
       }
 
-      return isTypedText(line) ? [{ kind: "user", atMs }] : [];
+      return isTypedText(line) ? [userEvent(line, atMs)] : [];
     }
     case "attachment":
-      return isTypedWhileWorking(line) ? [{ kind: "user", atMs }] : [];
+      return isTypedWhileWorking(line) ? [userEvent(line, atMs)] : [];
     default:
       return [];
   }
@@ -193,11 +235,36 @@ export const findSubagentFiles = async (
     .map((name) => join(dir, name));
 };
 
+/** 이 에이전트를 맡긴 호출의 번호다. */
+export const readDelegatingCall = async (
+  agentFile: string,
+): Promise<string | null> => {
+  const infoFile = join(
+    dirname(agentFile),
+    `${basename(agentFile, SESSION_EXTENSION)}${AGENT_INFO_EXTENSION}`,
+  );
+  const text = await readFile(infoFile, "utf8").catch(() => "");
+
+  return textOf(fieldsOf(parseJson(text)?.value).toolUseId);
+};
+
+const withoutRepeatedCalls = (events: SessionEvent[]) => {
+  const seen = new Set<string>();
+
+  return events.filter((event) => {
+    if (event.kind !== "call") return true;
+    if (seen.has(event.call)) return false;
+    seen.add(event.call);
+
+    return true;
+  });
+};
+
 const collectEvents = async (
   file: string,
   see: (line: Fields) => void,
 ): Promise<SessionEvents | null> => {
-  const events: SessionEvent[] = [];
+  const read: SessionEvent[] = [];
   let brokenLines = 0;
 
   try {
@@ -205,7 +272,7 @@ const collectEvents = async (
       const json = parseJson(text);
       const parsed = json && parseLine(json.value);
       if (parsed) {
-        events.push(...parsed);
+        read.push(...parsed);
         see(fieldsOf(json.value));
       } else if (json || !unterminated) brokenLines += 1;
     }
@@ -213,6 +280,7 @@ const collectEvents = async (
     return null;
   }
 
+  const events = withoutRepeatedCalls(read);
   const lastMs = events
     .filter((event) => event.kind !== "user")
     .reduce((latest, { atMs }) => Math.max(latest, atMs), -Infinity);

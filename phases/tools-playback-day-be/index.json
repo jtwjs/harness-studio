@@ -7,47 +7,57 @@
     {
       "step": 1,
       "name": "hook-log-cells",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "훅 기록의 새 칸 여섯을 읽고 지운 훅의 줄을 한 자리에서 뺀다. 테스트 693ab95, 구현 3628462. 두 판정 모두 0"
     },
     {
       "step": 2,
       "name": "session-events",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "행동에서 브랜치 · 폴더 · 대상의 이름을 추리고 맡긴 에이전트를 부른 번호를 읽는다. 테스트 9533a68, 구현 1b8515f. 두 판정 모두 0"
     },
     {
       "step": 3,
       "name": "work-log",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "작업 기록에서 트랙의 이름과 단계의 할 일 · 이유를 읽는다. 테스트 2a3c703, 구현 4b60427. 두 판정 모두 0"
     },
     {
       "step": 4,
       "name": "projects",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "세션을 본 클론마다의 프로젝트에 놓고 이름 · 주소의 값 · 약자 · 색의 차례를 짓는다. 테스트 4ea0096, 구현 821c288. 두 판정 모두 0"
     },
     {
       "step": 5,
-      "name": "works",
+      "name": "user-wait",
       "status": "pending",
       "tdd": true
     },
     {
       "step": 6,
-      "name": "action-stages",
+      "name": "works",
       "status": "pending",
       "tdd": true
     },
     {
       "step": 7,
-      "name": "day-model",
+      "name": "action-stages",
       "status": "pending",
       "tdd": true
     },
     {
       "step": 8,
+      "name": "day-model",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 9,
       "name": "day-routes",
       "status": "pending",
       "tdd": true

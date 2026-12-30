@@ -1,32 +1,27 @@
-# Step 7: day-model
+# Step 7: action-stages
 
 ## 읽어야 할 파일
 
 - CLAUDE.md
 - 아래 설계문서는 적힌 칸만 읽는다. 제목을 grep으로 찾아 그 칸의 줄만 열고, 파일을 통째로 열지 않는다. 모자라면 필요한 칸 이름을 하나 더 찾아 연다
 - docs/plans/playback-first-2026-12-29/PRD.md: 「무엇을」
-- docs/plans/playback-first-2026-12-29/PRD.md: 「수용 조건」의 AC-9 · AC-164 · AC-166 · AC-173 · AC-176 · AC-180
-- docs/plans/playback-first-2026-12-29/PRD.md: 「범위」의 「어긋난 작업」의 뜻(제목이 아니라 글자로 찾는다)
-- docs/plans/playback-first-2026-12-29/ARCHITECTURE.md: 「불변 규칙」의 R-4 · R-14 · 「세는 법」의 「또 막힘」 · 「훅에 막힌 행동은」 · 「날은 이 컴퓨터의」로 시작하는 줄
-- apps/playback/server/src/model/scenes.ts(다음 행동을 고르는 법) · apps/playback/server/src/model/works.ts · apps/playback/server/src/model/action-stages.ts · apps/playback/server/src/contract.ts의 `DayResponse`
+- docs/plans/playback-first-2026-12-29/PRD.md: 「수용 조건」의 AC-165 · AC-167 · AC-168 · 「상황별 동작」의 「타임라인에서 행동의 단계를 정한다」
+- docs/plans/playback-first-2026-12-29/ARCHITECTURE.md: 「불변 규칙」의 R-7 · R-19 · 「세는 법」의 「단계는 이 차례로 정한다」 줄
+- apps/playback/server/src/sources/hook-log.ts · apps/playback/server/src/contract.ts의 `DayAction`
 - .claude/rules/typescript.md · .claude/rules/secrets.md · .claude/rules/every-change.md · .claude/rules/code-smells.md. 첫 파일을 쓰기 전에 읽는다
 
 ## 의도
 
-- 채우는 수용 조건: AC-164 · AC-176 · AC-180 가운데 타임라인의 답, AC-9 · AC-166 · AC-173의 서버 쪽. 막힘이 어디서 되풀이됐는지를 서버 한 곳에서 정한다
+- 채우는 수용 조건: AC-165 · AC-167 · AC-168. 모르는 단계를 짐작으로 채우지 않고, 어떻게 알았는지를 값으로 남긴다
 
 ## 작업
 
-- `apps/playback/server/src/model/day.ts`: `buildDay(...)`: `Omit<DayResponse, "measured">`. 파일을 읽지 않는 순수 함수다
-- 고른 날의 0시부터 다음 날 0시 앞까지 부른 행동만 싣는다. 이 컴퓨터의 시간대다. 단계와 작업은 그날 앞의 행동까지 보고 정한 뒤 자른다
-- 막은 훅: 그 부른 번호의 거절 줄로 찾는다. 하나도 없으면 훅 기록에서 결과가 막음이고 출처가 빈 줄로 찾는다. `origin`이 `project`인 거절 줄은 넣지 않는다. 훅 이름을 정하는 법은 `hook-rows.ts`의 `createHookOf`를 쓴다. 한 행동을 훅 둘이 막았으면 `blocks`가 둘이다
-- `nextCall`: 막힌 결과를 받은 뒤, 같은 에이전트가 새 메시지에서 부른 첫 호출이다. `scenes.ts`가 고르는 법과 같아야 한다. 같은 일을 하는 함수가 있으면 꺼내 같이 쓴다
-- `again`: 앞의 막힌 행동의 `nextCall`이 이 행동이고, 둘을 막은 훅이 같다
-- `drifted`는 PRD의 뜻대로다. 규칙 위반은 이 phase에서 읽지 않으니 훅의 막힘으로만 정하고, 그 한계를 함수의 주석에 한 줄로 적는다
-- `hasStageRecord`: 그날의 훅 기록 줄 가운데 단계 칸이 있는 줄이 하나라도 있다. 「모름」이 적힌 줄도 있는 것으로 본다
-- 못 읽은 에이전트 기록은 작업마다와 그날의 수를 낸다. 그날에 드는지는 그 세션이 그날 한 행동이 있는지로 본다
+- `apps/playback/server/src/model/action-stages.ts`: `stageActions({ calls, hookLines }): Map<string, Pick<DayAction, "stage" | "stageSource">>`
+- 차례: ① 맡긴 에이전트의 행동이면 맡긴 행동의 단계이고 `delegated`다. 스스로의 훅 기록 줄은 보지 않는다. 맡긴 행동을 못 찾으면 `unknown`과 `none`이다. 맡긴 에이전트가 또 맡긴 것도 같은 법으로 끝까지 올라간다 ② 그 부른 번호의 줄에 단계가 있으면 그 단계이고 `record`다 ③ 줄이 없거나 단계 칸이 없으면 같은 세션의 본 에이전트가 바로 앞에 한 행동의 단계이고 `carried`다. 앞이 `unknown`이면 `unknown`과 `none`이다 ④ 앞이 없으면 `unknown`과 `none`이다
+- 기록의 글자와 열쇠: 설계 `design` · 계획 `plan` · 구현 `implement` · 리뷰 `review` · 회고 `retro` · 마무리 `wrap-up` · 단계 밖 `outside`. 「모름」과 모르는 글자는 `unknown`이다. `stageBy`가 `conflict`이면 `unknown`이다. 이 셋은 줄이 있으니 `record`다. 앞에서 잇지 않는다
+- 같은 부른 번호의 줄이 여럿이고 단계가 갈리면 때가 가장 이른 줄을 쓴다
 - 멈춤: 없음. 서버의 장부가 없다
-- 예상 냄새: `long_parameter_list`: 재료를 객체 하나로 받는다. `duplicate_code`: 다음 행동을 고르는 법을 두 번 쓰지 않는다
+- 예상 냄새: `mysterious_name`: 기록의 글자와 열쇠를 잇는 표는 이 파일 한 곳에 둔다
 
 ## Acceptance Criteria
 

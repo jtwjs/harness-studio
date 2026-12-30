@@ -7,14 +7,16 @@
     {
       "step": 1,
       "name": "v1-values",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "승인된 색과 글자의 값을 두 판에 넣고 옛 이름을 지운다. 테스트 b6aa093, 구현 740c736. 두 판정 모두 0"
     },
     {
       "step": 2,
       "name": "day-entity",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "하루의 답을 검사해 받고 단계 · 도구 · 때의 글자를 한 곳에 둔다. 테스트 1e66b0c, 구현 ac45e9b. 두 판정 모두 0"
     },
     {
       "step": 3,

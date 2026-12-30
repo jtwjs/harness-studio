@@ -33,6 +33,9 @@ const call = (id: string, message: string): SessionEvent => ({
   message,
   tool: "Bash",
   atMs: 0,
+  branch: "feature/sample",
+  folder: "/work/sample-repo",
+  targetName: null,
 });
 const result = (id: string, failed = false): SessionEvent => ({
   kind: "result",
@@ -40,7 +43,12 @@ const result = (id: string, failed = false): SessionEvent => ({
   failed,
   atMs: 0,
 });
-const typed: SessionEvent = { kind: "user", atMs: 0 };
+const typed: SessionEvent = {
+  kind: "user",
+  atMs: 0,
+  branch: "feature/sample",
+  folder: "/work/sample-repo",
+};
 
 const session = (events: SessionEvent[], lastMinutesAgo = 60) => ({
   events,

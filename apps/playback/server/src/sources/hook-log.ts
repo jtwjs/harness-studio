@@ -16,6 +16,13 @@ export type HookLine = {
   word: string;
   session: string | null;
   test: boolean;
+  call: string | null;
+  branch: string | null;
+  /** 기록의 글자 그대로다. */
+  stage: string | null;
+  stageBy: string | null;
+  mainRepo: string | null;
+  track: string | null;
 };
 
 type Outside = "project" | "gate" | "other";
@@ -78,8 +85,9 @@ const SAW_TARGET: Record<HookOutcome, boolean> = {
   unseen: false,
 };
 
-const KNOWN_CELLS = 9;
+const KNOWN_CELLS = 14;
 const TEST_SESSION = "test";
+const UNKNOWN_TRACK = "모름";
 
 const OUTCOMES = Object.keys(WORDS) as HookOutcome[];
 
@@ -98,9 +106,25 @@ const outsideOf = (origin: string): Outside | null => {
   return origin === "project" || origin === "gate" ? origin : "other";
 };
 
+const filledOf = (cell: string | undefined) =>
+  cell === undefined || cell === "" ? null : cell;
+
+const contextOf = (cells: string[]) => {
+  const [call, , branch, stage, stageBy, mainRepo, track] = cells.slice(7);
+
+  return {
+    call: filledOf(call),
+    branch: filledOf(branch),
+    stage: filledOf(stage),
+    stageBy: filledOf(stageBy),
+    mainRepo: filledOf(mainRepo),
+    track: track === UNKNOWN_TRACK ? null : filledOf(track),
+  };
+};
+
 const parseLine = ({ text, unterminated }: LogLine): ParsedLine[] => {
   const cells = text.split("\t");
-  const [at, repo, hook, word, , detail, session = "", , origin = ""] = cells;
+  const [at, repo, hook, word, , detail, session, , origin = ""] = cells;
   if (
     at === undefined ||
     repo === undefined ||
@@ -126,8 +150,9 @@ const parseLine = ({ text, unterminated }: LogLine): ParsedLine[] => {
         hook,
         outcome: outcomeOf(word, detail),
         word,
-        session: test || session === "" ? null : session,
+        session: test ? null : filledOf(session),
         test,
+        ...contextOf(cells),
       },
       outside: outsideOf(origin),
       wider: cells.length > KNOWN_CELLS,
