@@ -83,17 +83,30 @@ export async function* readLines(
   yield* takeLine(true);
 }
 
+type LogExtension = ".jsonl" | ".tsv";
+
+/** 폴더를 읽지 못하면 비어 있다. */
+export const findLogFiles = async (
+  dir: string | null,
+  extension: LogExtension,
+): Promise<string[]> => {
+  if (dir === null) return [];
+  const names = await readdir(dir).catch(() => []);
+
+  return names
+    .filter((name) => name.endsWith(extension))
+    .sort()
+    .map((name) => join(dir, name));
+};
+
 /** 폴더를 읽지 못하면 줄도 못 읽은 파일도 없다. `null`은 설정하지 않은 폴더다. */
 export const readLogLines = async (
   dir: string | null,
-  extension: ".jsonl" | ".tsv",
+  extension: LogExtension,
 ): Promise<{ lines: LogLine[]; unreadableFiles: number }> => {
-  if (dir === null) return { lines: [], unreadableFiles: 0 };
-
-  const names = await readdir(dir).catch(() => []);
-  const files = names.filter((name) => name.endsWith(extension)).sort();
+  const files = await findLogFiles(dir, extension);
   const texts = await Promise.all(
-    files.map((name) => readFile(join(dir, name), "utf8").catch(() => null)),
+    files.map((file) => readFile(file, "utf8").catch(() => null)),
   );
 
   return {

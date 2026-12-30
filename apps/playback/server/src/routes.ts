@@ -6,6 +6,7 @@ import type {
   ActionSourceResponse,
   ActivityResponse,
   ApiError,
+  ChangeEvent,
   DayResponse,
   FolderKey,
   Measured,
@@ -17,7 +18,7 @@ import type {
   StatusResponse,
   WorkStagesResponse,
 } from "./contract.ts";
-import { createDayReader, isDay } from "./day-routes.ts";
+import { createDayReader, createProjectFinder, isDay } from "./day-routes.ts";
 import {
   blockedByRepo,
   buildHookRows,
@@ -31,6 +32,11 @@ import { firstFound, mapInBatches } from "./sources/file-memory.ts";
 import { readHookLog } from "./sources/hook-log.ts";
 import { fieldsOf, numberOf, parseJson } from "./sources/log-lines.ts";
 import { findCheckout } from "./sources/main-clone.ts";
+import {
+  createRecordWatch,
+  findTouched,
+  lookAtRecords,
+} from "./sources/record-watch.ts";
 import { withoutRemovedHooks } from "./sources/removed-hooks.ts";
 import {
   findRepoRoot,
@@ -50,8 +56,15 @@ import {
 } from "./sources/session-log.ts";
 
 const KNOWN_RECORDS_VERSION = 3;
+const LOOK_EVERY_MS = 1000;
 
-type Deps = { config: Config; home: string; now: () => Date };
+type Deps = {
+  config: Config;
+  home: string;
+  now: () => Date;
+  /** 기록을 다시 보기까지의 기다림이다. 없으면 1초다. */
+  wait?: () => Promise<void>;
+};
 type OpenedIndex = {
   index: SessionIndex;
   /** 자료 폴더를 품은 레포다. 색인을 열 때 본 값이다. */
@@ -60,6 +73,8 @@ type OpenedIndex = {
 type Context = Deps &
   OpenedIndex & {
     days: ReturnType<typeof createDayReader>;
+    projects: ReturnType<typeof createProjectFinder>;
+    watch: ReturnType<typeof createRecordWatch>;
     isReadingAhead: () => boolean;
   };
 
@@ -569,6 +584,34 @@ const answerWorkStages = (context: Context, project: string, work: string) =>
     context.days.readWorkStages(logs, project, work),
   );
 
+const eventText = (event: ChangeEvent) =>
+  `event: change\ndata: ${JSON.stringify(event)}\n\n`;
+
+const answerEvents = ({ watch }: Context) => {
+  const encoder = new TextEncoder();
+  let stop = () => {};
+  const body = new ReadableStream<Uint8Array>({
+    start: (controller) => {
+      controller.enqueue(encoder.encode(": open\n\n"));
+      stop = watch.listen((projects) => {
+        controller.enqueue(encoder.encode(eventText({ projects })));
+      });
+    },
+    cancel: () => {
+      stop();
+    },
+  });
+
+  return Promise.resolve(
+    new Response(body, {
+      headers: {
+        "Content-Type": "text/event-stream",
+        "Cache-Control": "no-store",
+      },
+    }),
+  );
+};
+
 const ROUTES: Route[] = [
   { shape: "/api/status", path: /^\/api\/status$/, answer: answerStatus },
   { shape: "/api/rules", path: /^\/api\/rules$/, answer: answerRules },
@@ -622,6 +665,7 @@ const ROUTES: Route[] = [
     path: /^\/api\/projects\/([^/]+)\/works\/([^/]+)\/stages$/,
     answer: answerWorkStages,
   },
+  { shape: "/api/events", path: /^\/api\/events$/, answer: answerEvents },
 ];
 
 const decode = (text: string) => {
@@ -698,6 +742,15 @@ const shareOnce = <Value>(make: () => Promise<Value>) => {
   };
 };
 
+const withoutThrowing = async (run: () => Promise<void>) => {
+  try {
+    await run();
+  } catch (error) {
+    // 예외의 메시지에는 경로가 들 수 있다.
+    console.error(error instanceof Error ? error.name : typeof error);
+  }
+};
+
 const indexAll = async ({ config, index }: Context) => {
   const sessionFiles = await findSessionFiles(config.sessionLogDir);
   const files = await mapInBatches([...sessionFiles.values()], async (file) => [
@@ -717,27 +770,38 @@ export const createPlayback = (
   let isReadingAhead = false;
   const prepare = shareOnce(async (): Promise<Context> => {
     const opened = await openIndex(deps);
+    const days = createDayReader({ ...deps, index: opened.index });
+    const projects = createProjectFinder(async () =>
+      days.readSessionProjects(await readLogs(deps.config)),
+    );
 
     return {
       ...deps,
       ...opened,
-      days: createDayReader({ ...deps, index: opened.index }),
+      days,
+      projects,
+      watch: createRecordWatch({
+        look: () => lookAtRecords(deps),
+        projectsOf: async (changes) =>
+          projects.findProjectsOf(await findTouched(deps, changes)),
+        wait: deps.wait ?? (() => Bun.sleep(LOOK_EVERY_MS)),
+      }),
       isReadingAhead: () => isReadingAhead,
     };
   });
 
   return {
     handle: (request) => handle(request, prepare),
-    readAhead: async () => {
-      isReadingAhead = true;
-      try {
-        await indexAll(await prepare());
-      } catch (error) {
-        // 예외의 메시지에는 경로가 들 수 있다.
-        console.error(error instanceof Error ? error.name : typeof error);
-      } finally {
-        isReadingAhead = false;
-      }
-    },
+    readAhead: () =>
+      withoutThrowing(async () => {
+        isReadingAhead = true;
+        try {
+          await indexAll(await prepare());
+        } finally {
+          isReadingAhead = false;
+        }
+        const { watch, projects } = await prepare();
+        watch.announce(await projects.findAll());
+      }),
   };
 };

@@ -19,6 +19,7 @@ import { readBaseBranches } from "./sources/base-branch.ts";
 import { firstFound, mapInBatches } from "./sources/file-memory.ts";
 import type { HookLine, HookLog } from "./sources/hook-log.ts";
 import { findMainClone } from "./sources/main-clone.ts";
+import type { Touched } from "./sources/record-watch.ts";
 import type { Judgment, RuleLog } from "./sources/rule-log.ts";
 import { findStartFolder, type SessionIndex } from "./sources/session-index.ts";
 import {
@@ -50,6 +51,12 @@ type AgentSource = Pick<
   Parameters<typeof buildDay>[0]["files"][number],
   "session" | "agent" | "delegated"
 > & { path: string };
+
+type SessionProjects = {
+  keys: string[];
+  /** 시험 세션과 프로젝트를 모르는 세션은 `null`이다. 시작 폴더가 아직 안 적힌 세션은 없다. */
+  keyOf: Map<string, string | null>;
+};
 
 const DAY_SHAPE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -200,6 +207,47 @@ const countGuessed = (
   });
 };
 
+/**
+ * 바뀐 세션의 프로젝트를 낸다. 찾지 못한 세션이 있으면 모든 프로젝트다.
+ * 자리는 담아 두고 모르는 세션이 나올 때만 `read`를 다시 부른다.
+ */
+export const createProjectFinder = (
+  read: () => Promise<SessionProjects | null>,
+) => {
+  let known: SessionProjects | null = null;
+  /** 줄에만 나온 세션이다. 줄마다 다시 찾지 않게 하고, 파일이 생기면 다시 찾는다. */
+  const missing = new Set<string>();
+
+  const isNew = ({ session, hasFile }: Touched) =>
+    session !== null &&
+    known?.keyOf.has(session) !== true &&
+    (hasFile || !missing.has(session));
+
+  return {
+    findAll: async (): Promise<string[]> => {
+      known = await read();
+
+      return known?.keys ?? [];
+    },
+    findProjectsOf: async (touched: Touched[]): Promise<string[]> => {
+      if (known === null || touched.some(isNew)) known = await read();
+      if (known === null) return [];
+
+      const { keys, keyOf } = known;
+      const found = touched.map(({ session }) => {
+        const key = session === null ? undefined : keyOf.get(session);
+        if (session !== null && key === undefined) missing.add(session);
+
+        return key;
+      });
+
+      return found.includes(undefined)
+        ? keys
+        : [...new Set(found.flatMap((key) => key ?? []))];
+    },
+  };
+};
+
 /** `sessionOf`는 이미 색인에 맞춘 파일에서 그 세션으로 간다. */
 const createSessionLookup = (
   index: SessionIndex,
@@ -297,6 +345,31 @@ export const createDayReader = (settings: Settings) => {
     }));
   };
 
+  const readSessionProjects = async (
+    logs: Logs,
+  ): Promise<SessionProjects | null> => {
+    const places = await findPlaces(logs);
+    if (places === null) return null;
+
+    const names = nameProjects(projectsIn(places));
+    const found = await mapInBatches(
+      [...logs.sessionFiles],
+      async ([session, path]) => {
+        const place = places.get(session);
+        const key = place ? (names.get(place.project)?.key ?? null) : null;
+        const isStarted =
+          place !== undefined || (await findStartFolder(index, path)) !== null;
+
+        return isStarted ? [[session, key] as const] : [];
+      },
+    );
+
+    return {
+      keys: [...names.values()].map(({ key }) => key),
+      keyOf: new Map(found.flat()),
+    };
+  };
+
   const readLastDays = (projects: Project[]): Promise<ProjectRow[]> =>
     mapInBatches(projects, async ({ row, files }) => ({
       ...row,
@@ -384,6 +457,7 @@ export const createDayReader = (settings: Settings) => {
   };
 
   return {
+    readSessionProjects,
     readProjects: async (
       logs: Logs,
     ): Promise<ProjectRow[] | Extract<ApiErrorKey, "unreadable">> => {

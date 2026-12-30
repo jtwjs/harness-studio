@@ -85,6 +85,7 @@ const SAW_TARGET: Record<HookOutcome, boolean> = {
   unseen: false,
 };
 
+export const HOOK_LOG_EXTENSION = ".tsv";
 const KNOWN_CELLS = 14;
 const TEST_SESSION = "test";
 const UNKNOWN_TRACK = "모름";
@@ -160,8 +161,19 @@ const parseLine = ({ text, unterminated }: LogLine): ParsedLine[] => {
   ];
 };
 
+/** 그 줄의 세션이다. 모르면 `null`이고, 시험 줄은 비어 있다. */
+export const hookSessionsIn = (logLine: LogLine): (string | null)[] =>
+  parseLine(logLine).flatMap((entry) => {
+    if (entry.kind === "broken") return [null];
+
+    return entry.line.test ? [] : [entry.line.session];
+  });
+
 export const readHookLog = async (dir: string | null): Promise<HookLog> => {
-  const { lines: logLines, unreadableFiles } = await readLogLines(dir, ".tsv");
+  const { lines: logLines, unreadableFiles } = await readLogLines(
+    dir,
+    HOOK_LOG_EXTENSION,
+  );
   const parsed = logLines.flatMap(parseLine);
   const read = parsed.filter((entry) => entry.kind === "read");
   const byTime = read

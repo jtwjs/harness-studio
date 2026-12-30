@@ -72,6 +72,7 @@ export type SessionTexts = {
 export const READER_VERSION = 1;
 
 const SESSION_EXTENSION = ".jsonl";
+const HELPER_FOLDER = "subagents";
 const AGENT_INFO_EXTENSION = ".meta.json";
 const SHELL_TOOL = "Bash";
 
@@ -347,7 +348,7 @@ export const findSubagentFiles = async (
   const dir = join(
     dirname(sessionFile),
     basename(sessionFile, SESSION_EXTENSION),
-    "subagents",
+    HELPER_FOLDER,
   );
   const names = await readdir(dir).catch(() => []);
 
@@ -356,6 +357,15 @@ export const findSubagentFiles = async (
     .sort()
     .map((name) => join(dir, name));
 };
+
+export const isSubagentFile = (path: string) =>
+  basename(dirname(path)) === HELPER_FOLDER;
+
+/** 맡긴 에이전트의 파일이면 맡긴 세션이다. */
+export const sessionOfFile = (path: string): string =>
+  isSubagentFile(path)
+    ? basename(dirname(dirname(path)))
+    : basename(path, SESSION_EXTENSION);
 
 /** 이 에이전트를 맡긴 호출의 번호다. */
 export const readDelegatingCall = async (
