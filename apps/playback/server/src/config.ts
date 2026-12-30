@@ -69,7 +69,7 @@ export const readConfig = (
 };
 
 /** 아직 없는 경로는 있는 가장 가까운 윗폴더까지만 링크를 푼다. */
-const realPathOf = (path: string): string => {
+export const realPathOf = (path: string): string => {
   const absolute = resolve(path);
   try {
     return realpathSync(absolute);

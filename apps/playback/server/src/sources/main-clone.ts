@@ -14,20 +14,34 @@ const cloneOfGitFile = async (folder: string, gitFile: string) => {
   return WORKTREE_GIT_DIR.exec(resolve(folder, gitDir))?.[1] ?? folder;
 };
 
-/** 지워진 폴더여도 남아 있는 윗폴더에서 이어 찾는다. */
-export const findMainClone = async (
+/**
+ * `.git`이 있는 가장 가까운 폴더다. 워크트리면 본 클론이 아니라 워크트리다.
+ * 지워진 폴더여도 남아 있는 윗폴더에서 이어 찾는다.
+ */
+export const findCheckout = async (
   folder: string,
   home: string,
 ): Promise<string | null> => {
   const isHomeOrAbove = isInside(home, folder);
   if (isHomeOrAbove) return null;
 
-  const git = join(folder, ".git");
-  const stats = await stat(git).catch(() => null);
-  if (stats?.isDirectory()) return folder;
-  if (stats?.isFile()) return cloneOfGitFile(folder, git);
+  const stats = await stat(join(folder, ".git")).catch(() => null);
+  if (stats?.isDirectory() || stats?.isFile()) return folder;
 
   const parent = dirname(folder);
 
-  return parent === folder ? null : findMainClone(parent, home);
+  return parent === folder ? null : findCheckout(parent, home);
+};
+
+export const findMainClone = async (
+  folder: string,
+  home: string,
+): Promise<string | null> => {
+  const checkout = await findCheckout(folder, home);
+  if (checkout === null) return null;
+
+  const git = join(checkout, ".git");
+  const stats = await stat(git).catch(() => null);
+
+  return stats?.isFile() ? cloneOfGitFile(checkout, git) : checkout;
 };

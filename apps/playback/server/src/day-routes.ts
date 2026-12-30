@@ -11,21 +11,14 @@ import { buildDay, dayRangeOf } from "./model/day.ts";
 import { dayKey } from "./model/hook-rows.ts";
 import { nameProjects, placeSessions } from "./model/projects.ts";
 import { readBaseBranches } from "./sources/base-branch.ts";
-import {
-  createFileMemory,
-  type FileMemory,
-  firstFound,
-  mapInBatches,
-} from "./sources/file-memory.ts";
+import { firstFound, mapInBatches } from "./sources/file-memory.ts";
 import type { HookLog } from "./sources/hook-log.ts";
 import { findMainClone } from "./sources/main-clone.ts";
 import type { RuleLog } from "./sources/rule-log.ts";
+import { findStartFolder, type SessionIndex } from "./sources/session-index.ts";
 import {
   findSubagentFiles,
   readDelegatingCall,
-  readFirstFacts,
-  readSession,
-  type SessionEvents,
 } from "./sources/session-log.ts";
 import { readWorkLog } from "./sources/work-log.ts";
 
@@ -34,7 +27,7 @@ type Logs = {
   hookLog: HookLog;
   sessionFiles: Map<string, string>;
 };
-type Settings = { config: Config; home: string };
+type Settings = { config: Config; home: string; index: SessionIndex };
 
 type SessionFile = { session: string; path: string; mtimeMs: number };
 type Project = {
@@ -47,12 +40,6 @@ type AgentSource = Pick<
   Parameters<typeof buildDay>[0]["files"][number],
   "session" | "agent" | "delegated"
 > & { path: string };
-type CallTime = { call: string; atMs: number };
-type DayMemory = {
-  events: FileMemory<SessionEvents>;
-  /** 지금까지 부른 가장 이른 날의 0시다. */
-  fromMs: number;
-};
 
 const DAY_SHAPE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -74,17 +61,7 @@ const folderRemains = (folder: string) =>
     (error: unknown) => !isMissing(error),
   );
 
-const readCallTimes = async (file: string): Promise<CallTime[] | null> => {
-  const read = await readSession(file);
-
-  return (
-    read?.events
-      .filter((event) => event.kind === "call")
-      .map(({ call, atMs }) => ({ call, atMs })) ?? null
-  );
-};
-
-const lastDayOf = (calls: CallTime[]) =>
+const lastDayOf = (calls: { atMs: number }[]) =>
   calls.length === 0
     ? null
     : dayKey(
@@ -110,15 +87,17 @@ const findChangedTimes = async (
 
 const placeFiles = async (
   { hookLog, sessionFiles }: Logs,
-  startFolders: FileMemory<string>,
-  { config, home }: Settings,
+  { config, home, index }: Settings,
 ): Promise<ReturnType<typeof placeSessions>> => {
-  const folderOf = await startFolders.readAll([...sessionFiles.values()]);
-  const started = [...sessionFiles].flatMap(([session, path]) => {
-    const folder = folderOf.get(path) ?? null;
+  const found = await mapInBatches(
+    [...sessionFiles],
+    async ([session, path]) => {
+      const folder = await findStartFolder(index, path);
 
-    return folder === null ? [] : [{ session, folder }];
-  });
+      return folder === null ? [] : [{ session, folder }];
+    },
+  );
+  const started = found.flat();
   const folders = [...new Set(started.map(({ folder }) => folder))];
   const seenFolders = new Map(
     await mapInBatches(folders, async (folder) => {
@@ -197,18 +176,11 @@ const countGuessed = (
 };
 
 export const createDayReader = (settings: Settings) => {
-  const { config } = settings;
-  const startFolders = createFileMemory(
-    async (file) => (await readFirstFacts(file)).startFolder,
-  );
-  const newestCalls = createFileMemory(readCallTimes);
-  const unknownCalls = createFileMemory(readCallTimes);
-  /** `readAll`이 넘기지 않은 파일을 버려서 프로젝트마다 따로 둔다. */
-  const dayMemories = new Map<string, DayMemory>();
+  const { config, index } = settings;
 
   const findPlaces = async (logs: Logs) =>
     (await canReadFolder(config.sessionLogDir))
-      ? placeFiles(logs, startFolders, settings)
+      ? placeFiles(logs, settings)
       : null;
 
   const findProjects = async (logs: Logs): Promise<Project[] | null> => {
@@ -230,74 +202,50 @@ export const createDayReader = (settings: Settings) => {
     }));
   };
 
-  const readLastDays = async (projects: Project[]): Promise<ProjectRow[]> => {
-    const newest = await newestCalls.readAll(
-      projects.flatMap(({ files }) =>
-        files.slice(0, 1).map(({ path }) => path),
+  const readLastDays = (projects: Project[]): Promise<ProjectRow[]> =>
+    mapInBatches(projects, async ({ row, files }) => ({
+      ...row,
+      lastDay: await firstFound(
+        files.map(({ path }) => path),
+        async (path) => {
+          await index.refresh([path]);
+
+          return lastDayOf(index.callTimesOf([path]));
+        },
       ),
-    );
-
-    return mapInBatches(projects, async ({ row, files }) => {
-      const [first = "", ...older] = files.map(({ path }) => path);
-      const lastDay =
-        lastDayOf(newest.get(first) ?? []) ??
-        (await firstFound(older, async (path) =>
-          lastDayOf((await readCallTimes(path)) ?? []),
-        ));
-
-      return { ...row, lastDay };
-    });
-  };
+    }));
 
   const countUnknown = async (
     { sessionFiles }: Logs,
     sessions: string[],
   ): Promise<SessionPlacesResponse["unknown"]> => {
-    const files = await mapInBatches(
+    const found = await mapInBatches(
       sessions.flatMap((session) => sessionFiles.get(session) ?? []),
       async (file) => [file, ...(await findSubagentFiles(file))],
     );
-    const callsOf = await unknownCalls.readAll(files.flat());
-    const calls = [...callsOf.values()].flatMap((read) => read ?? []);
+    const files = found.flat();
+    await index.refresh(files);
+    const calls = index.callTimesOf(files);
 
     return {
       sessions: sessions.length,
-      actions: new Set(calls.map(({ call }) => call)).size,
+      actions: calls.length,
       lastDay: lastDayOf(calls),
     };
   };
 
-  const memoryFor = (clone: string, fromMs: number): DayMemory => {
-    const last = dayMemories.get(clone);
-    const memory = {
-      events: last?.events ?? createFileMemory(readSession),
-      fromMs: Math.min(last?.fromMs ?? fromMs, fromMs),
-    };
-    dayMemories.set(clone, memory);
-
-    return memory;
-  };
-
-  const readAgents = async ({ clone, files }: Project, fromMs: number) => {
-    const memory = memoryFor(clone, fromMs);
-    const kept = await mapInBatches(
-      files.filter(({ mtimeMs }) => mtimeMs >= memory.fromMs),
-      async (file) => ({
-        isInDay: file.mtimeMs >= fromMs,
-        agents: await agentsOf(file),
-      }),
+  const readAgents = async ({ files }: Project, fromMs: number) => {
+    const found = await mapInBatches(
+      files.filter(({ mtimeMs }) => mtimeMs >= fromMs),
+      agentsOf,
     );
-    const eventsOf = await memory.events.readAll(
-      kept.flatMap(({ agents }) => agents.map(({ path }) => path)),
-    );
+    const agents = found.flat();
+    await index.refresh(agents.map(({ path }) => path));
 
-    return kept
-      .filter(({ isInDay }) => isInDay)
-      .flatMap(({ agents }) => agents)
-      .map(({ path, ...agent }) => ({
-        ...agent,
-        events: eventsOf.get(path)?.events ?? null,
-      }));
+    return agents.map(({ path, ...agent }) => ({
+      ...agent,
+      events: index.eventsOf(path)?.events ?? null,
+    }));
   };
 
   return {

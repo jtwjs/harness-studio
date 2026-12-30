@@ -18,6 +18,7 @@ import {
   type FoundFacts,
   parseSessionLine,
   READER_VERSION,
+  readFirstFacts,
   type SessionEvents,
 } from "./session-log.ts";
 
@@ -188,6 +189,13 @@ const createMatcher = (store: IndexQueries) => {
     return matching;
   };
 };
+
+/** 아직 맞추지 않은 파일은 앞부분만 읽는다. 끝까지 맞추지 않는다. */
+export const findStartFolder = async (
+  index: SessionIndex,
+  file: string,
+): Promise<string | null> =>
+  index.factsOf(file)?.startFolder ?? (await readFirstFacts(file)).startFolder;
 
 /** 세션 기록에서 추린 값을 자료 폴더에 두고, 바뀐 파일만 다시 읽는다. */
 export const openSessionIndex = (

@@ -1,6 +1,6 @@
 import { access, readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
-import { checkFolders, type Config, isInside } from "./config.ts";
+import { checkFolders, type Config, isInside, realPathOf } from "./config.ts";
 import type {
   ApiError,
   DayResponse,
@@ -23,14 +23,10 @@ import { orderRows, type RepoOf, type SessionFacts } from "./model/rows.ts";
 import { buildRuleRows } from "./model/rule-rows.ts";
 import { buildScenes, groupByCall, patternCounts } from "./model/scenes.ts";
 import { readSceneSource } from "./scene-source.ts";
-import {
-  createFileMemory,
-  firstFound,
-  type FileMemory,
-  mapInBatches,
-} from "./sources/file-memory.ts";
+import { firstFound, mapInBatches } from "./sources/file-memory.ts";
 import { readHookLog } from "./sources/hook-log.ts";
 import { fieldsOf, numberOf, parseJson } from "./sources/log-lines.ts";
+import { findCheckout } from "./sources/main-clone.ts";
 import { withoutRemovedHooks } from "./sources/removed-hooks.ts";
 import {
   findRepoRoot,
@@ -39,20 +35,29 @@ import {
 } from "./sources/rule-files.ts";
 import { readRuleLog } from "./sources/rule-log.ts";
 import {
+  findStartFolder,
+  openSessionIndex,
+  type SessionIndex,
+} from "./sources/session-index.ts";
+import {
   findSessionFiles,
   findSubagentFiles,
-  readFirstFacts,
-  readSession,
   type SessionEvents,
 } from "./sources/session-log.ts";
 
 const KNOWN_RECORDS_VERSION = 3;
 
 type Deps = { config: Config; home: string; now: () => Date };
-type Context = Deps & {
-  memory: FileMemory<SessionEvents>;
-  days: ReturnType<typeof createDayReader>;
+type OpenedIndex = {
+  index: SessionIndex;
+  /** 자료 폴더를 품은 레포다. 색인을 열 때 본 값이다. */
+  dataRepoRoots: string[];
 };
+type Context = Deps &
+  OpenedIndex & {
+    days: ReturnType<typeof createDayReader>;
+    isReadingAhead: () => boolean;
+  };
 
 type Logs = Awaited<ReturnType<typeof readLogs>>;
 type Records = Awaited<ReturnType<typeof readRecords>>;
@@ -109,7 +114,7 @@ type BlockedFiles = Map<string, SessionEvents[]>;
 
 const readBlockedFiles = async (
   { ruleLog, sessionFiles }: Logs,
-  memory: FileMemory<SessionEvents>,
+  index: SessionIndex,
 ): Promise<BlockedFiles> => {
   const blocked = new Set(ruleLog.denies.map(({ session }) => session));
   const sessions = await mapInBatches(
@@ -119,12 +124,12 @@ const readBlockedFiles = async (
       paths: [file, ...(await findSubagentFiles(file))],
     }),
   );
-  const read = await memory.readAll(sessions.flatMap(({ paths }) => paths));
+  await index.refresh(sessions.flatMap(({ paths }) => paths));
 
   return new Map(
     sessions.map(({ id, paths }) => [
       id,
-      paths.flatMap((path) => read.get(path) ?? []),
+      paths.flatMap((path) => index.eventsOf(path) ?? []),
     ]),
   );
 };
@@ -132,7 +137,7 @@ const readBlockedFiles = async (
 const readSessions = (
   { ruleLog, hookLog, sessionFiles }: Logs,
   blockedFiles: BlockedFiles,
-  tempRoots: string[],
+  { config: { tempRoots }, index }: Context,
 ): Promise<Session[]> => {
   const { denies, judgments, loads } = ruleLog;
   const named = new Set(
@@ -143,7 +148,7 @@ const readSessions = (
   const files = [...sessionFiles].filter(([id]) => named.has(id));
 
   return mapInBatches(files, async ([id, file]) => {
-    const { startFolder } = await readFirstFacts(file);
+    const startFolder = await findStartFolder(index, file);
 
     return {
       id,
@@ -205,7 +210,6 @@ const readRepos = async (sessions: Session[], home: string) => {
   }));
 
   return {
-    roots,
     rootOf: new Map(found.map(({ startFolder, root }) => [startFolder, root])),
     rules: read.flatMap(({ rules }): RepoRules[] => (rules ? [rules] : [])),
     unreadable: [
@@ -222,16 +226,16 @@ const readRepos = async (sessions: Session[], home: string) => {
 };
 
 const readRecords = async (
-  { config, home }: Deps,
+  context: Context,
   logs: Logs,
   blockedFiles: BlockedFiles,
 ) => {
-  const sessions = await readSessions(logs, blockedFiles, config.tempRoots);
+  const sessions = await readSessions(logs, blockedFiles, context);
   for (const { kind, lines } of logs.ruleLog.unreadKinds) {
     console.log(`읽지 않는 종류: ${kind} ${lines}줄`);
   }
 
-  return { ...logs, sessions, repos: await readRepos(sessions, home) };
+  return { ...logs, sessions, repos: await readRepos(sessions, context.home) };
 };
 
 const createRepoOf = ({ sessions, repos }: Records): RepoOf => {
@@ -296,7 +300,7 @@ const buildModel = (records: Records, now: Date) => {
 
 const readModel = async (context: Context) => {
   const logs = await readLogs(context.config);
-  const blockedFiles = await readBlockedFiles(logs, context.memory);
+  const blockedFiles = await readBlockedFiles(logs, context.index);
 
   return buildModel(
     await readRecords(context, logs, blockedFiles),
@@ -313,6 +317,7 @@ const readModelWithoutEvents = async (context: Context) => {
 
 const hasKnownLines = async (
   { ruleLog, hookLog, sessionFiles }: Records,
+  index: SessionIndex,
   key: FolderKey,
 ): Promise<boolean> => {
   switch (key) {
@@ -322,9 +327,8 @@ const hasKnownLines = async (
       return hookLog.first !== null;
     case "session-log":
       return (
-        (await firstFound(
-          [...sessionFiles.values()],
-          async (file) => (await readFirstFacts(file)).startFolder,
+        (await firstFound([...sessionFiles.values()], (file) =>
+          findStartFolder(index, file),
         )) !== null
       );
     case "data":
@@ -342,17 +346,32 @@ const readRecordsVersion = async (harnessDir: string | null) => {
   return numberOf(fieldsOf(parseJson(text)?.value).version);
 };
 
+/** 폴더가 레포나 기록 밖이어도 쓰지 못했을 수 있어, 색인을 연 결과를 따른다. */
+const readFolders = async (
+  { config, index, dataRepoRoots }: Context,
+  records: Records,
+): Promise<StatusResponse["folders"]> => {
+  const { problem } = index.state();
+  const folders = await checkFolders({
+    config,
+    repoRoots: dataRepoRoots,
+    hasKnownLines: (key) => hasKnownLines(records, index, key),
+  });
+
+  return folders.map((folder) =>
+    folder.key === "data" && problem !== null
+      ? { ...folder, state: problem }
+      : folder,
+  );
+};
+
 const answerStatus = async (context: Context) => {
   const { records, hooks, rules, measured } =
     await readModelWithoutEvents(context);
   const { ruleLog, hookLog, repos } = records;
 
   return json({
-    folders: await checkFolders({
-      config: context.config,
-      repoRoots: repos.roots,
-      hasKnownLines: (key) => hasKnownLines(records, key),
-    }),
+    folders: await readFolders(context, records),
     brokenLines: ruleLog.brokenLines + hookLog.brokenLines,
     unreadKinds: ruleLog.unreadKinds,
     widerHookLines: hookLog.widerLines,
@@ -364,13 +383,13 @@ const answerStatus = async (context: Context) => {
       { key: "rule-log" as const, files: ruleLog.unreadableFiles },
       { key: "hook-log" as const, files: hookLog.unreadableFiles },
     ].filter(({ files }) => files > 0),
-    reading: context.memory.isReading(),
+    reading: context.isReadingAhead(),
     readAt: measured.readAt,
     records: {
       known: KNOWN_RECORDS_VERSION,
       found: await readRecordsVersion(context.config.harnessDir),
     },
-    index: { state: "ready", readFiles: 0, totalFiles: 0, problem: null },
+    index: context.index.state(),
   });
 };
 
@@ -556,12 +575,12 @@ const decode = (text: string) => {
   }
 };
 
-const answerApi = (
+const answerApi = async (
   method: string,
   pathname: string,
   route: Route | undefined,
-  context: Context,
-): Response | Promise<Response> => {
+  prepare: () => Promise<Context>,
+): Promise<Response> => {
   if (method !== "GET") return refuse("bad-request");
   if (route === undefined) return refuse("not-found");
 
@@ -570,12 +589,12 @@ const answerApi = (
 
   return params.length < encoded.length
     ? refuse("bad-request")
-    : route.answer(context, ...params);
+    : route.answer(await prepare(), ...params);
 };
 
 const handle = async (
   { url, method }: Request,
-  context: Context,
+  prepare: () => Promise<Context>,
 ): Promise<Response | null> => {
   const { pathname } = new URL(url);
   if (!pathname.startsWith("/api/")) return null;
@@ -584,20 +603,51 @@ const handle = async (
   const route = ROUTES.find(({ path }) => path.test(pathname));
 
   try {
-    return await answerApi(method, pathname, route, context);
+    return await answerApi(method, pathname, route, prepare);
   } finally {
     const took = Math.round(performance.now() - startedAt);
     console.log(`${route?.shape ?? "/api/*"} ${took}ms`);
   }
 };
 
-const readAhead = async ({ config, memory }: Context) => {
-  try {
-    await readBlockedFiles(await readLogs(config), memory);
-  } catch (error) {
-    // 예외의 메시지에는 경로가 들 수 있다.
-    console.error(error instanceof Error ? error.name : typeof error);
-  }
+/** 규칙만 있고 `.git`이 없는 폴더도 레포로 본다. */
+const findReposAround = async (folder: string, home: string) => {
+  const found = await Promise.all([
+    findCheckout(folder, home),
+    findRepoRoot(folder, home),
+  ]);
+
+  return found.flatMap((root) => root ?? []);
+};
+
+const openIndex = async ({ config, home }: Deps): Promise<OpenedIndex> => {
+  const dataRepoRoots = await findReposAround(realPathOf(config.dataDir), home);
+  const index = await openSessionIndex({ config, repoRoots: dataRepoRoots });
+
+  return { index, dataRepoRoots };
+};
+
+/** 한 번만 만들어 함께 쓴다. 실패하면 다음에 다시 만든다. */
+const shareOnce = <Value>(make: () => Promise<Value>) => {
+  let shared: Promise<Value> | null = null;
+
+  return (): Promise<Value> => {
+    shared ??= make().catch((error: unknown) => {
+      shared = null;
+      throw error;
+    });
+
+    return shared;
+  };
+};
+
+const indexAll = async ({ config, index }: Context) => {
+  const sessionFiles = await findSessionFiles(config.sessionLogDir);
+  const files = await mapInBatches([...sessionFiles.values()], async (file) => [
+    file,
+    ...(await findSubagentFiles(file)),
+  ]);
+  await index.refreshAll(files.flat());
 };
 
 export const createPlayback = (
@@ -607,14 +657,30 @@ export const createPlayback = (
   /** 던지지 않는다. */
   readAhead: () => Promise<void>;
 } => {
-  const context = {
-    ...deps,
-    memory: createFileMemory(readSession),
-    days: createDayReader(deps),
-  };
+  let isReadingAhead = false;
+  const prepare = shareOnce(async (): Promise<Context> => {
+    const opened = await openIndex(deps);
+
+    return {
+      ...deps,
+      ...opened,
+      days: createDayReader({ ...deps, index: opened.index }),
+      isReadingAhead: () => isReadingAhead,
+    };
+  });
 
   return {
-    handle: (request) => handle(request, context),
-    readAhead: () => readAhead(context),
+    handle: (request) => handle(request, prepare),
+    readAhead: async () => {
+      isReadingAhead = true;
+      try {
+        await indexAll(await prepare());
+      } catch (error) {
+        // 예외의 메시지에는 경로가 들 수 있다.
+        console.error(error instanceof Error ? error.name : typeof error);
+      } finally {
+        isReadingAhead = false;
+      }
+    },
   };
 };
