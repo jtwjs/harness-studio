@@ -315,6 +315,24 @@ describe("하루 경로", () => {
     expect(works).toMatchObject([{ key: "t:cart-total", nameFrom: "track" }]);
   });
 
+  describe("한 작업에서 커밋 둘과 PR 하나를 만들고 커밋 하나가 실패한 경우", () => {
+    test("만든 행동 셋을 그 때와 같이 낸다", async () => {
+      const { actions } = await dayOf(SHOP_DAY);
+      const at = (minute: number, second: number) =>
+        new Date(2026, 11, 19, 0, minute, second).toISOString();
+
+      expect(
+        actions
+          .filter(({ made }) => made.length > 0)
+          .map(({ work, startedAt, made }) => ({ work, startedAt, made })),
+      ).toEqual([
+        { work: "t:cart-total", startedAt: at(34, 42), made: ["commit"] },
+        { work: "t:cart-total", startedAt: at(36, 24), made: ["commit"] },
+        { work: "t:cart-total", startedAt: at(39, 56), made: ["pr"] },
+      ]);
+    });
+  });
+
   test("폴더의 경로와 명령을 싣지 않는다", async () => {
     const texts = [
       JSON.stringify(await projectsOf()),
@@ -324,6 +342,7 @@ describe("하루 경로", () => {
     for (const text of texts) {
       expect(text).not.toContain(dir);
       expect(text).not.toContain("echo sample");
+      expect(text).not.toContain("git commit");
     }
   });
 

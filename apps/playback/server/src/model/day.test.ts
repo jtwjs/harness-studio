@@ -7,6 +7,7 @@ import { buildDay } from "./day.ts";
 type Input = Parameters<typeof buildDay>[0];
 type File = Input["files"][number];
 type CallEvent = Extract<SessionEvent, { kind: "call" }>;
+type ResultEvent = Extract<SessionEvent, { kind: "result" }>;
 
 const DAY = "2026-12-01";
 const DAY_MS = new Date(2026, 11, 1).getTime();
@@ -26,6 +27,7 @@ const call = (
   tool: "Edit",
   atMs: at(minute),
   targetName: null,
+  tried: [],
   branch: "feature/a",
   folder: "/work/sample-repo",
   ...over,
@@ -33,12 +35,13 @@ const call = (
 const result = (
   id: string,
   minute: number,
-  over: { failed?: boolean; userDecided?: boolean } = {},
+  over: Partial<Omit<ResultEvent, "call" | "atMs">> = {},
 ): SessionEvent => ({
   kind: "result",
   call: id,
   failed: false,
   userDecided: false,
+  recorded: [],
   atMs: at(minute),
   ...over,
 });
@@ -239,6 +242,34 @@ describe("고른 하루", () => {
         unreadAgentFiles: 0,
         violations: [],
       });
+    });
+  });
+
+  describe("커밋과 PR을 만들려 한 행동의 결과가 저마다 다른 경우", () => {
+    test("실패하지 않고 끝난 것만 만든 것으로 내고 명령과 결과를 합친다", () => {
+      const day = build([
+        file([
+          call("done", 1, { tried: ["commit"] }),
+          result("done", 2),
+          call("failed", 3, { tried: ["commit"] }),
+          result("failed", 4, { failed: true }),
+          call("both", 5, { tried: ["commit", "pr"] }),
+          result("both", 6, { recorded: ["pr"] }),
+          call("only-result", 7),
+          result("only-result", 8, { recorded: ["merge"] }),
+          call("open", 9, { tried: ["pr"] }),
+        ]),
+      ]);
+
+      expect(
+        day.actions.map(({ call, made }) => [call, [...made].sort()]),
+      ).toEqual([
+        ["done", ["commit"]],
+        ["failed", []],
+        ["both", ["commit", "pr"]],
+        ["only-result", ["merge"]],
+        ["open", []],
+      ]);
     });
   });
 
