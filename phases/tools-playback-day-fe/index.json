@@ -49,15 +49,16 @@
     {
       "step": 7,
       "name": "stage-board",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 5c3a00e"
+      "summary": "하루의 행동을 네모와 선과 막힘 표시로 그린다. 테스트 5c3a00e, 구현 e920b18. 두 판정 모두 0"
     },
     {
       "step": 8,
       "name": "board-controls",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 991419b"
     },
     {
       "step": 9,
