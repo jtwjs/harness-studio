@@ -22,8 +22,9 @@
     {
       "step": 3,
       "name": "session-index",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 0ab482c · 세션 기록에서 추린 값을 디스크의 색인에 두고 바뀐 파일만 붙은 줄부터 읽는다"
     },
     {
       "step": 4,
