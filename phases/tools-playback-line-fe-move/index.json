@@ -51,9 +51,9 @@
     {
       "step": 7,
       "name": "index-notice",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 5eafd13"
+      "summary": "테스트 5eafd13 · 색인을 만드는 중과 저장하지 못한 까닭을 화면 위 띠에 보인다"
     }
   ]
 }
