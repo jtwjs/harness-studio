@@ -147,9 +147,9 @@
     {
       "step": 21,
       "name": "next-counts",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 171f68e"
+      "summary": "훅의 상세가 직후 결과마다의 수를 주고, 더하면 막은 횟수와 같다. 훅 미상과 글 규칙은 null이다. 테스트 171f68e · 구현 52ad0bb"
     }
   ]
 }
