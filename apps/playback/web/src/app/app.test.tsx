@@ -914,6 +914,72 @@ describe("작업 셋이 겹친 하루의 타임라인", () => {
     });
   });
 
+  describe("네모의 풍선이 뜬 경우", () => {
+    const openOn = async (show: (block: HTMLElement) => unknown) => {
+      await openAt(`${SHOP}?work=all&${centeredAt("list-07")}&span=60000`);
+      const block = await within(await findFloor()).findByRole("button", {
+        name: /^고치기 filter\.ts/,
+      });
+      await show(block);
+      await screen.findByRole("tooltip");
+
+      return block;
+    };
+
+    test("초점을 둬도 뜨고, 네모의 이름은 남고 풍선의 글이 설명으로 붙는다", async () => {
+      const block = await openOn((own) => act(() => own.focus()));
+
+      expect(block.getAttribute("aria-label")).toMatch(/^고치기 filter\.ts, /);
+      const described = block.getAttribute("aria-describedby");
+      expect(
+        described && document.getElementById(described)?.textContent,
+      ).toContain("돈 시간 9초");
+    });
+
+    test("구르거나 확대해 그 네모가 사라지면 풍선도 닫힌다", async () => {
+      const rolled = await openOn((own) => userEvent.hover(own));
+      fireEvent.wheel(await findFloor(), { deltaX: 5000 });
+      await waitFor(() => {
+        expect(rolled.isConnected).toBe(false);
+      });
+      await waitFor(() => {
+        expect(screen.queryByRole("tooltip")).toBeNull();
+      });
+
+      cleanup();
+      const zoomed = await openOn((own) => userEvent.hover(own));
+      act(() => {
+        window.history.pushState(
+          null,
+          "",
+          `${SHOP}?work=all&${centeredAt("note-01")}&span=60000`,
+        );
+        window.dispatchEvent(new PopStateEvent("popstate"));
+      });
+      await waitFor(() => {
+        expect(zoomed.isConnected).toBe(false);
+      });
+      await waitFor(() => {
+        expect(screen.queryByRole("tooltip")).toBeNull();
+      });
+    });
+
+    test("Esc나 누르기로 닫힌다", async () => {
+      await openOn((own) => userEvent.hover(own));
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => {
+        expect(screen.queryByRole("tooltip")).toBeNull();
+      });
+
+      cleanup();
+      const block = await openOn((own) => userEvent.hover(own));
+      await userEvent.click(block);
+      await waitFor(() => {
+        expect(screen.queryByRole("tooltip")).toBeNull();
+      });
+    });
+  });
+
   describe("네모와 막힘 표시를 누른 경우", () => {
     test("그 행동을 보던 때와 함께 주소에 담는다", async () => {
       await openAt(SHOP);
@@ -1914,6 +1980,86 @@ describe("기록이 바뀌었다는 알림", () => {
         await screen.findByRole("button", { name: /^고치기 next\.ts/ }),
       ).toBeDefined();
       expect(searchValue("day")).toBe(nextDay);
+    });
+  });
+
+  describe("날이 넘어간 뒤 창으로 돌아온 경우", () => {
+    test("주소에 날이 없어도 처음 연 날을 지키고, 새 날은 날짜 띠에서 연다", async () => {
+      const nextDay = "2026-12-02";
+      const readAt = new Date(2026, 11, 2, 0, 6).toISOString();
+      const live = await openLive(SHOP);
+      let lists = 0;
+      server.use(
+        http.get("/api/projects", () => {
+          lists += 1;
+
+          return HttpResponse.json({
+            projects: sampleProjects.projects.map((project) =>
+              project.key === "sample-shop"
+                ? { ...project, lastDay: nextDay }
+                : project,
+            ),
+            measured: { ...sampleProjects.measured, readAt },
+          });
+        }),
+        serveEmptyDay("sample-shop", nextDay),
+      );
+      act(() => {
+        window.dispatchEvent(new Event("focus"));
+      });
+      await waitFor(() => {
+        expect({ lists, days: live.days }).toEqual({ lists: 1, days: 2 });
+      });
+      await settle();
+      expect(searchValue("day")).toBeNull();
+      expect(await stripText()).toMatch(/^12-01/);
+
+      await pressOnStrip("{ArrowRight}");
+      expect(await screen.findByText("12-02에 한 작업 없음")).toBeDefined();
+    });
+  });
+
+  describe("탭이 가려진 경우", () => {
+    const setVisibility = (state: DocumentVisibilityState) =>
+      act(() => {
+        vi.spyOn(document, "visibilityState", "get").mockReturnValue(state);
+        document.dispatchEvent(
+          new Event("visibilitychange", { bubbles: true }),
+        );
+      });
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    test("듣기를 끊고, 돌아오면 다시 듣고 그 사이의 것을 한 번 받는다", async () => {
+      const live = await openLive(AT_END);
+      setVisibility("hidden");
+      expect(FakeEventSource.live).toEqual([]);
+
+      setVisibility("visible");
+      const source = listening();
+      await settle();
+      const before = live.days;
+      act(() => source.connect());
+      await waitFor(() => {
+        expect(live.days).toBe(before + 1);
+      });
+      await settle();
+      expect(live.days).toBe(before + 1);
+
+      notify(["sample-shop"]);
+      await waitFor(() => {
+        expect(live.days).toBe(before + 2);
+      });
+    });
+
+    test("다시 이으려고 기다리던 중에 가려지면 잇지 않는다", async () => {
+      await openLive(AT_END);
+      act(() => listening().refuse());
+      setVisibility("hidden");
+      await act(() => new Promise<void>((done) => setTimeout(done, 1100)));
+
+      expect(FakeEventSource.live).toEqual([]);
     });
   });
 
