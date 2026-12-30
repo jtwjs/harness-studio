@@ -14,9 +14,9 @@
     {
       "step": 2,
       "name": "words-and-queries",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 0defe19"
+      "summary": "테스트 0defe19. 응답 넷을 검사해 받고 낱말을 한 파일에 모았다. 실제 서버의 답(목록 1 · 상세 134 · 원문 200 · 상태 2)이 모두 통과했다. JS 244.72 → 334.32kB"
     },
     {
       "step": 3,
