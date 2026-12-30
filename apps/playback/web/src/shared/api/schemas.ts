@@ -271,10 +271,12 @@ const dayAction = z.object({
   call: z.string(),
   work: z.string(),
   agent: z.string(),
+  delegated: z.object({ by: z.string().nullable() }).nullable(),
   message: z.string(),
   startedAt: z.string(),
   endedAt: z.string().nullable(),
   failed: z.boolean(),
+  waitedForUser: z.boolean(),
   tool: z.string(),
   targetName: z.string().nullable(),
   stage: z.enum([

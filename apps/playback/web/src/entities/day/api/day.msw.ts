@@ -24,10 +24,12 @@ const action = (
   rest: Pick<DayAction, "work" | "agent" | "stage"> & Partial<DayAction>,
 ): DayAction => ({
   call,
+  delegated: null,
   message: `msg-${call}`,
   startedAt: at(start),
   endedAt: end && at(end),
   failed: false,
+  waitedForUser: false,
   tool,
   targetName,
   stageSource: "record",
@@ -40,6 +42,7 @@ const list = { work: LIST, agent: "sess-list" };
 const helper = {
   work: LIST,
   agent: "agent-list-review",
+  delegated: { by: "list-11" },
   stage: "review",
   stageSource: "delegated",
 } as const;
@@ -77,12 +80,12 @@ export const sampleProjects: ProjectsResponse = {
   ],
   measured: {
     from: "2026-11-02T00:10:00.000Z",
-    to: at("26:00"),
-    readAt: at("26:30"),
+    to: at("31:00"),
+    readAt: at("31:30"),
   },
 };
 
-// 행동이 없는 6분은 14:00부터 20:00까지다.
+// 어느 네모도 없는 6분 20초는 18:40부터 25:00까지다. 앞 네모는 5분에서 잘린다.
 export const sampleDay: DayResponse = {
   project: PROJECT,
   day: DAY,
@@ -130,6 +133,13 @@ export const sampleDay: DayResponse = {
       stage: "design",
       message: "msg-list-read",
     }),
+    action("cart-help-01", ["0:20", "0:24"], ["Read", "cart.test.ts"], {
+      ...cart,
+      agent: "agent-cart-yesterday",
+      delegated: { by: "cart-yesterday" },
+      stage: "review",
+      stageSource: "delegated",
+    }),
     action("list-03", ["0:40", "1:10"], ["Write", "DESIGN.md"], {
       ...list,
       stage: "design",
@@ -167,6 +177,18 @@ export const sampleDay: DayResponse = {
     action("list-07", ["5:00", "5:09"], ["Edit", "filter.ts"], {
       ...list,
       stage: "implement",
+    }),
+    action("list-ask", ["5:20", "6:10"], ["AskUserQuestion", null], {
+      ...list,
+      stage: "implement",
+      waitedForUser: true,
+    }),
+    action("cart-help-02", ["5:30", "5:36"], ["Grep", null], {
+      ...cart,
+      agent: "agent-cart-unknown",
+      delegated: { by: null },
+      stage: "review",
+      stageSource: "delegated",
     }),
     action("list-08", ["6:20", "6:21"], ["Bash", null], {
       ...list,
@@ -213,26 +235,26 @@ export const sampleDay: DayResponse = {
       ...list,
       stage: "review",
     }),
-    action("note-01", ["20:00", "20:02"], ["Glob", null], session),
-    action("note-02", ["20:30", "20:45"], ["WebFetch", null], session),
-    action("list-13", ["21:00", "21:20"], ["Write", "retro.md"], {
+    action("note-01", ["25:00", "25:02"], ["Glob", null], session),
+    action("note-02", ["25:30", "25:45"], ["WebFetch", null], session),
+    action("list-13", ["26:00", "26:20"], ["Write", "retro.md"], {
       ...list,
       stage: "retro",
     }),
-    action("cart-07", ["22:00", "22:04"], ["Read", "total.ts"], {
+    action("cart-07", ["27:00", "27:04"], ["Read", "total.ts"], {
       ...cart,
       stage: "outside",
     }),
-    action("note-03", ["23:00", "23:06"], ["Edit", "notes.md"], session),
-    action("list-14", ["24:00", "24:05"], ["Bash", null], {
+    action("note-03", ["28:00", "28:06"], ["Edit", "notes.md"], session),
+    action("list-14", ["29:00", "29:05"], ["Bash", null], {
       ...list,
       stage: "wrap-up",
     }),
-    action("list-15", ["24:30", "24:52"], ["Bash", null], {
+    action("list-15", ["29:30", "29:52"], ["Bash", null], {
       ...list,
       stage: "wrap-up",
     }),
-    action("cart-08", ["25:40", null], ["Bash", null], {
+    action("cart-08", ["30:40", null], ["Bash", null], {
       ...cart,
       stage: "review",
     }),
@@ -241,10 +263,10 @@ export const sampleDay: DayResponse = {
     { work: LIST, at: at("0:00") },
     { work: CART, at: at("1:15") },
     { work: LIST, at: at("7:30") },
-    { work: SESSION, at: at("19:55") },
+    { work: SESSION, at: at("24:55") },
   ],
   unreadAgentFiles: 1,
-  measured: { from: at("0:00"), to: at("26:00"), readAt: at("26:30") },
+  measured: { from: at("0:00"), to: at("31:00"), readAt: at("31:30") },
 };
 
 export const dayHandlers = {
