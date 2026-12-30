@@ -24,7 +24,6 @@ import type {
   SceneSourceResponse,
   StatusResponse,
 } from "@/shared/api";
-import { blockId } from "@/pages/timeline/lib/block-id.ts";
 import { server } from "@/shared/msw/server.ts";
 import { render } from "@/shared/test/render.tsx";
 
@@ -1158,6 +1157,7 @@ describe("고른 행동의 상세", () => {
 });
 
 describe("타임라인의 키", () => {
+  const blockId = (call: string) => `action-${call}`;
   const focusFloor = async () => {
     const floor = await findFloor();
     act(() => floor.focus());
