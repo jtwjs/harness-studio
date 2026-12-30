@@ -7,9 +7,10 @@
     {
       "step": 1,
       "name": "memory-before",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "날을 열수록 쌓이는 메모리는 없다. 앞서 본 1.5GB는 거두지 않은 자리까지 센 RSS다. 수는 step10에 있다"
     },
     {
       "step": 2,
