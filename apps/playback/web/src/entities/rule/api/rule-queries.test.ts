@@ -1,0 +1,295 @@
+import { describe, expect, test } from "vitest";
+import {
+  createQueryClient,
+  type RuleDetailResponse,
+  type RulesResponse,
+  type SceneSourceResponse,
+  type StatusResponse,
+} from "@/shared/api";
+import { server } from "@/shared/msw/server.ts";
+import { ruleQueries } from "./rule-queries.ts";
+import { ruleHandlers } from "./rule.msw.ts";
+
+type Row = RulesResponse["rows"][number];
+type Scene = RuleDetailResponse["scenes"][number];
+type Reason = NonNullable<Row["reason"]>["key"];
+type NoCount = Extract<Row["blocked"], { none: string }>["none"];
+type Action = SceneSourceResponse["blocked"];
+type NoNext = Extract<SceneSourceResponse["next"], { none: string }>["none"];
+type Folder = StatusResponse["folders"][number];
+type UnreadableFile = StatusResponse["unreadableFiles"][number]["key"];
+
+// 값이 하나라도 빠지면 타입 검사가 잡는다.
+const every = <Key extends string>(keys: Record<Key, true>) =>
+  Object.keys(keys) as Key[];
+
+const KINDS = every<Row["kind"]>({
+  rule: true,
+  hook: true,
+  "hook-unknown": true,
+});
+const STRENGTHS = every<NonNullable<Row["strength"]>>({
+  must: true,
+  recommended: true,
+});
+const STATUSES = every<NonNullable<Row["status"]>>({
+  "harm-heavy": true,
+  "again-in-session": true,
+  "again-across-sessions": true,
+  "measuring-after-fix": true,
+  "awaiting-judgment": true,
+  "never-hit": true,
+  "nothing-to-see": true,
+  "no-record": true,
+  watching: true,
+});
+const REASONS = every<Reason>({
+  "harm-heavy": true,
+  "again-in-session": true,
+  "again-across-sessions": true,
+  "measuring-after-fix": true,
+  "awaiting-judgment": true,
+  "never-hit": true,
+  "nothing-to-see": true,
+  "no-record": true,
+  "watching-errors-only": true,
+  "watching-loaded-only": true,
+  "watching-unknown-only": true,
+  "watching-other": true,
+});
+const NO_COUNTS = every<NoCount>({
+  "no-record": true,
+  counting: true,
+  unreadable: true,
+});
+const NEXTS = every<Scene["next"]>({
+  "blocked-again": true,
+  "blocked-other": true,
+  success: true,
+  failure: true,
+  "user-interrupted": true,
+  none: true,
+  running: true,
+  "no-record": true,
+});
+const AFTERS = every<Scene["after"]>({
+  fixed: true,
+  detour: true,
+  "still-blocked": true,
+  unknown: true,
+});
+const NO_NEXTS = every<NoNext>({
+  none: true,
+  "user-interrupted": true,
+  running: true,
+});
+const FOLDERS = every<Folder["key"]>({
+  "rule-log": true,
+  "hook-log": true,
+  "session-log": true,
+  data: true,
+});
+const FOLDER_STATES = every<Folder["state"]>({
+  ok: true,
+  unset: true,
+  missing: true,
+  denied: true,
+  "no-known-lines": true,
+  "inside-repo": true,
+  "inside-records": true,
+});
+const UNREADABLE_FILES = every<UnreadableFile>({
+  "rule-log": true,
+  "hook-log": true,
+});
+
+const HOOK = "sample-hook";
+const CALL = "sample-call";
+const AT = "2026-12-29T05:02:00.000Z";
+const MEASURED = { from: AT, to: null, readAt: AT };
+const PIECE = { text: "sample text", length: 9_000, cut: true };
+const JUDGMENTS = { violated: 1, kept: 2, notApplicable: 3, unknown: 4 };
+
+const ROW: Row = {
+  kind: "hook",
+  id: HOOK,
+  strength: null,
+  status: "watching",
+  reason: { key: "watching-other", n: null },
+  blocked: { value: 3 },
+  againInSession: { value: 1 },
+  sessions: { value: 2 },
+  ran: { value: 40 },
+  skipped: { value: 5 },
+  unseen: { value: 0 },
+  blockedRate: { part: 3, whole: 40 },
+  judgments: null,
+  violationRate: null,
+  noSession: 1,
+  daily: [{ day: "2026-12-29", blocked: 3 }],
+  test: { blocked: 1, judged: 0 },
+};
+
+const RULES: RulesResponse = {
+  rows: [
+    ...KINDS.map((kind) => ({ ...ROW, kind })),
+    ...STATUSES.map((status) => ({ ...ROW, status })),
+    ...REASONS.map((key) => ({ ...ROW, reason: { key, n: 2 } })),
+    ...STRENGTHS.map((strength) => ({
+      ...ROW,
+      strength,
+      judgments: JUDGMENTS,
+      violationRate: { part: 1, whole: 3 },
+    })),
+    ...NO_COUNTS.map((none) => ({
+      ...ROW,
+      status: null,
+      reason: null,
+      blocked: { none },
+      blockedRate: { none },
+      judgments: { none },
+      ran: null,
+      skipped: null,
+      unseen: null,
+    })),
+  ],
+  judgments: { must: JUDGMENTS, recommended: { none: "no-record" } },
+  measured: MEASURED,
+};
+
+const SCENE: Scene = {
+  call: CALL,
+  at: AT,
+  repo: "sample-repo",
+  branch: "sample-branch",
+  session: "sample-session",
+  tool: "Bash",
+  ruleValue: "sample-hook/sample-pattern",
+  pattern: "sample-pattern",
+  together: 1,
+  alongside: 2,
+  nth: 1,
+  next: "success",
+  nextPattern: null,
+  after: "unknown",
+  test: false,
+};
+
+const DETAIL: RuleDetailResponse = {
+  row: ROW,
+  scenes: [
+    ...NEXTS.map((next) => ({ ...SCENE, next, nextPattern: "sample-pattern" })),
+    ...AFTERS.map((after) => ({ ...SCENE, after })),
+    {
+      ...SCENE,
+      call: null,
+      branch: null,
+      session: null,
+      tool: null,
+      alongside: null,
+      nth: null,
+    },
+  ],
+  byRepo: [
+    { repo: "sample-repo", blocked: { value: 3 }, judgments: null },
+    { repo: "other-repo", blocked: { value: 0 }, judgments: JUDGMENTS },
+  ],
+  violationRateByWork: { part: 0, whole: 0 },
+  pairs: [{ id: "sample-rule", together: 2 }],
+  patterns: [{ pattern: "sample-pattern", blocked: 3 }],
+  nextCounts: NEXTS.map((next) => ({ next, blocked: 1 })),
+  fixedAt: "unknown",
+  measured: MEASURED,
+};
+
+const ACTIONS = Object.values({
+  command: { tool: "Bash", kind: "command", command: PIECE },
+  write: { tool: "Write", kind: "write", path: "a.ts", content: PIECE },
+  edit: {
+    tool: "Edit",
+    kind: "edit",
+    path: "a.ts",
+    before: PIECE,
+    after: PIECE,
+  },
+  path: {
+    tool: "Read",
+    kind: "path",
+    path: "a.ts",
+    range: { offset: 1, limit: null, pages: null },
+  },
+  input: { tool: "Other", kind: "input", path: null, input: PIECE },
+} satisfies { [Kind in Action["kind"]]: Extract<Action, { kind: Kind }> });
+
+const SOURCE: SceneSourceResponse = {
+  call: CALL,
+  blocked: { tool: "Bash", kind: "command", command: PIECE },
+  said: PIECE,
+  next: { none: "none" },
+  results: NEXTS.map((next) => ({
+    ruleValue: "sample-hook/sample-pattern",
+    next,
+    nextPattern: null,
+  })),
+};
+
+const SOURCES: SceneSourceResponse[] = [
+  ...ACTIONS.map((action) => ({ ...SOURCE, blocked: action, next: action })),
+  ...NO_NEXTS.map((none) => ({ ...SOURCE, next: { none } })),
+  { ...SOURCE, said: { none: "no-record" } },
+];
+
+const STATUS: StatusResponse = {
+  folders: [
+    ...FOLDERS.map((key) => ({
+      key,
+      setting: "SAMPLE_DIR",
+      path: "/sample",
+      state: "ok" as const,
+    })),
+    ...FOLDER_STATES.map((state) => ({
+      key: "rule-log" as const,
+      setting: "SAMPLE_DIR",
+      path: null,
+      state,
+    })),
+  ],
+  brokenLines: 1,
+  unreadKinds: [{ kind: "sample-kind", lines: 2 }],
+  widerHookLines: 3,
+  outsideHookLines: { project: 1, gate: 2, other: 3 },
+  undividedLines: 4,
+  unreadableRepos: ["sample-repo"],
+  offListHooks: [{ name: "sample-off-list", lines: 5, inTable: false }],
+  unreadableFiles: UNREADABLE_FILES.map((key) => ({ key, files: 1 })),
+  reading: true,
+  readAt: AT,
+};
+
+const receiveSource = (source: SceneSourceResponse) => {
+  server.use(ruleHandlers.source(CALL, source));
+
+  return createQueryClient().fetchQuery(ruleQueries.source(CALL));
+};
+
+describe("계약이 정한 값이 하나도 빠짐없이 든 답", () => {
+  describe("화면이 그 답을 받은 경우", () => {
+    test("모든 값을 받아들인다", async () => {
+      server.use(
+        ruleHandlers.list(RULES),
+        ruleHandlers.hookDetail(HOOK, DETAIL),
+        ruleHandlers.status(STATUS),
+      );
+      const client = createQueryClient();
+
+      expect(await client.fetchQuery(ruleQueries.list())).toEqual(RULES);
+      expect(await client.fetchQuery(ruleQueries.detail("hook", HOOK))).toEqual(
+        DETAIL,
+      );
+      expect(await client.fetchQuery(ruleQueries.status())).toEqual(STATUS);
+      for (const source of SOURCES) {
+        expect(await receiveSource(source)).toEqual(source);
+      }
+    });
+  });
+});
