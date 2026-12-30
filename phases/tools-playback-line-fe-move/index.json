@@ -8,7 +8,8 @@
       "step": 1,
       "name": "activity-query",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 100aac4"
     },
     {
       "step": 2,

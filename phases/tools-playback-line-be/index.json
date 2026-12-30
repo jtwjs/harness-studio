@@ -16,7 +16,8 @@
       "step": 2,
       "name": "made-events",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 5bef781"
     },
     {
       "step": 3,
