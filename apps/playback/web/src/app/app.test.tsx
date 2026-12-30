@@ -1,4 +1,11 @@
-import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { http, HttpResponse } from "msw/http";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
@@ -8,6 +15,7 @@ import {
   samplePlaces,
   sampleProjects,
 } from "@/entities/day/api/day.msw.ts";
+import { formatClock } from "@/entities/day";
 import { ruleHandlers } from "@/entities/rule/api/rule.msw.ts";
 import type { DayResponse, StatusResponse } from "@/shared/api";
 import { server } from "@/shared/msw/server.ts";
@@ -96,6 +104,16 @@ const laneTexts = (board: HTMLElement) => {
     .getAllByRole("listitem")
     .map(({ textContent }) => textContent.replaceAll(/\s/g, ""));
 };
+const findFloor = async () =>
+  within(await findBoard()).findByRole("group", { name: /^행동의 타임라인 / });
+const pickWork = async (name: RegExp) => {
+  await userEvent.click(
+    await screen.findByRole("button", { name: /^작업 고르기/ }),
+  );
+  await userEvent.click(await screen.findByRole("menuitemradio", { name }));
+};
+const groupText = (name: string) =>
+  screen.getByRole("group", { name }).textContent.replaceAll(/\s/g, "");
 const centeredAt = (call: string) => {
   const action = sampleDay.actions.find((sample) => sample.call === call);
   if (!action) throw new Error(`견본에 ${call}이 없다`);
@@ -610,6 +628,129 @@ describe("작업 셋이 겹친 하루의 타임라인", () => {
       ).toBeDefined();
       expect(within(board).getAllByText("단계 기록 없음")).toHaveLength(6);
       expect(laneTexts(board)).toContain("단계모름행동20막힘2");
+    });
+  });
+});
+
+describe("타임라인의 머리", () => {
+  describe("작업을 고른 경우", () => {
+    test("보던 때를 두고 그 작업의 막힘 수를 그날의 수와 함께 보인다", async () => {
+      await openAt(SHOP);
+      await findFloor();
+      expect(groupText("훅 막음")).toContain("2/2");
+      await userEvent.click(
+        screen.getByRole("button", {
+          name: /^작업 고르기.*목록에 거르기 더하기/,
+        }),
+      );
+      const names = (await screen.findAllByRole("menuitemradio")).map(
+        ({ textContent }) => textContent,
+      );
+      expect(names).toEqual([
+        expect.stringContaining("모든 작업"),
+        expect.stringMatching(/목록에 거르기 더하기.*어긋남/),
+        expect.stringMatching(/shop-cart-total(?!.*어긋남)/),
+        expect.stringMatching(/sess-notes.*세션/),
+      ]);
+      await userEvent.keyboard("{Escape}");
+
+      await pickWork(/shop-cart-total/);
+      await waitFor(() => {
+        expect(searchValue("work")).toBe("work-cart");
+      });
+      expect(`at=${searchValue("at")}`).toBe(centeredAt("list-09"));
+      expect(groupText("훅 막음")).toContain("0/2");
+
+      await pickWork(/모든 작업/);
+      await waitFor(() => {
+        expect(searchValue("work")).toBe("all");
+      });
+      expect(groupText("훅 막음")).toMatch(/(?<!\/)2$/);
+    });
+  });
+
+  describe("고른 작업의 때를 누른 경우", () => {
+    test("그 작업의 처음과 끝이 다 보인다", async () => {
+      await openAt(SHOP);
+      const board = await findBoard();
+      await findFloor();
+      expect(
+        within(board).queryByRole("button", { name: /retro\.md/ }),
+      ).toBeNull();
+      await press("이 작업의 때에 맞춤");
+
+      expect(
+        await within(board).findByRole("button", { name: /retro\.md/ }),
+      ).toBeDefined();
+      expect(
+        within(board).getByRole("button", { name: /PRD\.md/ }),
+      ).toBeDefined();
+    });
+  });
+
+  describe("5분을 보다가 넓히고 좁히고 하루에 맞춘 경우", () => {
+    test("가운데의 때를 두고 보이는 길이를 바꾸고, 맞추면 하루가 다 보인다", async () => {
+      await openAt(`${SHOP}?work=all&${centeredAt("list-07")}&span=300000`);
+      const floor = await findFloor();
+      expect(groupText("확대")).toContain("5분");
+
+      await press("넓게 보기");
+      await waitFor(() => {
+        expect(searchValue("span")).toBe("600000");
+      });
+      expect(groupText("확대")).toContain("10분");
+      expect(`at=${searchValue("at")}`).toBe(centeredAt("list-07"));
+
+      await press("좁게 보기");
+      await waitFor(() => {
+        expect(searchValue("span")).toBe("300000");
+      });
+      expect(`at=${searchValue("at")}`).toBe(centeredAt("list-07"));
+
+      await press("한 화면에 맞춤");
+      const firstMs = Date.parse(sampleDay.actions[0]?.startedAt ?? "");
+      await waitFor(() => {
+        expect(floor.getAttribute("aria-label")).toContain(
+          `${formatClock(firstMs)}부터`,
+        );
+      });
+      expect(
+        within(floor).getByRole("button", { name: /notes\.md/ }),
+      ).toBeDefined();
+    });
+  });
+
+  describe("바닥이 1440 창의 1230px보다 좁은 경우", () => {
+    test("1분의 폭을 지키고 처음 보이는 길이를 줄인다", async () => {
+      await openAt(SHOP);
+      await findFloor();
+
+      expect(groupText("확대")).toContain("4분");
+    });
+  });
+
+  describe("빈 바닥을 끈 경우", () => {
+    test("손을 떼면 옮긴 때를 주소에 담는다", async () => {
+      await openAt(`${SHOP}?work=all&${centeredAt("list-07")}&span=300000`);
+      const floor = await findFloor();
+      const search = window.location.search;
+      const beforeMs = Number(searchValue("at"));
+      Object.assign(floor, {
+        setPointerCapture: () => {},
+        hasPointerCapture: () => true,
+        releasePointerCapture: () => {},
+      });
+      const pointer = { pointerId: 1, isPrimary: true, clientY: 300 };
+      fireEvent.pointerDown(floor, { ...pointer, button: 0, clientX: 500 });
+      fireEvent.pointerMove(floor, { ...pointer, clientX: 550 });
+      fireEvent.pointerMove(floor, { ...pointer, clientX: 600 });
+      expect(window.location.search).toBe(search);
+      fireEvent.pointerUp(floor, { ...pointer, button: 0, clientX: 600 });
+
+      await waitFor(() => {
+        expect(Number(searchValue("at"))).toBe(beforeMs - 30_000);
+      });
+      expect(searchValue("span")).toBe("300000");
     });
   });
 });
