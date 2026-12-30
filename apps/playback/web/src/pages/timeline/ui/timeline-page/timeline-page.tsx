@@ -83,7 +83,7 @@ const ProjectScreen = ({ project, search }: TimelinePageProps) => {
     <OpenedProject
       projects={projects}
       project={opened}
-      today={dayAt(Date.parse(measured.readAt))}
+      listedDay={dayAt(Date.parse(measured.readAt))}
       search={search}
       isStale={isError}
     />

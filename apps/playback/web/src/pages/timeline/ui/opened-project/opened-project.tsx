@@ -6,6 +6,7 @@ import type { Project } from "../../model/latest-project";
 import type { TimelineSearch } from "../../model/timeline-search";
 import { useSelectedAction } from "../../model/use-selected-action";
 import { useTimelineAddress } from "../../model/use-timeline-address";
+import { useToday } from "../../model/use-today";
 import { ActionDetail } from "../action-detail";
 import { ProjectDay } from "../project-day";
 import { TimelineShell } from "../timeline-shell";
@@ -13,8 +14,8 @@ import { TimelineShell } from "../timeline-shell";
 interface OpenedProjectProps {
   projects: Project[];
   project: Project;
-  /** 서버가 기록을 읽은 날이다. 이 뒤의 날은 아직 오지 않았다. */
-  today: string;
+  /** 목록을 받은 날이다. */
+  listedDay: string;
   search: TimelineSearch;
   /** 목록을 다시 받다 실패해 앞의 목록을 보이는 중이다. */
   isStale: boolean;
@@ -23,15 +24,17 @@ interface OpenedProjectProps {
 export const OpenedProject = ({
   projects,
   project,
-  today,
+  listedDay,
   search,
   isStale,
 }: OpenedProjectProps) => {
+  const day = search.day ?? project.lastDay ?? listedDay;
   const { replaceView } = useTimelineAddress();
   const { isRefreshing } = useChangeEvents(project.key);
+  const today = useToday({ project: project.key, day, listedDay });
   const selected = useSelectedAction({
     project: project.key,
-    day: search.day ?? project.lastDay ?? today,
+    day,
     call: search.action,
   });
 
