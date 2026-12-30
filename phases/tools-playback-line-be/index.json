@@ -71,9 +71,10 @@
     {
       "step": 10,
       "name": "memory-after",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "2026-12-31 잼. footprint: 바쁜 날 여덟 42~208MB(앞 239~567), 날 서른과 다른 프로젝트 다섯을 세 바퀴 돌아 42MB 그대로(앞 107 · 263). 색인을 처음 만드는 동안만 최대 1,046MB, 51.8초. 켜고 하루까지 1.3초. 다시 만든 색인의 하루와 날마다의 수 112개가 같음"
     }
   ]
 }
