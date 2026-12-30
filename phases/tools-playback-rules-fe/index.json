@@ -21,9 +21,9 @@
     {
       "step": 3,
       "name": "rule-model",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 ccd7193"
+      "summary": "테스트 ccd7193. 묶기 · 차례 · 비율의 글자 · 서른 날의 추세 · 세션마다의 장면을 순수 함수로 뒀다. 요청은 네트워크가 끊겨도 보낸다"
     },
     {
       "step": 4,
