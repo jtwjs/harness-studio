@@ -45,6 +45,8 @@ export const ActionBlock = ({ block, tone, onSelect }: ActionBlockProps) => {
           ...blocks,
         ].join(", ")}
         aria-current={isSelected || undefined}
+        data-work={block.work}
+        data-dim={dimWork !== null || undefined}
         tabIndex={-1}
         onClick={() => onSelect(call)}
         className="group absolute cursor-pointer"
@@ -63,16 +65,12 @@ export const ActionBlock = ({ block, tone, onSelect }: ActionBlockProps) => {
 
 const BlockFace = ({ block, tone }: { block: BoardBlock; tone: StageTone }) => {
   const { x, widthX, runX, hit, isNarrow, isSelected, isCurrent } = block;
-  const isDim = block.dimWork !== null;
-  const runColor = isDim ? tone.dimRun : tone.run;
-  const softColor = isDim ? tone.dimSoft : tone.soft;
-  const narrowColor = isDim ? tone.dimRun : tone.narrow;
 
   return (
     <span
       className={cn(
         "absolute overflow-hidden rounded-sm",
-        isNarrow ? narrowColor : softColor,
+        isNarrow ? [tone.narrow, tone.dimRun] : [tone.soft, tone.dimSoft],
         isSelected
           ? "outline-2 outline-offset-2 outline-accent-ink"
           : "group-hover:outline-1 group-hover:outline-offset-1 group-hover:outline-ink",
@@ -89,14 +87,15 @@ const BlockFace = ({ block, tone }: { block: BoardBlock; tone: StageTone }) => {
       {!isNarrow && (
         <>
           <span
-            className={cn("absolute inset-y-0 left-0", runColor)}
+            className={cn("absolute inset-y-0 left-0", tone.run, tone.dimRun)}
             style={{ width: runX }}
           />
-          {!isDim && (
-            <span
-              className={cn("absolute inset-0 rounded-sm border", tone.edge)}
-            />
-          )}
+          <span
+            className={cn(
+              "absolute inset-0 rounded-sm border dim:border-transparent",
+              tone.edge,
+            )}
+          />
           <BlockText block={block} onRun={tone.onRun} />
         </>
       )}
@@ -105,20 +104,18 @@ const BlockFace = ({ block, tone }: { block: BoardBlock; tone: StageTone }) => {
 };
 
 const BlockText = ({ block, onRun }: { block: BoardBlock; onRun: string }) => {
-  const { label, labelText, runX, widthX, tool, dimWork } = block;
+  const { label, labelText, runX, widthX, tool } = block;
   if (!label) return null;
 
   const Icon = TOOL_ICONS[tool];
   const isOnRun = label.zone === "run";
-  const dimColor = isOnRun ? "text-ink-body" : "text-ink-mute";
-  const color = isOnRun ? onRun : "text-ink";
 
   return (
     <span
       className={cn(
         "absolute inset-y-0 flex items-center gap-1 text-label font-medium whitespace-nowrap",
         label.text ? "px-1.25" : "justify-center",
-        dimWork === null ? color : dimColor,
+        isOnRun ? [onRun, "dim:text-ink-body"] : "text-ink dim:text-ink-mute",
       )}
       style={
         isOnRun
@@ -127,7 +124,7 @@ const BlockText = ({ block, onRun }: { block: BoardBlock; onRun: string }) => {
       }
     >
       <Icon className="size-3 shrink-0 stroke-[1.75]" />
-      {label.text && labelText}
+      {label.text && <span className="dim:invisible">{labelText}</span>}
     </span>
   );
 };

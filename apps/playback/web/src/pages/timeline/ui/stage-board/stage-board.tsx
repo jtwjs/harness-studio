@@ -2,7 +2,6 @@ import { type ReactNode, useState } from "react";
 
 import { formatClock } from "@/entities/day";
 import type { DayResponse } from "@/shared/api";
-import { cn } from "@/shared/lib/cn";
 import { useElementWidth } from "@/shared/model/element-width";
 
 import { STAGE_TONES, UNRECORDED_TONE } from "../../config/stage-tones";
@@ -214,6 +213,7 @@ export const StageBoard = ({
           : "행동의 타임라인"
       }
       currentCall={currentCall}
+      currentWork={current?.action.work ?? null}
       followed={{
         workKey,
         starts: board.actions
@@ -342,18 +342,17 @@ const Fold = ({ fold: { length, x, widthX } }: { fold: BoardFold }) => (
   />
 );
 
-const Flag = ({ flag: { x, isDim, hasText } }: { flag: BoardFlag }) => (
+const Flag = ({ flag: { work, x, isDim, hasText } }: { flag: BoardFlag }) => (
   <div
-    className={cn(
-      "pointer-events-none absolute top-3.5 flex items-start gap-1.5 text-label font-medium whitespace-nowrap",
-      isDim ? "text-ink-faint" : "text-ink",
-    )}
+    data-work={work}
+    data-dim={isDim || undefined}
+    className="pointer-events-none absolute top-3.5 flex items-start gap-1.5 text-label font-medium whitespace-nowrap text-ink dim:text-ink-faint"
     style={{ left: x }}
   >
     <svg aria-hidden width={15} height={22} className="fill-current">
       <path d="M0 0H15L11 4.5L15 9H1.5V22H0Z" />
     </svg>
-    {hasText && !isDim && "지시"}
+    {hasText && !isDim && <span className="dim:invisible">지시</span>}
   </div>
 );
 

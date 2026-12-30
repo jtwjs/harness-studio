@@ -5,6 +5,8 @@
 @import "pretendard/dist/web/variable/pretendardvariable-dynamic-subset.css";
 
 @custom-variant dark (&:where([data-theme=dark], [data-theme=dark] *));
+/* 고르지 않은 작업(data-dim)과 올리지 않은 작업(data-faded)의 흐린 색이다. */
+@custom-variant dim (&:is([data-dim], [data-dim] *, [data-faded], [data-faded] *));
 
 :root {
   color-scheme: light;

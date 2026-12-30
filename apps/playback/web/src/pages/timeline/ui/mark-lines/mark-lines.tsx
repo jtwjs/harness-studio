@@ -12,31 +12,31 @@ export const MarkLines = ({ marks, links }: MarkLinesProps) => (
     aria-hidden
     className="pointer-events-none absolute inset-0 size-full overflow-visible fill-none"
   >
-    {links.map(({ id, path, isDim }) => (
-      <g key={id}>
+    {links.map(({ id, path, work, isDim }) => (
+      <g key={id} data-work={work ?? undefined} data-dim={isDim || undefined}>
         <path d={path} strokeWidth={9} className="stroke-surface" />
         <path
           d={path}
           strokeWidth={5}
-          className={isDim ? "stroke-ink-faint" : "stroke-ink"}
+          className="stroke-ink dim:stroke-ink-faint"
         />
         <path
           d={path}
           strokeWidth={3}
-          className={isDim ? "stroke-device-hook-dim" : "stroke-device-hook"}
+          className="stroke-device-hook dim:stroke-device-hook-dim"
         />
       </g>
     ))}
-    {marks.map(({ id, x, y, blockTopY, isDim }) => {
+    {marks.map(({ id, x, y, blockTopY, work, isDim }) => {
       const stem = `M${x} ${y}V${blockTopY + STEM_INTO_BLOCK_Y}`;
 
       return (
-        <g key={id}>
+        <g key={id} data-work={work ?? undefined} data-dim={isDim || undefined}>
           <path d={stem} strokeWidth={5} className="stroke-surface" />
           <path
             d={stem}
             strokeWidth={2}
-            className={isDim ? "stroke-ink-faint" : "stroke-ink"}
+            className="stroke-ink dim:stroke-ink-faint"
           />
         </g>
       );

@@ -2,7 +2,7 @@ import { formatClock } from "@/entities/day";
 
 import { type MarkGroup, placeMarks } from "../lib/block-marks.ts";
 import { linkMarks } from "../lib/link-path.ts";
-import { markWords } from "./action-words";
+import { AGAIN_WORD, hookWord, markWords } from "./action-words";
 import type { BoardAction } from "./day-board.ts";
 import type { BoardWindow } from "./board-window.ts";
 
@@ -13,6 +13,13 @@ const MARK_INSET_X = 1;
 const MARK_ABOVE_Y = 7;
 const MARK_LEVEL_Y = 15;
 
+type SideText = {
+  text: string;
+  isHook: boolean;
+  /** 또 막힌 표시로 가는 선이 오른쪽으로 나가 글을 그 위에 쓴다. */
+  isRaised: boolean;
+};
+
 export type BoardMark = {
   id: string;
   /** 묶음의 마지막 행동이다. */
@@ -20,6 +27,10 @@ export type BoardMark = {
   words: string;
   clock: string;
   count: number;
+  /** 여러 작업의 막힘이 묶였으면 `null`이다. */
+  work: string | null;
+  /** 옆에 쓸 글이다. 묶였거나 고르지 않은 작업이거나 자리가 없으면 `null`이다. */
+  side: SideText | null;
   isPaired: boolean;
   isDim: boolean;
   isSelected: boolean;
@@ -28,7 +39,12 @@ export type BoardMark = {
   blockTopY: number;
 };
 
-export type BoardMarkLink = { id: string; path: string; isDim: boolean };
+export type BoardMarkLink = {
+  id: string;
+  path: string;
+  work: string | null;
+  isDim: boolean;
+};
 
 type Block = {
   id: string;
@@ -82,11 +98,16 @@ export const placeBoardMarks = (
     pairGapX: MARK_PAIR_GAP_X,
   });
 
-  const toMark = ({ ids, x, level, paired }: MarkGroup): BoardMark | null => {
+  const toMark = (
+    { ids, x, level, paired }: MarkGroup,
+    index: number,
+  ): BoardMark | null => {
     const inGroup = ids.flatMap((id) => blockOf.get(id) ?? []);
     const first = inGroup[0];
     const last = inGroup.at(-1);
     if (!first || !last) return null;
+
+    const { work } = first.item.action;
 
     return {
       id: first.id,
@@ -98,6 +119,17 @@ export const placeBoardMarks = (
       }),
       clock: formatClock(last.item.span.startMs),
       count: inGroup.length,
+      work: inGroup.every(({ item }) => item.action.work === work)
+        ? work
+        : null,
+      side:
+        inGroup.length > 1 || first.isDim
+          ? null
+          : {
+              text: first.isAgain ? AGAIN_WORD : hookWord(first.hook),
+              isHook: !first.isAgain,
+              isRaised: links.some(({ from }) => from === index),
+            },
       isPaired: paired,
       isDim: first.isDim,
       isSelected: inGroup.some(({ item }) => item.action.call === selectedCall),
@@ -124,6 +156,7 @@ export const placeBoardMarks = (
         {
           id: `${earlier.id} ${later.id}`,
           path: linkMarks({ x: startX, y: earlier.y }, later),
+          work: earlier.work === later.work ? later.work : null,
           isDim: later.isDim,
         },
       ];

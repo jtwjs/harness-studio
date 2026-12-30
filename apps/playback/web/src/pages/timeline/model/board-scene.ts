@@ -7,6 +7,7 @@ import {
   type BoardBlock,
   type BoardLink,
   placeBlocks,
+  placeInstructionLinks,
   placeLinks,
 } from "./board-blocks";
 import { type BoardMade, placeMade } from "./board-made.ts";
@@ -20,6 +21,7 @@ import { openWindow } from "./board-window.ts";
 import { type BoardFrame, visibleInDay } from "./board-frame.ts";
 import type { DayBoard } from "./day-board.ts";
 import { listWorks } from "./day-works.ts";
+import { fitSideTexts } from "./side-texts.ts";
 import type { NextDay } from "./work-days.ts";
 
 const FLAG_TEXT_X = 48;
@@ -35,6 +37,7 @@ export type BoardFold = {
 };
 export type BoardFlag = {
   id: string;
+  work: string;
   x: number;
   isDim: boolean;
   /** 다음 깃발과 가까우면 글을 뺀다. */
@@ -96,9 +99,12 @@ export const placeScene = ({
     window,
     choice.selectedCall,
   );
+  const blocks = placeBlocks(board.actions, day.works, window, choice);
+  const made = placeMade(board, window, choice.selectedCall);
   const flags = day.instructions
     .map(({ work, at }, index) => ({
       id: `${work} ${at} ${index}`,
+      work,
       x: window.toX(Date.parse(at)),
       isDim: workKey !== null && work !== workKey,
     }))
@@ -150,11 +156,14 @@ export const placeScene = ({
         hasText: (flags[index + 1]?.x ?? Infinity) - flag.x >= FLAG_TEXT_X,
       }))
       .filter(({ x }) => window.isNear(x, FLAG_TEXT_X)),
-    blocks: placeBlocks(board.actions, day.works, window, choice),
-    links: placeLinks(board.actions, day.instructions, window),
-    marks,
+    blocks,
+    links: [
+      ...placeInstructionLinks(board.actions, day.instructions, window),
+      ...placeLinks(board.actions, day.instructions, window),
+    ],
+    marks: fitSideTexts(marks, { blocks, made }),
     markLinks,
-    made: placeMade(board, window, choice.selectedCall),
+    made,
     runningEnds: runningEnds
       .map((end, index) => ({
         ...end,

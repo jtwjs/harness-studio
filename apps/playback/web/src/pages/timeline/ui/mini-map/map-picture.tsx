@@ -27,7 +27,8 @@ export const MapPicture = ({ scene, hasStageRecord }: MapPictureProps) => (
       return bars.map(({ x, widthX, isDim }) => (
         <span
           key={`${lane} ${x}`}
-          className={cn("absolute h-1", isDim ? tone.dimRun : tone.narrow)}
+          data-dim={isDim || undefined}
+          className={cn("absolute h-1", tone.narrow, tone.dimRun)}
           style={{ left: x, top: FIRST_LANE_Y + index * LANE_Y, width: widthX }}
         />
       ));
@@ -35,10 +36,8 @@ export const MapPicture = ({ scene, hasStageRecord }: MapPictureProps) => (
     {scene.blocks.map(({ x, widthX, isDim }) => (
       <span
         key={x}
-        className={cn(
-          "absolute bottom-0 h-1.5",
-          isDim ? "bg-device-hook-dim" : "bg-device-hook",
-        )}
+        data-dim={isDim || undefined}
+        className="absolute bottom-0 h-1.5 bg-device-hook dim:bg-device-hook-dim"
         style={{ left: x, width: widthX }}
       />
     ))}

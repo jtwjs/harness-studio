@@ -58,6 +58,7 @@
 | `MiniMap`(작은 지도) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/mini-map/` |
 | `MadeMark` · `MadeSign`(커밋 · PR 표시) | `Parts-light` · `Parts-dark` | `pages/timeline/ui/made-mark/` · `pages/timeline/ui/made-sign/` |
 | `DeviceCounts`(위의 줄의 장치 표시와 수) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/device-counts/` |
+| `BoardLegend` · `LegendEntry`(그림을 읽는 법) | `Parts-light` · `Parts-dark` | `pages/timeline/ui/board-legend/` · `pages/timeline/ui/legend-entry/` |
 | `DaySeam`(이어짐 칸) | `Parts-light` · `Parts-dark` | `pages/timeline/ui/day-seam/` |
 
 ### 새 부품

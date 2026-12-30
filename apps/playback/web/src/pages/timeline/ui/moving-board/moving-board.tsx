@@ -17,6 +17,7 @@ import { isMoveKey } from "../../model/board-keys";
 import type { LaneCounts } from "../../model/stage-lanes";
 import { useBoardDrag } from "../../model/use-board-drag";
 import { type FollowedWork, useFollowEnd } from "../../model/use-follow-end";
+import { useLitWork } from "../../model/use-lit-work";
 import { DayRows } from "../day-frame";
 import { MapPlace, MiniMap } from "../mini-map";
 import { StageLanes } from "../stage-lanes";
@@ -37,6 +38,8 @@ interface MovingBoardProps {
   floorLabel: string;
   /** 바닥에 초점이 있을 때 읽을 행동이다. */
   currentCall: string | undefined;
+  /** `currentCall`의 작업이다. */
+  currentWork: string | null;
   followed: FollowedWork;
   scrollerRef: Ref<HTMLDivElement>;
   /** 폭을 잴 자리에 붙인다. */
@@ -68,6 +71,7 @@ export const MovingBoard = ({
   map,
   floorLabel,
   currentCall,
+  currentWork,
   followed,
   scrollerRef,
   measureRef,
@@ -98,6 +102,12 @@ export const MovingBoard = ({
     frame: shownFrame,
     isMoving,
     onFollow: onSettle,
+  });
+  useLitWork({
+    floorRef,
+    drawn: children,
+    isOn: followed.workKey === null,
+    focusedWork: isKeyed ? currentWork : null,
   });
   const shifted = { transform: `translateX(${shiftX}px)` };
 

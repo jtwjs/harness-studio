@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 import { cn } from "@/shared/lib/cn";
 import { type StatusKind, StatusSymbol } from "@/shared/ui/status-mark";
@@ -13,10 +13,12 @@ type Notice = {
 interface NoticeBandProps {
   notices: Notice[];
   className?: string;
+  ref?: Ref<HTMLDivElement>;
 }
 
-export const NoticeBand = ({ notices, className }: NoticeBandProps) => (
+export const NoticeBand = ({ notices, className, ref }: NoticeBandProps) => (
   <div
+    ref={ref}
     role="status"
     className={cn(
       "divide-y divide-line rounded-xl border border-line bg-surface",

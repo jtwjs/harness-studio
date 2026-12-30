@@ -10,7 +10,9 @@ import { AppShell } from "@/widgets/app-shell";
 import { useClosedNotice } from "../../model/closed-notice";
 import { buildingWords, problemWords } from "../../model/index-words";
 import type { Project } from "../../model/latest-project";
+import type { MissingValue } from "../../model/missing-values";
 import { readFolders } from "../../model/read-folders";
+import { useNoticeFocus } from "../../model/use-notice-focus";
 import { useTimelineAddress } from "../../model/use-timeline-address";
 import { KeyGuide } from "../key-guide";
 import { SessionPlaces } from "../session-places";
@@ -51,16 +53,27 @@ export const TimelineShell = ({
       state.data?.index.state === "building" && INDEX_POLL_MS,
   });
   const { isProblemClosed, onProblemClose } = useClosedNotice();
-  const building = status.data && buildingWords(status.data.index);
   const problem =
     status.data && !isProblemClosed && problemWords(status.data.index);
+  const { bandRef, mainRef, expectClose } = useNoticeFocus(
+    [...missing, ...(problem ? ["index-problem"] : [])].join(" "),
+  );
+  const building = status.data && buildingWords(status.data.index);
 
+  const closeMissing = (value: MissingValue) => {
+    expectClose();
+    dismissMissing(value);
+  };
+  const closeProblem = () => {
+    expectClose();
+    onProblemClose();
+  };
   const notices = [
     ...missing.map((value) => ({
       id: value,
       text: `주소의 ${MISSING_WORDS[value]} 기록에서 찾지 못했다`,
       action: (
-        <IconButton label="알림 닫기" onClick={() => dismissMissing(value)}>
+        <IconButton label="알림 닫기" onClick={() => closeMissing(value)}>
           <X />
         </IconButton>
       ),
@@ -91,7 +104,7 @@ export const TimelineShell = ({
             id: "index-problem",
             text: problem,
             action: (
-              <IconButton label="알림 닫기" onClick={onProblemClose}>
+              <IconButton label="알림 닫기" onClick={closeProblem}>
                 <X />
               </IconButton>
             ),
@@ -125,7 +138,10 @@ export const TimelineShell = ({
                 },
               ]
         }
-        notice={notices.length > 0 && <NoticeBand notices={notices} />}
+        notice={
+          notices.length > 0 && <NoticeBand ref={bandRef} notices={notices} />
+        }
+        mainRef={mainRef}
         folders={status.data ? readFolders(status.data) : null}
         folderSlot={projects && <SessionPlaces projects={projects} />}
         detail={detail}

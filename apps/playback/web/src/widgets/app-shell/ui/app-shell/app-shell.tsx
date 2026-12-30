@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, Ref } from "react";
 
 import { useIsWideWindow } from "@/shared/model/wide-window";
 
@@ -18,6 +18,8 @@ interface AppShellProps {
   /** 머리 띠의 오른쪽 자리다. */
   headSlot?: ReactNode;
   notice?: ReactNode;
+  /** 초점을 본문으로 보낼 때 쓴다. */
+  mainRef?: Ref<HTMLElement>;
   children: ReactNode;
   /** 아직 받지 못했으면 `null`이다. */
   folders: ReadFolders | null;
@@ -43,6 +45,7 @@ export const AppShell = ({
   tabs,
   headSlot,
   notice,
+  mainRef,
   children,
   folders,
   folderSlot,
@@ -66,7 +69,12 @@ export const AppShell = ({
         onProjectOpen={onProjectOpen}
         onKeyGuideOpen={onKeyGuideOpen}
       />
-      <main inert={isCovered} className="isolate flex min-w-0 flex-1 flex-col">
+      <main
+        ref={mainRef}
+        tabIndex={-1}
+        inert={isCovered}
+        className="isolate flex min-w-0 flex-1 flex-col outline-none"
+      >
         <ScreenHead
           title={projects ? (currentName ?? title) : null}
           tabs={tabs}

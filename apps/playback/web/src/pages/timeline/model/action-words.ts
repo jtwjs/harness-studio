@@ -41,6 +41,8 @@ export const actionWords = (
   ),
 });
 
+export const AGAIN_WORD = "또 막힘";
+
 /** 이름이 빈 글자면 어느 훅인지 모르는 것이다. */
 export const hookWord = (hook: string) => (hook === "" ? "훅 모름" : hook);
 
@@ -55,6 +57,6 @@ export const markWords = ({
 }): string =>
   [
     hookWord(hook),
-    isAgain ? "또 막힘" : "막힘",
+    isAgain ? AGAIN_WORD : "막힘",
     ...(count > 1 ? [`${count}번`] : []),
   ].join(" ");

@@ -4,7 +4,7 @@ import type { DayResponse } from "@/shared/api";
 import { type BlockLabel, placeLabel } from "../lib/block-label.ts";
 import { widenHits } from "../lib/hit-areas.ts";
 import { linkBoxes } from "../lib/link-path.ts";
-import { linkActions } from "./action-links.ts";
+import { linkActions, linkInstructions } from "./action-links.ts";
 import { type ActionWords, actionWords } from "./action-words";
 import type { BoardWindow } from "./board-window.ts";
 import type { BoardAction } from "./day-board.ts";
@@ -12,9 +12,12 @@ import type { StageLane } from "./stage-lanes.ts";
 
 const NARROW_X = 6;
 const MIN_X = 2;
+/** 깃발의 대가 서는 자리다. */
+export const FLAG_BOX = { widthX: 1, topY: 14 };
 
 export type BoardBlock = {
   call: string;
+  work: string;
   lane: StageLane;
   tool: ToolKind;
   words: ActionWords;
@@ -36,7 +39,9 @@ export type BoardBlock = {
 
 export type BoardLink = {
   id: string;
-  lane: StageLane;
+  work: string;
+  /** 지시에서 떠난 선이면 `null`이다. */
+  lane: StageLane | null;
   line: string;
   arrow: string | null;
 };
@@ -90,6 +95,7 @@ export const placeBlocks = (
       {
         ...box,
         call: action.call,
+        work: action.work,
         lane,
         tool: toolKindOf(action.tool),
         words: actionWords(action, span),
@@ -136,6 +142,44 @@ export const placeLinks = (
 
     const path = linkBoxes(start, end);
 
-    return path ? [{ id: `${from} ${to}`, lane: earlier.lane, ...path }] : [];
+    return path
+      ? [
+          {
+            id: `${from} ${to}`,
+            work: later.action.work,
+            lane: earlier.lane,
+            ...path,
+          },
+        ]
+      : [];
+  });
+};
+
+/** 깃발에서 그 지시로 시작한 행동까지다. 고르지 않은 작업의 선은 긋지 않는다. */
+export const placeInstructionLinks = (
+  actions: BoardAction[],
+  instructions: DayResponse["instructions"],
+  window: BoardWindow,
+): BoardLink[] => {
+  const itemOf = new Map(actions.map((item) => [item.action.call, item]));
+
+  return linkInstructions({
+    actions: actions.map(({ action }) => action),
+    instructions: instructions.filter(
+      ({ work }) => window.workKey === null || work === window.workKey,
+    ),
+  }).flatMap(({ at, to }) => {
+    const first = itemOf.get(to);
+    if (!first) return [];
+
+    const start = { ...FLAG_BOX, x: window.toX(Date.parse(at)) };
+    const end = boxOf(first, window);
+    if (!window.isNear(start.x, end.x - start.x)) return [];
+
+    const path = linkBoxes(start, end);
+
+    return path
+      ? [{ id: `${at} ${to}`, work: first.action.work, lane: null, ...path }]
+      : [];
   });
 };

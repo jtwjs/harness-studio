@@ -9,8 +9,9 @@ import { shortDay } from "../../model/calendar-day";
 import { missingValues } from "../../model/missing-values";
 import type { OpenedView } from "../../model/opened-view";
 import type { TimelineSearch } from "../../model/timeline-search";
+import { useFloorFocus } from "../../model/use-floor-focus";
 import { useTimelineAddress } from "../../model/use-timeline-address";
-import type { WorkDays } from "../../model/work-days";
+import type { NextDay, WorkDays } from "../../model/work-days";
 import { DayRows } from "../day-frame";
 import { StageBoard } from "../stage-board";
 import { StageLanes } from "../stage-lanes";
@@ -30,7 +31,11 @@ interface DaySectionProps extends Pick<
   workDays: WorkDays | null;
   /** 기록이 바뀌어 저절로 다시 받는 중이다. 받는 중이라고 알리지 않는다. */
   isRefreshing: boolean;
+  /** 바닥으로 초점을 보낼 날이다. */
+  isFloorAsked: boolean;
   onDayOpen: (day: string) => void;
+  onNextDayOpen: (next: NextDay) => void;
+  onFloorFocus: () => void;
 }
 
 export const DaySection = ({
@@ -43,11 +48,19 @@ export const DaySection = ({
   reasonsButton,
   reasons,
   isRefreshing,
+  isFloorAsked,
   onDayOpen,
+  onNextDayOpen,
+  onFloorFocus,
 }: DaySectionProps) => {
-  const { openDay, replaceView } = useTimelineAddress();
+  const { replaceView } = useTimelineAddress();
   const { data, dataUpdatedAt, isError, isFetching, refetch } =
     useSuspenseQuery(dayQueries.day(project, day));
+  useFloorFocus({
+    isAsked: isFloorAsked,
+    hasFloor: data.actions.length > 0 && opened !== null,
+    onFocus: onFloorFocus,
+  });
   const missing = missingValues(data, search);
   const isLoading = isFetching && !isRefreshing;
 
@@ -113,12 +126,7 @@ export const DaySection = ({
           reasons={reasons}
           notice={notice}
           onViewChange={(view) => replaceView(project, { ...search, ...view })}
-          onNextDayOpen={(next) =>
-            openDay(project, next.day, {
-              work: opened.workKey ?? undefined,
-              at: next.atMs,
-            })
-          }
+          onNextDayOpen={onNextDayOpen}
         />
       )}
     </>

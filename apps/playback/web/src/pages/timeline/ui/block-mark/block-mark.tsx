@@ -2,11 +2,15 @@ import { cn } from "@/shared/lib/cn";
 import { Tooltip } from "@/shared/ui/tooltip";
 
 import { type BoardMark, MARK_PAIR_GAP_X } from "../../model/board-marks";
+import { SIDE_TEXT_RAISE_Y, SIDE_TEXT_X } from "../../model/side-texts";
 
 const HIT = 24;
 const CENTER = HIT / 2;
 const RADIUS = 6.5;
 const HALO = 2;
+const EDGE = "stroke-ink dim:stroke-ink-faint";
+const TEXT_Y = 14;
+const TEXT_PAD_X = 2;
 
 interface BlockMarkProps {
   mark: BoardMark;
@@ -14,10 +18,10 @@ interface BlockMarkProps {
 }
 
 export const BlockMark = ({ mark, onSelect }: BlockMarkProps) => {
-  const { call, words, clock, count, isPaired, isDim, isSelected, x, y } = mark;
+  const { call, words, clock, count, work, side, isPaired, isSelected } = mark;
+  const { x, y } = mark;
   const width = isPaired ? HIT + MARK_PAIR_GAP_X : HIT;
   const centers = isPaired ? [CENTER, CENTER + MARK_PAIR_GAP_X] : [CENTER];
-  const edge = isDim ? "stroke-ink-faint" : "stroke-ink";
 
   return (
     <Tooltip
@@ -33,6 +37,8 @@ export const BlockMark = ({ mark, onSelect }: BlockMarkProps) => {
         type="button"
         aria-label={words}
         aria-current={isSelected || undefined}
+        data-work={work ?? undefined}
+        data-dim={mark.isDim || undefined}
         tabIndex={-1}
         onClick={() => onSelect(call)}
         className={cn(
@@ -58,14 +64,12 @@ export const BlockMark = ({ mark, onSelect }: BlockMarkProps) => {
               <path
                 d={`M${CENTER} ${CENTER}h${MARK_PAIR_GAP_X}`}
                 strokeWidth={5}
-                className={edge}
+                className={EDGE}
               />
               <path
                 d={`M${CENTER} ${CENTER}h${MARK_PAIR_GAP_X}`}
                 strokeWidth={3}
-                className={
-                  isDim ? "stroke-device-hook-dim" : "stroke-device-hook"
-                }
+                className="stroke-device-hook dim:stroke-device-hook-dim"
               />
             </>
           )}
@@ -75,21 +79,30 @@ export const BlockMark = ({ mark, onSelect }: BlockMarkProps) => {
               cx={center}
               cy={CENTER}
               r={RADIUS}
-              className={cn(
-                edge,
-                isDim ? "fill-device-hook-dim" : "fill-device-hook",
-              )}
+              className={cn(EDGE, "fill-device-hook dim:fill-device-hook-dim")}
             />
           ))}
         </svg>
         {count > 1 && (
+          <span className="absolute top-1 left-full rounded-xs bg-surface px-0.5 text-label font-semibold text-ink dim:text-ink-mute">
+            {count}
+          </span>
+        )}
+        {side && (
           <span
             className={cn(
-              "absolute top-1 left-full rounded-xs bg-surface px-0.5 text-label font-semibold",
-              isDim ? "text-ink-mute" : "text-ink",
+              "pointer-events-none absolute rounded-xs bg-surface px-0.5 leading-3.5 whitespace-nowrap text-ink dim:invisible",
+              side.isHook
+                ? "font-mono text-value-small font-medium"
+                : "text-label font-semibold",
             )}
+            style={{
+              left: CENTER + SIDE_TEXT_X - TEXT_PAD_X,
+              top:
+                CENTER - TEXT_Y / 2 - (side.isRaised ? SIDE_TEXT_RAISE_Y : 0),
+            }}
           >
-            {count}
+            {side.text}
           </span>
         )}
       </button>

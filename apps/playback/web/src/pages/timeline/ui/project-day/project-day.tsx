@@ -10,7 +10,7 @@ import { ALL_WORKS, type TimelineSearch } from "../../model/timeline-search";
 import { useOpenedView } from "../../model/use-opened-view";
 import { useTimelineAddress } from "../../model/use-timeline-address";
 import { useWorkStages } from "../../model/use-work-stages";
-import { spreadWork } from "../../model/work-days";
+import { type NextDay, spreadWork } from "../../model/work-days";
 import { DayFrame } from "../day-frame";
 import { DaySection } from "../day-section";
 import { DayStrip } from "../day-strip";
@@ -34,6 +34,8 @@ export const ProjectDay = ({
   isRefreshing,
 }: ProjectDayProps) => {
   const [isReasonsOpen, setIsReasonsOpen] = useState(false);
+  /** 이어짐 칸으로 연 날이다. 그 날의 바닥으로 초점을 보내면 `null`이다. */
+  const [seamDay, setSeamDay] = useState<string | null>(null);
   const { openDay } = useTimelineAddress();
   const day = search.day ?? lastDay ?? today;
   const opened = useOpenedView({ project: key, day, search });
@@ -46,6 +48,10 @@ export const ProjectDay = ({
     );
   }
 
+  const openNextDay = (next: NextDay) => {
+    setSeamDay(next.day);
+    openDay(key, next.day, { work: workKey ?? undefined, at: next.atMs });
+  };
   const workDays =
     received.state === "received" ? spreadWork(received.stages, day) : null;
   const reasons = isReasonsOpen && (
@@ -101,7 +107,10 @@ export const ProjectDay = ({
           }
           reasons={reasons}
           isRefreshing={isRefreshing}
+          isFloorAsked={seamDay === day}
           onDayOpen={(next) => openDay(key, next)}
+          onNextDayOpen={openNextDay}
+          onFloorFocus={() => setSeamDay(null)}
         />
       </AsyncBoundary>
     </DayFrame>
