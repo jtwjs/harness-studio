@@ -43,16 +43,28 @@ interface DayStripProps {
   project: string;
   day: string;
   today: string;
+  /** 고른 작업이 여러 날에 걸치면 그 날들이다. */
+  workDays: string[];
   onDayOpen: (day: string) => void;
 }
 
-export const DayStrip = ({ project, day, today, onDayOpen }: DayStripProps) => {
+export const DayStrip = ({
+  project,
+  day,
+  today,
+  workDays,
+  onDayOpen,
+}: DayStripProps) => {
   const [isKeyed, setIsKeyed] = useState(false);
   const { width, measure } = useElementWidth();
   const count = daysInWidth(width ?? Infinity);
   const strip = useDayStrip({ project, day, today, count, onDayOpen });
   const { days, lastShown, selected } = strip;
   const selectedIndex = days.indexOf(selected);
+  const wordsOf = (shown: string) =>
+    workDays.includes(shown)
+      ? `${strip.wordsOf(shown)} · 고른 작업의 날`
+      : strip.wordsOf(shown);
 
   const pressKey = (event: KeyboardEvent) => {
     const step = ARROW_STEPS[event.key];
@@ -90,7 +102,7 @@ export const DayStrip = ({ project, day, today, onDayOpen }: DayStripProps) => {
             aria-valuemin={0}
             aria-valuemax={count - 1}
             aria-valuenow={Math.max(0, selectedIndex)}
-            aria-valuetext={strip.wordsOf(selected)}
+            aria-valuetext={wordsOf(selected)}
             className="relative col-start-2 row-start-1 flex h-6 cursor-pointer rounded-sm"
             style={{ width: widthOfDays(count) }}
             onFocus={({ currentTarget }) =>
@@ -102,9 +114,14 @@ export const DayStrip = ({ project, day, today, onDayOpen }: DayStripProps) => {
             onClick={pressAt}
           >
             {days.map((shown) => (
-              <Tooltip key={shown} side="top" content={strip.wordsOf(shown)}>
-                <span className="group flex h-6 w-3.5 shrink-0 items-center">
+              <Tooltip key={shown} side="top" content={wordsOf(shown)}>
+                <span className="group relative flex h-6 w-3.5 shrink-0 items-center">
                   <span className="h-3.5 w-2.75 rounded-xs outline-ink group-hover:outline-1" />
+                  {workDays.includes(shown) && (
+                    <span className="absolute -bottom-0.75 left-0 flex w-2.75 justify-center">
+                      <span className="size-1 rounded-full bg-accent-ink" />
+                    </span>
+                  )}
                 </span>
               </Tooltip>
             ))}
@@ -122,11 +139,7 @@ export const DayStrip = ({ project, day, today, onDayOpen }: DayStripProps) => {
               </span>
             ))}
             {selectedIndex >= 0 && (
-              <Tooltip
-                side="top"
-                open={isKeyed}
-                content={strip.wordsOf(selected)}
-              >
+              <Tooltip side="top" open={isKeyed} content={wordsOf(selected)}>
                 <span
                   className="pointer-events-none absolute top-0.75 -ml-0.5 h-4.5 w-3.75 rounded-md border-2 border-accent-ink"
                   style={{ left: selectedIndex * DAY_X }}

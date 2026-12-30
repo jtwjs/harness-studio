@@ -9,6 +9,7 @@ import {
   createViewport,
   type TimelineView,
   type Viewport,
+  type ViewSides,
 } from "../lib/view-window.ts";
 import type { TimeSpan } from "../lib/time-scale.ts";
 import type { DayBoard } from "./day-board.ts";
@@ -27,6 +28,7 @@ interface FrameOptions {
   centerMs: number;
   /** 주소에 길이가 없으면 `undefined`다. */
   lengthMs: number | undefined;
+  sides: ViewSides;
 }
 
 export const frameBoard = ({
@@ -34,12 +36,14 @@ export const frameBoard = ({
   viewX,
   centerMs,
   lengthMs = FIRST_LENGTH_MS * Math.min(1, viewX / FULL_FLOOR_X),
+  sides,
 }: FrameOptions): BoardFrame => {
   const viewport = createViewport({
     spans: board.actions.map(({ span }) => span),
     foldAfterMs: IDLE_LIMIT_MS,
     foldX: FOLD_X,
     viewX,
+    sides,
   });
 
   return { viewport, view: viewport.openAt(centerMs, lengthMs), viewX };

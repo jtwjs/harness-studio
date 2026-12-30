@@ -3,6 +3,8 @@ import { cn } from "@/shared/lib/cn";
 
 import type { TimeTick } from "../../lib/time-ticks";
 import type { BoardFold } from "../../model/board-scene";
+import type { BoardSeam } from "../../model/board-seams";
+import { shortDay } from "../../model/calendar-day";
 
 const MINUTE_MS = 60_000;
 
@@ -17,9 +19,10 @@ const clockOf = (atMs: number) => {
 interface TimeRulerProps {
   ticks: TimeTick[];
   folds: BoardFold[];
+  seams: BoardSeam[];
 }
 
-export const TimeRuler = ({ ticks, folds }: TimeRulerProps) => (
+export const TimeRuler = ({ ticks, folds, seams }: TimeRulerProps) => (
   <>
     {ticks.map(({ atMs, x, isBold }) => (
       <span
@@ -41,6 +44,16 @@ export const TimeRuler = ({ ticks, folds }: TimeRulerProps) => (
         style={{ left: x + widthX / 2 }}
       >
         {length}
+      </span>
+    ))}
+    {seams.map(({ next: { side, day }, x, widthX }) => (
+      <span
+        key={side}
+        aria-hidden
+        className="absolute inset-y-0 flex items-center justify-center bg-surface font-mono text-value-small font-semibold text-ink"
+        style={{ left: x, width: widthX }}
+      >
+        {shortDay(day)}
       </span>
     ))}
   </>

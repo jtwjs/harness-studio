@@ -24,6 +24,8 @@ import { StageLanes } from "../stage-lanes";
 interface MovingBoardProps {
   blocks: ReactNode;
   controls: ReactNode;
+  /** 바닥의 바로 위에 둔다. */
+  panel: ReactNode;
   /** 바닥의 아래 줄에서 작은 지도의 앞에 둔다. */
   notes: ReactNode;
   stack: LaneStack;
@@ -58,6 +60,7 @@ interface MovingBoardProps {
 export const MovingBoard = ({
   blocks,
   controls,
+  panel,
   notes,
   stack,
   counts,
@@ -104,6 +107,7 @@ export const MovingBoard = ({
     onSettle(lastMs);
   };
   const pressKey = (event: KeyboardEvent) => {
+    if (event.target !== event.currentTarget) return;
     if (event.altKey || event.ctrlKey || event.metaKey) return;
 
     const isMove = isMoveKey(event.key);
@@ -125,6 +129,7 @@ export const MovingBoard = ({
     <DayRows
       blocks={blocks}
       controls={controls}
+      panel={panel}
       footer={
         <>
           {notes}

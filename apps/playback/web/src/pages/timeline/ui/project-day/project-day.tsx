@@ -1,16 +1,22 @@
+import { useState } from "react";
+
 import { AsyncBoundary } from "@/shared/ui/async-boundary";
 import { Button } from "@/shared/ui/button";
 import { Message } from "@/shared/ui/message";
 
 import { failureReason } from "../../model/failure-reason";
 import type { Project } from "../../model/latest-project";
-import type { TimelineSearch } from "../../model/timeline-search";
+import { ALL_WORKS, type TimelineSearch } from "../../model/timeline-search";
+import { useOpenedView } from "../../model/use-opened-view";
 import { useTimelineAddress } from "../../model/use-timeline-address";
-import { DayFrame, DayRows } from "../day-frame";
+import { useWorkStages } from "../../model/use-work-stages";
+import { spreadWork } from "../../model/work-days";
+import { DayFrame } from "../day-frame";
 import { DaySection } from "../day-section";
 import { DayStrip } from "../day-strip";
-import { MapPlace } from "../mini-map";
-import { StageLanes } from "../stage-lanes";
+import { WaitingDay } from "../waiting-day";
+import { WorkReasons } from "../work-reasons";
+import { WorkReasonsButton } from "../work-reasons-button";
 
 interface ProjectDayProps {
   project: Project;
@@ -27,7 +33,12 @@ export const ProjectDay = ({
   search,
   isRefreshing,
 }: ProjectDayProps) => {
+  const [isReasonsOpen, setIsReasonsOpen] = useState(false);
   const { openDay } = useTimelineAddress();
+  const day = search.day ?? lastDay ?? today;
+  const opened = useOpenedView({ project: key, day, search });
+  const workKey = opened ? opened.workKey : addressWork(search);
+  const received = useWorkStages({ project: key, workKey });
 
   if (lastDay === null) {
     return (
@@ -35,33 +46,32 @@ export const ProjectDay = ({
     );
   }
 
-  const day = search.day ?? lastDay;
+  const workDays =
+    received.state === "received" ? spreadWork(received.stages, day) : null;
+  const reasons = isReasonsOpen && (
+    <>
+      {received.state === "waiting" && <WorkReasons starts={null} />}
+      {received.state === "received" && (
+        <WorkReasons starts={received.stages.starts} />
+      )}
+    </>
+  );
 
   return (
     <DayFrame
       strip={
         <DayStrip
-          key={key}
           project={key}
           day={day}
           today={today}
-          onDayOpen={(opened) => openDay(key, opened)}
+          workDays={workDays?.days ?? []}
+          onDayOpen={(next) => openDay(key, next)}
         />
       }
     >
       <AsyncBoundary
-        key={`${key} ${day}`}
-        pendingFallback={
-          <DayRows
-            footer={
-              <MapPlace>
-                <div className="h-15 rounded-md bg-base-none" />
-              </MapPlace>
-            }
-          >
-            <StageLanes isLoading />
-          </DayRows>
-        }
+        key={day}
+        pendingFallback={<WaitingDay panel={reasons} />}
         rejectedFallback={({ error, reset }) => (
           <Message
             place="page"
@@ -77,10 +87,27 @@ export const ProjectDay = ({
           day={day}
           lastDay={lastDay}
           search={search}
+          opened={opened}
+          workDays={workDays}
+          reasonsButton={
+            workKey !== null && (
+              <WorkReasonsButton
+                project={key}
+                workKey={workKey}
+                isOpen={isReasonsOpen}
+                onToggle={() => setIsReasonsOpen(!isReasonsOpen)}
+              />
+            )
+          }
+          reasons={reasons}
           isRefreshing={isRefreshing}
-          onDayOpen={(opened) => openDay(key, opened)}
+          onDayOpen={(next) => openDay(key, next)}
         />
       </AsyncBoundary>
     </DayFrame>
   );
 };
+
+/** 하루를 받기 전에는 주소에 적힌 작업만 안다. */
+const addressWork = ({ work }: TimelineSearch): string | null =>
+  work === undefined || work === ALL_WORKS ? null : work;

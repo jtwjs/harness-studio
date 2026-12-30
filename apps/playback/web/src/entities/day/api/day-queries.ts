@@ -6,6 +6,7 @@ import {
   projectsSchema,
   requestJson,
   sessionPlacesSchema,
+  workStagesSchema,
 } from "@/shared/api";
 
 export const dayQueries = {
@@ -37,6 +38,15 @@ export const dayQueries = {
         requestJson(
           `/api/projects/${encodeURIComponent(project)}/activity/${lastDay}`,
           activitySchema,
+        ),
+    }),
+  workStages: (project: string, work: string) =>
+    queryOptions({
+      queryKey: [...dayQueries.project(project), "stages", work] as const,
+      queryFn: () =>
+        requestJson(
+          `/api/projects/${encodeURIComponent(project)}/works/${encodeURIComponent(work)}/stages`,
+          workStagesSchema,
         ),
     }),
 };

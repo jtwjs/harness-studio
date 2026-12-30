@@ -1,6 +1,6 @@
 import { ChevronDown } from "lucide-react";
 
-import { formatClock } from "@/entities/day";
+import { formatClock, formatMoment } from "@/entities/day";
 import { RadioMenu } from "@/shared/ui/menu";
 
 import type { TimeSpan } from "../../lib/time-scale";
@@ -14,10 +14,15 @@ const HALF =
 const clockRange = ({ startMs, endMs }: TimeSpan) =>
   `${formatClock(startMs)} – ${formatClock(endMs)}`;
 
+const momentRange = ({ startMs, endMs }: TimeSpan) =>
+  `${formatMoment(startMs)} – ${formatMoment(endMs)}`;
+
 interface WorkPickerProps {
   works: DayWork[];
   /** 모든 작업을 골랐으면 `null`이다. */
   workKey: string | null;
+  /** 고른 작업이 여러 날에 걸치면 그 처음과 끝이다. */
+  longSpan: TimeSpan | undefined;
   onPick: (workKey: string | null) => void;
   onFit: (span: TimeSpan) => void;
 }
@@ -25,6 +30,7 @@ interface WorkPickerProps {
 export const WorkPicker = ({
   works,
   workKey,
+  longSpan,
   onPick,
   onFit,
 }: WorkPickerProps) => {
@@ -33,7 +39,10 @@ export const WorkPicker = ({
   const name = picked?.name ?? ALL_WORKS_NAME;
 
   return (
-    <div className="flex h-8 min-w-0 items-center rounded-lg border border-line-control bg-surface">
+    <div
+      data-long-span={longSpan ? "" : undefined}
+      className="flex h-8 min-w-0 items-center rounded-lg border border-line-control bg-surface"
+    >
       <RadioMenu
         trigger={
           <button
@@ -69,7 +78,7 @@ export const WorkPicker = ({
           onClick={() => onFit(span)}
           className={`${HALF} shrink-0 cursor-pointer rounded-r-lg font-mono text-value-small whitespace-nowrap text-ink`}
         >
-          {clockRange(span)}
+          {longSpan ? momentRange(longSpan) : clockRange(span)}
         </button>
       ) : (
         <span className="shrink-0 px-2 text-label text-ink">

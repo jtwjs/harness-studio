@@ -12,3 +12,6 @@ export const MAP_FOLD_X = 4;
 
 /** 1440 창의 바닥 폭이다. 이보다 좁으면 1분의 폭을 지키고 처음 길이를 줄인다. */
 export const FULL_FLOOR_X = 1230;
+
+/** 앞이나 뒤의 날로 이어지는 칸의 폭이다. */
+export const SEAM_X = 104;

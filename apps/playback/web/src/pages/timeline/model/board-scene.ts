@@ -14,13 +14,17 @@ import {
   type BoardMarkLink,
   placeBoardMarks,
 } from "./board-marks";
+import { type BoardSeam, placeSeams } from "./board-seams.ts";
 import { openWindow } from "./board-window.ts";
 import { type BoardFrame, visibleSpan } from "./board-frame.ts";
 import type { DayBoard } from "./day-board.ts";
 import { listWorks } from "./day-works.ts";
+import type { NextDay } from "./work-days.ts";
 
 const FLAG_TEXT_X = 48;
 const RUNNING_TEXT_X = 56;
+/** 눈금의 때 글자가 가운데에서 한쪽으로 차지하는 폭이다. */
+const TICK_HALF_X = 32;
 
 export type BoardFold = {
   startMs: number;
@@ -57,6 +61,7 @@ export type BoardScene = {
   marks: BoardMark[];
   markLinks: BoardMarkLink[];
   runningEnds: RunningEnd[];
+  seams: BoardSeam[];
 };
 
 interface SceneOptions {
@@ -65,6 +70,7 @@ interface SceneOptions {
   frame: BoardFrame;
   workKey: string | null;
   choice: BlockChoice;
+  nextDays: NextDay[];
 }
 
 export const placeScene = ({
@@ -73,6 +79,7 @@ export const placeScene = ({
   frame,
   workKey,
   choice,
+  nextDays,
 }: SceneOptions): BoardScene => {
   const { viewport, view, viewX } = frame;
   const scale = viewport.scaleOf(view);
@@ -95,7 +102,9 @@ export const placeScene = ({
     }))
     .toSorted((one, other) => one.x - other.x);
 
-  const runningEnds = listWorks(day.works, board.actions)
+  const works = listWorks(day.works, board.actions);
+  const pickedSpan = works.find(({ key }) => key === workKey)?.span;
+  const runningEnds = works
     .flatMap(({ key, span, isRunning }) =>
       isRunning && span && (workKey === null || key === workKey)
         ? [{ workKey: key, x: window.toX(span.endMs) }]
@@ -113,6 +122,7 @@ export const placeScene = ({
       widthX: window.toX(endMs) - x,
     };
   });
+  const seams = pickedSpan ? placeSeams(nextDays, pickedSpan, window) : [];
 
   return {
     ...visibleSpan(frame),
@@ -122,7 +132,15 @@ export const placeScene = ({
       minuteX: view.minuteX,
       fromX: window.leftX - viewX,
       toX: window.leftX + 2 * viewX,
-    }).map((tick) => ({ ...tick, x: tick.x - window.leftX })),
+    })
+      .map((tick) => ({ ...tick, x: tick.x - window.leftX }))
+      .filter(
+        (tick) =>
+          !seams.some(
+            ({ x, widthX }) =>
+              tick.x > x - TICK_HALF_X && tick.x < x + widthX + TICK_HALF_X,
+          ),
+      ),
     folds: folds.filter(({ x, widthX }) => window.isNear(x, widthX)),
     flags: flags
       .map((flag, index) => ({
@@ -141,5 +159,6 @@ export const placeScene = ({
           (runningEnds[index + 1]?.x ?? Infinity) - end.x >= RUNNING_TEXT_X,
       }))
       .filter(({ x }) => window.isNear(x, RUNNING_TEXT_X)),
+    seams,
   };
 };

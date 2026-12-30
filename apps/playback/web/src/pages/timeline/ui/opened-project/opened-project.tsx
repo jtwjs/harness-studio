@@ -72,6 +72,7 @@ export const OpenedProject = ({
       }
     >
       <ProjectDay
+        key={project.key}
         project={project}
         today={today}
         search={search}

@@ -23,8 +23,16 @@ export const useTimelineAddress = () => {
       router.buildLocation({ to: TIMELINE, params: { project } }).href,
     openProject: (project: string) =>
       void navigate({ to: TIMELINE, params: { project } }),
-    openDay: (project: string, day: string) =>
-      void navigate({ to: TIMELINE, params: { project }, search: { day } }),
+    openDay: (
+      project: string,
+      day: string,
+      view: Pick<TimelineSearch, "work" | "at"> = {},
+    ) =>
+      void navigate({
+        to: TIMELINE,
+        params: { project },
+        search: { ...view, day },
+      }),
     replaceView: (project: string, search: TimelineSearch) =>
       void navigate({
         to: TIMELINE,
