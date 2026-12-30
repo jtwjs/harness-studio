@@ -68,7 +68,8 @@
       "step": 10,
       "name": "session-places",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 1b76e0c. 7보다 먼저 돈다"
     }
   ]
 }
