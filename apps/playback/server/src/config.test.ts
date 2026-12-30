@@ -28,6 +28,10 @@ describe("설정 읽기", () => {
       });
     });
 
+    test("하네스 폴더는 정해지지 않는다", () => {
+      expect(readConfig({}, HOME).harnessDir).toBeNull();
+    });
+
     test("작업 기록은 홈 폴더의 설정 폴더 아래다", () => {
       expect(readConfig({}, HOME).workLogFile).toBe(
         join(HOME, ".config", "claude-harness", "work-log.jsonl"),
@@ -61,7 +65,7 @@ describe("설정 읽기", () => {
     });
   });
 
-  describe("폴더 설정 넷과 작업 기록 설정이 채워진 경우", () => {
+  describe("폴더 설정 다섯과 작업 기록 설정이 채워진 경우", () => {
     test("설정의 값을 쓴다", () => {
       const config = readConfig(
         {
@@ -70,6 +74,7 @@ describe("설정 읽기", () => {
           PLAYBACK_SESSION_LOG_DIR: "/records/sessions",
           PLAYBACK_DATA_DIR: "/data/playback",
           PLAYBACK_WORK_LOG: "/records/work-log.jsonl",
+          PLAYBACK_HARNESS_DIR: "/plugins/harness",
         },
         HOME,
       );
@@ -80,6 +85,7 @@ describe("설정 읽기", () => {
         sessionLogDir: "/records/sessions",
         dataDir: "/data/playback",
         workLogFile: "/records/work-log.jsonl",
+        harnessDir: "/plugins/harness",
       });
     });
   });
@@ -116,6 +122,7 @@ describe("폴더 상태 가르기", () => {
     hookLogDir: makeDir("hook-log"),
     sessionLogDir: makeDir("sessions"),
     workLogFile: join(root, "work-log.jsonl"),
+    harnessDir: null,
     dataDir: join(root, "data"),
     tempRoots: [],
     ...over,
