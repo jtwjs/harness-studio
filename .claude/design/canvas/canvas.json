@@ -35,7 +35,7 @@
       "x": 0,
       "y": 0,
       "w": 1320,
-      "h": 1540,
+      "h": 1600,
       "title": "playback",
       "page": "start"
     },
@@ -103,97 +103,201 @@
       "title": "레퍼런스 · 목록 따라",
       "page": "reference"
     },
-    "Head-wire-1.dc.html": {
+    "Head-wire-2.dc.html": {
       "x": 0,
       "y": 0,
       "w": 2400,
       "h": 130,
-      "title": "와이어프레임 v1 · 시안 · 답을 기다린다",
+      "title": "와이어프레임 v2 · 시안 · 답을 기다린다",
       "page": "wire"
     },
-    "Wire-map.dc.html": {
+    "Stage-harness.dc.html": {
       "x": 0,
       "y": 210,
-      "w": 1400,
-      "h": 865,
-      "title": "v1 · 시안 · 구성도",
+      "w": 1520,
+      "h": 1275,
+      "title": "v2 · 시안 · 하네스 · 단계별",
       "page": "wire"
     },
-    "Wire-rail.dc.html": {
-      "x": 1480,
-      "y": 210,
-      "w": 1720,
-      "h": 770,
-      "title": "v1 · 시안 · 옆 메뉴",
-      "page": "wire"
-    },
-    "Wire-harness.dc.html": {
-      "x": 3280,
+    "Stage-detail.dc.html": {
+      "x": 1600,
       "y": 210,
       "w": 1520,
-      "h": 1875,
-      "title": "v1 · 시안 · 하네스 · 정상",
+      "h": 1815,
+      "title": "v2 · 시안 · 단계별 · 상세 칸 열림",
       "page": "wire"
     },
-    "Wire-harness-detail.dc.html": {
-      "x": 4880,
+    "Stage-day.dc.html": {
+      "x": 3200,
       "y": 210,
       "w": 1520,
-      "h": 1255,
-      "title": "v1 · 시안 · 하네스 · 상세 칸 열림",
+      "h": 2385,
+      "title": "v2 · 시안 · 단계별 · 하루로 좁힘",
       "page": "wire"
     },
-    "Wire-harness-from.dc.html": {
-      "x": 6480,
+    "Device-view.dc.html": {
+      "x": 4800,
+      "y": 210,
+      "w": 1520,
+      "h": 2210,
+      "title": "v2 · 시안 · 장치별",
+      "page": "wire"
+    },
+    "Menu-wide.dc.html": {
+      "x": 6400,
+      "y": 210,
+      "w": 1520,
+      "h": 2815,
+      "title": "v2 · 시안 · 옆 메뉴 · 넓히고 줄이기",
+      "page": "wire"
+    },
+    "Home-one.dc.html": {
+      "x": 8000,
+      "y": 210,
+      "w": 1520,
+      "h": 1210,
+      "title": "v2 · 시안 · 전체",
+      "page": "wire"
+    },
+    "Stage-project.dc.html": {
+      "x": 9600,
       "y": 210,
       "w": 1520,
       "h": 1165,
-      "title": "v1 · 시안 · 하네스 · 프로젝트에서 건너왔을 때",
-      "page": "wire"
-    },
-    "Wire-project.dc.html": {
-      "x": 8080,
-      "y": 210,
-      "w": 1520,
-      "h": 1550,
-      "title": "v1 · 시안 · 프로젝트 · 규칙 · 정상",
-      "page": "wire"
-    },
-    "Wire-rule-detail.dc.html": {
-      "x": 9680,
-      "y": 210,
-      "w": 1520,
-      "h": 1190,
-      "title": "v1 · 시안 · 프로젝트 · 규칙 · 상세 칸 열림",
-      "page": "wire"
-    },
-    "Wire-project-empty.dc.html": {
-      "x": 11280,
-      "y": 210,
-      "w": 3000,
-      "h": 1015,
-      "title": "v1 · 시안 · 프로젝트 · 규칙 · 비었을 때",
-      "page": "wire"
-    },
-    "Wire-narrow.dc.html": {
-      "x": 14360,
-      "y": 210,
-      "w": 800,
-      "h": 1290,
-      "title": "v1 · 시안 · 하네스 · 좁은 창 720",
+      "title": "v2 · 시안 · 프로젝트 · 단계별",
       "page": "wire"
     },
     "Head-wire-pick.dc.html": {
       "x": 0,
-      "y": 2225,
+      "y": 3165,
       "w": 2400,
       "h": 130,
-      "title": "지금 고를 것",
+      "title": "v2에서 고를 것",
+      "page": "wire"
+    },
+    "Stage-first.dc.html": {
+      "x": 0,
+      "y": 3375,
+      "w": 1640,
+      "h": 870,
+      "title": "v2 · 첫 PR에 넣을 것",
+      "page": "wire"
+    },
+    "Stage-states.dc.html": {
+      "x": 1720,
+      "y": 3375,
+      "w": 3000,
+      "h": 3380,
+      "title": "v2 · 시안 · 첫 PR의 모습과 상태",
+      "page": "wire"
+    },
+    "Stage-choose.dc.html": {
+      "x": 4800,
+      "y": 3375,
+      "w": 1980,
+      "h": 1355,
+      "title": "v2 · 후보 견주기 · 단계별에서 정할 것",
+      "page": "wire"
+    },
+    "Wire-compare.dc.html": {
+      "x": 6860,
+      "y": 3375,
+      "w": 1520,
+      "h": 2165,
+      "title": "v1 · 후보 견주기 · 프로젝트 비교",
+      "page": "wire"
+    },
+    "Wire-radar.dc.html": {
+      "x": 8460,
+      "y": 3375,
+      "w": 1480,
+      "h": 3075,
+      "title": "v1 · 후보 견주기 · 거미줄 그래프",
+      "page": "wire"
+    },
+    "Head-wire-1.dc.html": {
+      "x": 0,
+      "y": 6895,
+      "w": 2400,
+      "h": 130,
+      "title": "와이어프레임 v1 · 변경",
+      "page": "wire"
+    },
+    "Wire-map.dc.html": {
+      "x": 0,
+      "y": 7105,
+      "w": 1400,
+      "h": 865,
+      "title": "v1 · 변경 · 구성도",
+      "page": "wire"
+    },
+    "Wire-rail.dc.html": {
+      "x": 1480,
+      "y": 7105,
+      "w": 1720,
+      "h": 770,
+      "title": "v1 · 변경 · 옆 메뉴",
+      "page": "wire"
+    },
+    "Wire-harness.dc.html": {
+      "x": 3280,
+      "y": 7105,
+      "w": 1520,
+      "h": 1875,
+      "title": "v1 · 변경 · 하네스 · 정상",
+      "page": "wire"
+    },
+    "Wire-harness-detail.dc.html": {
+      "x": 4880,
+      "y": 7105,
+      "w": 1520,
+      "h": 1255,
+      "title": "v1 · 변경 · 하네스 · 상세 칸 열림",
+      "page": "wire"
+    },
+    "Wire-harness-from.dc.html": {
+      "x": 6480,
+      "y": 7105,
+      "w": 1520,
+      "h": 1165,
+      "title": "v1 · 변경 · 하네스 · 프로젝트에서 건너왔을 때",
+      "page": "wire"
+    },
+    "Wire-project.dc.html": {
+      "x": 8080,
+      "y": 7105,
+      "w": 1520,
+      "h": 1550,
+      "title": "v1 · 변경 · 프로젝트 · 규칙 · 정상",
+      "page": "wire"
+    },
+    "Wire-rule-detail.dc.html": {
+      "x": 9680,
+      "y": 7105,
+      "w": 1520,
+      "h": 1190,
+      "title": "v1 · 변경 · 프로젝트 · 규칙 · 상세 칸 열림",
+      "page": "wire"
+    },
+    "Wire-project-empty.dc.html": {
+      "x": 11280,
+      "y": 7105,
+      "w": 3000,
+      "h": 1015,
+      "title": "v1 · 변경 · 프로젝트 · 규칙 · 비었을 때",
+      "page": "wire"
+    },
+    "Wire-narrow.dc.html": {
+      "x": 14360,
+      "y": 7105,
+      "w": 800,
+      "h": 1290,
+      "title": "v1 · 변경 · 하네스 · 좁은 창 720",
       "page": "wire"
     },
     "Wire-head.dc.html": {
       "x": 0,
-      "y": 2435,
+      "y": 9120,
       "w": 3040,
       "h": 3635,
       "title": "v1 · 후보 견주기 · 위쪽 줄",
@@ -201,7 +305,7 @@
     },
     "Wire-home.dc.html": {
       "x": 3120,
-      "y": 2435,
+      "y": 9120,
       "w": 1520,
       "h": 2560,
       "title": "v1 · 후보 견주기 · 첫 화면 「전체」",
@@ -209,31 +313,15 @@
     },
     "Wire-activity.dc.html": {
       "x": 4720,
-      "y": 2435,
+      "y": 9120,
       "w": 2210,
       "h": 1275,
       "title": "v1 · 후보 견주기 · 활동 그래프와 비율",
       "page": "wire"
     },
-    "Wire-compare.dc.html": {
-      "x": 7010,
-      "y": 2435,
-      "w": 1520,
-      "h": 2165,
-      "title": "v1 · 후보 견주기 · 프로젝트 비교",
-      "page": "wire"
-    },
-    "Wire-radar.dc.html": {
-      "x": 8610,
-      "y": 2435,
-      "w": 1480,
-      "h": 3075,
-      "title": "v1 · 후보 견주기 · 거미줄 그래프",
-      "page": "wire"
-    },
     "Wire-scope.dc.html": {
-      "x": 10170,
-      "y": 2435,
+      "x": 7010,
+      "y": 9120,
       "w": 1600,
       "h": 920,
       "title": "v1 · 첫 PR에 넣을 것",
@@ -241,7 +329,7 @@
     },
     "Head-wire-fine.dc.html": {
       "x": 0,
-      "y": 6210,
+      "y": 12895,
       "w": 2400,
       "h": 130,
       "title": "화면 안의 세부",
@@ -249,7 +337,7 @@
     },
     "Wire-gate.dc.html": {
       "x": 0,
-      "y": 6420,
+      "y": 13105,
       "w": 1924,
       "h": 1800,
       "title": "v1 · 후보 견주기 · 게이트",
@@ -257,7 +345,7 @@
     },
     "Wire-origin.dc.html": {
       "x": 2004,
-      "y": 6420,
+      "y": 13105,
       "w": 1600,
       "h": 975,
       "title": "v1 · 후보 견주기 · 규칙은 어디서 왔나",
@@ -265,7 +353,7 @@
     },
     "Wire-pick-overlap.dc.html": {
       "x": 3684,
-      "y": 6420,
+      "y": 13105,
       "w": 980,
       "h": 1930,
       "title": "v1 · 후보 견주기 · 겹친 점",
@@ -273,7 +361,7 @@
     },
     "Wire-pick-again.dc.html": {
       "x": 4744,
-      "y": 6420,
+      "y": 13105,
       "w": 984,
       "h": 870,
       "title": "v1 · 후보 견주기 · 다시 막힌 것을 잇는 법",
@@ -281,7 +369,7 @@
     },
     "Wire-pick-group.dc.html": {
       "x": 5808,
-      "y": 6420,
+      "y": 13105,
       "w": 1464,
       "h": 1310,
       "title": "v1 · 후보 견주기 · 문서 규칙과 훅을 가르는 법",
@@ -289,7 +377,7 @@
     },
     "Wire-space.dc.html": {
       "x": 7352,
-      "y": 6420,
+      "y": 13105,
       "w": 3000,
       "h": 1430,
       "title": "v1 · 후보 견주기 · 빈 자리 줄이기",
@@ -297,7 +385,7 @@
     },
     "Head-wire-later.dc.html": {
       "x": 0,
-      "y": 8490,
+      "y": 15175,
       "w": 2400,
       "h": 130,
       "title": "나중 PR의 것",
@@ -305,7 +393,7 @@
     },
     "Wire-timeline.dc.html": {
       "x": 0,
-      "y": 8700,
+      "y": 15385,
       "w": 1520,
       "h": 2270,
       "title": "v1 · 후보 견주기 · 타임라인의 끌기와 작은 지도 · 셋째 PR",
@@ -313,7 +401,7 @@
     },
     "Wire-version.dc.html": {
       "x": 1600,
-      "y": 8700,
+      "y": 15385,
       "w": 1122,
       "h": 1010,
       "title": "v1 · 후보 견주기 · 하네스 버전이 바뀐 때",
@@ -321,7 +409,7 @@
     },
     "Wire-miss.dc.html": {
       "x": 2802,
-      "y": 8700,
+      "y": 15385,
       "w": 1520,
       "h": 1165,
       "title": "v1 · 후보 · 실수와 메모리",
@@ -329,7 +417,7 @@
     },
     "Wire-mono.dc.html": {
       "x": 4402,
-      "y": 8700,
+      "y": 15385,
       "w": 1520,
       "h": 1715,
       "title": "v1 · 후보 견주기 · 앱이 여럿인 레포",
@@ -546,6 +634,20 @@
     "Ref-empty.dc.html",
     "Ref-list-source.dc.html",
     "Ref-list-copy.dc.html",
+    "Head-wire-2.dc.html",
+    "Stage-harness.dc.html",
+    "Stage-detail.dc.html",
+    "Stage-day.dc.html",
+    "Device-view.dc.html",
+    "Menu-wide.dc.html",
+    "Home-one.dc.html",
+    "Stage-project.dc.html",
+    "Head-wire-pick.dc.html",
+    "Stage-first.dc.html",
+    "Stage-states.dc.html",
+    "Stage-choose.dc.html",
+    "Wire-compare.dc.html",
+    "Wire-radar.dc.html",
     "Head-wire-1.dc.html",
     "Wire-map.dc.html",
     "Wire-rail.dc.html",
@@ -556,12 +658,9 @@
     "Wire-rule-detail.dc.html",
     "Wire-project-empty.dc.html",
     "Wire-narrow.dc.html",
-    "Head-wire-pick.dc.html",
     "Wire-head.dc.html",
     "Wire-home.dc.html",
     "Wire-activity.dc.html",
-    "Wire-compare.dc.html",
-    "Wire-radar.dc.html",
     "Wire-scope.dc.html",
     "Head-wire-fine.dc.html",
     "Wire-gate.dc.html",
