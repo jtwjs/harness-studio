@@ -1,0 +1,81 @@
+const MINUTE_MS = 60_000;
+
+type TimeSpan = { startMs: number; endMs: number };
+export type TimeFold = TimeSpan & { startX: number };
+
+export type TimeScale = {
+  toX: (ms: number) => number;
+  toMs: (x: number) => number;
+  folds: TimeFold[];
+  widthX: number;
+};
+
+interface TimeScaleOptions {
+  spans: TimeSpan[];
+  foldAfterMs: number;
+  /** 1분의 폭이다. */
+  minuteX: number;
+  /** 접은 틈 하나의 폭이다. */
+  foldX: number;
+}
+
+const longGaps = (sortedSpans: TimeSpan[], foldAfterMs: number) => {
+  let reachedMs = sortedSpans[0]?.startMs ?? 0;
+
+  return sortedSpans.flatMap(({ startMs, endMs }) => {
+    const gap = { startMs: reachedMs, endMs: startMs };
+    reachedMs = Math.max(reachedMs, endMs);
+
+    return gap.endMs - gap.startMs > foldAfterMs ? [gap] : [];
+  });
+};
+
+export const createTimeScale = ({
+  spans,
+  foldAfterMs,
+  minuteX,
+  foldX,
+}: TimeScaleOptions): TimeScale => {
+  const msX = minuteX / MINUTE_MS;
+  const sortedSpans = spans.toSorted(
+    (one, other) => one.startMs - other.startMs,
+  );
+  const firstMs = sortedSpans[0]?.startMs ?? 0;
+  const lastMs = spans.reduce(
+    (last, { endMs }) => Math.max(last, endMs),
+    firstMs,
+  );
+
+  let foldedMs = 0;
+  const folds = longGaps(sortedSpans, foldAfterMs).map((gap, index) => {
+    const startX = (gap.startMs - firstMs - foldedMs) * msX + index * foldX;
+    foldedMs += gap.endMs - gap.startMs;
+
+    return { ...gap, startX };
+  });
+
+  const toX = (ms: number) => {
+    const fold = folds.findLast(({ startMs }) => startMs <= ms);
+    if (!fold) return (ms - firstMs) * msX;
+
+    const { startMs, endMs, startX } = fold;
+
+    return ms < endMs
+      ? startX + ((ms - startMs) / (endMs - startMs)) * foldX
+      : startX + foldX + (ms - endMs) * msX;
+  };
+
+  const toMs = (x: number) => {
+    const fold = folds.findLast(({ startX }) => startX <= x);
+    if (!fold) return firstMs + x / msX;
+
+    const { startMs, endMs, startX } = fold;
+    const insideX = x - startX;
+
+    return insideX < foldX
+      ? startMs + (insideX / foldX) * (endMs - startMs)
+      : endMs + (insideX - foldX) / msX;
+  };
+
+  return { toX, toMs, folds, widthX: toX(lastMs) };
+};
