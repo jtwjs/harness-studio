@@ -27,6 +27,7 @@ const action = (
   stageSource: "record",
   blocks: [],
   nextCall: null,
+  made: [],
   ...over,
 });
 const helper = (agent: string, by: string | null) => ({

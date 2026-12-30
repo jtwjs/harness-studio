@@ -38,6 +38,15 @@ const NAMES_FROM = every<Work["nameFrom"]>({
   branch: true,
   session: true,
 });
+const MADE = every<Action["made"][number]>({
+  commit: true,
+  pr: true,
+  merge: true,
+});
+const JUDGED_STAGES = every<DayResponse["violations"][number]["stage"]>({
+  plan: true,
+  implement: true,
+});
 const WORK_KINDS = every<Work["kind"]>({ work: true, session: true });
 
 const PROJECT = "sample-shop";
@@ -54,6 +63,7 @@ const WORK: Work = {
   continuesAfter: true,
   drifted: true,
   unreadAgentFiles: 1,
+  running: true,
 };
 const ACTION: Action = {
   call: "toolu_sample_0001",
@@ -74,6 +84,7 @@ const ACTION: Action = {
     { hook: "sample-guard", again: true },
   ],
   nextCall: "toolu_sample_0002",
+  made: MADE,
 };
 
 const PROJECTS: ProjectsResponse = {
@@ -114,10 +125,20 @@ const SAMPLE_DAY: DayResponse = {
       targetName: null,
       blocks: [],
       nextCall: null,
+      made: [],
     },
   ],
   instructions: [{ work: "work-1", at: AT }],
   unreadAgentFiles: 1,
+  violations: [
+    ...JUDGED_STAGES.map((stage) => ({
+      work: "work-1",
+      stage,
+      at: AT,
+      rule: "sample-rule",
+    })),
+    { work: null, stage: "plan", at: AT, rule: "sample-rule" },
+  ],
   measured: MEASURED,
 };
 

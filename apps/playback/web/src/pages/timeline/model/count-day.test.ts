@@ -26,6 +26,7 @@ const action = (
   stageSource: "record",
   blocks: hooks.map((hook) => ({ hook, again: false })),
   nextCall: null,
+  made: [],
 });
 
 const ACTIONS = [

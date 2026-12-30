@@ -58,6 +58,7 @@ const status: StatusResponse = {
   reading: false,
   readAt: "2026-12-01T01:00:00.000Z",
   records: { known: 3, found: 3 },
+  index: { state: "ready", readFiles: 0, totalFiles: 0, problem: null },
 };
 
 const emptyDay = (project: string, day: string): DayResponse => ({
@@ -68,6 +69,7 @@ const emptyDay = (project: string, day: string): DayResponse => ({
   actions: [],
   instructions: [],
   unreadAgentFiles: 0,
+  violations: [],
 });
 const serveEmptyDay = (project: string, day: string) =>
   dayHandlers.day(project, day, emptyDay(project, day));

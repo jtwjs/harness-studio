@@ -26,6 +26,7 @@ const action = (
   stageSource: "record",
   blocks: [],
   nextCall: null,
+  made: [],
   ...over,
 });
 

@@ -162,6 +162,7 @@ describe("고른 하루", () => {
         stage: "implement" as const,
         blocks: [],
         nextCall: null,
+        made: [],
       };
 
       expect(day.actions).toEqual([
@@ -231,10 +232,12 @@ describe("고른 하루", () => {
             continuesAfter: false,
             drifted: false,
             unreadAgentFiles: 0,
+            running: false,
           },
         ],
         instructions: [],
         unreadAgentFiles: 0,
+        violations: [],
       });
     });
   });

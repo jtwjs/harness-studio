@@ -15,6 +15,7 @@ const work = (key: string, drifted: boolean): DayResponse["works"][number] => ({
   continuesAfter: false,
   drifted,
   unreadAgentFiles: 0,
+  running: false,
 });
 const action = (
   call: string,
@@ -37,6 +38,7 @@ const action = (
   stageSource: "record",
   blocks,
   nextCall: null,
+  made: [],
 });
 const blocked = { hook: "sample-guard", again: false };
 const again = { hook: "sample-guard", again: true };

@@ -27,6 +27,15 @@ type UnreadableFile = StatusResponse["unreadableFiles"][number]["key"];
 const every = <Key extends string>(keys: Record<Key, true>) =>
   Object.keys(keys) as Key[];
 
+const INDEX_STATES = every<StatusResponse["index"]["state"]>({
+  building: true,
+  ready: true,
+});
+const INDEX_PROBLEMS = every<NonNullable<StatusResponse["index"]["problem"]>>({
+  "inside-repo": true,
+  "inside-records": true,
+  denied: true,
+});
 const KINDS = every<Row["kind"]>({
   rule: true,
   hook: true,
@@ -231,8 +240,19 @@ const STATUS: StatusResponse = {
   reading: true,
   readAt: AT,
   records: { known: 3, found: 2 },
+  index: { state: "building", readFiles: 6, totalFiles: 7, problem: null },
 };
 
+const INDEXES: StatusResponse["index"][] = [
+  ...INDEX_STATES.map((state) => ({ ...STATUS.index, state })),
+  ...INDEX_PROBLEMS.map((problem) => ({ ...STATUS.index, problem })),
+];
+
+const receiveStatus = (status: StatusResponse) => {
+  server.use(ruleHandlers.status(status));
+
+  return createQueryClient().fetchQuery(ruleQueries.status());
+};
 const receiveSource = (source: SceneSourceResponse) => {
   server.use(ruleHandlers.source(CALL, source));
 
@@ -254,6 +274,12 @@ describe("계약이 정한 값이 하나도 빠짐없이 든 답", () => {
         DETAIL,
       );
       expect(await client.fetchQuery(ruleQueries.status())).toEqual(STATUS);
+      for (const index of INDEXES) {
+        expect(await receiveStatus({ ...STATUS, index })).toEqual({
+          ...STATUS,
+          index,
+        });
+      }
       for (const source of SOURCES) {
         expect(await receiveSource(source)).toEqual(source);
       }
