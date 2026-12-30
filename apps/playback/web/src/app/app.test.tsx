@@ -2193,6 +2193,90 @@ describe("막힘 표시 옆의 글", () => {
   });
 });
 
+describe("행동이 0인 단계의 줄", () => {
+  const laneOf = async (name: string) => {
+    const [lanes] = within(await findBoard()).getAllByRole("list");
+    if (!lanes) throw new Error("단계 칸의 목록이 없다");
+    const rows = within(lanes).getAllByRole("listitem");
+    const index = rows.findIndex(({ textContent }) =>
+      textContent.startsWith(name),
+    );
+    const heights = rows.map(({ style }) => Number.parseFloat(style.height));
+    const topY = heights.slice(0, index).reduce((sum, y) => sum + y, 0);
+
+    return { topY, heightY: heights[index] ?? 0 };
+  };
+  const heightOf = async (name: string) => (await laneOf(name)).heightY;
+  const EMPTY = ["리뷰", "회고", "마무리"];
+  const allHeights = async () =>
+    Promise.all(["설계", "계획", "구현", ...EMPTY, "단계 모름"].map(heightOf));
+
+  test("행동이 있는 단계보다 얇고 이름과 수가 보이며, 옮기거나 넓혀도 높이가 그대로다", async () => {
+    server.use(
+      dayHandlers.day("sample-shop", LAST_DAY, {
+        ...sampleDay,
+        actions: sampleDay.actions.filter(
+          ({ stage }) => !["review", "retro", "wrap-up"].includes(stage),
+        ),
+      }),
+    );
+    await openAt(`${SHOP}?work=all`);
+    await findFloor();
+    const before = await allHeights();
+    for (const name of EMPTY) {
+      expect(await heightOf(name)).toBeLessThan(await heightOf("계획"));
+      expect(laneTexts(await findBoard())).toContain(`${name}행동0`);
+    }
+
+    await press("한 화면에 맞춤");
+    expect(await allHeights()).toEqual(before);
+  });
+
+  test("고른 작업의 수로 가르고, 다른 작업의 흐린 네모가 놓인 줄은 지킨다", async () => {
+    await openAt(`${SHOP}?work=work-cart`);
+    await findFloor();
+    await press("한 화면에 맞춤");
+    const plan = await laneOf("계획");
+    expect(laneTexts(await findBoard())).toContain("계획행동0");
+    expect(plan.heightY).toBeLessThan(await heightOf("구현"));
+    expect(laneTexts(await findBoard())).toContain("설계행동0");
+    expect(await heightOf("설계")).toBeGreaterThan(plan.heightY);
+    const block = within(await findFloor()).getByRole("button", {
+      name: /step1\.md/,
+    });
+    const blockY = Number.parseFloat(block.style.top);
+    expect(blockY).toBeGreaterThanOrEqual(plan.topY);
+    expect(blockY + Number.parseFloat(block.style.height)).toBeLessThanOrEqual(
+      plan.topY + plan.heightY,
+    );
+
+    await pickWork(/^목록에 거르기 더하기/);
+    await waitFor(async () => {
+      expect(await heightOf("계획")).toBeGreaterThan(plan.heightY);
+    });
+  });
+
+  test("규칙 위반이 있으면 얇게 두지 않는다", async () => {
+    server.use(
+      dayHandlers.day("sample-shop", LAST_DAY, {
+        ...sampleDay,
+        violations: [
+          {
+            work: "work-cart",
+            stage: "plan",
+            at: sampleDay.measured.readAt,
+            rule: "sample-rule",
+          },
+        ],
+      }),
+    );
+    await openAt(`${SHOP}?work=work-cart`);
+    await findFloor();
+
+    expect(await heightOf("계획")).toBeGreaterThan(await heightOf("회고"));
+  });
+});
+
 describe("규칙 위반의 수", () => {
   const at = sampleDay.measured.readAt;
   const violations: DayResponse["violations"] = [
