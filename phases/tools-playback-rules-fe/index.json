@@ -8,7 +8,8 @@
       "step": 1,
       "name": "fe-foundation",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 70db445"
     },
     {
       "step": 2,
