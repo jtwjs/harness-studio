@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "fe-foundation",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 c849718"
+      "summary": "테스트 c849718. 라우터 · 계약의 길 · 경계 린트 · 프록시 · 창 돌아옴을 깔았다. 청크는 JS 244.54 → 244.72kB. 창 돌아옴의 두 사건 사이에 답이 오면 요청이 두 번 나간다. 실제 간격은 붙임 phase에서 센다"
     },
     {
       "step": 2,
