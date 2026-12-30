@@ -22,8 +22,9 @@
     {
       "step": 3,
       "name": "head-merge",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 e5d1fea · 위의 줄 셋을 하나로 합치고 알림과 읽는 법을 바닥의 아래 줄로 옮겼다"
     },
     {
       "step": 4,
