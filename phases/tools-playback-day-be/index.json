@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "hook-log-cells",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 693ab95"
+      "summary": "훅 기록의 새 칸 여섯을 읽고 지운 훅의 줄을 한 자리에서 뺀다. 테스트 693ab95, 구현 3628462. 두 판정 모두 0"
     },
     {
       "step": 2,
       "name": "session-events",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 9533a68"
     },
     {
       "step": 3,
