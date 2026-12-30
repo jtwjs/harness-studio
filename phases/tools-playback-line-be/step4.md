@@ -18,9 +18,11 @@
 ## 작업
 
 - `day-routes.ts`의 `dayMemories` · `startFolders` · `newestCalls` · `unknownCalls`와 `routes.ts`의 `memory`를 색인으로 바꾼다. 요청은 자기가 쓸 파일만 `refresh`로 맞춘 뒤 읽고, 답한 뒤에는 행동을 들고 있지 않는다. 전체 색인이 끝나기를 기다리지 않는다
+- 시작 폴더는 모든 세션 파일의 것이 있어야 한다. 색인에 있으면 `factsOf`를 쓰고, 아직 없는 파일만 `readFirstFacts`로 앞부분을 읽는다. 이것 때문에 파일을 끝까지 맞추지 않는다
+- 색인은 `createPlayback`마다 하나이고 한 번만 연다. 세션 기록을 읽기 전에 열 수 있어야 하니, 자료 폴더가 레포 안인지는 자료 폴더에서 위로 `.git`을 찾아 안다(워크트리 안도 레포 안이다). 상태의 `data` 폴더의 답과 `index.problem`이 서로 다른 말을 하지 않는다
 - 하루는 고른 날 0시 뒤에 고친 세션 파일과 그 맡긴 에이전트의 파일을 읽는다. 앞날에서 이어진 것을 알려고 그 파일은 처음부터 읽는다. 지금과 같다
-- `readAhead`: 켠 뒤 모든 세션 파일과 맡긴 에이전트의 파일을 뒤에서 `refreshAll`로 맞춘다. 요청이 온 파일이 먼저다. 상태의 `index`와 `reading`은 색인의 `state()`에서 온다
-- `file-memory.ts`의 `createFileMemory`와 그 짝 테스트는 쓰는 곳이 없어지면 지운다. `mapInBatches` · `firstFound`는 남긴다. 하던 확인: 도는 읽기를 함께 기다리기 → `session-index.ts`의 `refresh`. 하던 확인: 바뀐 파일만 다시 읽기 → 같은 곳
+- `readAhead`: 켠 뒤 모든 세션 파일과 맡긴 에이전트의 파일을 뒤에서 `refreshAll`로 맞춘다. 요청이 온 파일이 먼저다. 상태의 `index`는 색인의 `state()`다. `reading`은 미리 읽기가 도는 동안만 `true`다. 미리 읽기가 실패하면 예외의 이름만 적고 `reading`은 `false`, `index.state`는 `building`에 남는다
+- `file-memory.ts`의 `createFileMemory`는 쓰는 곳이 없어지면 지운다(짝 테스트의 그 부분은 검증 세션이 지웠다). `mapInBatches` · `firstFound`는 남긴다. 하던 확인: 도는 읽기를 함께 기다리기 → `session-index.ts`의 `refresh`. 하던 확인: 바뀐 파일만 다시 읽기 → 같은 곳
 - 답의 값은 지금과 같아야 한다. 같은 기록으로 낸 하루 · 프로젝트 목록 · 모르는 세션의 수가 바뀌면 멈추고 알린다
 - 멈춤: 없음. 서버의 장부가 없다
 - 예상 냄새: `leftover_code`: 옛 메모리를 남기지 않는다. `global_data`: 색인은 `createPlayback`이 열어 넘긴다
