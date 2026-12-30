@@ -280,7 +280,7 @@ describe("하루 경로", () => {
       hasStageRecord: true,
       unreadAgentFiles: 0,
     });
-    expect(body.actions).toHaveLength(66);
+    expect(body.actions).toHaveLength(70);
     expect(
       body.actions.filter(({ delegated }) => delegated !== null),
     ).toHaveLength(12);
@@ -370,7 +370,7 @@ describe("하루 경로", () => {
       chmodSync(agentFile, 0o000);
       const { actions, unreadAgentFiles } = await dayOf(SHOP_DAY);
 
-      expect(actions).toHaveLength(60);
+      expect(actions).toHaveLength(64);
       expect(unreadAgentFiles).toBe(1);
     });
   });
