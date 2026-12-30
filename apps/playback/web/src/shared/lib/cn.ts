@@ -4,10 +4,11 @@ import { extendTailwindMerge } from "tailwind-merge";
 /** `app/styles/index.css`의 `--text-*` 이름이다. 빠뜨린 이름은 글자 색으로 읽혀 사라진다. */
 const TEXT_SIZES = [
   "title",
+  "figure",
   "heading",
   "body",
-  "dense",
   "label",
+  "device-title",
   "value",
   "value-small",
 ];

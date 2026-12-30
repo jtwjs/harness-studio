@@ -40,7 +40,7 @@ export const TextBlock = ({
         <Text
           className={cn(
             "block wrap-anywhere whitespace-pre-wrap",
-            isProse ? "text-dense" : "font-mono text-value text-ink",
+            isProse ? "text-body" : "font-mono text-value text-ink",
           )}
         >
           {isWhole ? text : head}

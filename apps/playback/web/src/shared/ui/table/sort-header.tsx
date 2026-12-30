@@ -36,7 +36,7 @@ export const SortHeader = ({
         type="button"
         onClick={onSort}
         className={cn(
-          "inline-flex h-8 cursor-pointer items-center gap-1 px-2 text-label whitespace-nowrap text-ink-mute focus-inset transition-colors hover:bg-surface-raised wide:px-3",
+          "inline-flex h-8 cursor-pointer items-center gap-1 px-2 text-label font-medium whitespace-nowrap text-ink-mute focus-inset transition-colors hover:bg-surface-raised wide:px-3",
           sort && "text-ink",
         )}
       >

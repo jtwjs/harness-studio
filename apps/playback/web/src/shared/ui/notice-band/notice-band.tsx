@@ -26,7 +26,7 @@ export const NoticeBand = ({ notices, className }: NoticeBandProps) => (
     {notices.map(({ id, kind, text, action }) => (
       <div
         key={id}
-        className="flex min-h-8 items-center gap-2 pr-1 pl-3 text-dense"
+        className="flex min-h-8 items-center gap-2 pr-1 pl-3 text-body"
       >
         {kind && <StatusSymbol kind={kind} />}
         <span className="min-w-0 flex-1 py-1 wrap-anywhere">{text}</span>

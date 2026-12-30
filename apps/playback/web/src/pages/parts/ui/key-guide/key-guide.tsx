@@ -22,7 +22,7 @@ export const KeyGuide = ({ open, onOpenChange }: KeyGuideProps) => (
     open={open}
     onOpenChange={onOpenChange}
   >
-    <ul className="flex flex-col gap-2 text-dense">
+    <ul className="flex flex-col gap-2 text-body">
       {KEYS.map(({ name, keys }) => (
         <li key={name} className="flex items-center gap-1">
           <span className="flex-1">{name}</span>
@@ -32,7 +32,7 @@ export const KeyGuide = ({ open, onOpenChange }: KeyGuideProps) => (
         </li>
       ))}
     </ul>
-    <div className="flex items-center justify-between text-dense">
+    <div className="flex items-center justify-between text-body">
       글자 키 쓰기
       <Switch aria-label="글자 키 쓰기" defaultChecked />
     </div>

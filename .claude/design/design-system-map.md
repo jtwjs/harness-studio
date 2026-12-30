@@ -17,7 +17,7 @@
 | 색 · 글자 · 간격의 토큰 | `apps/playback/web/src/app/styles/index.css` | 있음 |
 | 바탕 부품(단추 · 입력 · 창 · 표) | `apps/playback/web/src/shared/ui/` | 있음. 입력은 없다 |
 | 화면 부품 | FSD 층(`widgets` · `features` · `entities`)의 `ui/` | 껍데기와 장면이 있음 |
-| 옛 이름을 쓰는 코드(`StatusSymbol` · `NoValue` · `/parts`) | `shared/ui/status-mark/` · `shared/ui/no-value/` · `pages/parts/` | 스타일 정본에서 뺀 상태 이름을 아직 쓴다. 옛 화면을 걷어 내는 PR에서 지운다 |
+| 옛 이름을 쓰는 코드(`StatusSymbol` · `NoValue` · `/parts`) | `shared/ui/status-mark/` · `shared/ui/no-value/` · `pages/parts/` | 스타일 정본에서 뺀 색 이름 `state-neutral` · `state-none`을 아직 쓴다. 옛 화면을 걷어 내는 PR에서 지운다 |
 | 화면 부품의 공통 패키지 | 만들지 않는다. 둘째 도구가 생길 때 사용자가 정한다 | 해당 없음 |
 
 ## 부품 이름

@@ -37,7 +37,7 @@ export const SceneItem = ({
 }: SceneItemProps) => (
   <div
     className={cn(
-      "relative border-b border-line text-dense last:border-b-0",
+      "relative border-b border-line text-label last:border-b-0",
       isOpen &&
         "before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-accent",
     )}

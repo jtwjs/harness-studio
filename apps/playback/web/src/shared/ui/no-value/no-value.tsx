@@ -8,7 +8,7 @@ interface NoValueProps {
 export const NoValue = ({ children, className }: NoValueProps) => (
   <span
     className={cn(
-      "border-b border-dashed border-state-none font-sans text-dense whitespace-nowrap text-ink-mute",
+      "border-b border-dashed border-state-none font-sans text-label whitespace-nowrap text-ink-mute",
       className,
     )}
   >

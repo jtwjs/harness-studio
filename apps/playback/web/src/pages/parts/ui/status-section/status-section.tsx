@@ -14,7 +14,7 @@ import { PartSection } from "../part-section";
 export const StatusSection = () => (
   <PartSection title="상태와 값">
     <PartSample name="StatusMark">
-      <div className="flex flex-wrap gap-6 text-dense">
+      <div className="flex flex-wrap gap-6 text-body">
         <StatusMark kind="blocked">또 차단</StatusMark>
         <StatusMark kind="passed">성공</StatusMark>
         <StatusMark kind="estimate">추정</StatusMark>
