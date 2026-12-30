@@ -17,7 +17,12 @@ focusManager.setEventListener((handleFocus) => {
 export const createQueryClient = () =>
   new QueryClient({
     defaultOptions: {
-      // 서버가 같은 컴퓨터에 있어 네트워크가 끊겨도 답한다.
-      queries: { retry: false, networkMode: "always" },
+      queries: {
+        retry: false,
+        // 서버가 같은 컴퓨터에 있어 네트워크가 끊겨도 답한다.
+        networkMode: "always",
+        // 기본값이면 useSuspenseQuery가 받은 지 1초 안에는 다시 받지 않는다.
+        refetchOnWindowFocus: "always",
+      },
     },
   });

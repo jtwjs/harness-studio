@@ -22,5 +22,14 @@ export const FOLDER_SAMPLE = {
     { name: "훅 기록", path: "~/sample/records/hook-log" },
     { name: "세션 기록", path: "~/sample/records/sessions" },
   ],
+  unread: [
+    {
+      name: "게이트 기록",
+      setting: "SAMPLE_GATE_LOG_DIR",
+      path: null,
+      reason: "값이 비어 있다",
+      todo: "환경 변수에 기록이 쌓이는 폴더의 경로를 넣고 서버를 다시 켠다.",
+    },
+  ],
   note: "아직 읽지 않는 종류의 줄 14 · 칸이 더 있는 훅 기록 줄 2",
 };

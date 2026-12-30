@@ -43,12 +43,12 @@ export const ShellPreview = ({ hash }: { hash: ShellHash }) => {
             : {
                 id: selectedName,
                 content: <Detail name={selectedName} onClose={closeDetail} />,
+                onClose: closeDetail,
               }
         }
         onProjectOpen={setProjectKey}
         onTabOpen={ignore}
         onKeyGuideOpen={() => setIsGuideOpen(true)}
-        onDetailClose={closeDetail}
       >
         {hasTable && (
           <RuleTable selectedName={selectedName} onSelect={setSelectedName} />

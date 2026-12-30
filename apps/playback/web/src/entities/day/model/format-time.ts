@@ -10,6 +10,20 @@ export const formatClock = (atMs: number): string => {
   return `${twoDigits(at.getHours())}:${twoDigits(at.getMinutes())}`;
 };
 
+/** 이 컴퓨터의 시간대로 `YYYY-MM-DD`다. */
+export const dayAt = (atMs: number): string => {
+  const at = new Date(atMs);
+
+  return [
+    at.getFullYear(),
+    twoDigits(at.getMonth() + 1),
+    twoDigits(at.getDate()),
+  ].join("-");
+};
+
+export const formatMoment = (atMs: number): string =>
+  `${dayAt(atMs).slice(5)} ${formatClock(atMs)}`;
+
 export const formatLength = (ms: number): string => {
   if (ms < SECOND_MS) return "1초 미만";
   if (ms < MINUTE_MS) return `${Math.floor(ms / SECOND_MS)}초`;

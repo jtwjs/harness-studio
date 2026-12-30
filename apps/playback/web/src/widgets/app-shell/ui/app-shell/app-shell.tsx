@@ -12,6 +12,8 @@ interface AppShellProps {
   /** 아직 받지 못했으면 `null`이다. */
   projects: ShellProject[] | null;
   currentProject: string | null;
+  /** 연 프로젝트가 없을 때의 화면 이름이다. */
+  title?: string;
   tabs: ScreenTab[];
   /** 머리 띠의 오른쪽 자리다. */
   headSlot?: ReactNode;
@@ -20,16 +22,16 @@ interface AppShellProps {
   /** 아직 받지 못했으면 `null`이다. */
   folders: ReadFolders | null;
   /** `id`는 고른 것을 가른다. 바뀌면 닫을 때 초점이 돌아갈 자리도 바뀐다. */
-  detail?: { id: string; content: ReactNode };
+  detail?: { id: string; content: ReactNode; onClose: () => void };
   onProjectOpen: (key: string) => void;
   onTabOpen: (key: string) => void;
   onKeyGuideOpen: () => void;
-  onDetailClose: () => void;
 }
 
 export const AppShell = ({
   projects,
   currentProject,
+  title = "프로젝트 없음",
   tabs,
   headSlot,
   notice,
@@ -39,7 +41,6 @@ export const AppShell = ({
   onProjectOpen,
   onTabOpen,
   onKeyGuideOpen,
-  onDetailClose,
 }: AppShellProps) => {
   const isWide = useIsWideWindow();
   const isCovered = detail !== undefined && !isWide;
@@ -57,7 +58,7 @@ export const AppShell = ({
       />
       <main inert={isCovered} className="isolate flex min-w-0 flex-1 flex-col">
         <ScreenHead
-          title={projects ? (currentName ?? "프로젝트 없음") : null}
+          title={projects ? (currentName ?? title) : null}
           tabs={tabs}
           onTabOpen={onTabOpen}
         >
@@ -72,7 +73,7 @@ export const AppShell = ({
         <DetailPanel
           detailId={detail.id}
           isCovering={isCovered}
-          onClose={onDetailClose}
+          onClose={detail.onClose}
         >
           {detail.content}
         </DetailPanel>

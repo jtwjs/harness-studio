@@ -12,7 +12,7 @@ export const RailButton = (
   >
     <IconButton
       {...props}
-      className="h-9 w-10 border-transparent text-rail-ink focus-visible:outline-rail-focus enabled:hover:bg-rail-open aria-expanded:bg-rail-open"
+      className="relative h-9 w-10 border-transparent text-rail-ink focus-visible:outline-rail-focus enabled:hover:bg-rail-open aria-expanded:bg-rail-open"
     />
   </Tooltip>
 );
