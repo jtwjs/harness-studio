@@ -1,0 +1,257 @@
+import { http, HttpResponse } from "msw/http";
+
+import type { DayAction, DayResponse, ProjectsResponse } from "@/shared/api";
+
+const PROJECT = "sample-shop";
+const DAY = "2026-12-01";
+const START_MS = Date.parse(`${DAY}T09:30:00+09:00`);
+
+const LIST = "work-list";
+const CART = "work-cart";
+const SESSION = "work-session";
+
+/** 첫 행동부터 지난 시간(`"6:20"`은 6분 20초)을 때로 바꾼다. */
+const at = (elapsed: string) => {
+  const [minutes = 0, seconds = 0] = elapsed.split(":").map(Number);
+
+  return new Date(START_MS + (minutes * 60 + seconds) * 1000).toISOString();
+};
+
+const action = (
+  call: string,
+  [start, end]: [start: string, end: string | null],
+  [tool, targetName]: [tool: string, targetName: string | null],
+  rest: Pick<DayAction, "work" | "agent" | "stage"> & Partial<DayAction>,
+): DayAction => ({
+  call,
+  message: `msg-${call}`,
+  startedAt: at(start),
+  endedAt: end && at(end),
+  failed: false,
+  tool,
+  targetName,
+  stageSource: "record",
+  blocks: [],
+  nextCall: null,
+  ...rest,
+});
+
+const list = { work: LIST, agent: "sess-list" };
+const helper = {
+  work: LIST,
+  agent: "agent-list-review",
+  stage: "review",
+  stageSource: "delegated",
+} as const;
+const cart = { work: CART, agent: "sess-cart" };
+const session = {
+  work: SESSION,
+  agent: "sess-notes",
+  stage: "unknown",
+  stageSource: "none",
+} as const;
+
+export const sampleProjects: ProjectsResponse = {
+  projects: [
+    {
+      key: PROJECT,
+      name: "sample-shop",
+      short: "SS",
+      colorIndex: 0,
+      lastDay: DAY,
+    },
+    {
+      key: "sample-notes",
+      name: "sample-notes",
+      short: "SN",
+      colorIndex: 1,
+      lastDay: "2026-11-28",
+    },
+    {
+      key: "sample-empty",
+      name: "sample-empty",
+      short: "SE",
+      colorIndex: 2,
+      lastDay: null,
+    },
+  ],
+  measured: {
+    from: "2026-11-02T00:10:00.000Z",
+    to: at("26:00"),
+    readAt: at("26:30"),
+  },
+};
+
+// 행동이 없는 6분은 14:00부터 20:00까지다.
+export const sampleDay: DayResponse = {
+  project: PROJECT,
+  day: DAY,
+  hasStageRecord: true,
+  works: [
+    {
+      key: LIST,
+      name: "목록에 거르기 더하기",
+      nameFrom: "title",
+      kind: "work",
+      continuesBefore: false,
+      continuesAfter: false,
+      drifted: true,
+      unreadAgentFiles: 0,
+    },
+    {
+      key: CART,
+      name: "shop-cart-total",
+      nameFrom: "track",
+      kind: "work",
+      continuesBefore: true,
+      continuesAfter: true,
+      drifted: false,
+      unreadAgentFiles: 1,
+    },
+    {
+      key: SESSION,
+      name: "sess-notes",
+      nameFrom: "session",
+      kind: "session",
+      continuesBefore: false,
+      continuesAfter: false,
+      drifted: false,
+      unreadAgentFiles: 0,
+    },
+  ],
+  actions: [
+    action("list-01", ["0:05", "0:07"], ["Read", "PRD.md"], {
+      ...list,
+      stage: "design",
+      message: "msg-list-read",
+    }),
+    action("list-02", ["0:05", "0:08"], ["Grep", null], {
+      ...list,
+      stage: "design",
+      message: "msg-list-read",
+    }),
+    action("list-03", ["0:40", "1:10"], ["Write", "DESIGN.md"], {
+      ...list,
+      stage: "design",
+    }),
+    action("cart-01", ["1:20", "1:22"], ["Read", "cart.ts"], {
+      ...cart,
+      stage: "implement",
+    }),
+    action("list-04", ["2:00", "2:15"], ["Write", "step1.md"], {
+      ...list,
+      stage: "plan",
+    }),
+    action("cart-02", ["2:10", "2:18"], ["Edit", "cart.ts"], {
+      ...cart,
+      stage: "implement",
+    }),
+    action("list-05", ["3:00", "3:02"], ["Read", "list.tsx"], {
+      ...list,
+      stage: "plan",
+      stageSource: "carried",
+    }),
+    action("cart-03", ["3:10", "4:25"], ["Bash", null], {
+      ...cart,
+      stage: "implement",
+      failed: true,
+    }),
+    action("list-06", ["4:00", "4:12"], ["Edit", "list.tsx"], {
+      ...list,
+      stage: "implement",
+    }),
+    action("cart-04", ["4:50", "5:00"], ["Edit", "cart.test.ts"], {
+      ...cart,
+      stage: "implement",
+    }),
+    action("list-07", ["5:00", "5:09"], ["Edit", "filter.ts"], {
+      ...list,
+      stage: "implement",
+    }),
+    action("list-08", ["6:20", "6:21"], ["Bash", null], {
+      ...list,
+      stage: "implement",
+      failed: true,
+      blocks: [{ hook: "sample-commit-guard", again: false }],
+      nextCall: "list-09",
+    }),
+    action("list-09", ["6:50", "6:51"], ["Bash", null], {
+      ...list,
+      stage: "implement",
+      failed: true,
+      blocks: [{ hook: "sample-commit-guard", again: true }],
+      nextCall: "list-10",
+    }),
+    action("cart-05", ["7:00", "8:10"], ["Bash", null], {
+      ...cart,
+      stage: "implement",
+    }),
+    action("list-10", ["8:05", "8:08"], ["Bash", null], {
+      ...list,
+      stage: "implement",
+    }),
+    action("list-11", ["9:00", "13:30"], ["Agent", null], {
+      ...list,
+      stage: "review",
+    }),
+    action("help-01", ["9:10", "9:12"], ["Read", "list.tsx"], {
+      ...helper,
+      message: "msg-help-read",
+    }),
+    action("help-02", ["9:10", "9:13"], ["Read", "filter.ts"], {
+      ...helper,
+      message: "msg-help-read",
+    }),
+    action("help-03", ["10:00", "10:03"], ["Grep", null], helper),
+    action("cart-06", ["10:30", "10:42"], ["Edit", "cart.ts"], {
+      ...cart,
+      stage: "implement",
+      stageSource: "carried",
+    }),
+    action("help-04", ["11:20", "12:40"], ["Bash", null], helper),
+    action("list-12", ["13:40", "14:00"], ["Edit", "list.tsx"], {
+      ...list,
+      stage: "review",
+    }),
+    action("note-01", ["20:00", "20:02"], ["Glob", null], session),
+    action("note-02", ["20:30", "20:45"], ["WebFetch", null], session),
+    action("list-13", ["21:00", "21:20"], ["Write", "retro.md"], {
+      ...list,
+      stage: "retro",
+    }),
+    action("cart-07", ["22:00", "22:04"], ["Read", "total.ts"], {
+      ...cart,
+      stage: "outside",
+    }),
+    action("note-03", ["23:00", "23:06"], ["Edit", "notes.md"], session),
+    action("list-14", ["24:00", "24:05"], ["Bash", null], {
+      ...list,
+      stage: "wrap-up",
+    }),
+    action("list-15", ["24:30", "24:52"], ["Bash", null], {
+      ...list,
+      stage: "wrap-up",
+    }),
+    action("cart-08", ["25:40", null], ["Bash", null], {
+      ...cart,
+      stage: "review",
+    }),
+  ],
+  instructions: [
+    { work: LIST, at: at("0:00") },
+    { work: CART, at: at("1:15") },
+    { work: LIST, at: at("7:30") },
+    { work: SESSION, at: at("19:55") },
+  ],
+  unreadAgentFiles: 1,
+  measured: { from: at("0:00"), to: at("26:00"), readAt: at("26:30") },
+};
+
+export const dayHandlers = {
+  projects: (response: ProjectsResponse) =>
+    http.get("/api/projects", () => HttpResponse.json(response)),
+  day: (project: string, day: string, response: DayResponse) =>
+    http.get(`/api/projects/${encodeURIComponent(project)}/days/${day}`, () =>
+      HttpResponse.json(response),
+    ),
+};

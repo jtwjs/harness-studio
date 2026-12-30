@@ -1,9 +1,12 @@
 export type {
   AfterKey,
   Count,
+  DayAction,
   DayCount,
+  DayResponse,
   NextKey,
   NoCountKey,
+  ProjectsResponse,
   Ratio,
   ReasonKey,
   RowKind,
@@ -12,12 +15,15 @@ export type {
   RulesResponse,
   Scene,
   SceneSourceResponse,
+  StageSource,
   StatusKey,
   StatusResponse,
 } from "./contract.ts";
 export { createQueryClient } from "./query-client.ts";
 export { RequestError, requestJson } from "./request.ts";
 export {
+  daySchema,
+  projectsSchema,
   ruleDetailSchema,
   rulesSchema,
   sceneSourceSchema,

@@ -2,6 +2,8 @@ import { z } from "zod";
 
 import type {
   ApiError,
+  DayResponse,
+  ProjectsResponse,
   RuleDetailResponse,
   RulesResponse,
   SceneSourceResponse,
@@ -236,6 +238,70 @@ export const statusSchema = matching<StatusResponse>()(
     reading: z.boolean(),
     readAt: z.string(),
     records: z.object({ known: z.number(), found: z.number().nullable() }),
+  }),
+);
+
+export const projectsSchema = matching<ProjectsResponse>()(
+  z.object({
+    projects: z.array(
+      z.object({
+        key: z.string(),
+        name: z.string(),
+        short: z.string(),
+        colorIndex: z.number(),
+        lastDay: z.string().nullable(),
+      }),
+    ),
+    measured,
+  }),
+);
+
+const dayWork = z.object({
+  key: z.string(),
+  name: z.string(),
+  nameFrom: z.enum(["title", "track", "branch", "session"]),
+  kind: z.enum(["work", "session"]),
+  continuesBefore: z.boolean(),
+  continuesAfter: z.boolean(),
+  drifted: z.boolean(),
+  unreadAgentFiles: z.number(),
+});
+
+const dayAction = z.object({
+  call: z.string(),
+  work: z.string(),
+  agent: z.string(),
+  message: z.string(),
+  startedAt: z.string(),
+  endedAt: z.string().nullable(),
+  failed: z.boolean(),
+  tool: z.string(),
+  targetName: z.string().nullable(),
+  stage: z.enum([
+    "design",
+    "plan",
+    "implement",
+    "review",
+    "retro",
+    "wrap-up",
+    "unknown",
+    "outside",
+  ]),
+  stageSource: z.enum(["delegated", "record", "carried", "none"]),
+  blocks: z.array(z.object({ hook: z.string(), again: z.boolean() })),
+  nextCall: z.string().nullable(),
+});
+
+export const daySchema = matching<DayResponse>()(
+  z.object({
+    project: z.string(),
+    day: z.string(),
+    hasStageRecord: z.boolean(),
+    works: z.array(dayWork),
+    actions: z.array(dayAction),
+    instructions: z.array(z.object({ work: z.string(), at: z.string() })),
+    unreadAgentFiles: z.number(),
+    measured,
   }),
 );
 
