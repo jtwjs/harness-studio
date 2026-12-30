@@ -1,10 +1,13 @@
 import type { DayAction, DayResponse, DayWork } from "../contract.ts";
 import type { HookLine } from "../sources/hook-log.ts";
-import type { Deny } from "../sources/rule-log.ts";
+import type { Deny, Judgment } from "../sources/rule-log.ts";
 import type { SessionEvent } from "../sources/session-log.ts";
 import { stageActions } from "./action-stages.ts";
+import { findViolations } from "./day-violations.ts";
 import { createHookOf } from "./hook-rows.ts";
+import { onePerVerdict } from "./rule-rows.ts";
 import { findNext, ruleKeyOf } from "./scenes.ts";
+import { RUNNING_WITHIN_MS } from "./status-words.ts";
 import { groupWorks } from "./works.ts";
 
 type CallEvent = Extract<SessionEvent, { kind: "call" }>;
@@ -267,8 +270,34 @@ const worksOfUnread = (
     });
 };
 
+/** 고른 날이 아닌 날의 행동도 본다. */
+const runningWorks = (
+  calls: OwnedCall[],
+  results: Map<string, ResultEvent>,
+  workOf: Map<string, string>,
+  now: Date,
+): Set<string | undefined> => {
+  const byWork = Map.groupBy(calls, ({ call }) => workOf.get(call));
+  const isRunning = (own: OwnedCall[]) => {
+    const lastMs = own.reduce(
+      (latest, { call, atMs }) =>
+        Math.max(latest, atMs, results.get(call)?.atMs ?? atMs),
+      -Infinity,
+    );
+    const isMerged = own.some(({ call, event }) =>
+      madeBy(event, results.get(call)).includes("merge"),
+    );
+
+    return !isMerged && now.getTime() - lastMs < RUNNING_WITHIN_MS;
+  };
+
+  return new Set(
+    [...byWork].filter(([, own]) => isRunning(own)).map(([key]) => key),
+  );
+};
+
 /**
- * 어긋난 작업인지는 그날 훅에 또 막힌 것으로만 정한다. 게이트의 막음과 규칙 위반은 보지 않는다.
+ * 어긋난 작업인지는 그날 훅에 또 막힌 것과 그날의 규칙 위반으로 정한다. 게이트의 막음은 보지 않는다.
  */
 export const buildDay = ({
   project,
@@ -278,6 +307,8 @@ export const buildDay = ({
   hookLines,
   titles,
   baseBranches,
+  judgments,
+  now,
 }: {
   project: string;
   /** `YYYY-MM-DD`이고 서버가 도는 컴퓨터의 시간대다. */
@@ -288,6 +319,9 @@ export const buildDay = ({
   /** 트랙에서 이름으로 간다. */
   titles: Map<string, string>;
   baseBranches: string[];
+  /** 이 프로젝트의 판정만 받는다. */
+  judgments: Judgment[];
+  now: Date;
 }): Omit<DayResponse, "measured"> => {
   const range = dayRangeOf(day);
   const readFiles = orderFiles(files);
@@ -304,7 +338,7 @@ export const buildDay = ({
     ),
   );
 
-  const { workOf, works } = groupWorks({
+  const { workOf, workOfBranch, works } = groupWorks({
     calls,
     trackOfCall,
     titles,
@@ -338,11 +372,20 @@ export const buildDay = ({
     return work !== undefined && dayKeys.has(work) ? work : null;
   };
   const unread = worksOfUnread(files, readFiles, range, dayWorkOf);
-  const driftedKeys = new Set(
-    actions
+  const violations = findViolations({
+    judgments: onePerVerdict(judgments).filter((line) => isIn(range, line)),
+    calls,
+    workOf,
+    workOfBranch,
+    dayKeys,
+  });
+  const driftedKeys = new Set([
+    ...actions
       .filter(({ blocks }) => blocks.some(({ again }) => again))
       .map(({ work }) => work),
-  );
+    ...violations.map(({ work }) => work),
+  ]);
+  const runningKeys = runningWorks(calls, results, workOf, now);
   const dayCalls = new Set(actions.map(({ call }) => call));
 
   return {
@@ -356,11 +399,11 @@ export const buildDay = ({
       ...work,
       drifted: driftedKeys.has(work.key),
       unreadAgentFiles: unread.filter((key) => key === work.key).length,
-      running: false,
+      running: runningKeys.has(work.key),
     })),
     actions,
     instructions: instructionsIn(readFiles, range, dayWorkOf),
     unreadAgentFiles: unread.length,
-    violations: [],
+    violations,
   };
 };

@@ -34,23 +34,31 @@ type Verdict = Pick<Judgment, "rule" | "result" | "branch"> & {
 
 type ListedRule = RepoRules["rules"][number] & { repo: string };
 
+export const isViolated = ({ result }: Pick<Judgment, "result">) =>
+  result === "어김";
+
 const invocationOf = (judgment: Judgment): Verdict["invocation"] => {
   const { call, session, nth } = judgment;
 
   return call === null ? judgment : JSON.stringify([call, session, nth]);
 };
 
-const verdictsOf = (judgments: Judgment[], repoOf: RepoOf): Verdict[] =>
-  [...Map.groupBy(judgments, invocationOf)].flatMap(([invocation, lines]) =>
-    [...Map.groupBy(lines, ({ rule }) => rule).values()].flatMap((same) => {
-      const line = same.find(({ result }) => result === "어김") ?? same[0];
-      if (line === undefined) return [];
-
-      const { rule, result, branch } = line;
-
-      return { invocation, rule, result, branch, repo: repoOf(line) };
-    }),
+/** 한 번 부른 판정에서 규칙마다 한 줄이다. 어김이 있으면 어김인 줄이다. */
+export const onePerVerdict = (judgments: Judgment[]): Judgment[] =>
+  [...Map.groupBy(judgments, invocationOf).values()].flatMap((lines) =>
+    [...Map.groupBy(lines, ({ rule }) => rule).values()].flatMap(
+      (same) => same.find(isViolated) ?? same[0] ?? [],
+    ),
   );
+
+const verdictsOf = (judgments: Judgment[], repoOf: RepoOf): Verdict[] =>
+  onePerVerdict(judgments).map((line) => ({
+    invocation: invocationOf(line),
+    rule: line.rule,
+    result: line.result,
+    branch: line.branch,
+    repo: repoOf(line),
+  }));
 
 const countJudgments = (verdicts: Verdict[]): Judgments => {
   if (verdicts.length === 0) return NO_RECORD;
@@ -65,8 +73,6 @@ const countJudgments = (verdicts: Verdict[]): Judgments => {
     unknown: count("모름"),
   };
 };
-
-const isViolated = ({ result }: Verdict) => result === "어김";
 
 const violationRateOf = (
   verdicts: Verdict[],

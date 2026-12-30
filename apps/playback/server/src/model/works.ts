@@ -16,7 +16,8 @@ type Day = { fromMs: number; toMs: number };
 const NO_BRANCH = "HEAD";
 const PHASE_BREAK = "--";
 
-const branchOf = ({ branch }: Call) => (branch === NO_BRANCH ? null : branch);
+const branchOf = ({ branch }: Pick<Call, "branch">) =>
+  branch === NO_BRANCH ? null : branch;
 
 const parentBranchOf = (branch: string) => {
   const at = branch.indexOf(PHASE_BREAK);
@@ -104,7 +105,7 @@ const sessionWork = (session: string, branch: string | null): WorkName => ({
   kind: "session",
 });
 
-const createWorkNameOf = ({
+const createWorkNames = ({
   calls,
   trackOfCall,
   titles,
@@ -118,6 +119,12 @@ const createWorkNameOf = ({
   const tracks = fillTracks(calls, trackOfCall);
   const branchTracks = trackByBranch(calls, tracks);
 
+  const workOfTrackedBranch = (branch: string): WorkName | null => {
+    const track = branchTracks.get(branch) ?? null;
+
+    return track === null ? null : trackWork(track, titles);
+  };
+
   const workOfBranch = (branch: string): WorkName => {
     const parent = parentBranchOf(branch);
     const joinsParent =
@@ -126,12 +133,10 @@ const createWorkNameOf = ({
       !baseBranches.includes(parent);
     if (!joinsParent) return branchWork(branch);
 
-    const track = branchTracks.get(parent) ?? null;
-
-    return track === null ? branchWork(parent) : trackWork(track, titles);
+    return workOfTrackedBranch(parent) ?? branchWork(parent);
   };
 
-  return (call: Call): WorkName => {
+  const workOfCall = (call: Call): WorkName => {
     const track = tracks.get(call.call);
     if (track !== undefined) return trackWork(track, titles);
 
@@ -141,6 +146,17 @@ const createWorkNameOf = ({
     }
 
     return workOfBranch(branch);
+  };
+
+  return {
+    workOfCall,
+    /** 브랜치가 없거나 기준 브랜치면 `null`이다. */
+    workOfLine: (line: Pick<Call, "branch">): WorkName | null => {
+      const branch = branchOf(line);
+      if (branch === null || baseBranches.includes(branch)) return null;
+
+      return workOfTrackedBranch(branch) ?? workOfBranch(branch);
+    },
   };
 };
 
@@ -160,13 +176,18 @@ export const groupWorks = ({
   baseBranches: string[];
   /** 끝은 들지 않는다. */
   day: Day;
-}): { workOf: Map<string, string>; works: Work[] } => {
+}): {
+  workOf: Map<string, string>;
+  /** 행동이 아닌 기록의 작업이다. 그날에 없는 작업일 수 있고, 브랜치로 알 수 없으면 `null`이다. */
+  workOfBranch: (branch: string | null) => string | null;
+  works: Work[];
+} => {
   const rootOf = createRootOf(records.calls);
-  const workNameOf = createWorkNameOf(records);
+  const { workOfCall, workOfLine } = createWorkNames(records);
   const placed = records.calls.map((call) => ({
     call: call.call,
     atMs: call.atMs,
-    work: workNameOf(rootOf(call)),
+    work: workOfCall(rootOf(call)),
   }));
   const byWork = Map.groupBy(placed, ({ work }) => work.key);
   const inDay = placed.filter(
@@ -176,6 +197,7 @@ export const groupWorks = ({
 
   return {
     workOf: new Map(placed.map(({ call, work }) => [call, work.key])),
+    workOfBranch: (branch) => workOfLine({ branch })?.key ?? null,
     works: [...dayKeys].flatMap((key) => {
       const own = byWork.get(key) ?? [];
 

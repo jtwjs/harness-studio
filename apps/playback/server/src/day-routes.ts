@@ -14,7 +14,7 @@ import { readBaseBranches } from "./sources/base-branch.ts";
 import { firstFound, mapInBatches } from "./sources/file-memory.ts";
 import type { HookLog } from "./sources/hook-log.ts";
 import { findMainClone } from "./sources/main-clone.ts";
-import type { RuleLog } from "./sources/rule-log.ts";
+import type { Judgment, RuleLog } from "./sources/rule-log.ts";
 import { findStartFolder, type SessionIndex } from "./sources/session-index.ts";
 import {
   findSubagentFiles,
@@ -27,7 +27,12 @@ type Logs = {
   hookLog: HookLog;
   sessionFiles: Map<string, string>;
 };
-type Settings = { config: Config; home: string; index: SessionIndex };
+type Settings = {
+  config: Config;
+  home: string;
+  now: () => Date;
+  index: SessionIndex;
+};
 
 type SessionFile = { session: string; path: string; mtimeMs: number };
 type Project = {
@@ -157,6 +162,21 @@ const titlesOf = async (config: Config, clone: string) => {
   );
 };
 
+/** 세션이 적힌 판정은 세션의 프로젝트를 따른다. 적힌 레포 이름은 세션이 없을 때만 본다. */
+const judgmentsOf = (
+  { files, row }: Project,
+  projects: Project[],
+  judgments: Judgment[],
+): Judgment[] => {
+  const sessions = new Set(files.map(({ session }) => session));
+  const isOnlyName =
+    projects.filter((project) => project.row.name === row.name).length === 1;
+
+  return judgments.filter(({ session, repo }) =>
+    session === null ? isOnlyName && repo === row.name : sessions.has(session),
+  );
+};
+
 const projectsIn = (places: ReturnType<typeof placeSessions>) =>
   [...places.values()].flatMap((place) => place?.project ?? []);
 
@@ -176,7 +196,7 @@ const countGuessed = (
 };
 
 export const createDayReader = (settings: Settings) => {
-  const { config, index } = settings;
+  const { config, now, index } = settings;
 
   const findPlaces = async (logs: Logs) =>
     (await canReadFolder(config.sessionLogDir))
@@ -301,6 +321,8 @@ export const createDayReader = (settings: Settings) => {
         hookLines: logs.hookLog.lines,
         titles,
         baseBranches,
+        judgments: judgmentsOf(project, projects, logs.ruleLog.judgments),
+        now: now(),
       });
     },
   };
