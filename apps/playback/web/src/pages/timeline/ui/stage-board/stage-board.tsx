@@ -7,7 +7,12 @@ import { useElementWidth } from "@/shared/model/element-width";
 import { STAGE_TONES, UNRECORDED_TONE } from "../../config/stage-tones";
 import type { LaneStack } from "../../lib/lane-stack";
 import type { TimelineView } from "../../lib/view-window";
-import { frameBoard, frameMap, isInFrame } from "../../model/board-frame";
+import {
+  bringIntoFrame,
+  frameBoard,
+  frameMap,
+  isInFrame,
+} from "../../model/board-frame";
 import {
   type BoardFlag,
   type BoardFold,
@@ -101,19 +106,24 @@ export const StageBoard = ({
     onLengthChange: () => frame && onViewChange(addressOf(frame.view)),
   });
 
-  const frame =
+  const draggedMs =
+    dragged && dragged.fromAt === search.at ? dragged.centerMs : null;
+  const openedFrame =
     width === null
       ? null
       : frameBoard({
           board,
           viewX: width,
-          centerMs:
-            dragged && dragged.fromAt === search.at
-              ? dragged.centerMs
-              : opened.centerMs,
+          centerMs: draggedMs ?? opened.centerMs,
           lengthMs,
           sides: seamSides(nextDays),
         });
+  const isResized = lengthMs !== search.span && draggedMs === null;
+  const selected = itemOf(search.action ?? null);
+  const frame =
+    openedFrame && isResized && selected
+      ? bringIntoFrame(openedFrame, selected.span.startMs)
+      : openedFrame;
   const current =
     held ??
     (frame && nearestAction(board, { workKey, centerMs: frame.view.centerMs }));

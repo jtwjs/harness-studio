@@ -95,13 +95,32 @@ export const visibleInDay = (frame: BoardFrame): TimeSpan => {
 /** 네모의 왼쪽 끝이 오른쪽 가장자리에 이보다 가까우면 보이지 않는 것으로 친다. */
 const EDGE_X = 24;
 
-/** 그 때에 시작한 네모의 왼쪽 끝이 화면 안이다. */
-export const isInFrame = (
-  { viewport, view, viewX }: BoardFrame,
-  startMs: number,
-): boolean => {
+/** 그 때에 시작한 네모의 왼쪽 끝이고, 화면의 왼쪽 끝이 0이다. */
+const blockX = ({ viewport, view, viewX }: BoardFrame, startMs: number) => {
   const { toX } = viewport.scaleOf(view);
-  const x = toX(startMs) - toX(view.centerMs) + viewX / 2;
 
-  return x >= 0 && x <= viewX - EDGE_X;
+  return toX(startMs) - toX(view.centerMs) + viewX / 2;
+};
+
+/** 그 때에 시작한 네모의 왼쪽 끝이 화면 안이다. */
+export const isInFrame = (frame: BoardFrame, startMs: number): boolean => {
+  const x = blockX(frame, startMs);
+
+  return x >= 0 && x <= frame.viewX - EDGE_X;
+};
+
+/** 그 때에 시작한 네모가 화면 밖이면 가까운 끝에 보일 만큼만 옮긴다. */
+export const bringIntoFrame = (
+  frame: BoardFrame,
+  startMs: number,
+): BoardFrame => {
+  if (isInFrame(frame, startMs)) return frame;
+
+  const x = blockX(frame, startMs);
+  const shownX = x < 0 ? FIT_EDGE_X : frame.viewX - EDGE_X - FIT_EDGE_X;
+
+  return {
+    ...frame,
+    view: frame.viewport.panBy(frame.view, shownX - x),
+  };
 };
