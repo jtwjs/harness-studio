@@ -7,6 +7,7 @@ import type {
   RuleDetailResponse,
   RulesResponse,
   SceneSourceResponse,
+  SessionPlacesResponse,
   StatusResponse,
 } from "./contract.ts";
 
@@ -252,6 +253,18 @@ export const projectsSchema = matching<ProjectsResponse>()(
         lastDay: z.string().nullable(),
       }),
     ),
+    measured,
+  }),
+);
+
+export const sessionPlacesSchema = matching<SessionPlacesResponse>()(
+  z.object({
+    guessed: z.array(z.object({ project: z.string(), sessions: z.number() })),
+    unknown: z.object({
+      sessions: z.number(),
+      actions: z.number(),
+      lastDay: z.string().nullable(),
+    }),
     measured,
   }),
 );

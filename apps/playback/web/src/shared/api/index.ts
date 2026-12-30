@@ -15,6 +15,7 @@ export type {
   RulesResponse,
   Scene,
   SceneSourceResponse,
+  SessionPlacesResponse,
   StageSource,
   StatusKey,
   StatusResponse,
@@ -27,5 +28,6 @@ export {
   ruleDetailSchema,
   rulesSchema,
   sceneSourceSchema,
+  sessionPlacesSchema,
   statusSchema,
 } from "./schemas.ts";

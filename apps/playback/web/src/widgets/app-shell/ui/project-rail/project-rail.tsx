@@ -1,4 +1,5 @@
 import { CircleQuestionMark, Contrast } from "lucide-react";
+import type { ReactNode } from "react";
 
 import { cn } from "@/shared/lib/cn";
 import { useTheme } from "@/shared/model/theme";
@@ -17,6 +18,7 @@ interface ProjectRailProps {
   projects: ShellProject[] | null;
   currentProject: string | null;
   folders: ReadFolders | null;
+  folderSlot?: ReactNode;
   inert: boolean;
   onProjectOpen: (key: string) => void;
   onKeyGuideOpen: () => void;
@@ -26,6 +28,7 @@ export const ProjectRail = ({
   projects,
   currentProject,
   folders,
+  folderSlot,
   inert,
   onProjectOpen,
   onKeyGuideOpen,
@@ -50,7 +53,11 @@ export const ProjectRail = ({
           : LOADING_ROWS.map((row) => <RailSkeleton key={row} />)}
       </nav>
       <div className="flex shrink-0 flex-col items-center gap-1 pt-1 pb-3">
-        {folders ? <FolderDialog folders={folders} /> : <RailSkeleton />}
+        {folders ? (
+          <FolderDialog folders={folders}>{folderSlot}</FolderDialog>
+        ) : (
+          <RailSkeleton />
+        )}
         <RailButton label="키 조작 안내" onClick={onKeyGuideOpen}>
           <CircleQuestionMark />
         </RailButton>

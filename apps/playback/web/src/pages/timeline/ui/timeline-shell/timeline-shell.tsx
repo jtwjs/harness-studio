@@ -11,6 +11,7 @@ import type { Project } from "../../model/latest-project";
 import { readFolders } from "../../model/read-folders";
 import { useTimelineAddress } from "../../model/use-timeline-address";
 import { KeyGuide } from "../key-guide";
+import { SessionPlaces } from "../session-places";
 
 const MISSING_WORDS = {
   project: "프로젝트를",
@@ -90,6 +91,7 @@ export const TimelineShell = ({
         }
         notice={notices.length > 0 && <NoticeBand notices={notices} />}
         folders={status.data ? readFolders(status.data) : null}
+        folderSlot={projects && <SessionPlaces projects={projects} />}
         onProjectOpen={openProject}
         onTabOpen={() => current !== null && openProject(current)}
         onKeyGuideOpen={() => setIsGuideOpen(true)}

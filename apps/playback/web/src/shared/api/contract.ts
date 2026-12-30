@@ -17,6 +17,7 @@ export type {
   RulesResponse,
   Scene,
   SceneSourceResponse,
+  SessionPlacesResponse,
   StageSource,
   StatusKey,
   StatusResponse,

@@ -1,5 +1,5 @@
 import { Folder } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { Dialog } from "@/shared/ui/dialog";
 
@@ -8,7 +8,12 @@ import { FolderList } from "../folder-list";
 import { RailButton } from "../rail-button";
 import { UnreadFolderList } from "../unread-folder-list";
 
-export const FolderDialog = ({ folders }: { folders: ReadFolders }) => {
+interface FolderDialogProps {
+  folders: ReadFolders;
+  children?: ReactNode;
+}
+
+export const FolderDialog = ({ folders, children }: FolderDialogProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const { items, unread, note } = folders;
   const title = [
@@ -39,6 +44,7 @@ export const FolderDialog = ({ folders }: { folders: ReadFolders }) => {
       >
         {unread.length > 0 && <UnreadFolderList folders={unread} />}
         <FolderList items={items} note={note} />
+        {children}
       </Dialog>
     </>
   );

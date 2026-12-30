@@ -21,6 +21,8 @@ interface AppShellProps {
   children: ReactNode;
   /** 아직 받지 못했으면 `null`이다. */
   folders: ReadFolders | null;
+  /** 「읽은 폴더」 창의 목록 아래 자리다. 창을 열어야 그린다. */
+  folderSlot?: ReactNode;
   /** `id`는 고른 것을 가른다. 바뀌면 닫을 때 초점이 돌아갈 자리도 바뀐다. */
   detail?: { id: string; content: ReactNode; onClose: () => void };
   onProjectOpen: (key: string) => void;
@@ -37,6 +39,7 @@ export const AppShell = ({
   notice,
   children,
   folders,
+  folderSlot,
   detail,
   onProjectOpen,
   onTabOpen,
@@ -52,6 +55,7 @@ export const AppShell = ({
         projects={projects}
         currentProject={currentProject}
         folders={folders}
+        folderSlot={folderSlot}
         inert={isCovered}
         onProjectOpen={onProjectOpen}
         onKeyGuideOpen={onKeyGuideOpen}
