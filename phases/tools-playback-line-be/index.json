@@ -58,7 +58,8 @@
       "step": 8,
       "name": "action-source",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 c9e69f7"
     },
     {
       "step": 9,
