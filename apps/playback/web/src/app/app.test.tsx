@@ -25,6 +25,7 @@ import type {
   StatusResponse,
 } from "@/shared/api";
 import { server } from "@/shared/msw/server.ts";
+import { FakeEventSource } from "@/shared/test/event-source.ts";
 import { render } from "@/shared/test/render.tsx";
 
 const PARTS_PAGE = "부품";
@@ -1344,6 +1345,272 @@ describe("타임라인의 키", () => {
     ]) {
       expect(text).toContain(word);
     }
+  });
+});
+
+describe("기록이 바뀌었다는 알림", () => {
+  const running: DayResponse = {
+    ...sampleDay,
+    works: sampleDay.works.map((work) =>
+      work.key === "work-cart" ? { ...work, running: true } : work,
+    ),
+  };
+  const [lastAction] = sampleDay.actions.slice(-1);
+  if (!lastAction) throw new Error("견본에 행동이 없다");
+  const lastMs = Date.parse(lastAction.startedAt);
+  const NEW_MS = lastMs + 230_000;
+  /** 화면의 반보다 뒤에 시작한 행동이 하나 붙은 답이다. */
+  const grown: DayResponse = {
+    ...running,
+    actions: [
+      ...running.actions.slice(0, -1),
+      { ...lastAction, endedAt: new Date(lastMs + 5000).toISOString() },
+      {
+        ...lastAction,
+        call: "cart-09",
+        message: "msg-cart-09",
+        targetName: "new.ts",
+        tool: "Edit",
+        startedAt: new Date(NEW_MS).toISOString(),
+      },
+    ],
+    measured: {
+      ...running.measured,
+      readAt: new Date(NEW_MS + 10_000).toISOString(),
+    },
+  };
+  const AT_END = `${SHOP}?work=work-cart&${centeredAt("cart-08")}`;
+
+  /** 부를 때마다 `answer`를 부르고 세는 서버다. */
+  const serveCounted = () => {
+    const live = {
+      answer: (): Response | Promise<Response> => HttpResponse.json(running),
+      days: 0,
+      activities: 0,
+    };
+    server.use(
+      http.get(`/api/projects/sample-shop/days/${LAST_DAY}`, () => {
+        live.days += 1;
+
+        return live.answer();
+      }),
+      http.get(`/api/projects/sample-shop/activity/${LAST_DAY}`, () => {
+        live.activities += 1;
+
+        return HttpResponse.json(sampleActivity);
+      }),
+    );
+
+    return live;
+  };
+  const listening = () => {
+    const [source, ...others] = FakeEventSource.live;
+    if (!source) throw new Error("알림을 듣지 않는다");
+    expect(others).toEqual([]);
+
+    return source;
+  };
+  const openLive = async (path: string) => {
+    const live = serveCounted();
+    await openAt(path);
+    await findFloor();
+    await findStrip();
+    await waitFor(() => {
+      expect(live.activities).toBe(1);
+    });
+    act(() => listening().connect());
+
+    return live;
+  };
+  const notify = (projects: string[]) =>
+    act(() => listening().send(JSON.stringify({ projects })));
+  /** 더 부르지 않는 것을 보려고 부를 틈을 준다. */
+  const settle = () =>
+    act(() => new Promise<void>((done) => setTimeout(done, 50)));
+  const newButton = () => screen.queryByRole("button", { name: /^새 행동/ });
+
+  test("타임라인이 열린 동안 하나를 듣고, 떠나면 닫는다", async () => {
+    await openLive(AT_END);
+    expect(listening().url).toBe("/api/events");
+    cleanup();
+
+    expect(FakeEventSource.live).toEqual([]);
+  });
+
+  test("연 프로젝트가 들었을 때만 하루와 날마다의 수를 다시 받는다", async () => {
+    const live = await openLive(AT_END);
+    notify(["sample-notes"]);
+    act(() => {
+      listening().send("깨진 글");
+      listening().send(JSON.stringify({ project: "sample-shop" }));
+    });
+    await settle();
+    expect(live).toMatchObject({ days: 1, activities: 1 });
+
+    notify(["sample-notes", "sample-shop"]);
+    await waitFor(() => {
+      expect(live).toMatchObject({ days: 2, activities: 2 });
+    });
+  });
+
+  describe("하루의 끝을 보고 있는 경우", () => {
+    test("새 행동이 붙으면 그 행동이 보이게 따라간다", async () => {
+      const live = await openLive(AT_END);
+      live.answer = () => HttpResponse.json(grown);
+      notify(["sample-shop"]);
+
+      expect(
+        await within(await findFloor()).findByRole("button", {
+          name: /^고치기 new\.ts/,
+        }),
+      ).toBeDefined();
+      await waitFor(() => {
+        expect(
+          Math.abs(Number(searchValue("at")) - NEW_MS),
+        ).toBeLessThanOrEqual(120_000);
+      });
+      expect(newButton()).toBeNull();
+    });
+  });
+
+  describe("다른 때를 보고 있는 경우", () => {
+    test("보던 때를 두고 새 행동의 수를 알리고, 누르면 끝으로 간다", async () => {
+      const live = await openLive(
+        `${SHOP}?work=work-cart&${centeredAt("cart-04")}`,
+      );
+      live.answer = () => HttpResponse.json(grown);
+      notify(["sample-shop"]);
+      const button = await screen.findByRole("button", {
+        name: "새 행동 1개",
+      });
+      expect(`at=${searchValue("at")}`).toBe(centeredAt("cart-04"));
+
+      await userEvent.click(button);
+      expect(
+        await within(await findFloor()).findByRole("button", {
+          name: /^고치기 new\.ts/,
+        }),
+      ).toBeDefined();
+      await waitFor(() => {
+        expect(newButton()).toBeNull();
+      });
+    });
+  });
+
+  describe("끝에 있지만 네모를 고른 경우", () => {
+    test("보던 때와 고른 행동을 두고 새 행동의 수를 알린다", async () => {
+      const live = await openLive(`${AT_END}&action=cart-08`);
+      await findDetail();
+      live.answer = () => HttpResponse.json(grown);
+      notify(["sample-shop"]);
+
+      expect(
+        await screen.findByRole("button", { name: "새 행동 1개" }),
+      ).toBeDefined();
+      expect(`at=${searchValue("at")}`).toBe(centeredAt("cart-08"));
+      expect(searchValue("action")).toBe("cart-08");
+      expect(await findDetail()).toBeDefined();
+    });
+  });
+
+  describe("다시 받는 동안 알림이 여러 번 온 경우", () => {
+    test("받는 중이라고 하지 않고, 끝난 뒤 한 번만 더 받는다", async () => {
+      const live = await openLive(AT_END);
+      let release: () => void = () => undefined;
+      const held = new Promise<void>((done) => {
+        release = done;
+      });
+      live.answer = async () => {
+        await held;
+
+        return HttpResponse.json(running);
+      };
+      notify(["sample-shop"]);
+      await waitFor(() => {
+        expect(live.days).toBe(2);
+      });
+      notify(["sample-shop"]);
+      notify(["sample-shop"]);
+      await settle();
+      expect(live.days).toBe(2);
+      expect(screen.queryByText("받는 중")).toBeNull();
+
+      live.answer = () => HttpResponse.json(grown);
+      release();
+      await waitFor(() => {
+        expect(live.days).toBe(3);
+      });
+      await settle();
+      expect(live.days).toBe(3);
+      expect(screen.queryByText("받는 중")).toBeNull();
+    });
+  });
+
+  describe("다시 받기가 실패한 경우", () => {
+    test("앞의 값을 두고 마지막으로 받은 때를 보이고, 다음 알림에 받으면 지운다", async () => {
+      const live = await openLive(AT_END);
+      live.answer = () =>
+        HttpResponse.json({ error: "unreadable" }, { status: 500 });
+      notify(["sample-shop"]);
+      expect(await screen.findByText(/^마지막 \d{2}-\d{2}/)).toBeDefined();
+      expect(await findFloor()).toBeDefined();
+
+      live.answer = () => HttpResponse.json(running);
+      notify(["sample-shop"]);
+      await waitFor(() => {
+        expect(screen.queryByText(/^마지막 \d{2}-\d{2}/)).toBeNull();
+      });
+    });
+  });
+
+  describe("연결이 끊긴 경우", () => {
+    test("다시 이어지면 그 사이의 것을 한 번 받는다", async () => {
+      const live = await openLive(AT_END);
+      await settle();
+      expect(live.days).toBe(1);
+      act(() => {
+        listening().drop();
+        listening().connect();
+      });
+
+      await waitFor(() => {
+        expect(live.days).toBe(2);
+      });
+      await settle();
+      expect(live.days).toBe(2);
+    });
+
+    test("서버가 오류로 닫았으면 새로 열고, 이어지면 한 번 받는다", async () => {
+      const live = await openLive(AT_END);
+      act(() => listening().refuse());
+      await waitFor(
+        () => {
+          expect(FakeEventSource.live).toHaveLength(1);
+        },
+        { timeout: 3000 },
+      );
+      act(() => listening().connect());
+
+      await waitFor(() => {
+        expect(live.days).toBe(2);
+      });
+    });
+  });
+
+  test("도는 작업의 마지막 네모 뒤에만 도는 중이라고 쓴다", async () => {
+    await openLive(`${SHOP}?work=all&${centeredAt("cart-08")}`);
+    expect(
+      await within(await findFloor()).findAllByText("도는 중"),
+    ).toHaveLength(1);
+    cleanup();
+
+    server.use(dayHandlers.day("sample-shop", LAST_DAY, sampleDay));
+    await openAt(`${SHOP}?work=all&${centeredAt("cart-08")}`);
+    await findFloor();
+    await waitFor(() => {
+      expect(document.getElementById("action-cart-08")).not.toBeNull();
+    });
+    expect(screen.queryByText("도는 중")).toBeNull();
   });
 });
 
