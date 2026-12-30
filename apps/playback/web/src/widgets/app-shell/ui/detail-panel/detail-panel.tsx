@@ -5,6 +5,7 @@ import { useEscapeKey } from "../../model/use-escape-key";
 
 interface DetailPanelProps {
   detailId: string;
+  ownerId?: string;
   isCovering: boolean;
   children: ReactNode;
   onClose: () => void;
@@ -12,11 +13,12 @@ interface DetailPanelProps {
 
 export const DetailPanel = ({
   detailId,
+  ownerId,
   isCovering,
   children,
   onClose,
 }: DetailPanelProps) => {
-  const panelRef = useDetailFocus({ detailId, isCovering });
+  const panelRef = useDetailFocus({ detailId, ownerId, isCovering });
   useEscapeKey(onClose);
 
   return (

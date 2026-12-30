@@ -7,24 +7,41 @@ interface OpenedScrollOptions {
   workKey: string | null;
   /** 보일 줄의 자리다. 보일 것이 없으면 `null`이다. */
   topY: number | null;
+  /** 고른 행동이다. 바뀌면 그 줄이 화면 밖일 때만 굴린다. */
+  selected: { call: string; topY: number } | undefined;
 }
 
-export const useOpenedScroll = ({ workKey, topY }: OpenedScrollOptions) => {
+export const useOpenedScroll = ({
+  workKey,
+  topY,
+  selected,
+}: OpenedScrollOptions) => {
   const scrollerRef = useRef<HTMLDivElement>(null);
 
-  const reveal = useEffectEvent(() => {
+  const reveal = (rowTopY: number, marginY: number) => {
     const scroller = scrollerRef.current;
-    if (!scroller || topY === null) return;
+    if (!scroller) return;
 
     const { scrollTop, clientHeight } = scroller;
     const isShown =
-      topY - ROW_Y >= scrollTop && topY + ROW_Y <= scrollTop + clientHeight;
-    if (!isShown) scroller.scrollTop = topY - clientHeight / 2;
+      rowTopY - marginY >= scrollTop &&
+      rowTopY + marginY <= scrollTop + clientHeight;
+    if (!isShown) scroller.scrollTop = rowTopY - clientHeight / 2;
+  };
+  const revealOpened = useEffectEvent(() => {
+    if (topY !== null) reveal(topY, ROW_Y);
+  });
+  const revealSelected = useEffectEvent(() => {
+    if (selected) reveal(selected.topY, 0);
   });
 
   useEffect(() => {
-    reveal();
+    revealOpened();
   }, [workKey]);
+
+  useEffect(() => {
+    revealSelected();
+  }, [selected?.call]);
 
   return scrollerRef;
 };

@@ -53,6 +53,7 @@
 | `BlockMark` · `MarkLines`(막힘 표시와 이어짐) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/block-mark/` · `pages/timeline/ui/mark-lines/` |
 | `LaneColumn`(단계 칸) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/lane-column/` |
 | `WorkPicker` · `ZoomControl`(작업 고르기와 확대) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/work-picker/` · `pages/timeline/ui/zoom-control/` |
+| `ActionDetail` · `BlockChain`(상세 칸과 막힘의 이어짐) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/action-detail/` · `pages/timeline/ui/block-chain/` |
 
 ### 새 부품
 
@@ -72,7 +73,6 @@
 | 프로젝트 카드 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 큰 수 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 먼저 볼 것의 줄 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
-| 상세 칸 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 작업의 줄 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 스크롤 막대 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 고른 막대의 기둥 | | `Parts-light` · `Parts-dark` | 아직 없음 |

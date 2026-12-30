@@ -8,7 +8,7 @@ import { latestProject } from "../../model/latest-project";
 import type { TimelineSearch } from "../../model/timeline-search";
 import { EmptyProjects } from "../empty-projects";
 import { LoadFailure } from "../load-failure";
-import { ProjectDay } from "../project-day";
+import { OpenedProject } from "../opened-project";
 import { StageLanes } from "../stage-lanes";
 import { TimelineShell } from "../timeline-shell";
 
@@ -80,12 +80,12 @@ const ProjectScreen = ({ project, search }: TimelinePageProps) => {
   }
 
   return (
-    <TimelineShell projects={projects} current={opened.key} isStale={isError}>
-      <ProjectDay
-        project={opened}
-        today={dayAt(Date.parse(measured.readAt))}
-        search={search}
-      />
-    </TimelineShell>
+    <OpenedProject
+      projects={projects}
+      project={opened}
+      today={dayAt(Date.parse(measured.readAt))}
+      search={search}
+      isStale={isError}
+    />
   );
 };

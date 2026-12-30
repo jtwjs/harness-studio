@@ -1,20 +1,11 @@
-import { Bot, Eye, Pencil, Terminal, Wrench } from "lucide-react";
-
-import type { ToolKind } from "@/entities/day";
 import { cn } from "@/shared/lib/cn";
 import { Tooltip } from "@/shared/ui/tooltip";
 
 import type { StageTone } from "../../config/stage-tones";
+import { TOOL_ICONS } from "../../config/tool-icons";
+import { blockId } from "../../lib/block-id";
 import { BLOCK_Y, ROW_Y } from "../../lib/lane-stack";
 import type { BoardBlock } from "../../model/board-blocks";
-
-const TOOL_ICONS = {
-  edit: Pencil,
-  command: Terminal,
-  read: Eye,
-  agent: Bot,
-  other: Wrench,
-} satisfies Record<ToolKind, typeof Pencil>;
 
 const ROW_INSET_Y = (ROW_Y - BLOCK_Y) / 2;
 
@@ -43,6 +34,7 @@ export const ActionBlock = ({ block, tone, onSelect }: ActionBlockProps) => {
     >
       <button
         type="button"
+        id={blockId(call)}
         aria-label={[
           ...(dimWork === null ? [] : [dimWork]),
           title,

@@ -19,6 +19,7 @@ import { layDay, nearestTopY } from "../../model/day-board";
 import { openedView } from "../../model/opened-view";
 import { countLanes, STAGE_LANES } from "../../model/stage-lanes";
 import { ALL_WORKS, type TimelineSearch } from "../../model/timeline-search";
+import { useKeptLength } from "../../model/use-kept-length";
 import { useOpenedScroll } from "../../model/use-opened-scroll";
 import { ActionBlock } from "../action-block";
 import { ActionLines } from "../action-lines";
@@ -35,18 +36,30 @@ interface StageBoardProps {
 }
 
 export const StageBoard = ({ day, search, onViewChange }: StageBoardProps) => {
-  /** 끌어 옮긴 때다. 주소가 `fromAt`에서 바뀌면 주소를 따른다. */
+  /** 끌어 옮긴 때다. 주소가 `fromAt`에서 바뀌면 버리고 주소를 따른다. */
   const [dragged, setDragged] = useState<{
     centerMs: number;
     fromAt: number | undefined;
   } | null>(null);
+  if (dragged && dragged.fromAt !== search.at) setDragged(null);
+
   const { width, measure } = useElementWidth();
   const board = layDay(day);
   const opened = openedView(day, search);
   const { workKey } = opened;
+  const selected = board.actions.find(
+    ({ action }) => action.call === search.action,
+  );
   const scrollerRef = useOpenedScroll({
     workKey,
     topY: nearestTopY(board, opened),
+    selected: selected && { call: selected.action.call, topY: selected.topY },
+  });
+
+  const lengthMs = useKeptLength({
+    span: search.span,
+    width,
+    onLengthChange: () => frame && onViewChange(addressOf(frame.view)),
   });
 
   const frame =
@@ -59,7 +72,7 @@ export const StageBoard = ({ day, search, onViewChange }: StageBoardProps) => {
             dragged && dragged.fromAt === search.at
               ? dragged.centerMs
               : opened.centerMs,
-          lengthMs: search.span,
+          lengthMs,
         });
   const scene =
     frame &&

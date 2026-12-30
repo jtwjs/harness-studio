@@ -1,6 +1,6 @@
 import { useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import { type ComponentProps, type ReactNode, useState } from "react";
 
 import { ruleQueries } from "@/entities/rule";
 import { IconButton } from "@/shared/ui/icon-button";
@@ -27,6 +27,7 @@ interface TimelineShellProps {
   title?: string;
   /** 목록을 다시 받다 실패해 앞의 목록을 보이는 중이다. */
   isStale?: boolean;
+  detail?: ComponentProps<typeof AppShell>["detail"];
   children: ReactNode;
 }
 
@@ -35,6 +36,7 @@ export const TimelineShell = ({
   current,
   title,
   isStale = false,
+  detail,
   children,
 }: TimelineShellProps) => {
   const [isGuideOpen, setIsGuideOpen] = useState(false);
@@ -92,6 +94,7 @@ export const TimelineShell = ({
         notice={notices.length > 0 && <NoticeBand notices={notices} />}
         folders={status.data ? readFolders(status.data) : null}
         folderSlot={projects && <SessionPlaces projects={projects} />}
+        detail={detail}
         onProjectOpen={openProject}
         onTabOpen={() => current !== null && openProject(current)}
         onKeyGuideOpen={() => setIsGuideOpen(true)}

@@ -3,6 +3,7 @@ export { STAGE_SOURCE_WORDS, STAGE_WORDS } from "./config/day-words.ts";
 export {
   dayAt,
   formatClock,
+  formatClockSeconds,
   formatLength,
   formatMoment,
 } from "./model/format-time.ts";

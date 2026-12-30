@@ -50,6 +50,11 @@ export const DaySection = ({
         role="status"
         className="flex h-6 items-center gap-2 text-label text-ink-mute"
       >
+        {data.unreadAgentFiles > 0 && (
+          <span className="text-ink">
+            {`못 읽은 에이전트 기록 ${data.unreadAgentFiles}`}
+          </span>
+        )}
         {isFetching && <span>받는 중</span>}
         {isError && !isFetching && (
           <>
