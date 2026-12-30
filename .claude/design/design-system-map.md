@@ -56,6 +56,8 @@
 | `ActionDetail` · `BlockChain`(상세 칸과 막힘의 이어짐) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/action-detail/` · `pages/timeline/ui/block-chain/` |
 | `DayStrip`(날짜 띠) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/day-strip/` |
 | `MiniMap`(작은 지도) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/mini-map/` |
+| `MadeMark` · `MadeSign`(커밋 · PR 표시) | `Parts-light` · `Parts-dark` | `pages/timeline/ui/made-mark/` · `pages/timeline/ui/made-sign/` |
+| `DaySeam`(이어짐 칸) | `Parts-light` · `Parts-dark` | `pages/timeline/ui/day-seam/` |
 
 ### 새 부품
 
@@ -79,7 +81,6 @@
 | 스크롤 막대 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 고른 막대의 기둥 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 횟수를 견주는 가로 막대 | | `Parts-light` · `Parts-dark` | 아직 없음 |
-| 커밋 · PR 표시와 이어짐 칸 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 거미줄과 표 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 
 ### 견본에 맞춰 고칠 부품

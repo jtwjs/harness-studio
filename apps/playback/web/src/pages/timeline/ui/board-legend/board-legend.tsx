@@ -1,6 +1,7 @@
 import { cn } from "@/shared/lib/cn";
 
 import { STAGE_TONES } from "../../config/stage-tones";
+import { MadeSign } from "../made-sign";
 
 const { soft, run, edge } = STAGE_TONES.implement;
 
@@ -31,6 +32,14 @@ export const BoardLegend = () => (
         ))}
       </svg>
       같은 훅에 또 막힘
+    </span>
+    <span className="hidden items-center gap-2 @named-counts:flex">
+      <MadeSign isCommit />
+      커밋
+    </span>
+    <span className="hidden items-center gap-2 @named-counts:flex">
+      <MadeSign isCommit={false} />
+      PR · 머지
     </span>
   </div>
 );

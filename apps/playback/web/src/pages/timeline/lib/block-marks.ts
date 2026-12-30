@@ -22,11 +22,15 @@ interface MarkSizes {
   pairGapX: number;
 }
 
-type Gathered = { x: number; marks: BlockMark[] };
+type Gathered<Mark> = { x: number; marks: Mark[] };
 
-const gatherMarks = (marks: BlockMark[], sizeX: number): Gathered[] => {
-  const groups: Gathered[] = [];
-  const lastOfKind = new Map<string, Gathered>();
+/** 표시는 `x`가 작은 것부터 받는다. */
+export const gatherMarks = <Mark extends { kind: string; x: number }>(
+  marks: Mark[],
+  sizeX: number,
+): Gathered<Mark>[] => {
+  const groups: Gathered<Mark>[] = [];
+  const lastOfKind = new Map<string, Gathered<Mark>>();
 
   for (const mark of marks) {
     const last = lastOfKind.get(mark.kind);
@@ -43,7 +47,10 @@ const gatherMarks = (marks: BlockMark[], sizeX: number): Gathered[] => {
   return groups;
 };
 
-const placeLevels = (blocks: { x: number; widthX: number }[]): number[] => {
+/** 겹치지 않으면 0이고, 겹칠 때마다 하나씩 커진다. `x`가 작은 것부터 받는다. */
+export const placeLevels = (
+  blocks: { x: number; widthX: number }[],
+): number[] => {
   const levelEnds: number[] = [];
 
   return blocks.map(({ x, widthX }) => {

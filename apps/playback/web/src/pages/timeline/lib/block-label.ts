@@ -16,7 +16,7 @@ const letterX = (letter: string) => {
 };
 
 /** 12px 글자의 폭을 넉넉히 어림한다. */
-const textX = (text: string) =>
+export const textX = (text: string) =>
   [...text].reduce((width, letter) => width + letterX(letter), 0);
 
 /** 글은 돈 시간과 그 뒤의 경계에 걸치지 않는다. 글이 없으면 `null`을 받는다. */

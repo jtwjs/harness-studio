@@ -34,6 +34,7 @@ import { BlockMark } from "../block-mark";
 import { BoardLegend } from "../board-legend";
 import { DaySeam } from "../day-seam";
 import { HookBlocks } from "../hook-blocks";
+import { MadeMark } from "../made-mark";
 import { MarkLines } from "../mark-lines";
 import { MapPicture } from "../mini-map";
 import { MovingBoard } from "../moving-board";
@@ -322,6 +323,9 @@ const SceneLayer = ({
     ))}
     {scene.seams.map((seam) => (
       <DaySeam key={seam.next.side} seam={seam} onOpen={onNextDayOpen} />
+    ))}
+    {scene.made.map((made) => (
+      <MadeMark key={made.id} made={made} onSelect={onSelect} />
     ))}
     {scene.flags.map((flag) => (
       <Flag key={flag.id} flag={flag} />

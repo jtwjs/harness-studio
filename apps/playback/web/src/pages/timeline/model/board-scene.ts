@@ -9,6 +9,7 @@ import {
   placeBlocks,
   placeLinks,
 } from "./board-blocks";
+import { type BoardMade, placeMade } from "./board-made.ts";
 import {
   type BoardMark,
   type BoardMarkLink,
@@ -60,6 +61,7 @@ export type BoardScene = {
   links: BoardLink[];
   marks: BoardMark[];
   markLinks: BoardMarkLink[];
+  made: BoardMade[];
   runningEnds: RunningEnd[];
   seams: BoardSeam[];
 };
@@ -152,6 +154,7 @@ export const placeScene = ({
     links: placeLinks(board.actions, day.instructions, window),
     marks,
     markLinks,
+    made: placeMade(board, window, choice.selectedCall),
     runningEnds: runningEnds
       .map((end, index) => ({
         ...end,
