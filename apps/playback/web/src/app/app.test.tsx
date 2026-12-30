@@ -1907,6 +1907,121 @@ describe("고른 작업의 할 일과 이유", () => {
   });
 });
 
+describe("커밋과 PR의 표시", () => {
+  type Made = (typeof sampleDay.actions)[number]["made"];
+  const LIST_ALL = `${SHOP}?work=work-list&${centeredAt("list-12")}&span=1800000`;
+  const serveMade = (
+    madeOf: Record<string, Made>,
+    endedAt: Record<string, string> = {},
+  ) =>
+    server.use(
+      dayHandlers.day("sample-shop", LAST_DAY, {
+        ...sampleDay,
+        actions: sampleDay.actions.map((action) => ({
+          ...action,
+          made: madeOf[action.call] ?? [],
+          endedAt: endedAt[action.call] ?? action.endedAt,
+        })),
+      }),
+    );
+  const endOf = (call: string) =>
+    formatClock(
+      Date.parse(
+        sampleDay.actions.find((action) => action.call === call)?.endedAt ?? "",
+      ),
+    );
+  const madeNames = async () =>
+    within(await findFloor())
+      .queryAllByRole("button", { name: / · 추정$/ })
+      .map((button) => button.getAttribute("aria-label"))
+      .toSorted();
+
+  test("고른 작업이 만든 것만 결과가 온 때와 추정이라는 말을 붙여 보인다", async () => {
+    serveMade({
+      "list-10": ["commit"],
+      "cart-05": ["commit"],
+      "list-12": ["commit"],
+      "list-14": ["pr"],
+      "list-15": ["merge"],
+    });
+    await openAt(LIST_ALL);
+
+    await waitFor(async () => {
+      expect(await madeNames()).toEqual(
+        [
+          `커밋 · ${endOf("list-10")} · 추정`,
+          `커밋 · ${endOf("list-12")} · 추정`,
+          `PR 만듦 · ${endOf("list-14")} · 추정`,
+          `머지 · ${endOf("list-15")} · 추정`,
+        ].toSorted(),
+      );
+    });
+
+    await pickWork(/^shop-cart-total/);
+    await waitFor(async () => {
+      expect(await madeNames()).toEqual([`커밋 · ${endOf("cart-05")} · 추정`]);
+    });
+
+    await pickWork(/^모든 작업/);
+    await waitFor(async () => {
+      expect(await madeNames()).toEqual([]);
+    });
+  });
+
+  test("누르면 그것을 만든 행동의 상세가 열린다", async () => {
+    serveMade({ "list-10": ["commit"] });
+    await openAt(LIST_ALL);
+    await press(`커밋 · ${endOf("list-10")} · 추정`);
+
+    expect(await findDetail()).toBeDefined();
+    expect(searchValue("action")).toBe("list-10");
+  });
+
+  describe("같은 자리에 표시가 여럿인 경우", () => {
+    test("같은 것은 수로 묶고, 누르면 마지막 행동이 열린다", async () => {
+      serveMade(
+        { "list-06": ["commit"], "list-07": ["commit"] },
+        {
+          "list-06":
+            sampleDay.actions.find(({ call }) => call === "list-07")?.endedAt ??
+            "",
+        },
+      );
+      await openAt(LIST_ALL);
+      await waitFor(async () => {
+        expect(await madeNames()).toEqual([
+          `커밋 2개 · ${endOf("list-07")} · 추정`,
+        ]);
+      });
+      await press(`커밋 2개 · ${endOf("list-07")} · 추정`);
+
+      expect(await findDetail()).toBeDefined();
+      expect(searchValue("action")).toBe("list-07");
+    });
+
+    test("다른 것은 따로 보인다", async () => {
+      serveMade({ "list-10": ["commit", "pr"] });
+      await openAt(LIST_ALL);
+
+      await waitFor(async () => {
+        expect(await madeNames()).toEqual(
+          [
+            `커밋 · ${endOf("list-10")} · 추정`,
+            `PR 만듦 · ${endOf("list-10")} · 추정`,
+          ].toSorted(),
+        );
+      });
+    });
+  });
+
+  test("읽는 법에 두 표시의 뜻이 있다", async () => {
+    await openAt(SHOP);
+
+    expect(await screen.findByText("커밋")).toBeDefined();
+    expect(screen.getByText("PR · 머지")).toBeDefined();
+  });
+});
+
 describe("작은 지도", () => {
   const AT_LIST_07 = `${SHOP}?work=all&${centeredAt("list-07")}&span=300000`;
   const findWindow = async () => {
