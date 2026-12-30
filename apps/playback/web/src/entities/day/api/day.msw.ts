@@ -40,6 +40,7 @@ const action = (
   stageSource: "record",
   blocks: [],
   nextCall: null,
+  made: [],
   ...rest,
 });
 
@@ -105,6 +106,7 @@ export const sampleDay: DayResponse = {
       continuesAfter: false,
       drifted: true,
       unreadAgentFiles: 0,
+      running: false,
     },
     {
       key: CART,
@@ -115,6 +117,7 @@ export const sampleDay: DayResponse = {
       continuesAfter: true,
       drifted: false,
       unreadAgentFiles: 1,
+      running: false,
     },
     {
       key: SESSION,
@@ -125,6 +128,7 @@ export const sampleDay: DayResponse = {
       continuesAfter: false,
       drifted: false,
       unreadAgentFiles: 0,
+      running: false,
     },
   ],
   actions: [
@@ -271,6 +275,7 @@ export const sampleDay: DayResponse = {
     { work: SESSION, at: at("24:55") },
   ],
   unreadAgentFiles: 1,
+  violations: [],
   measured: { from: at("0:00"), to: at("31:00"), readAt: at("31:30") },
 };
 

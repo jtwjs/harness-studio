@@ -367,6 +367,7 @@ const answerStatus = async (context: Context) => {
       known: KNOWN_RECORDS_VERSION,
       found: await readRecordsVersion(context.config.harnessDir),
     },
+    index: { state: "ready", readFiles: 0, totalFiles: 0, problem: null },
   });
 };
 

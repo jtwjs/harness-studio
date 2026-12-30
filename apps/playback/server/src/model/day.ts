@@ -318,6 +318,7 @@ export const buildDay = ({
           work,
           ...staged,
           ...(blocked.get(own.call) ?? { blocks: [], nextCall: null }),
+          made: [],
         },
       ];
     });
@@ -347,9 +348,11 @@ export const buildDay = ({
       ...work,
       drifted: driftedKeys.has(work.key),
       unreadAgentFiles: unread.filter((key) => key === work.key).length,
+      running: false,
     })),
     actions,
     instructions: instructionsIn(readFiles, range, dayWorkOf),
     unreadAgentFiles: unread.length,
+    violations: [],
   };
 };

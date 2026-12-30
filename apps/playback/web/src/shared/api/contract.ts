@@ -1,7 +1,10 @@
 export type {
+  ActionSourceResponse,
+  ActivityResponse,
   AfterKey,
   ApiError,
   ApiErrorKey,
+  ChangeEvent,
   Count,
   DayAction,
   DayCount,
@@ -21,4 +24,5 @@ export type {
   StageSource,
   StatusKey,
   StatusResponse,
+  WorkStagesResponse,
 } from "@harness-studio/playback-server/contract";

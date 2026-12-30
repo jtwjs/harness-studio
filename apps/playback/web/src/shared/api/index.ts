@@ -1,5 +1,8 @@
 export type {
+  ActionSourceResponse,
+  ActivityResponse,
   AfterKey,
+  ChangeEvent,
   Count,
   DayAction,
   DayCount,
@@ -19,10 +22,14 @@ export type {
   StageSource,
   StatusKey,
   StatusResponse,
+  WorkStagesResponse,
 } from "./contract.ts";
 export { createQueryClient } from "./query-client.ts";
 export { RequestError, requestJson } from "./request.ts";
 export {
+  actionSourceSchema,
+  activitySchema,
+  changeEventSchema,
   daySchema,
   projectsSchema,
   ruleDetailSchema,
@@ -30,4 +37,5 @@ export {
   sceneSourceSchema,
   sessionPlacesSchema,
   statusSchema,
+  workStagesSchema,
 } from "./schemas.ts";

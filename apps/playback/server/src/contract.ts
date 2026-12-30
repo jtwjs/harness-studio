@@ -187,6 +187,13 @@ export type StatusResponse = {
   readAt: string;
   /** 기록 칸의 정본의 판이다. `known`은 도구가 아는 판이고, `found`는 설치된 하네스의 판이며 읽지 못하면 `null`이다. */
   records: { known: number; found: number | null };
+  /** `problem`이 `null`이 아니면 파일에 두지 못해 메모리에 둔 것이다. */
+  index: {
+    state: "building" | "ready";
+    readFiles: number;
+    totalFiles: number;
+    problem: "inside-repo" | "inside-records" | "denied" | null;
+  };
 };
 
 export type ApiErrorKey =
@@ -224,7 +231,11 @@ export type DayWork = {
   continuesAfter: boolean;
   drifted: boolean;
   unreadAgentFiles: number;
+  /** 마지막 행동 뒤 문턱 시간이 지나지 않았고 머지한 행동이 없다. */
+  running: boolean;
 };
+/** 한 행동으로 만든 것이다. 명령에서 알아낸 값이라 추정이다. */
+export type MadeKey = "commit" | "pr" | "merge";
 export type HookBlock = { hook: string; again: boolean };
 /** `startedAt` · `endedAt`은 시간대가 붙은 ISO 글자다. */
 export type DayAction = {
@@ -248,6 +259,7 @@ export type DayAction = {
   blocks: HookBlock[];
   /** 막힌 행동에만 있다. 막힌 결과를 받은 뒤 새 메시지의 첫 행동이다. */
   nextCall: string | null;
+  made: MadeKey[];
 };
 export type DayResponse = {
   project: string;
@@ -260,5 +272,33 @@ export type DayResponse = {
   /** `at`은 시간대가 붙은 ISO 글자다. */
   instructions: { work: string; at: string }[];
   unreadAgentFiles: number;
+  /** 어느 작업인지 모르면 `work`가 `null`이다. */
+  violations: {
+    work: string | null;
+    stage: "plan" | "implement";
+    at: string;
+    rule: string;
+  }[];
   measured: Measured;
 };
+
+/** 색인을 만드는 동안의 수는 `counting`, 기록이 시작되기 전의 날은 `no-record`다. */
+export type ActivityResponse = {
+  project: string;
+  /** 행동을 셀 수 있는 가장 이른 날이다. */
+  firstDay: string | null;
+  /** 이른 날부터 30개다. */
+  days: { day: string; actions: Count; blocks: Count }[];
+  measured: Measured;
+};
+export type WorkStagesResponse = {
+  project: string;
+  work: string;
+  /** 그 작업의 행동이 있는 날마다 하나이고 이른 것부터다. */
+  days: { day: string; startedAt: string; endedAt: string }[];
+  /** 단계를 적은 줄마다 하나이고 때의 차례다. */
+  starts: { stage: StageKey; at: string; todo: string; why: string }[];
+  measured: Measured;
+};
+export type ActionSourceResponse = { call: string; action: ActionSource };
+export type ChangeEvent = { projects: string[] };

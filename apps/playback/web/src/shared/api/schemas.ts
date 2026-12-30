@@ -1,7 +1,10 @@
 import { z } from "zod";
 
 import type {
+  ActionSourceResponse,
+  ActivityResponse,
   ApiError,
+  ChangeEvent,
   DayResponse,
   ProjectsResponse,
   RuleDetailResponse,
@@ -9,6 +12,7 @@ import type {
   SceneSourceResponse,
   SessionPlacesResponse,
   StatusResponse,
+  WorkStagesResponse,
 } from "./contract.ts";
 
 /** 스키마가 계약보다 좁아도, 넓어도 타입 오류가 난다. */
@@ -239,6 +243,12 @@ export const statusSchema = matching<StatusResponse>()(
     reading: z.boolean(),
     readAt: z.string(),
     records: z.object({ known: z.number(), found: z.number().nullable() }),
+    index: z.object({
+      state: z.enum(["building", "ready"]),
+      readFiles: z.number(),
+      totalFiles: z.number(),
+      problem: z.enum(["inside-repo", "inside-records", "denied"]).nullable(),
+    }),
   }),
 );
 
@@ -269,6 +279,15 @@ export const sessionPlacesSchema = matching<SessionPlacesResponse>()(
   }),
 );
 
+const stage = z.enum([
+  "design",
+  "plan",
+  "implement",
+  "review",
+  "retro",
+  "wrap-up",
+]);
+
 const dayWork = z.object({
   key: z.string(),
   name: z.string(),
@@ -278,6 +297,7 @@ const dayWork = z.object({
   continuesAfter: z.boolean(),
   drifted: z.boolean(),
   unreadAgentFiles: z.number(),
+  running: z.boolean(),
 });
 
 const dayAction = z.object({
@@ -292,19 +312,11 @@ const dayAction = z.object({
   waitedForUser: z.boolean(),
   tool: z.string(),
   targetName: z.string().nullable(),
-  stage: z.enum([
-    "design",
-    "plan",
-    "implement",
-    "review",
-    "retro",
-    "wrap-up",
-    "unknown",
-    "outside",
-  ]),
+  stage: z.enum([...stage.options, "unknown", "outside"]),
   stageSource: z.enum(["delegated", "record", "carried", "none"]),
   blocks: z.array(z.object({ hook: z.string(), again: z.boolean() })),
   nextCall: z.string().nullable(),
+  made: z.array(z.enum(["commit", "pr", "merge"])),
 });
 
 export const daySchema = matching<DayResponse>()(
@@ -316,8 +328,56 @@ export const daySchema = matching<DayResponse>()(
     actions: z.array(dayAction),
     instructions: z.array(z.object({ work: z.string(), at: z.string() })),
     unreadAgentFiles: z.number(),
+    violations: z.array(
+      z.object({
+        work: z.string().nullable(),
+        stage: stage.extract(["plan", "implement"]),
+        at: z.string(),
+        rule: z.string(),
+      }),
+    ),
     measured,
   }),
+);
+
+export const activitySchema = matching<ActivityResponse>()(
+  z.object({
+    project: z.string(),
+    firstDay: z.string().nullable(),
+    days: z.array(z.object({ day: z.string(), actions: count, blocks: count })),
+    measured,
+  }),
+);
+
+export const workStagesSchema = matching<WorkStagesResponse>()(
+  z.object({
+    project: z.string(),
+    work: z.string(),
+    days: z.array(
+      z.object({
+        day: z.string(),
+        startedAt: z.string(),
+        endedAt: z.string(),
+      }),
+    ),
+    starts: z.array(
+      z.object({
+        stage,
+        at: z.string(),
+        todo: z.string(),
+        why: z.string(),
+      }),
+    ),
+    measured,
+  }),
+);
+
+export const actionSourceSchema = matching<ActionSourceResponse>()(
+  z.object({ call: z.string(), action }),
+);
+
+export const changeEventSchema = matching<ChangeEvent>()(
+  z.object({ projects: z.array(z.string()) }),
 );
 
 export const apiErrorSchema = matching<ApiError>()(

@@ -8,7 +8,7 @@ type Call = {
   atMs: number;
 };
 
-type Work = Omit<DayWork, "drifted" | "unreadAgentFiles">;
+type Work = Omit<DayWork, "drifted" | "unreadAgentFiles" | "running">;
 type WorkName = Pick<Work, "key" | "name" | "nameFrom" | "kind">;
 type Day = { fromMs: number; toMs: number };
 
