@@ -1442,7 +1442,7 @@ describe("타임라인의 키", () => {
     });
   });
 
-  test("키 조작 안내에 타임라인의 키를 쓴다", async () => {
+  test("키 조작 안내에 타임라인의 키와 그림을 읽는 법을 쓴다", async () => {
     await openAt(SHOP);
     await findFloor();
     await press("키 조작 안내");
@@ -1453,6 +1453,10 @@ describe("타임라인의 키", () => {
       "앞뒤 행동으로 옮기기",
       "앞뒤 막힘으로 옮기기",
       "상세 열기",
+      "왼쪽은 돈 시간, 오른쪽은 다음 행동까지",
+      "같은 훅에 또 막힘",
+      "커밋",
+      "PR · 머지",
     ]) {
       expect(text).toContain(word);
     }
@@ -1903,7 +1907,78 @@ describe("고른 작업의 할 일과 이유", () => {
       expect(searchValue("work")).toBe("work-cart");
       expect(searchValue("at")).toBe(String(Date.parse(dayOne?.endedAt ?? "")));
       expect(await findPanel()).toBeDefined();
+      await waitFor(async () => {
+        expect(document.activeElement).toBe(await findFloor());
+      });
     });
+  });
+});
+
+describe("막힘 표시 옆의 글", () => {
+  const HOOK = "sample-commit-guard";
+  const openNear = async () => {
+    await openAt(`${SHOP}?work=work-list&${centeredAt("list-08")}&span=120000`);
+
+    return within(await findFloor());
+  };
+
+  test("처음 막힌 표시에는 훅의 이름을, 또 막힌 표시에는 또 막힘을 쓴다", async () => {
+    const floor = await openNear();
+
+    expect(floor.getByText(HOOK)).toBeDefined();
+    expect(floor.getByText("또 막힘")).toBeDefined();
+  });
+
+  test("고르지 않은 작업의 표시에는 쓰지 않는다", async () => {
+    const floor = await openNear();
+    expect(floor.getByText(HOOK)).toBeDefined();
+    await pickWork(/^shop-cart-total/);
+    await waitFor(() => {
+      expect(searchValue("work")).toBe("work-cart");
+    });
+
+    expect(floor.getByRole("button", { name: `${HOOK} 막힘` })).toBeDefined();
+    expect(floor.queryByText(HOOK)).toBeNull();
+    expect(floor.queryByText("또 막힘")).toBeNull();
+  });
+
+  test("다음 표시와 겹치면 이름을 뺀다", async () => {
+    const floor = await openNear();
+    expect(floor.getByText(HOOK)).toBeDefined();
+    await press("한 화면에 맞춤");
+
+    await waitFor(() => {
+      expect(floor.queryByText(HOOK)).toBeNull();
+    });
+    expect(floor.getByRole("button", { name: `${HOOK} 막힘` })).toBeDefined();
+  });
+
+  test("묶인 표시에는 수만 쓴다", async () => {
+    const soon = Number(centeredAt("list-08").slice(3)) + 10_000;
+    server.use(
+      dayHandlers.day("sample-shop", LAST_DAY, {
+        ...sampleDay,
+        actions: sampleDay.actions.map((action) =>
+          action.call === "list-09"
+            ? {
+                ...action,
+                startedAt: new Date(soon).toISOString(),
+                endedAt: new Date(soon + 1000).toISOString(),
+              }
+            : action,
+        ),
+      }),
+    );
+    const floor = await openNear();
+    expect(floor.getByText("또 막힘")).toBeDefined();
+    await press("한 화면에 맞춤");
+    const mark = await floor.findByRole("button", {
+      name: `${HOOK} 또 막힘 2번`,
+    });
+
+    expect(mark.textContent).toBe("2");
+    expect(floor.queryByText(HOOK)).toBeNull();
+    expect(floor.queryByText("또 막힘")).toBeNull();
   });
 });
 
@@ -2270,6 +2345,37 @@ describe("못 읽은 에이전트 기록이 있는 날", () => {
     await openAt(SHOP);
 
     expect(await screen.findByText("못 읽은 에이전트 기록 1")).toBeDefined();
+  });
+});
+
+describe("화면 위의 알림을 닫은 경우", () => {
+  test("남은 알림의 닫기 단추로, 없으면 본문으로 초점이 간다", async () => {
+    server.use(
+      ruleHandlers.status({
+        ...status,
+        index: { ...status.index, problem: "denied" },
+      }),
+    );
+    await openAt(`${SHOP}?work=nowhere`);
+    await screen.findByText("주소의 작업을 기록에서 찾지 못했다");
+    const [first, second] = await screen.findAllByRole("button", {
+      name: "알림 닫기",
+    });
+    if (!first || !second) throw new Error("알림이 둘이 아니다");
+    await userEvent.click(first);
+
+    await waitFor(() => {
+      expect(screen.getAllByRole("button", { name: "알림 닫기" })).toHaveLength(
+        1,
+      );
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "알림 닫기" }),
+      );
+    });
+    await press("알림 닫기");
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole("main"));
+    });
   });
 });
 

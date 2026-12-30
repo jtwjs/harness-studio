@@ -1,6 +1,6 @@
 import { describe, expect, test } from "vitest";
 import type { DayAction } from "@/shared/api";
-import { linkActions } from "./action-links.ts";
+import { linkActions, linkInstructions } from "./action-links.ts";
 
 const at = (minute: number) =>
   new Date(
@@ -99,5 +99,45 @@ describe("하루의 행동을 잇는 선", () => {
         ]),
       ).toEqual([]);
     });
+  });
+});
+
+describe("지시에서 행동으로 잇는 선", () => {
+  const ask = (minute: number, work = "work-1") => ({ work, at: at(minute) });
+
+  test("그 뒤 같은 작업의 첫 행동에 하나만 잇는다", () => {
+    expect(
+      linkInstructions({
+        actions: [
+          action("before", 1),
+          action("other", 3, { work: "work-2" }),
+          action("first", 4),
+          action("second", 5),
+        ],
+        instructions: [ask(2)],
+      }),
+    ).toEqual([{ at: at(2), to: "first" }]);
+  });
+
+  test("맡긴 에이전트의 행동에는 잇지 않는다", () => {
+    expect(
+      linkInstructions({
+        actions: [
+          action("ask-1", 1),
+          action("one-1", 3, helper("agent-1", "ask-1")),
+          action("mine", 4),
+        ],
+        instructions: [ask(2)],
+      }),
+    ).toEqual([{ at: at(2), to: "mine" }]);
+  });
+
+  test("다음 지시까지 그 작업의 행동이 없으면 잇지 않는다", () => {
+    expect(
+      linkInstructions({
+        actions: [action("late", 4)],
+        instructions: [ask(1), ask(2, "work-2"), ask(3), ask(5)],
+      }),
+    ).toEqual([{ at: at(3), to: "late" }]);
   });
 });
