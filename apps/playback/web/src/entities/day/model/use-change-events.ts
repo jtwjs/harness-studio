@@ -27,14 +27,15 @@ const untilIdle = (queryClient: QueryClient, queryKey: QueryKey) =>
     });
   });
 
-/** 기록이 바뀌면 연 프로젝트의 것을 다시 받는다. `isRefreshing`은 그렇게 받는 중이다. */
+/** 기록이 바뀌면 연 프로젝트의 것을 다시 받는다. 탭이 가려진 동안에는 듣지 않는다. `isRefreshing`은 그렇게 받는 중이다. */
 export const useChangeEvents = (project: string) => {
   const [refreshes, setRefreshes] = useState(0);
   const queryClient = useQueryClient();
 
   useEffect(() => {
     const queryKey = dayQueries.project(project);
-    let source: EventSource;
+    /** 듣지 않는 동안에는 없다. */
+    let source: EventSource | undefined;
     let reopenTimer: ReturnType<typeof setTimeout> | undefined;
     let isWaiting = false;
     let hasMissed = false;
@@ -64,7 +65,7 @@ export const useChangeEvents = (project: string) => {
     const onError = () => {
       hasMissed = true;
       // 서버가 오류로 답하면 브라우저는 다시 잇지 않는다.
-      if (source.readyState === source.CLOSED) {
+      if (source && source.readyState === source.CLOSED) {
         reopenTimer = setTimeout(open, REOPEN_MS);
       }
     };
@@ -74,11 +75,25 @@ export const useChangeEvents = (project: string) => {
       source.addEventListener("change", onChange);
       source.addEventListener("error", onError);
     };
-    open();
+    const close = () => {
+      clearTimeout(reopenTimer);
+      source?.close();
+      source = undefined;
+    };
+    const matchVisibility = () => {
+      if (document.visibilityState === "hidden") {
+        close();
+        hasMissed = true;
+      } else if (!source) {
+        open();
+      }
+    };
+    matchVisibility();
+    document.addEventListener("visibilitychange", matchVisibility);
 
     return () => {
-      clearTimeout(reopenTimer);
-      source.close();
+      document.removeEventListener("visibilitychange", matchVisibility);
+      close();
     };
   }, [project, queryClient]);
 

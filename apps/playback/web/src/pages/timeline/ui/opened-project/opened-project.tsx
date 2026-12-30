@@ -4,6 +4,7 @@ import type { DayAction } from "@/shared/api";
 import { FLOOR_ID } from "../../lib/block-id";
 import type { Project } from "../../model/latest-project";
 import type { TimelineSearch } from "../../model/timeline-search";
+import { useOpenedDay } from "../../model/use-opened-day";
 import { useSelectedAction } from "../../model/use-selected-action";
 import { useTimelineAddress } from "../../model/use-timeline-address";
 import { useToday } from "../../model/use-today";
@@ -28,9 +29,9 @@ export const OpenedProject = ({
   search,
   isStale,
 }: OpenedProjectProps) => {
-  const day = search.day ?? project.lastDay ?? listedDay;
   const { replaceView } = useTimelineAddress();
   const { isRefreshing } = useChangeEvents(project.key);
+  const day = useOpenedDay({ project, addressDay: search.day, listedDay });
   const today = useToday({ project: project.key, day, listedDay });
   const selected = useSelectedAction({
     project: project.key,
@@ -77,6 +78,7 @@ export const OpenedProject = ({
       <ProjectDay
         key={project.key}
         project={project}
+        day={day}
         today={today}
         search={search}
         isRefreshing={isRefreshing}

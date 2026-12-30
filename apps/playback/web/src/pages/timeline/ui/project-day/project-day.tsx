@@ -20,6 +20,8 @@ import { WorkReasonsButton } from "../work-reasons-button";
 
 interface ProjectDayProps {
   project: Project;
+  /** 연 날이다. */
+  day: string;
   /** 서버가 기록을 읽은 날이다. 이 뒤의 날은 아직 오지 않았다. */
   today: string;
   search: TimelineSearch;
@@ -29,6 +31,7 @@ interface ProjectDayProps {
 
 export const ProjectDay = ({
   project: { key, lastDay },
+  day,
   today,
   search,
   isRefreshing,
@@ -37,7 +40,6 @@ export const ProjectDay = ({
   /** 이어짐 칸으로 연 날이다. 그 날의 바닥으로 초점을 보내면 `null`이다. */
   const [seamDay, setSeamDay] = useState<string | null>(null);
   const { openDay } = useTimelineAddress();
-  const day = search.day ?? lastDay ?? today;
   const opened = useOpenedView({ project: key, day, search });
   const workKey = opened ? opened.workKey : addressWork(search);
   const received = useWorkStages({ project: key, workKey });
