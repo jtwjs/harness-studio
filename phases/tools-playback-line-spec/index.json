@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "line-contract",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 18cbf44"
+      "summary": "테스트 18cbf44 · 새 답 넷과 하루 · 상태의 새 칸을 계약과 스키마에 더하고 서버는 빈 값을 낸다"
     },
     {
       "step": 2,
