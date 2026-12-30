@@ -16,9 +16,15 @@
 
 ## 작업
 
-- `apps/playback/web/src/pages/timeline/lib/view-window.ts`: 보이는 창은 가운데의 때와 1분의 폭으로 나타낸다. `zoomIn` · `zoomOut` · `fitDay` · `fitWork` · `panBy(dx)` · `clampWindow`. 확대는 가운데의 때를 지킨다. 가장 넓힌 것은 1분, 가장 좁힌 것은 하루 전체다. 단계는 정한 길이의 목록(1분 · 2분 · 5분 · 10분 · 30분 · 1시간 · 2시간 · 하루)이다
-- `apps/playback/web/src/pages/timeline/model/first-view.ts`: `firstView(day)`: 마지막으로 어긋난 작업과 그 마지막 또 막힌 행동(없으면 마지막 막힌 행동)의 자리. 어긋난 작업이 없으면 마지막 작업과 그 마지막 행동이다. 길이는 5분이다
-- `apps/playback/web/src/pages/timeline/model/count-day.ts`: `countDay(day, workKey | null)`: 받은 목록에서 고른 작업의 행동만 골라 단계마다의 행동 수와 막힘 수, 훅 막음의 합을 낸다. 막힘인지 · 어느 단계인지 · 어긋났는지는 서버의 값을 그대로 쓰고 다시 정하지 않는다(R-3)
+- `apps/playback/web/src/pages/timeline/lib/time-scale.ts`: 접은 틈의 폭은 `foldX`이되 `foldAfterMs`의 폭을 넘지 않는다. 많이 좁혔을 때 접은 틈이 접지 않은 것보다 넓어지면 하루가 한 화면에 들지 않는다
+- `apps/playback/web/src/pages/timeline/lib/view-window.ts`: `createViewport({ spans, foldAfterMs, foldX, viewX })`. `viewX`는 바닥의 폭이다. 보이는 창(view)은 `{ centerMs, minuteX }`다. 주는 것은 아래와 같다
+  - `scaleOf(view)`: 그 창의 `TimeScale`. `lengthMs(view)`: `viewX`를 `minuteX`로 나눈 길이
+  - `zoomIn(view)` · `zoomOut(view)`: 바로 옆의 정한 길이(1분 · 2분 · 5분 · 10분 · 30분 · 1시간 · 2시간 · 하루)로 간다. 가운데의 때를 지킨다. 1분과 하루 전체에서 멈춘다
+  - `fitDay()` · `fitRange({ startMs, endMs })`: 접은 틈까지 넣어 폭에 꼭 맞추고 자리의 한가운데를 본다. 1분보다 넓히지 않는다
+  - `panBy(view, dx)`: `dx`는 손이 오른쪽으로 옮긴 거리다. 가운데의 때가 하루의 처음과 끝을 넘지 않는다
+  - `openAt(centerMs, lengthMs)`: 주소의 값으로 연다. 하루 안의 때와 1분부터 하루까지의 길이로 맞춘다
+- `apps/playback/web/src/pages/timeline/model/first-view.ts`: `firstView({ works, actions })`: `{ work, call, centerMs } | null`. 어긋난 작업들의 마지막 또 막힌 행동이다. 없으면 그 작업들의 마지막 막힌 행동이다. 어긋난 작업이 없으면 마지막 행동이다. 행동이 없으면 `null`이다. 처음 길이 5분은 `config/timeline.ts`에 둔다
+- `apps/playback/web/src/pages/timeline/model/count-day.ts`: `countDay(actions, workKey | null)`: `{ blocks, stages: Record<단계, { actions, blocks }> }`. 고른 작업의 행동만 센다. 한 행동을 훅 둘이 막았으면 막음은 둘이다. 막힘인지 · 어느 단계인지는 서버의 값을 그대로 쓰고 다시 정하지 않는다(R-3)
 - 멈춤: .claude/rules/frontend.md: 남이 쓴 글(사용자 입력 · 외부 응답 · 로그)을 거르지 않고 HTML로 넣는다. .claude/rules/design.md: 없음
 - 예상 냄새: `duplicated_source_of_truth`: 보이는 길이는 1분의 폭에서 구하고 따로 들지 않는다
 

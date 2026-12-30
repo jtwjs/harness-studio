@@ -42,15 +42,16 @@
     {
       "step": 6,
       "name": "works",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 878748f"
+      "summary": "행동을 트랙 · 브랜치 · 세션의 차례로 작업에 묶는다. 테스트 878748f, 구현 69a6f1a. 두 판정 모두 0"
     },
     {
       "step": 7,
       "name": "action-stages",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 e447662"
     },
     {
       "step": 8,
