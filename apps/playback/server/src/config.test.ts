@@ -28,6 +28,12 @@ describe("설정 읽기", () => {
       });
     });
 
+    test("작업 기록은 홈 폴더의 설정 폴더 아래다", () => {
+      expect(readConfig({}, HOME).workLogFile).toBe(
+        join(HOME, ".config", "claude-harness", "work-log.jsonl"),
+      );
+    });
+
     test("자료 폴더는 홈 폴더의 상태 폴더 아래다", () => {
       expect(readConfig({}, HOME).dataDir).toBe(
         join(HOME, ".local", "state", "harness-studio", "playback"),
@@ -45,7 +51,17 @@ describe("설정 읽기", () => {
     });
   });
 
-  describe("폴더 설정 넷이 채워진 경우", () => {
+  describe("설정 폴더의 환경 변수가 있는 경우", () => {
+    test("작업 기록은 그 설정 폴더 아래다", () => {
+      const config = readConfig({ XDG_CONFIG_HOME: "/config/sample" }, HOME);
+
+      expect(config.workLogFile).toBe(
+        join("/config/sample", "claude-harness", "work-log.jsonl"),
+      );
+    });
+  });
+
+  describe("폴더 설정 넷과 작업 기록 설정이 채워진 경우", () => {
     test("설정의 값을 쓴다", () => {
       const config = readConfig(
         {
@@ -53,6 +69,7 @@ describe("설정 읽기", () => {
           PLAYBACK_HOOK_LOG_DIR: "/records/hook-log",
           PLAYBACK_SESSION_LOG_DIR: "/records/sessions",
           PLAYBACK_DATA_DIR: "/data/playback",
+          PLAYBACK_WORK_LOG: "/records/work-log.jsonl",
         },
         HOME,
       );
@@ -62,6 +79,7 @@ describe("설정 읽기", () => {
         hookLogDir: "/records/hook-log",
         sessionLogDir: "/records/sessions",
         dataDir: "/data/playback",
+        workLogFile: "/records/work-log.jsonl",
       });
     });
   });
@@ -97,6 +115,7 @@ describe("폴더 상태 가르기", () => {
     ruleLogDir: makeDir("rule-log"),
     hookLogDir: makeDir("hook-log"),
     sessionLogDir: makeDir("sessions"),
+    workLogFile: join(root, "work-log.jsonl"),
     dataDir: join(root, "data"),
     tempRoots: [],
     ...over,
