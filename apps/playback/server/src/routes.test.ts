@@ -127,7 +127,7 @@ describe("상태 경로", () => {
       );
       appendFileSync(
         join(dirs.hookLog, "2026-12.tsv"),
-        `broken\n${hookLine({ extra: ["", "", "later", "more"] })}\n`,
+        `broken\n${hookLine({ track: "sample-track", extra: ["later"] })}\n`,
       );
 
       expect(await status()).toMatchObject({
@@ -161,6 +161,27 @@ describe("상태 경로", () => {
         widerHookLines: 0,
         brokenLines: 0,
       });
+    });
+  });
+
+  describe("지운 훅의 막음 · 통과 · 거절 줄이 옛 기록에 있는 경우", () => {
+    test("목록과 상태에 나오지 않고 다른 수도 그대로다", async () => {
+      const before = { rows: (await rules()).rows, status: await status() };
+      appendFileSync(
+        join(dirs.hookLog, "2026-12.tsv"),
+        [
+          hookLine({ hook: "whole-read", word: "blocked" }),
+          hookLine({ hook: "whole-read", word: "pass" }),
+          "",
+        ].join("\n"),
+      );
+      appendFileSync(
+        join(dirs.ruleLog, "2026-12.jsonl"),
+        `${denyLine({ hook: "whole-read", rule: "whole-read", call: "toolu_removed" })}\n`,
+      );
+
+      expect((await rules()).rows).toEqual(before.rows);
+      expect(await status()).toEqual(before.status);
     });
   });
 
