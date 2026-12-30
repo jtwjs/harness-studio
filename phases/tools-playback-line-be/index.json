@@ -64,9 +64,9 @@
     {
       "step": 9,
       "name": "change-events",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 1d3b91d"
+      "summary": "테스트 1d3b91d · 듣는 화면이 있는 동안 1초마다 기록을 보고 바뀐 프로젝트를 알린다"
     },
     {
       "step": 10,

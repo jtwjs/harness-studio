@@ -45,7 +45,8 @@
       "name": "running-work",
       "status": "pending",
       "tdd": true,
-      "summary": "테스트 b39fa25"
+      "summary": "테스트 b39fa25",
+      "error_message": "tests_pass 1회(983c22d): 주소의 작업이 그날에 없으면 useOpenedView가 끝없이 다시 고른다"
     },
     {
       "step": 7,
