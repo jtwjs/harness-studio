@@ -271,17 +271,33 @@
       "title": "후보 견주기 · 앱이 여럿인 레포",
       "page": "wire"
     },
-    "Head-pick-color.dc.html": {
+    "Head-pick-menu.dc.html": {
       "x": 0,
       "y": 0,
       "w": 2400,
       "h": 130,
-      "title": "고를 것 · 색",
+      "title": "고를 것 · 메뉴의 생김새",
+      "page": "pick"
+    },
+    "Menu-pick.dc.html": {
+      "x": 0,
+      "y": 210,
+      "w": 3060,
+      "h": 3375,
+      "title": "메뉴의 생김새 · 후보 셋과 지금",
+      "page": "pick"
+    },
+    "Head-pick-color.dc.html": {
+      "x": 0,
+      "y": 3725,
+      "w": 2400,
+      "h": 130,
+      "title": "고른 것 · 색",
       "page": "pick"
     },
     "Color-pick.dc.html": {
       "x": 0,
-      "y": 210,
+      "y": 3935,
       "w": 3000,
       "h": 8170,
       "title": "색 · 후보 셋과 지금",
@@ -289,15 +305,15 @@
     },
     "Head-pick-radar.dc.html": {
       "x": 0,
-      "y": 8520,
+      "y": 12245,
       "w": 2400,
       "h": 130,
-      "title": "고를 것 · 거미줄",
+      "title": "고른 것 · 거미줄",
       "page": "pick"
     },
     "Radar-pick.dc.html": {
       "x": 0,
-      "y": 8730,
+      "y": 12455,
       "w": 2136,
       "h": 2175,
       "title": "거미줄 · 실선과 색",
@@ -305,15 +321,15 @@
     },
     "Head-pick-name.dc.html": {
       "x": 0,
-      "y": 11045,
+      "y": 14770,
       "w": 2400,
       "h": 130,
-      "title": "고를 것 · 메뉴 이름",
+      "title": "고른 것 · 메뉴 이름",
       "page": "pick"
     },
     "Name-pick.dc.html": {
       "x": 0,
-      "y": 11255,
+      "y": 14980,
       "w": 960,
       "h": 1065,
       "title": "메뉴 이름",
@@ -1182,6 +1198,8 @@
     "Wire-origin.dc.html",
     "Wire-version.dc.html",
     "Wire-mono.dc.html",
+    "Head-pick-menu.dc.html",
+    "Menu-pick.dc.html",
     "Head-pick-color.dc.html",
     "Color-pick.dc.html",
     "Head-pick-radar.dc.html",
