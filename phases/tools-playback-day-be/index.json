@@ -34,24 +34,30 @@
     },
     {
       "step": 5,
-      "name": "works",
+      "name": "user-wait",
       "status": "pending",
       "tdd": true
     },
     {
       "step": 6,
-      "name": "action-stages",
+      "name": "works",
       "status": "pending",
       "tdd": true
     },
     {
       "step": 7,
-      "name": "day-model",
+      "name": "action-stages",
       "status": "pending",
       "tdd": true
     },
     {
       "step": 8,
+      "name": "day-model",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 9,
       "name": "day-routes",
       "status": "pending",
       "tdd": true

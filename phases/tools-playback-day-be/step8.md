@@ -1,31 +1,34 @@
-# Step 8: day-routes
+# Step 8: day-model
 
 ## 읽어야 할 파일
 
 - CLAUDE.md
 - 아래 설계문서는 적힌 칸만 읽는다. 제목을 grep으로 찾아 그 칸의 줄만 열고, 파일을 통째로 열지 않는다. 모자라면 필요한 칸 이름을 하나 더 찾아 연다
 - docs/plans/playback-first-2026-12-29/PRD.md: 「무엇을」
-- docs/plans/playback-first-2026-12-29/PRD.md: 「수용 조건」의 AC-7 · AC-8 · AC-164 · AC-181 · AC-183
-- docs/plans/playback-first-2026-12-29/ARCHITECTURE.md: 「요청 하나 따라가기」 · 「불변 규칙」의 R-1 · R-8 · R-21 · 「화면이 부르는 경로」의 `GET /api/status` · `GET /api/projects` · 하루의 줄
-- apps/playback/server/src/routes.ts와 그 테스트 · apps/playback/server/src/sources/file-memory.ts · apps/playback/server/fixtures/day-records.ts
+- docs/plans/playback-first-2026-12-29/PRD.md: 「수용 조건」의 AC-9 · AC-164 · AC-166 · AC-173 · AC-176 · AC-180
+- docs/plans/playback-first-2026-12-29/PRD.md: 「범위」의 「어긋난 작업」의 뜻(제목이 아니라 글자로 찾는다)
+- docs/plans/playback-first-2026-12-29/ARCHITECTURE.md: 「불변 규칙」의 R-4 · R-14 · 「세는 법」의 「또 막힘」 · 「훅에 막힌 행동은」 · 「날은 이 컴퓨터의」로 시작하는 줄
+- apps/playback/server/src/model/scenes.ts(다음 행동을 고르는 법) · apps/playback/server/src/model/works.ts · apps/playback/server/src/model/action-stages.ts · apps/playback/server/src/contract.ts의 `DayResponse`
 - .claude/rules/typescript.md · .claude/rules/secrets.md · .claude/rules/every-change.md · .claude/rules/code-smells.md. 첫 파일을 쓰기 전에 읽는다
 
 ## 의도
 
-- 채우는 수용 조건: AC-181의 판 번호, AC-183. 앞 step의 계산을 두 경로로 낸다
+- 채우는 수용 조건: AC-164 · AC-176 · AC-180 가운데 타임라인의 답, AC-9 · AC-166 · AC-173의 서버 쪽. 막힘이 어디서 되풀이됐는지를 서버 한 곳에서 정한다
 
 ## 작업
 
-- `GET /api/projects`: 프로젝트마다의 이름과 마지막 날. 마지막 날은 그 프로젝트의 세션 파일을 고친 때가 늦은 것부터 읽어 처음 나온 행동의 날이다. 행동이 하나도 없으면 `null`이다
-- `GET /api/projects/:project/days/:day`: 고른 날 0시 뒤에 고친 세션 파일과 그 맡긴 에이전트의 파일만 읽는다. 모두 `FileMemory`를 지난다. 이 기억은 규칙 목록이 쓰는 것과 따로 둔다. `readAll`이 넘기지 않은 파일을 버리기 때문이다. 다른 날을 열어도 앞서 읽은 것을 버리지 않게 한다: 넘길 파일을 지금까지 부른 가장 이른 날부터로 잡는다
-- 경로의 값이 둘이다. `Route`의 `answer`가 값을 여럿 받게 넓힌다. 있던 경로의 동작은 그대로다. 날은 `YYYY-MM-DD`이고 있는 날이어야 한다. 아니면 400이다
-- 에러는 있던 `ApiError`다: 날의 꼴이 틀리거나 없는 날이면 `bad-request`(400), 모르는 프로젝트면 `not-found`(404), 세션 기록 폴더를 읽지 못하면 `unreadable`(500)이다. 작업이 없는 날은 에러가 아니라 빈 `actions`다
-- `GET /api/status`의 `records.found`를 채운다. 칸과 `known`은 스펙 phase가 굳혔으니 `contract.ts`를 고치지 않는다. `known`은 도구가 아는 판 3이고, `found`는 설치된 하네스의 `records.json`의 `version`이다. 읽지 못하면 `null`이고 서버는 멈추지 않는다. 파일의 자리는 설정 `PLAYBACK_HARNESS_DIR`로 받고 기본값은 없다. 비면 `found`는 `null`이다. 계약의 이 칸은 화면이 아직 읽지 않는다
-- 기록 파일은 읽기로만 연다. 읽는 동안 줄이 붙어도 오류가 나지 않는다
-- 경로마다 걸린 시간의 로그는 있던 꼴이다. 프로젝트 이름과 날을 로그에 쓰지 않는다
-- `main.ts`가 서버를 켠 뒤 하루의 파일을 미리 읽지 않는다. 처음 부를 때 읽는다
+- `apps/playback/server/src/model/day.ts`: `buildDay(...)`: `Omit<DayResponse, "measured">`. 파일을 읽지 않는 순수 함수다
+- 고른 날의 0시부터 다음 날 0시 앞까지 부른 행동만 싣는다. 이 컴퓨터의 시간대다. 단계와 작업은 그날 앞의 행동까지 보고 정한 뒤 자른다
+- 막은 훅: 그 부른 번호의 거절 줄로 찾는다. 하나도 없으면 훅 기록에서 결과가 막음이고 출처가 빈 줄로 찾는다. `origin`이 `project`인 거절 줄은 넣지 않는다. 훅 이름을 정하는 법은 `hook-rows.ts`의 `createHookOf`를 쓴다. 한 행동을 훅 둘이 막았으면 `blocks`가 둘이다
+- `nextCall`: 막힌 결과를 받은 뒤, 같은 에이전트가 새 메시지에서 부른 첫 호출이다. `scenes.ts`가 고르는 법과 같아야 한다. 같은 일을 하는 함수가 있으면 꺼내 같이 쓴다
+- `again`: 앞의 막힌 행동의 `nextCall`이 이 행동이고, 둘을 막은 훅이 같다
+- `delegated`: 본 에이전트의 행동이면 `null`이다. 맡긴 에이전트의 행동이면 `by`에 맡긴 행동의 부른 번호를 싣는다. 번호를 못 찾았으면 `by`가 `null`이다. 맡긴 행동이 전날의 것이라 이 답의 `actions`에 없어도 번호는 그대로 싣는다
+- `waitedForUser`: 그 행동의 결과가 `userDecided`이거나 도구가 `AskUserQuestion`이다. 묻는 도구의 결과에 `permissionDecision`이 없는 줄이 있어 이름도 같이 본다. 결과가 아직이어도 묻는 도구면 `true`다
+- `drifted`는 PRD의 뜻대로다. 규칙 위반은 이 phase에서 읽지 않으니 훅의 막힘으로만 정하고, 그 한계를 함수의 주석에 한 줄로 적는다
+- `hasStageRecord`: 그날의 훅 기록 줄 가운데 단계 칸이 있는 줄이 하나라도 있다. 「모름」이 적힌 줄도 있는 것으로 본다
+- 못 읽은 에이전트 기록은 작업마다와 그날의 수를 낸다. 그날에 드는지는 그 세션이 그날 한 행동이 있는지로 본다
 - 멈춤: 없음. 서버의 장부가 없다
-- 예상 냄새: `large_class`: 하루를 모으는 일이 길어지면 `routes.ts`에서 `day-source.ts`로 뺀다
+- 예상 냄새: `long_parameter_list`: 재료를 객체 하나로 받는다. `duplicate_code`: 다음 행동을 고르는 법을 두 번 쓰지 않는다
 
 ## Acceptance Criteria
 

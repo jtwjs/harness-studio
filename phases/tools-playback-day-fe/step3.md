@@ -17,11 +17,12 @@
 
 ## 작업
 
+- 첫 일: 계약의 `DayAction`에 더해진 `delegated: { by: string | null } | null`과 `waitedForUser: boolean`을 `entities/day`의 검사 스키마와 만든 값(`api/day.msw.ts`)에 더한다. 만든 값에는 네 경우가 있어야 한다: 맡긴 행동이 같은 날에 있음 · 번호는 알고 그 행동이 이 날에 없음 · 번호를 못 찾음(`by: null`) · 사용자를 기다린 행동
 - 모두 순수 함수다. DOM과 React를 쓰지 않는다. 업무 규칙을 아는 계산(행동의 폭 · 이음)은 `apps/playback/web/src/pages/timeline/model/`에, 때와 자리만 아는 계산(축 · 줄 나누기 · 표시 겹침)은 `apps/playback/web/src/pages/timeline/lib/`에 둔다(calc-rules-in-model)
-- `model/action-spans.ts`: `spanActions(actions, now)`: 행동마다 시작 · 돈 시간의 끝 · 폭의 끝. 폭의 끝은 같은 `agent`의 다음 행동의 시작이고 5분을 넘지 않는다. 다음 행동이 없으면 돈 시간의 끝이고, 그것도 없으면 `now`이되 5분까지다. 결과가 다음 행동의 시작보다 늦으면(한 메시지에서 같이 불렀다) 폭의 끝은 돈 시간의 끝이다
+- `model/action-spans.ts`: `spanActions(actions, nowMs)`: 행동마다 `startMs` · `runEndMs` · `endMs`. `runEndMs`는 결과가 온 때이고, 결과가 아직이거나 `waitedForUser`면 `null`이다. `endMs`는 `runEndMs`와, 「같은 `agent`의 다음 행동의 시작」과 「시작에서 5분」 가운데 이른 때를 견줘 늦은 쪽이다. 돈 시간은 5분에서 자르지 않는다. 다음 행동이 없으면 `runEndMs`이고, 그것도 없으면 결과가 온 때나(아직이면) `nowMs`와 「시작에서 5분」 가운데 이른 때다
 - `lib/time-scale.ts`: `createTimeScale({ spans, foldAfterMs })`: 어느 네모도 없는 5분 넘는 틈을 접은 축. `toX(ms)` · `toMs(x)` · `folds`(때와 길이)를 준다. 1분의 폭은 넘겨받는 값이고, 접은 틈은 폭이 정해진 칸이다. 5분은 `config/timeline.ts` 한 곳에 둔다
 - `lib/lane-rows.ts`: 한 단계 칸 안에서 겹치는 네모를 줄로 나눈다. 앞에서 빈 줄에 넣고 없으면 줄을 더한다. 같은 에이전트의 이어진 행동은 되도록 같은 줄에 둔다
-- `model/action-links.ts`: 같은 에이전트의 이웃한 행동을 잇는 선. 단계가 바뀌어도 끊지 않는다. 맡긴 행동과 맡긴 에이전트의 첫 행동도 잇는다
+- `model/action-links.ts`: 같은 에이전트의 이웃한 행동을 잇는 선. 단계가 바뀌어도 끊지 않는다. 맡긴 행동과 맡긴 에이전트의 첫 행동도 잇는다. `delegated.by`로 찾고 때로 짐작하지 않는다. 그 번호가 `actions`에 없거나 `by`가 `null`이면 선을 내지 않는다
 - `lib/block-marks.ts`: 막힘 표시의 자리. 어느 것이 또 막힘인지는 넘겨받는다. 때의 차례를 지키고, 겹치면 위아래로 옮긴다. 13px 안에 여럿이면 묶고 수를 준다. 또 막힘은 앞의 표시와 잇는다
 - 멈춤: .claude/rules/frontend.md: 남이 쓴 글(사용자 입력 · 외부 응답 · 로그)을 거르지 않고 HTML로 넣는다. .claude/rules/design.md: 없음
 - 예상 냄새: `primitive_obsession`: 밀리초와 픽셀을 섞지 않게 이름 끝에 `Ms`와 `X`를 붙인다

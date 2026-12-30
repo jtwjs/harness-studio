@@ -1,27 +1,29 @@
-# Step 6: action-stages
+# Step 6: works
 
 ## 읽어야 할 파일
 
 - CLAUDE.md
 - 아래 설계문서는 적힌 칸만 읽는다. 제목을 grep으로 찾아 그 칸의 줄만 열고, 파일을 통째로 열지 않는다. 모자라면 필요한 칸 이름을 하나 더 찾아 연다
 - docs/plans/playback-first-2026-12-29/PRD.md: 「무엇을」
-- docs/plans/playback-first-2026-12-29/PRD.md: 「수용 조건」의 AC-165 · AC-167 · AC-168 · 「상황별 동작」의 「타임라인에서 행동의 단계를 정한다」
-- docs/plans/playback-first-2026-12-29/ARCHITECTURE.md: 「불변 규칙」의 R-7 · R-19 · 「세는 법」의 「단계는 이 차례로 정한다」 줄
-- apps/playback/server/src/sources/hook-log.ts · apps/playback/server/src/contract.ts의 `DayAction`
+- docs/plans/playback-first-2026-12-29/PRD.md: 「수용 조건」의 AC-7 · AC-8 · AC-170 · AC-171 · AC-172 · AC-173 · 「상황별 동작」의 「행동을 작업으로 묶는다」 · 「작업의 이름을 보인다」 · 「한 세션이 브랜치를 여럿 거쳤다」
+- docs/plans/playback-first-2026-12-29/ARCHITECTURE.md: 「불변 규칙」의 R-12
+- apps/playback/server/src/sources/hook-log.ts · apps/playback/server/src/sources/work-log.ts · apps/playback/server/src/contract.ts의 `DayWork`
 - .claude/rules/typescript.md · .claude/rules/secrets.md · .claude/rules/every-change.md · .claude/rules/code-smells.md. 첫 파일을 쓰기 전에 읽는다
 
 ## 의도
 
-- 채우는 수용 조건: AC-165 · AC-167 · AC-168. 모르는 단계를 짐작으로 채우지 않고, 어떻게 알았는지를 값으로 남긴다
+- 채우는 수용 조건: AC-7 · AC-8 · AC-170 · AC-171 · AC-172 · AC-173. 세션이 갈려도 한 일을 한 줄로 본다
 
 ## 작업
 
-- `apps/playback/server/src/model/action-stages.ts`: `stageActions({ calls, hookLines }): Map<string, Pick<DayAction, "stage" | "stageSource">>`
-- 차례: ① 맡긴 에이전트의 행동이면 맡긴 행동의 단계이고 `delegated`다. 스스로의 훅 기록 줄은 보지 않는다. 맡긴 행동을 못 찾으면 `unknown`과 `none`이다. 맡긴 에이전트가 또 맡긴 것도 같은 법으로 끝까지 올라간다 ② 그 부른 번호의 줄에 단계가 있으면 그 단계이고 `record`다 ③ 줄이 없거나 단계 칸이 없으면 같은 세션의 본 에이전트가 바로 앞에 한 행동의 단계이고 `carried`다. 앞이 `unknown`이면 `unknown`과 `none`이다 ④ 앞이 없으면 `unknown`과 `none`이다
-- 기록의 글자와 열쇠: 설계 `design` · 계획 `plan` · 구현 `implement` · 리뷰 `review` · 회고 `retro` · 마무리 `wrap-up` · 단계 밖 `outside`. 「모름」과 모르는 글자는 `unknown`이다. `stageBy`가 `conflict`이면 `unknown`이다. 이 셋은 줄이 있으니 `record`다. 앞에서 잇지 않는다
-- 같은 부른 번호의 줄이 여럿이고 단계가 갈리면 때가 가장 이른 줄을 쓴다
+- `apps/playback/server/src/model/works.ts`: `groupWorks({ calls, trackOfCall, titles, baseBranchOf })`. 프로젝트와 브랜치와 세션이 붙은 행동을 받아 행동마다의 작업 열쇠와 작업의 목록을 낸다
+- 묶는 차례: ① 그 부른 번호의 훅 기록 줄에 트랙이 있으면 본 클론과 트랙이다. 그 줄이 없으면 같은 세션에서 같은 브랜치에 있는 다른 행동의 트랙을 쓴다. 그 트랙이 둘 이상이면 때가 가까운 앞의 것이다 ② 트랙을 모르고 기준 브랜치에 있으면 세션 하나가 한 줄이고 `kind`는 `session`이다 ③ 나머지는 본 클론과 브랜치다. `<이름>--<phase>`는 그 프로젝트의 기록에 앞 이름의 브랜치가 있으면 거기에 넣는다. 첫 `--`에서 나눈다 ④ 브랜치도 모르면 세션 하나가 한 줄이다
+- 맡긴 에이전트의 행동은 맡긴 행동의 작업에 넣는다. 맡긴 행동을 못 찾으면 그 줄의 브랜치로 묶는다
+- 기준 브랜치의 이름은 그 레포의 `.claude/harness.json`의 `git.baseBranch`, 없으면 `main` · `master`다. 읽는 일은 `sources`에 둔다
+- 이름의 차례는 트랙의 이름 · 트랙 · 브랜치다. 세션 줄의 이름은 브랜치이고 `nameFrom`은 `session`이다. `key`는 주소에 쓰니 경로를 담지 않는다. 트랙은 `t:<트랙>`, 브랜치는 `b:<브랜치>`, 세션은 `s:<세션>`이다
+- 앞날과 뒷날로 이어지는지는 그 작업의 행동이 고른 날 밖에도 있는지로 정한다. 읽은 파일 안에서만 알 수 있다는 것을 함수의 주석에 적는다
 - 멈춤: 없음. 서버의 장부가 없다
-- 예상 냄새: `mysterious_name`: 기록의 글자와 열쇠를 잇는 표는 이 파일 한 곳에 둔다
+- 예상 냄새: `long_function`: 묶는 차례 넷을 함수 하나에 `if`로 쌓지 않고 갈래마다 가른다
 
 ## Acceptance Criteria
 
