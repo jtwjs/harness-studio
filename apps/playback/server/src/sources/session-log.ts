@@ -423,6 +423,36 @@ const collectEvents = async (
 export const readSession = (file: string): Promise<SessionEvents | null> =>
   collectEvents(file, () => undefined);
 
+const actionsIn = (line: Fields): (Action & { call: string })[] =>
+  line.type === "assistant"
+    ? blocksOf(line, "tool_use").flatMap(({ id, name, input }) => {
+        const call = textOf(id);
+        const tool = textOf(name);
+
+        return call === null || tool === null ? [] : [{ call, tool, input }];
+      })
+    : [];
+
+/** 그 행동이 없거나 파일을 못 읽으면 `null`이다. 글이 들어 있으니 부르는 쪽은 값을 담아 두지 않는다. */
+export const readAction = async (
+  file: string,
+  wanted: string,
+): Promise<Action | null> => {
+  try {
+    for await (const line of readLines(file)) {
+      const { fields, broken } = parseSessionLine(line);
+      const found = broken
+        ? undefined
+        : actionsIn(fields).find(({ call }) => call === wanted);
+      if (found) return { tool: found.tool, input: found.input };
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+};
+
 /** 막힌 호출이 그 파일에 없으면 `null`이다. 글이 들어 있으니 부르는 쪽은 값을 담아 두지 않는다. */
 export const readSessionTexts = async (
   file: string,
@@ -438,15 +468,9 @@ export const readSessionTexts = async (
       );
       if (result) said ??= resultText(result);
     }
-    if (line.type !== "assistant") return;
-
-    for (const { id, name, input } of blocksOf(line, "tool_use")) {
-      const call = textOf(id);
-      const tool = textOf(name);
-      if (call === null || tool === null || actions.has(call)) continue;
-      if (call === blocked || actions.size > 0) {
-        actions.set(call, { tool, input });
-      }
+    for (const { call, ...action } of actionsIn(line)) {
+      if (actions.has(call)) continue;
+      if (call === blocked || actions.size > 0) actions.set(call, action);
     }
   });
 

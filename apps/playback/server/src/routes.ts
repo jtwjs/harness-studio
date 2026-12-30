@@ -1,7 +1,9 @@
 import { access, readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
+import { readActionSource } from "./action-source.ts";
 import { checkFolders, type Config, isInside, realPathOf } from "./config.ts";
 import type {
+  ActionSourceResponse,
   ActivityResponse,
   ApiError,
   DayResponse,
@@ -70,6 +72,7 @@ type Body =
   | RulesResponse
   | RuleDetailResponse
   | SceneSourceResponse
+  | ActionSourceResponse
   | ProjectsResponse
   | SessionPlacesResponse
   | DayResponse
@@ -498,14 +501,27 @@ const answerUnknownHook = async (context: Context) => {
   });
 };
 
-const answerSource = async ({ config, now }: Context, call: string) => {
-  const source = await readSceneSource(await readLogs(config), call, now);
+const answerText = (
+  source:
+    SceneSourceResponse | ActionSourceResponse | keyof typeof ERROR_STATUS,
+) => {
   if (typeof source === "string") return refuse(source);
 
   const response = json(source);
   response.headers.set("Cache-Control", "no-store");
 
   return response;
+};
+
+const answerSceneSource = async ({ config, now }: Context, call: string) =>
+  answerText(await readSceneSource(await readLogs(config), call, now));
+
+const answerActionSource = async ({ index }: Context, call: string) => {
+  const file = index.fileOf(call);
+
+  return answerText(
+    file === null ? "not-found" : await readActionSource(file, call),
+  );
 };
 
 /** 세션의 자리로 세는 답은 모두 같은 기록에서 읽고 같은 잰 때를 붙인다. */
@@ -574,7 +590,12 @@ const ROUTES: Route[] = [
   {
     shape: "/api/scenes/:call/source",
     path: /^\/api\/scenes\/([^/]+)\/source$/,
-    answer: answerSource,
+    answer: answerSceneSource,
+  },
+  {
+    shape: "/api/actions/:call/source",
+    path: /^\/api\/actions\/([^/]+)\/source$/,
+    answer: answerActionSource,
   },
   {
     shape: "/api/projects",
