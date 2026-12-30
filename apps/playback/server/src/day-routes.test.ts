@@ -27,6 +27,7 @@ import {
   type RecordDirs,
   type Records,
   toolUse,
+  trackLine,
   userText,
   writeRecords,
 } from "../fixtures/records.ts";
@@ -63,6 +64,7 @@ type Settings = {
   tempRoots?: string[];
   harnessDir?: string | null;
   dataDir?: string;
+  wait?: () => Promise<void>;
 };
 
 const playbackWith = ({
@@ -70,6 +72,7 @@ const playbackWith = ({
   tempRoots = [],
   harnessDir = null,
   dataDir = join(dir, "data"),
+  wait,
 }: Settings = {}) =>
   createPlayback({
     config: {
@@ -83,6 +86,7 @@ const playbackWith = ({
     },
     home: join(dir, "home"),
     now: () => NOW,
+    ...(wait && { wait }),
   });
 const handlerWith = (settings?: Settings) => playbackWith(settings).handle;
 
@@ -1195,6 +1199,168 @@ describe("자료 폴더가 레포나 워크트리 안인 경우", () => {
       );
       expect(await dayOf(SHOP_DAY, handle)).toEqual(expected);
       expect(existsSync(dataDir)).toBe(false);
+    }
+  });
+});
+
+describe("바뀐 알림 경로", () => {
+  /** 다음 확인까지의 기다림을 테스트가 끝낸다. */
+  const steppedClock = () => {
+    const waiting: (() => void)[] = [];
+    const wait = () =>
+      new Promise<void>((done) => {
+        waiting.push(done);
+      });
+    const step = async () => {
+      while (waiting.length === 0) await Bun.sleep(1);
+      waiting.shift()?.();
+    };
+    /** 견줄 값을 보았거나 한 번의 확인이 끝났다. */
+    const rest = async () => {
+      while (waiting.length === 0) await Bun.sleep(1);
+    };
+
+    return { wait, step, rest, waiting };
+  };
+  const listen = async (handler: ReturnType<typeof handlerWith>) => {
+    const response = await handler(
+      new Request("http://127.0.0.1:4310/api/events"),
+    );
+    if (!response?.body) throw new Error("흐르는 답이 아니다");
+    const body: ReadableStream<Uint8Array> = response.body;
+    const reader = body.getReader();
+    const decoder = new TextDecoder();
+    const read = async () => decoder.decode((await reader.read()).value);
+    expect(await read()).toMatch(/^:.*\n\n$/);
+
+    return { headers: response.headers, read, stop: () => reader.cancel() };
+  };
+  /** 한 알림에 든 프로젝트다. */
+  const projectsIn = (text: string) => {
+    const [, data] = /^event: change\ndata: (.+)\n\n$/.exec(text) ?? [];
+    if (data === undefined) throw new Error("알림의 꼴이 아니다");
+    const { projects } = JSON.parse(data) as { projects: string[] };
+
+    return projects.toSorted();
+  };
+  const BOTH = ["sample-notes", "sample-shop"];
+  const newCall = (session: string, repo: string) =>
+    `${toolUse({
+      sessionId: session,
+      cwd: join(dir, "repos", repo),
+      call: `toolu_added_${session}`,
+      timestamp: new Date(2026, 11, 19, 23).toISOString(),
+    })}\n`;
+
+  test("흐르는 답이고 저장하지 말라고 한다", async () => {
+    const { headers, stop } = await listen(
+      handlerWith({ wait: steppedClock().wait }),
+    );
+
+    expect(headers.get("content-type")).toContain("text/event-stream");
+    expect(headers.get("cache-control")).toBe("no-store");
+    await stop();
+  });
+
+  test("세션 파일에 행동이 붙으면 그 프로젝트를 알리고, 다시 부른 하루에 그 행동이 든다", async () => {
+    const { wait, step, rest } = steppedClock();
+    const handler = handlerWith({ wait });
+    const { read, stop } = await listen(handler);
+    await rest();
+    appendFileSync(
+      sessionFile("sample-shop", "day-0004"),
+      newCall("day-0004", "sample-shop"),
+    );
+    await step();
+
+    expect(projectsIn(await read())).toEqual(["sample-shop"]);
+    expect(
+      (await dayOf(SHOP_DAY, handler)).actions.map(({ call }) => call),
+    ).toContain("toolu_added_day-0004");
+    await stop();
+  });
+
+  test("바뀐 것이 없으면 보내지 않고, 맡긴 에이전트의 폴더가 뒤에 생겨도 알린다", async () => {
+    const { wait, step, rest } = steppedClock();
+    const { read, stop } = await listen(handlerWith({ wait }));
+    await step();
+    await rest();
+    const folder = join(dirs.sessions, "sample-notes", "day-0005", "subagents");
+    mkdirSync(folder, { recursive: true });
+    writeFileSync(
+      join(folder, "agent-late.jsonl"),
+      newCall("day-0005", "sample-notes"),
+    );
+    await step();
+
+    expect(projectsIn(await read())).toEqual(["sample-notes"]);
+    await stop();
+  });
+
+  describe("훅 · 규칙 · 작업 기록에 줄이 붙은 경우", () => {
+    test("그 세션의 프로젝트를 알리고, 세션을 모르거나 작업 기록이면 모든 프로젝트를 알린다", async () => {
+      const { wait, step, rest } = steppedClock();
+      const { read, stop } = await listen(handlerWith({ wait }));
+      const [hookFile = ""] = filesIn(dirs.hookLog);
+      const [ruleFile = ""] = filesIn(dirs.ruleLog);
+      const heardAfter = async (file: string, line: string) => {
+        await rest();
+        appendFileSync(file, `${line}\n`);
+        await step();
+
+        return projectsIn(await read());
+      };
+
+      expect(
+        await heardAfter(hookFile, hookLine({ session: "day-0005" })),
+      ).toEqual(["sample-notes"]);
+      expect(
+        await heardAfter(ruleFile, denyLine({ session: "day-0004" })),
+      ).toEqual(["sample-shop"]);
+      expect(
+        await heardAfter(hookFile, hookLine({ session: "nobody" })),
+      ).toEqual(BOTH);
+      expect(await heardAfter(dirs.workLog, trackLine())).toEqual(BOTH);
+      await stop();
+    });
+  });
+
+  test("전체 색인을 다 만들면 모든 프로젝트를 알린다", async () => {
+    const { handle, readAhead } = playbackWith({ wait: steppedClock().wait });
+    const { read, stop } = await listen(handle);
+    await readAhead();
+
+    expect(projectsIn(await read())).toEqual(BOTH);
+    await stop();
+  });
+
+  test("화면이 떠나면 더 보지 않는다", async () => {
+    const clock = steppedClock();
+    const { stop } = await listen(handlerWith({ wait: clock.wait }));
+    await clock.rest();
+    await stop();
+    await clock.step();
+    await Bun.sleep(30);
+
+    expect(clock.waiting).toEqual([]);
+  });
+
+  test("실제 서버에서 바뀐 것이 없어도 바로 이어진다", async () => {
+    const server = startServer({
+      port: 0,
+      handle: handlerWith({ wait: steppedClock().wait }),
+    });
+    try {
+      const response = await fetch(new URL("/api/events", server.url), {
+        signal: AbortSignal.timeout(2000),
+      });
+      const body: ReadableStream<Uint8Array> | null = response.body;
+      const first = await body?.getReader().read();
+
+      expect(response.status).toBe(200);
+      expect(new TextDecoder().decode(first?.value)).toMatch(/^:/);
+    } finally {
+      await server.stop(true);
     }
   });
 });
