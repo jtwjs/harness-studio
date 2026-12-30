@@ -35,6 +35,7 @@ const sampleResult = {
   kind: "result",
   call: "toolu_sample_0001",
   failed: true,
+  userDecided: false,
   atMs: RESULT_MS,
 } as const;
 const sampleUser = {
@@ -296,6 +297,42 @@ describe("세션 기록 읽기", () => {
         );
 
         expect(event).toEqual(sampleCall);
+      });
+    });
+  });
+
+  describe("사용자가 정한 행동", () => {
+    const userDecided = async (permissionDecision: unknown) => {
+      const file = writeLines([withKeys(toolResult(), { permissionDecision })]);
+      const event = (await readSession(file))?.events[0];
+
+      return event?.kind === "result" && event.userDecided;
+    };
+
+    describe("사용자가 허락하거나 거절한 결과인 경우", () => {
+      test("사용자가 정했다고 낸다", async () => {
+        for (const permissionDecision of [
+          { decision: "accept", source: "user_temporary" },
+          { decision: "accept", source: "user_permanent" },
+          { decision: "reject", source: "user_reject" },
+        ]) {
+          expect(await userDecided(permissionDecision)).toBe(true);
+        }
+      });
+    });
+
+    describe("설정이나 훅이 정했거나 정한 곳을 읽을 수 없는 결과인 경우", () => {
+      test("사용자가 정하지 않았다고 낸다", async () => {
+        for (const permissionDecision of [
+          { decision: "accept", source: "config" },
+          { decision: "reject", source: "hook" },
+          { decision: "accept" },
+          { decision: "accept", source: 1 },
+          "user_temporary",
+          null,
+        ]) {
+          expect(await userDecided(permissionDecision)).toBe(false);
+        }
       });
     });
   });

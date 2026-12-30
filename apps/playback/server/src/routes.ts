@@ -1,15 +1,18 @@
-import { access } from "node:fs/promises";
-import { basename } from "node:path";
+import { access, readFile } from "node:fs/promises";
+import { basename, join } from "node:path";
 import { checkFolders, type Config, isInside } from "./config.ts";
 import type {
   ApiError,
+  DayResponse,
   FolderKey,
   Measured,
+  ProjectsResponse,
   RuleDetailResponse,
   RulesResponse,
   SceneSourceResponse,
   StatusResponse,
 } from "./contract.ts";
+import { createDayReader, isDay } from "./day-routes.ts";
 import {
   blockedByRepo,
   buildHookRows,
@@ -26,6 +29,7 @@ import {
   mapInBatches,
 } from "./sources/file-memory.ts";
 import { readHookLog } from "./sources/hook-log.ts";
+import { fieldsOf, numberOf, parseJson } from "./sources/log-lines.ts";
 import { withoutRemovedHooks } from "./sources/removed-hooks.ts";
 import {
   findRepoRoot,
@@ -44,7 +48,10 @@ import {
 const KNOWN_RECORDS_VERSION = 3;
 
 type Deps = { config: Config; home: string; now: () => Date };
-type Context = Deps & { memory: FileMemory<SessionEvents> };
+type Context = Deps & {
+  memory: FileMemory<SessionEvents>;
+  days: ReturnType<typeof createDayReader>;
+};
 
 type Logs = Awaited<ReturnType<typeof readLogs>>;
 type Records = Awaited<ReturnType<typeof readRecords>>;
@@ -55,13 +62,16 @@ type Body =
   | RulesResponse
   | RuleDetailResponse
   | SceneSourceResponse
+  | ProjectsResponse
+  | DayResponse
   | ApiError;
 
 type Route = {
   /** 서버 로그에 쓰는 경로의 꼴이다. */
   shape: string;
   path: RegExp;
-  answer: (context: Context, param: string) => Promise<Response>;
+  /** `params`는 `path`의 묶음 차례다. */
+  answer: (context: Context, ...params: string[]) => Promise<Response>;
 };
 
 const ERROR_STATUS = {
@@ -235,7 +245,10 @@ const createRepoOf = ({ sessions, repos }: Records): RepoOf => {
     (session === null ? undefined : repoBySession.get(session)) ?? repo;
 };
 
-const measuredOf = ({ ruleLog, hookLog }: Records, now: Date): Measured => {
+const measuredOf = (
+  { ruleLog, hookLog }: Pick<Logs, "ruleLog" | "hookLog">,
+  now: Date,
+): Measured => {
   const byTime = (times: (string | null)[]) =>
     times
       .flatMap((time) => time ?? [])
@@ -314,6 +327,16 @@ const hasKnownLines = async (
   }
 };
 
+const readRecordsVersion = async (harnessDir: string | null) => {
+  if (harnessDir === null) return null;
+
+  const text = await readFile(join(harnessDir, "records.json"), "utf8").catch(
+    () => "",
+  );
+
+  return numberOf(fieldsOf(parseJson(text)?.value).version);
+};
+
 const answerStatus = async (context: Context) => {
   const { records, hooks, rules, measured } =
     await readModelWithoutEvents(context);
@@ -338,7 +361,10 @@ const answerStatus = async (context: Context) => {
     ].filter(({ files }) => files > 0),
     reading: context.memory.isReading(),
     readAt: measured.readAt,
-    records: { known: KNOWN_RECORDS_VERSION, found: null },
+    records: {
+      known: KNOWN_RECORDS_VERSION,
+      found: await readRecordsVersion(context.config.harnessDir),
+    },
   });
 };
 
@@ -446,6 +472,28 @@ const answerSource = async ({ config, now }: Context, call: string) => {
   return response;
 };
 
+const answerProjects = async ({ config, days, now }: Context) => {
+  const logs = await readLogs(config);
+  const projects = await days.readProjects(logs);
+  if (typeof projects === "string") return refuse(projects);
+
+  return json({ projects, measured: measuredOf(logs, now()) });
+};
+
+const answerDay = async (
+  { config, days, now }: Context,
+  project: string,
+  day: string,
+) => {
+  if (!isDay(day)) return refuse("bad-request");
+
+  const logs = await readLogs(config);
+  const found = await days.readDay(logs, project, day);
+  if (typeof found === "string") return refuse(found);
+
+  return json({ ...found, measured: measuredOf(logs, now()) });
+};
+
 const ROUTES: Route[] = [
   { shape: "/api/status", path: /^\/api\/status$/, answer: answerStatus },
   { shape: "/api/rules", path: /^\/api\/rules$/, answer: answerRules },
@@ -469,6 +517,16 @@ const ROUTES: Route[] = [
     path: /^\/api\/scenes\/([^/]+)\/source$/,
     answer: answerSource,
   },
+  {
+    shape: "/api/projects",
+    path: /^\/api\/projects$/,
+    answer: answerProjects,
+  },
+  {
+    shape: "/api/projects/:project/days/:day",
+    path: /^\/api\/projects\/([^/]+)\/days\/([^/]+)$/,
+    answer: answerDay,
+  },
 ];
 
 const decode = (text: string) => {
@@ -488,9 +546,12 @@ const answerApi = (
   if (method !== "GET") return refuse("bad-request");
   if (route === undefined) return refuse("not-found");
 
-  const param = decode(route.path.exec(pathname)?.[1] ?? "");
+  const encoded = route.path.exec(pathname)?.slice(1) ?? [];
+  const params = encoded.flatMap((text) => decode(text) ?? []);
 
-  return param === null ? refuse("bad-request") : route.answer(context, param);
+  return params.length < encoded.length
+    ? refuse("bad-request")
+    : route.answer(context, ...params);
 };
 
 const handle = async (
@@ -527,7 +588,11 @@ export const createPlayback = (
   /** 던지지 않는다. */
   readAhead: () => Promise<void>;
 } => {
-  const context = { ...deps, memory: createFileMemory(readSession) };
+  const context = {
+    ...deps,
+    memory: createFileMemory(readSession),
+    days: createDayReader(deps),
+  };
 
   return {
     handle: (request) => handle(request, context),
