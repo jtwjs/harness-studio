@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "v1-values",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 4115983(이름의 수를 고친 기존 테스트)"
+      "summary": "승인된 색과 글자의 값을 두 판에 넣고 옛 이름을 지운다. 테스트 b6aa093, 구현 740c736. 두 판정 모두 0"
     },
     {
       "step": 2,

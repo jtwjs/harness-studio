@@ -14,9 +14,9 @@
     {
       "step": 2,
       "name": "session-events",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 9533a68"
+      "summary": "행동에서 브랜치 · 폴더 · 대상의 이름을 추리고 맡긴 에이전트를 부른 번호를 읽는다. 테스트 9533a68, 구현 1b8515f. 두 판정 모두 0"
     },
     {
       "step": 3,
