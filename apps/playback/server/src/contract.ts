@@ -118,6 +118,8 @@ export type RuleDetailResponse = {
   pairs: { id: string; together: number }[];
   /** 훅만 값이 있다. 더한 값이 `row.blocked`보다 클 수 있다. */
   patterns: { pattern: string; blocked: number }[] | null;
+  /** 훅만 값이 있다. `null`은 세지 않았다는 뜻이다. 더한 값은 `row.blocked`와 같고, 0인 결과는 없다. */
+  nextCounts: { next: NextKey; blocked: number }[] | null;
   fixedAt: "unknown";
   measured: Measured;
 };

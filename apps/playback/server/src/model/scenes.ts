@@ -1,6 +1,7 @@
 import type {
   NextKey,
   NoNextKey,
+  RuleDetailResponse,
   Scene,
   SceneSourceResponse,
 } from "../contract.ts";
@@ -19,6 +20,19 @@ type FoundNext =
   | { kind: "call"; call: string; failed: boolean | null };
 
 type SceneNext = Pick<Scene, "next" | "nextPattern">;
+type DeniedScene = { deny: Deny; scene: Scene };
+type NextCounts = NonNullable<RuleDetailResponse["nextCounts"]>;
+
+const NEXT_ORDER = [
+  "success",
+  "blocked-again",
+  "blocked-other",
+  "failure",
+  "user-interrupted",
+  "none",
+  "running",
+  "no-record",
+] as const satisfies NextKey[];
 
 const patternOf = (deny: Deny, rowOf: RowOf) => {
   const { rule } = deny;
@@ -186,6 +200,26 @@ const countNth = (
   );
 };
 
+const countNexts = (
+  newestFirst: DeniedScene[],
+  facts: SessionFacts,
+): NextCounts => {
+  const blocks = Map.groupBy(
+    newestFirst.filter(({ scene }) => !scene.test),
+    ({ deny }) => blockKeyOf(deny, facts),
+  );
+  const nexts = [...blocks.values()].map(
+    (together): NextKey =>
+      together
+        .map(({ scene }) => scene.next)
+        .find((next) => next !== "running") ?? "running",
+  );
+
+  return [...Map.groupBy(nexts, (next) => next)]
+    .map(([next, same]) => ({ next, blocked: same.length }))
+    .sort((a, b) => NEXT_ORDER.indexOf(a.next) - NEXT_ORDER.indexOf(b.next));
+};
+
 export const buildScenes = ({
   denies,
   rowOf,
@@ -202,15 +236,15 @@ export const buildScenes = ({
   /** 거절 기록 전체에서 부른 번호로 찾는다. */
   denyOfCall: Map<string, Deny[]>;
   now: Date;
-}): Scene[] => {
+}): { scenes: Scene[]; nextCounts: NextCounts } => {
   const blockedTogether = Map.groupBy(denies, (deny) =>
     blockKeyOf(deny, facts),
   );
   const nths = countNth(denies, rowOf, facts);
 
-  return denies
+  const newestFirst = denies
     .toSorted((a, b) => b.atMs - a.atMs)
-    .map((deny) => {
+    .map((deny): DeniedScene => {
       const files =
         deny.session === null ? [] : (sessions.get(deny.session) ?? []);
       const found = findBlocked(files, deny.call);
@@ -218,7 +252,7 @@ export const buildScenes = ({
         blockedTogether.get(blockKeyOf(deny, facts))?.map(({ call }) => call),
       ).size;
 
-      return {
+      const scene: Scene = {
         call: deny.call,
         at: deny.t,
         repo: deny.repo,
@@ -240,7 +274,14 @@ export const buildScenes = ({
         after: "unknown",
         test: factOf(deny, facts)?.test === true,
       };
+
+      return { deny, scene };
     });
+
+  return {
+    scenes: newestFirst.map(({ scene }) => scene),
+    nextCounts: countNexts(newestFirst, facts),
+  };
 };
 
 /** 한 메시지에서 다른 상세가 같이 막히면 상세마다 한 번이다. */

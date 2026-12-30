@@ -359,6 +359,7 @@ const answerRule = async (context: Context, id: string) => {
     scenes: [],
     ...counts,
     patterns: null,
+    nextCounts: null,
     fixedAt: "unknown",
     measured,
   });
@@ -372,17 +373,20 @@ const hookScenes = ({ records, facts, repoOf, now }: Model, id: string) => {
   });
   const denies = ruleLog.denies.filter((deny) => rowOf(deny) === id);
 
+  const { scenes, nextCounts } = buildScenes({
+    denies,
+    rowOf,
+    sessions: new Map(sessions.map(({ id: key, files }) => [key, files])),
+    facts,
+    denyOfCall: groupByCall(ruleLog.denies),
+    now,
+  });
+
   return {
     denies,
     patterns: patternCounts({ denies, rowOf, facts }),
-    scenes: buildScenes({
-      denies,
-      rowOf,
-      sessions: new Map(sessions.map(({ id: key, files }) => [key, files])),
-      facts,
-      denyOfCall: groupByCall(ruleLog.denies),
-      now,
-    }).map((scene) => ({ ...scene, repo: repoOf(scene) })),
+    scenes: scenes.map((scene) => ({ ...scene, repo: repoOf(scene) })),
+    nextCounts,
   };
 };
 
@@ -397,7 +401,7 @@ const answerHook = async (context: Context, name: string) => {
   const row = hooks.rows.find(({ kind, id }) => kind === "hook" && id === name);
   if (row === undefined) return refuse("not-found");
 
-  const { denies, patterns, scenes } = hookScenes(model, name);
+  const { denies, patterns, scenes, nextCounts } = hookScenes(model, name);
 
   return json({
     ...NOT_FOR_HOOKS,
@@ -406,6 +410,7 @@ const answerHook = async (context: Context, name: string) => {
     scenes,
     byRepo: blockedByRepo({ denies, sessions: facts, repoOf }),
     patterns,
+    nextCounts,
     measured,
   });
 };
@@ -422,6 +427,7 @@ const answerUnknownHook = async (context: Context) => {
     scenes: hookScenes(model, row.id).scenes,
     byRepo: [],
     patterns: null,
+    nextCounts: null,
     measured: model.measured,
   });
 };
