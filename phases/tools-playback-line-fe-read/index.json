@@ -1,0 +1,38 @@
+{
+  "project": "harness-studio",
+  "phase": "tools-playback-line-fe-read",
+  "docs": "docs/plans/playback-first-2026-12-29",
+  "after": ["tools-playback-line-fe-move"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "work-stages-panel",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 2,
+      "name": "made-marks",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "violations",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 4,
+      "name": "board-hints",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 5,
+      "name": "detail-reading",
+      "status": "pending",
+      "tdd": true
+    }
+  ]
+}

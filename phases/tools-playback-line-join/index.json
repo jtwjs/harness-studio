@@ -1,0 +1,28 @@
+{
+  "project": "harness-studio",
+  "phase": "tools-playback-line-join",
+  "docs": "docs/plans/playback-first-2026-12-29",
+  "after": ["tools-playback-line-be", "tools-playback-line-fe-read"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "system-doc",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "made-records",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    },
+    {
+      "step": 3,
+      "name": "real-records",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}

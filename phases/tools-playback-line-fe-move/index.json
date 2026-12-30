@@ -1,0 +1,50 @@
+{
+  "project": "harness-studio",
+  "phase": "tools-playback-line-fe-move",
+  "docs": "docs/plans/playback-first-2026-12-29",
+  "after": ["tools-playback-line-spec"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "activity-query",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 2,
+      "name": "day-strip",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "head-merge",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 4,
+      "name": "mini-map",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 5,
+      "name": "board-keys",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 6,
+      "name": "running-work",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 7,
+      "name": "index-notice",
+      "status": "pending",
+      "tdd": true
+    }
+  ]
+}

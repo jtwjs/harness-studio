@@ -1,0 +1,70 @@
+{
+  "project": "harness-studio",
+  "phase": "tools-playback-line-be",
+  "docs": "docs/plans/playback-first-2026-12-29",
+  "after": ["tools-playback-line-spec"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "memory-before",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    },
+    {
+      "step": 2,
+      "name": "made-events",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "session-index",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 4,
+      "name": "readers-on-index",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 5,
+      "name": "day-extras",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 6,
+      "name": "activity",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 7,
+      "name": "work-stages",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 8,
+      "name": "action-source",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 9,
+      "name": "change-events",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 10,
+      "name": "memory-after",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
