@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "work-stages-panel",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 1ab5f31"
+      "summary": "테스트 1ab5f31. 고른 작업의 할 일과 이유, 여러 날의 때와 점, 앞뒤 날로 이어지는 칸을 보인다"
     },
     {
       "step": 2,
@@ -32,6 +32,12 @@
     {
       "step": 5,
       "name": "detail-reading",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 6,
+      "name": "thin-empty-lanes",
       "status": "pending",
       "tdd": true
     }
