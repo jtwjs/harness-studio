@@ -11,6 +11,7 @@ import { http, HttpResponse } from "msw/http";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   dayHandlers,
+  sampleActivity,
   sampleDay,
   samplePlaces,
   sampleProjects,
@@ -18,6 +19,7 @@ import {
 import { formatClock, formatClockSeconds } from "@/entities/day";
 import { ruleHandlers } from "@/entities/rule/api/rule.msw.ts";
 import type {
+  ActivityResponse,
   DayResponse,
   SceneSourceResponse,
   StatusResponse,
@@ -160,6 +162,41 @@ const openDetail = async (call: string) => {
 
   return detail;
 };
+const daysBefore = (day: string, days: number) =>
+  new Date(Date.parse(day) - days * 24 * 60 * 60_000)
+    .toISOString()
+    .slice(0, 10);
+const findStrip = () => screen.findByRole("slider", { name: "날짜" });
+const stripText = async () =>
+  (await findStrip()).getAttribute("aria-valuetext");
+const pressOnStrip = async (keys: string) => {
+  const strip = await findStrip();
+  act(() => strip.focus());
+  await userEvent.keyboard(keys);
+};
+/** 시험 환경에서는 띠의 왼쪽 끝이 0이다. */
+const pressStripAt = async (index: number) =>
+  userEvent.pointer({
+    keys: "[MouseLeft]",
+    target: await findStrip(),
+    coords: { clientX: index * 14 + 5, clientY: 12 },
+  });
+const isDisabled = (name: string) =>
+  screen.getByRole<HTMLButtonElement>("button", { name }).disabled;
+const serveActivity = (over: Partial<ActivityResponse> = {}) =>
+  http.get<{ project: string; day: string }>(
+    "/api/projects/:project/activity/:day",
+    ({ params: { project, day } }) =>
+      HttpResponse.json({
+        ...sampleActivity,
+        ...over,
+        project,
+        days: sampleActivity.days.map((counts, index, { length }) => ({
+          ...counts,
+          day: daysBefore(day, length - 1 - index),
+        })),
+      }),
+  );
 const searchValue = (name: string) =>
   new URLSearchParams(window.location.search).get(name);
 
@@ -193,6 +230,7 @@ beforeEach(() => {
     dayHandlers.day("sample-shop", LAST_DAY, sampleDay),
     serveEmptyDay("sample-shop", DAY_BEFORE),
     serveEmptyDay("sample-notes", "2026-11-28"),
+    serveActivity(),
     ruleHandlers.source("list-08", firstSource),
     ruleHandlers.source("list-09", againSource),
   );
@@ -429,10 +467,10 @@ describe("프로젝트 목록을 못 쓰는 경우", () => {
 });
 
 describe("타임라인의 날", () => {
-  describe("앞날로 간 경우", () => {
-    test("그날에 한 작업이 없다고 말하고, 마지막 날로 가거나 뒤로 갈 수 있다", async () => {
+  describe("띠에 초점을 두고 왼쪽 화살표를 누른 경우", () => {
+    test("앞날에 한 작업이 없다고 말하고, 마지막 날로 가거나 뒤로 갈 수 있다", async () => {
       await openAt(SHOP);
-      await press("앞날");
+      await pressOnStrip("{ArrowLeft}");
 
       expect(await screen.findByText("11-30에 한 작업 없음")).toBeDefined();
       expect(searchValue("day")).toBe(DAY_BEFORE);
@@ -442,7 +480,7 @@ describe("타임라인의 날", () => {
         expect(screen.queryByText("11-30에 한 작업 없음")).toBeNull();
       });
 
-      await press("앞날");
+      await pressOnStrip("{ArrowLeft}");
       await press("마지막 작업이 있는 날로");
       await waitFor(() => {
         expect(screen.queryByText("11-30에 한 작업 없음")).toBeNull();
@@ -451,15 +489,155 @@ describe("타임라인의 날", () => {
     });
   });
 
-  describe("뒷날로 간 경우", () => {
-    test("앞날로 가기 전의 날이 열린다", async () => {
+  describe("띠에 초점을 두고 오른쪽 화살표를 누른 경우", () => {
+    test("뒷날이 열린다", async () => {
       await openAt(`${SHOP}?day=${DAY_BEFORE}`);
       await screen.findByText("11-30에 한 작업 없음");
-      await press("뒷날");
+      await pressOnStrip("{ArrowRight}");
 
       await waitFor(() => {
         expect(searchValue("day") ?? LAST_DAY).toBe(LAST_DAY);
       });
+    });
+  });
+
+  describe("화살표를 이어 누른 경우", () => {
+    test("고른 날은 바로 옮기고 멈춘 날 하나만 연다", async () => {
+      const received: string[] = [];
+      server.events.on("request:start", ({ request }) => {
+        const [, day] = /days\/(.+)$/.exec(request.url) ?? [];
+        if (day) received.push(day);
+      });
+      server.use(serveEmptyDay("sample-shop", "2026-11-28"));
+      await openAt(SHOP);
+      await findBoard();
+      await pressOnStrip("{ArrowLeft}{ArrowLeft}{ArrowLeft}");
+
+      expect(await stripText()).toMatch(/^11-28/);
+      expect(await screen.findByText("11-28에 한 작업 없음")).toBeDefined();
+      expect(received).toEqual([LAST_DAY, "2026-11-28"]);
+    });
+  });
+
+  describe("오늘을 연 채로 오른쪽 화살표를 누른 경우", () => {
+    test("오지 않은 날로 가지 않는다", async () => {
+      await openAt(SHOP);
+      await pressOnStrip("{ArrowRight}");
+
+      expect(await stripText()).toMatch(/^12-01/);
+    });
+  });
+
+  describe("띠에서 활동이 있는 날의 자리를 누른 경우", () => {
+    test("그날의 행동만 보이고 주소에 그날이 담긴다", async () => {
+      const [first] = sampleDay.actions;
+      const [work] = sampleDay.works;
+      if (!first || !work) throw new Error("견본이 비었다");
+      server.use(
+        dayHandlers.day("sample-shop", "2026-11-28", {
+          ...sampleDay,
+          day: "2026-11-28",
+          works: [work],
+          actions: [first],
+          instructions: [],
+        }),
+      );
+      await openAt(SHOP);
+      await pressStripAt(26);
+
+      await waitFor(() => {
+        expect(searchValue("day")).toBe("2026-11-28");
+      });
+      const board = await findBoard();
+      await waitFor(() => {
+        expect(laneTexts(board).join(" ")).toMatch(/설계행동1/);
+      });
+      expect(laneTexts(board).join(" ")).not.toMatch(
+        /(계획|구현|리뷰|회고|마무리)행동[1-9]/,
+      );
+    });
+  });
+
+  describe("0번인 날과 기록이 시작되기 전의 날을 연 경우", () => {
+    test("띠가 0과 기록 없음을 갈라 읽는다", async () => {
+      server.use(
+        serveEmptyDay("sample-shop", "2026-11-14"),
+        serveEmptyDay("sample-shop", "2026-11-04"),
+      );
+      for (const [day, text] of [
+        ["2026-11-14", "11-14 · 행동 0 · 훅 막음 0"],
+        ["2026-11-04", "11-04 · 기록 없음"],
+      ]) {
+        await openAt(`${SHOP}?day=${day}`);
+        await waitFor(async () => {
+          expect(await stripText()).toBe(text);
+        });
+        cleanup();
+      }
+    });
+  });
+
+  describe("앞의 30일로 옮긴 경우", () => {
+    const EARLIER_LAST = "2026-11-01";
+
+    test("띠만 옮기고 고른 날은 그대로 두며, 누르면 그 자리의 날을 연다", async () => {
+      server.use(
+        serveActivity({ firstDay: "2026-09-20" }),
+        serveEmptyDay("sample-shop", "2026-10-03"),
+      );
+      await openAt(SHOP);
+      await findStrip();
+      expect(isDisabled("뒤의 30일")).toBe(true);
+      await waitFor(() => {
+        expect(isDisabled("앞의 30일")).toBe(false);
+      });
+      await press("앞의 30일");
+
+      expect(await stripText()).toBe("12-01");
+      expect(searchValue("day")).toBeNull();
+      expect(isDisabled("뒤의 30일")).toBe(false);
+
+      await pressStripAt(0);
+      expect(await screen.findByText("10-03에 한 작업 없음")).toBeDefined();
+      expect(searchValue("day")).toBe("2026-10-03");
+    });
+
+    test("셀 수 있는 가장 이른 날보다 앞의 30일로는 가지 않는다", async () => {
+      server.use(serveActivity({ firstDay: EARLIER_LAST }));
+      await openAt(SHOP);
+      await waitFor(() => {
+        expect(isDisabled("앞의 30일")).toBe(false);
+      });
+      await press("앞의 30일");
+
+      await waitFor(() => {
+        expect(isDisabled("앞의 30일")).toBe(true);
+      });
+    });
+  });
+
+  describe("날마다의 수를 받지 못한 경우", () => {
+    test("띠 옆에 알리고, 하루는 그대로 보이고, 날은 옮길 수 있다", async () => {
+      server.use(
+        http.get("/api/projects/:project/activity/:day", () =>
+          HttpResponse.json({ error: "unreadable" }, { status: 500 }),
+        ),
+      );
+      await openAt(SHOP);
+
+      expect(
+        await screen.findByText("날마다의 수를 받지 못했다"),
+      ).toBeDefined();
+      expect(await findFloor()).toBeDefined();
+      await pressOnStrip("{ArrowLeft}");
+      expect(await screen.findByText("11-30에 한 작업 없음")).toBeDefined();
+
+      server.use(serveActivity());
+      await press("다시 시도");
+      await waitFor(async () => {
+        expect(await stripText()).toBe("11-30 · 행동 203 · 훅 막음 3");
+      });
+      expect(screen.queryByText("날마다의 수를 받지 못했다")).toBeNull();
     });
   });
 
@@ -991,7 +1169,7 @@ describe("주소에 담긴 값", () => {
         if (day) received.push(day);
       });
       await openAt(`${SHOP}${search}`);
-      await screen.findByRole("button", { name: "앞날" });
+      await findStrip();
       await waitFor(() => {
         expect(received).toEqual([LAST_DAY]);
       });
