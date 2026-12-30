@@ -18,6 +18,7 @@ import {
 } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { startServer } from "@harness-studio/core";
 import { dayRecords, recordedDay } from "../fixtures/day-records.ts";
 import {
   denyLine,
@@ -30,6 +31,7 @@ import {
   writeRecords,
 } from "../fixtures/records.ts";
 import type {
+  ActionSourceResponse,
   ActivityResponse,
   ApiError,
   DayResponse,
@@ -852,6 +854,151 @@ describe("작업의 단계 경로", () => {
     ).toEqual([]);
     expect(texts.filter((text) => logged.includes(text))).toEqual([]);
     expect(logged).not.toContain("cart-total");
+  });
+});
+
+describe("막히지 않은 행동의 원문 경로", () => {
+  const CALL = "toolu_own_text";
+  const COMMAND = "echo own-secret-1";
+  const NEXT_COMMAND = "echo own-secret-2";
+  const pathOf = (call: string) => `/api/actions/${call}/source`;
+  const writeOwn = (command: string) => {
+    const file = sessionFile("sample-shop", "own-text");
+    writeFileSync(
+      file,
+      `${toolUse({
+        sessionId: "own-text",
+        cwd: join(dir, "repos", "sample-shop"),
+        call: CALL,
+        input: { command },
+        timestamp: new Date(2026, 11, 19, 1).toISOString(),
+      })}\n`,
+    );
+
+    return file;
+  };
+  const opened = async () => {
+    const { handle } = playbackWith();
+    const day = await dayOf(SHOP_DAY, handle);
+    expect(day.actions.map(({ call }) => call)).toContain(CALL);
+    expect(JSON.stringify(day)).not.toContain(COMMAND);
+
+    return handle;
+  };
+  const commandOf = (
+    command: string,
+  ): { status: number; body: ActionSourceResponse } => ({
+    status: 200,
+    body: {
+      call: CALL,
+      action: {
+        tool: "Bash",
+        kind: "command",
+        command: { text: command, length: command.length, cut: false },
+      },
+    },
+  });
+
+  beforeEach(() => {
+    writeOwn(COMMAND);
+  });
+
+  test("부른 행동의 원문을 가리지 않고 내고, 저장하지 말라고 한다", async () => {
+    const handle = await opened();
+
+    expect(await ask<ActionSourceResponse>(pathOf(CALL), handle)).toEqual(
+      commandOf(COMMAND),
+    );
+    const response = await handle(
+      new Request(`http://127.0.0.1:4310${pathOf(CALL)}`),
+    );
+    expect(response?.headers.get("cache-control")).toBe("no-store");
+  });
+
+  test("맡긴 에이전트의 행동도 낸다", async () => {
+    const handle = await opened();
+    const { actions } = await dayOf(SHOP_DAY, handle);
+    const helped = actions.find(({ delegated }) => delegated !== null);
+    if (helped === undefined) throw new Error("맡긴 행동이 없다");
+
+    const { status, body } = await ask<ActionSourceResponse>(
+      pathOf(helped.call),
+      handle,
+    );
+    expect(status).toBe(200);
+    expect(body).toMatchObject({
+      call: helped.call,
+      action: { tool: helped.tool },
+    });
+  });
+
+  test("부른 뒤 색인과 로그에 원문이 없고, 부른 번호도 로그에 없다", async () => {
+    const { handle, readAhead } = playbackWith();
+    await readAhead();
+    await ask(pathOf(CALL), handle);
+    const kept = filesIn(join(dir, "data")).map((file) => readFileSync(file));
+    const logged = JSON.stringify(log.mock.calls);
+
+    expect(kept.length).toBeGreaterThan(0);
+    expect(kept.some((bytes) => bytes.includes("own-secret"))).toBe(false);
+    expect(logged).toContain("/api/actions/:call/source");
+    expect(logged).not.toContain("own-secret");
+    expect(logged).not.toContain(CALL);
+  });
+
+  test("원문을 담아 두지 않고 부를 때마다 기록에서 읽는다", async () => {
+    const handle = await opened();
+    await ask(pathOf(CALL), handle);
+    const file = sessionFile("sample-shop", "own-text");
+    const { atime, mtime } = statSync(file);
+    writeOwn(NEXT_COMMAND);
+    utimesSync(file, atime, mtime);
+
+    expect(await ask<ActionSourceResponse>(pathOf(CALL), handle)).toEqual(
+      commandOf(NEXT_COMMAND),
+    );
+  });
+
+  test("이 컴퓨터의 화면이 아닌 출처와 호스트의 요청을 거절한다", async () => {
+    const server = startServer({ port: 0, handle: await opened() });
+    try {
+      const from = async (headers: Record<string, string>) => {
+        const response = await fetch(new URL(pathOf(CALL), server.url), {
+          headers,
+        });
+
+        return { status: response.status, text: await response.text() };
+      };
+
+      expect((await from({})).status).toBe(200);
+      const strangers: Record<string, string>[] = [
+        { Origin: "https://other.example" },
+        { Host: `rebound.example:${server.port}` },
+      ];
+      for (const headers of strangers) {
+        const { status, text } = await from(headers);
+        expect(status).toBe(403);
+        expect(text).not.toContain("own-secret");
+      }
+    } finally {
+      await server.stop(true);
+    }
+  });
+
+  describe("모르는 행동이거나 기록이 지워진 경우", () => {
+    test("모르면 없다고, 지워졌으면 읽지 못했다고 답한다", async () => {
+      const handle = await opened();
+
+      expect(await ask<ApiError>(pathOf("toolu_nothing"), handle)).toEqual({
+        status: 404,
+        body: { error: "not-found" },
+      });
+      rmSync(sessionFile("sample-shop", "own-text"));
+      expect(await ask<ApiError>(pathOf(CALL), handle)).toEqual({
+        status: 500,
+        body: { error: "unreadable" },
+      });
+    });
   });
 });
 
