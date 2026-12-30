@@ -321,22 +321,28 @@ const sessionLinesOf = (
         ...asked,
         ...together.flatMap(
           ({ turn: { isCopied }, tool, call, message, startMs }) => {
-            const use = {
-              ...line,
-              gitBranch: branch,
-              message,
-              call,
-              tool,
-              input: inputOf(tool, cwd),
-            };
+            const used = { call, tool, input: inputOf(tool, cwd) };
 
             return [
               {
                 atMs: startMs,
-                text: (timestamp: string) => toolUse({ ...use, timestamp }),
+                text: (timestamp: string) =>
+                  toolUse({
+                    ...line,
+                    ...used,
+                    gitBranch: branch,
+                    message,
+                    timestamp,
+                  }),
               },
               ...(isCopied
-                ? [{ atMs: startMs, text: () => copiedToolUse(use) }]
+                ? [
+                    {
+                      atMs: startMs,
+                      text: () =>
+                        copiedToolUse({ sessionId: session, ...used }),
+                    },
+                  ]
                 : []),
             ];
           },

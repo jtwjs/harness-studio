@@ -92,6 +92,13 @@ export type ToolUse = SessionLine & {
   tool: string;
   input: Record<string, unknown>;
 };
+export type CopiedToolUse = Pick<
+  ToolUse,
+  "sessionId" | "call" | "tool" | "input"
+> & {
+  /** 맡긴 에이전트의 호출에만 있다. */
+  agentId?: string;
+};
 export type ToolResult = SessionLine & {
   call: string;
   failed: boolean;
@@ -246,7 +253,7 @@ export const hookLine = (over: Partial<HookLine> = {}) => {
     .join("\t");
 };
 
-const toolUseLine = (over: Partial<ToolUse>) => {
+export const toolUse = (over: Partial<ToolUse> = {}) => {
   const { message, call, tool, input, ...line } = {
     ...sessionDefaults,
     gitBranch: SAMPLE_BRANCH,
@@ -258,25 +265,36 @@ const toolUseLine = (over: Partial<ToolUse>) => {
     ...over,
   };
 
-  return {
+  return JSON.stringify({
+    type: "assistant",
     ...line,
     message: {
       id: message,
       content: [{ type: "tool_use", id: call, name: tool, input }],
     },
-  };
+  });
 };
 
-export const toolUse = (over: Partial<ToolUse> = {}) =>
-  JSON.stringify({ type: "assistant", ...toolUseLine(over) });
-
 /** 세션 기록에는 같은 호출이 시각 없는 요청 사본으로 한 번 더 실린다. */
-export const copiedToolUse = (over: Partial<ToolUse> = {}) =>
-  JSON.stringify({
-    type: "user",
-    ...toolUseLine(over),
-    timestamp: undefined,
+export const copiedToolUse = (over: Partial<CopiedToolUse> = {}) => {
+  const { call, tool, input, ...line } = {
+    sessionId: SAMPLE_SESSION,
+    call: SAMPLE_CALL,
+    tool: "Bash",
+    input: { command: "echo sample" },
+    ...over,
+  };
+
+  return JSON.stringify({
+    type: "api-request-blob",
+    hash: "sample-hash",
+    ...line,
+    message: {
+      role: "assistant",
+      content: [{ type: "tool_use", id: call, name: tool, input }],
+    },
   });
+};
 
 export const toolResult = (over: Partial<ToolResult> = {}) => {
   const { call, failed, content, ...line } = {
