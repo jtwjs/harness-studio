@@ -35,7 +35,7 @@
       "x": 0,
       "y": 0,
       "w": 1320,
-      "h": 1815,
+      "h": 1915,
       "title": "playback",
       "page": "start"
     },
@@ -115,101 +115,61 @@
       "x": 0,
       "y": 210,
       "w": 1520,
-      "h": 3875,
+      "h": 4740,
       "title": "전체 · 지금 어디부터 볼까",
       "page": "wire"
     },
-    "Stage-harness.dc.html": {
+    "Device-view.dc.html": {
       "x": 1600,
       "y": 210,
       "w": 1520,
-      "h": 2805,
-      "title": "하네스 · 단계별",
+      "h": 2210,
+      "title": "장치별",
+      "page": "wire"
+    },
+    "Head-wire-pick.dc.html": {
+      "x": 0,
+      "y": 5090,
+      "w": 2400,
+      "h": 130,
+      "title": "고를 것 · 하네스와 프로젝트에서 먼저 열리는 보기",
+      "page": "wire"
+    },
+    "Flow-first.dc.html": {
+      "x": 0,
+      "y": 5300,
+      "w": 1520,
+      "h": 3775,
+      "title": "후보 · 흐름별",
+      "page": "wire"
+    },
+    "Head-wire-redo.dc.html": {
+      "x": 0,
+      "y": 9215,
+      "w": 2400,
+      "h": 130,
+      "title": "고른 뒤 다시 그릴 것",
       "page": "wire"
     },
     "Stage-detail.dc.html": {
-      "x": 3200,
-      "y": 210,
+      "x": 0,
+      "y": 9425,
       "w": 1520,
       "h": 1815,
       "title": "단계별 · 상세 칸 열림",
       "page": "wire"
     },
-    "Stage-day.dc.html": {
-      "x": 4800,
-      "y": 210,
-      "w": 1520,
-      "h": 2545,
-      "title": "단계별 · 하루로 좁힘",
-      "page": "wire"
-    },
-    "Device-view.dc.html": {
-      "x": 6400,
-      "y": 210,
-      "w": 1520,
-      "h": 2190,
-      "title": "장치별",
-      "page": "wire"
-    },
     "Menu-wide.dc.html": {
-      "x": 8000,
-      "y": 210,
+      "x": 1600,
+      "y": 9425,
       "w": 1520,
       "h": 2795,
       "title": "옆 메뉴 · 넓히고 줄이기",
       "page": "wire"
     },
-    "Stage-project.dc.html": {
-      "x": 9600,
-      "y": 210,
-      "w": 1520,
-      "h": 1145,
-      "title": "프로젝트 · 단계별",
-      "page": "wire"
-    },
-    "Head-wire-pick.dc.html": {
-      "x": 0,
-      "y": 4225,
-      "w": 2400,
-      "h": 130,
-      "title": "고를 것과 첫 PR",
-      "page": "wire"
-    },
-    "Stage-marks.dc.html": {
-      "x": 0,
-      "y": 4435,
-      "w": 3000,
-      "h": 4710,
-      "title": "후보 견주기 · 셋의 표시 꼴",
-      "page": "wire"
-    },
-    "Stage-states.dc.html": {
-      "x": 3080,
-      "y": 4435,
-      "w": 3000,
-      "h": 3420,
-      "title": "첫 PR의 모습과 상태",
-      "page": "wire"
-    },
-    "Stage-first.dc.html": {
-      "x": 6160,
-      "y": 4435,
-      "w": 1640,
-      "h": 890,
-      "title": "첫 PR에 넣을 것",
-      "page": "wire"
-    },
-    "Stage-choose.dc.html": {
-      "x": 7880,
-      "y": 4435,
-      "w": 1980,
-      "h": 1095,
-      "title": "후보 견주기 · 단계별에서 정할 것",
-      "page": "wire"
-    },
     "Head-wire-later.dc.html": {
       "x": 0,
-      "y": 9285,
+      "y": 12360,
       "w": 2400,
       "h": 130,
       "title": "새 방향에 아직 안 맞춘 것",
@@ -217,7 +177,7 @@
     },
     "Wire-compare.dc.html": {
       "x": 0,
-      "y": 9495,
+      "y": 12570,
       "w": 1520,
       "h": 2165,
       "title": "후보 견주기 · 프로젝트 비교",
@@ -225,7 +185,7 @@
     },
     "Wire-radar.dc.html": {
       "x": 1600,
-      "y": 9495,
+      "y": 12570,
       "w": 1480,
       "h": 3075,
       "title": "후보 견주기 · 거미줄 그래프",
@@ -233,7 +193,7 @@
     },
     "Wire-miss.dc.html": {
       "x": 3160,
-      "y": 9495,
+      "y": 12570,
       "w": 1520,
       "h": 1165,
       "title": "후보 · 실수와 메모리",
@@ -241,7 +201,7 @@
     },
     "Wire-gate.dc.html": {
       "x": 4760,
-      "y": 9495,
+      "y": 12570,
       "w": 1924,
       "h": 1800,
       "title": "후보 견주기 · 게이트",
@@ -249,7 +209,7 @@
     },
     "Wire-origin.dc.html": {
       "x": 6764,
-      "y": 9495,
+      "y": 12570,
       "w": 1600,
       "h": 975,
       "title": "후보 견주기 · 규칙은 어디서 왔나",
@@ -257,7 +217,7 @@
     },
     "Wire-version.dc.html": {
       "x": 8444,
-      "y": 9495,
+      "y": 12570,
       "w": 1122,
       "h": 1010,
       "title": "후보 견주기 · 하네스 버전이 바뀐 때",
@@ -265,7 +225,7 @@
     },
     "Wire-mono.dc.html": {
       "x": 9646,
-      "y": 9495,
+      "y": 12570,
       "w": 1520,
       "h": 1715,
       "title": "후보 견주기 · 앱이 여럿인 레포",
@@ -375,9 +335,73 @@
       "title": "후보 D · B를 고친 안 · 고름",
       "page": "ds"
     },
-    "Head-past-1.dc.html": {
+    "Head-past-0.dc.html": {
       "x": 0,
       "y": 0,
+      "w": 2400,
+      "h": 130,
+      "title": "2026-12-30 · 단계별",
+      "page": "past"
+    },
+    "Stage-harness.dc.html": {
+      "x": 0,
+      "y": 210,
+      "w": 1520,
+      "h": 2805,
+      "title": "12-30 · 하네스 · 단계별",
+      "page": "past"
+    },
+    "Stage-day.dc.html": {
+      "x": 1600,
+      "y": 210,
+      "w": 1520,
+      "h": 2545,
+      "title": "12-30 · 단계별 · 하루로 좁힘",
+      "page": "past"
+    },
+    "Stage-project.dc.html": {
+      "x": 3200,
+      "y": 210,
+      "w": 1520,
+      "h": 1145,
+      "title": "12-30 · 프로젝트 · 단계별",
+      "page": "past"
+    },
+    "Stage-states.dc.html": {
+      "x": 4800,
+      "y": 210,
+      "w": 3000,
+      "h": 3420,
+      "title": "12-30 · 첫 PR의 모습과 상태",
+      "page": "past"
+    },
+    "Stage-first.dc.html": {
+      "x": 7880,
+      "y": 210,
+      "w": 1640,
+      "h": 890,
+      "title": "12-30 · 첫 PR에 넣을 것",
+      "page": "past"
+    },
+    "Stage-choose.dc.html": {
+      "x": 9600,
+      "y": 210,
+      "w": 1980,
+      "h": 1095,
+      "title": "12-30 · 후보 견주기 · 단계별에서 정할 것",
+      "page": "past"
+    },
+    "Stage-marks.dc.html": {
+      "x": 11660,
+      "y": 210,
+      "w": 3000,
+      "h": 4710,
+      "title": "12-30 · 후보 견주기 · 셋의 표시 꼴",
+      "page": "past"
+    },
+    "Head-past-1.dc.html": {
+      "x": 0,
+      "y": 5060,
       "w": 2400,
       "h": 130,
       "title": "2026-12-30 · 상자와 겹친 수를 덜어 내기 앞",
@@ -385,7 +409,7 @@
     },
     "Past-harness.dc.html": {
       "x": 0,
-      "y": 210,
+      "y": 5270,
       "w": 1520,
       "h": 1275,
       "title": "12-30 · 하네스 · 단계별",
@@ -393,7 +417,7 @@
     },
     "Past-day.dc.html": {
       "x": 1600,
-      "y": 210,
+      "y": 5270,
       "w": 1520,
       "h": 2385,
       "title": "12-30 · 단계별 · 하루로 좁힘",
@@ -401,7 +425,7 @@
     },
     "Home-one.dc.html": {
       "x": 3200,
-      "y": 210,
+      "y": 5270,
       "w": 1520,
       "h": 1210,
       "title": "12-30 · 전체",
@@ -409,7 +433,7 @@
     },
     "Wire-timeline.dc.html": {
       "x": 4800,
-      "y": 210,
+      "y": 5270,
       "w": 1520,
       "h": 2270,
       "title": "12-30 · 후보 견주기 · 타임라인의 끌기와 작은 지도 · 셋째 PR",
@@ -417,7 +441,7 @@
     },
     "Head-past-2.dc.html": {
       "x": 0,
-      "y": 2735,
+      "y": 7795,
       "w": 2400,
       "h": 130,
       "title": "2026-12-30 · 장치를 위아래로 쌓은 그림",
@@ -425,7 +449,7 @@
     },
     "Wire-map.dc.html": {
       "x": 0,
-      "y": 2945,
+      "y": 8005,
       "w": 1400,
       "h": 865,
       "title": "12-30 · 구성도",
@@ -433,7 +457,7 @@
     },
     "Wire-rail.dc.html": {
       "x": 1480,
-      "y": 2945,
+      "y": 8005,
       "w": 1720,
       "h": 770,
       "title": "12-30 · 옆 메뉴",
@@ -441,7 +465,7 @@
     },
     "Wire-harness.dc.html": {
       "x": 3280,
-      "y": 2945,
+      "y": 8005,
       "w": 1520,
       "h": 1875,
       "title": "12-30 · 하네스 · 정상",
@@ -449,7 +473,7 @@
     },
     "Wire-harness-detail.dc.html": {
       "x": 4880,
-      "y": 2945,
+      "y": 8005,
       "w": 1520,
       "h": 1255,
       "title": "12-30 · 하네스 · 상세 칸 열림",
@@ -457,7 +481,7 @@
     },
     "Wire-harness-from.dc.html": {
       "x": 6480,
-      "y": 2945,
+      "y": 8005,
       "w": 1520,
       "h": 1165,
       "title": "12-30 · 하네스 · 프로젝트에서 건너왔을 때",
@@ -465,7 +489,7 @@
     },
     "Wire-project.dc.html": {
       "x": 8080,
-      "y": 2945,
+      "y": 8005,
       "w": 1520,
       "h": 1550,
       "title": "12-30 · 프로젝트 · 규칙 · 정상",
@@ -473,7 +497,7 @@
     },
     "Wire-rule-detail.dc.html": {
       "x": 9680,
-      "y": 2945,
+      "y": 8005,
       "w": 1520,
       "h": 1190,
       "title": "12-30 · 프로젝트 · 규칙 · 상세 칸 열림",
@@ -481,7 +505,7 @@
     },
     "Wire-project-empty.dc.html": {
       "x": 11280,
-      "y": 2945,
+      "y": 8005,
       "w": 3000,
       "h": 1015,
       "title": "12-30 · 프로젝트 · 규칙 · 비었을 때",
@@ -489,7 +513,7 @@
     },
     "Wire-narrow.dc.html": {
       "x": 14360,
-      "y": 2945,
+      "y": 8005,
       "w": 800,
       "h": 1290,
       "title": "12-30 · 하네스 · 좁은 창 720",
@@ -497,7 +521,7 @@
     },
     "Wire-head.dc.html": {
       "x": 0,
-      "y": 4960,
+      "y": 10020,
       "w": 3040,
       "h": 3635,
       "title": "12-30 · 후보 견주기 · 위쪽 줄",
@@ -505,7 +529,7 @@
     },
     "Wire-home.dc.html": {
       "x": 3120,
-      "y": 4960,
+      "y": 10020,
       "w": 1520,
       "h": 2560,
       "title": "12-30 · 후보 견주기 · 첫 화면 「전체」",
@@ -513,7 +537,7 @@
     },
     "Wire-activity.dc.html": {
       "x": 4720,
-      "y": 4960,
+      "y": 10020,
       "w": 2210,
       "h": 1275,
       "title": "12-30 · 후보 견주기 · 활동 그래프와 비율",
@@ -521,7 +545,7 @@
     },
     "Wire-scope.dc.html": {
       "x": 7010,
-      "y": 4960,
+      "y": 10020,
       "w": 1600,
       "h": 920,
       "title": "12-30 · 첫 PR에 넣을 것",
@@ -529,7 +553,7 @@
     },
     "Wire-pick-overlap.dc.html": {
       "x": 8690,
-      "y": 4960,
+      "y": 10020,
       "w": 980,
       "h": 1930,
       "title": "12-30 · 후보 견주기 · 겹친 점",
@@ -537,7 +561,7 @@
     },
     "Wire-pick-again.dc.html": {
       "x": 9750,
-      "y": 4960,
+      "y": 10020,
       "w": 984,
       "h": 870,
       "title": "12-30 · 후보 견주기 · 다시 막힌 것을 잇는 법",
@@ -545,7 +569,7 @@
     },
     "Wire-pick-group.dc.html": {
       "x": 10814,
-      "y": 4960,
+      "y": 10020,
       "w": 1464,
       "h": 1310,
       "title": "12-30 · 후보 견주기 · 문서 규칙과 훅을 가르는 법",
@@ -553,7 +577,7 @@
     },
     "Wire-space.dc.html": {
       "x": 12358,
-      "y": 4960,
+      "y": 10020,
       "w": 3000,
       "h": 1430,
       "title": "12-30 · 후보 견주기 · 빈 자리 줄이기",
@@ -561,7 +585,7 @@
     },
     "Head-past-3.dc.html": {
       "x": 0,
-      "y": 8735,
+      "y": 13795,
       "w": 2400,
       "h": 130,
       "title": "2026-12-30 · 옛 틀의 규칙 화면 · 받은 구성과 닮은 것",
@@ -569,7 +593,7 @@
     },
     "Frame-ready.dc.html": {
       "x": 0,
-      "y": 8945,
+      "y": 14005,
       "w": 3000,
       "h": 2024,
       "title": "12-30 · 규칙 · 정상",
@@ -577,7 +601,7 @@
     },
     "Head-past-4.dc.html": {
       "x": 0,
-      "y": 11109,
+      "y": 16169,
       "w": 2400,
       "h": 130,
       "title": "2026-12-30 · 옛 틀의 규칙 화면 · 승인됐던 구현 보드와 후보",
@@ -585,7 +609,7 @@
     },
     "Impl-rules-ready.dc.html": {
       "x": 0,
-      "y": 11319,
+      "y": 16379,
       "w": 2280,
       "h": 3180,
       "title": "12-30 · 규칙 · 정상",
@@ -593,7 +617,7 @@
     },
     "Impl-rules-detail.dc.html": {
       "x": 2360,
-      "y": 11319,
+      "y": 16379,
       "w": 2280,
       "h": 4976,
       "title": "12-30 · 규칙 · 상세 칸 열림",
@@ -601,7 +625,7 @@
     },
     "Flow-rules.dc.html": {
       "x": 4720,
-      "y": 11319,
+      "y": 16379,
       "w": 3480,
       "h": 676,
       "title": "12-30 · 흐름 · 규칙을 고칠지 뺄지 정하기",
@@ -609,7 +633,7 @@
     },
     "Rules-list.dc.html": {
       "x": 0,
-      "y": 16435,
+      "y": 21495,
       "w": 1240,
       "h": 2050,
       "title": "12-30 · 후보 견주기 · 목록 한 줄",
@@ -617,7 +641,7 @@
     },
     "Rules-numbers.dc.html": {
       "x": 1320,
-      "y": 16435,
+      "y": 21495,
       "w": 1480,
       "h": 484,
       "title": "12-30 · 후보 견주기 · 상세 칸의 수",
@@ -625,7 +649,7 @@
     },
     "Rules-scenes.dc.html": {
       "x": 2880,
-      "y": 16435,
+      "y": 21495,
       "w": 1480,
       "h": 827,
       "title": "12-30 · 후보 견주기 · 차단 장면 가르기",
@@ -633,7 +657,7 @@
     },
     "Explore-doc-rows.dc.html": {
       "x": 4440,
-      "y": 16435,
+      "y": 21495,
       "w": 2176,
       "h": 490,
       "title": "12-30 · 후보 견주기 · 문서 규칙의 줄에 무엇을 보이나",
@@ -641,7 +665,7 @@
     },
     "Explore-scene.dc.html": {
       "x": 6696,
-      "y": 16435,
+      "y": 21495,
       "w": 2176,
       "h": 586,
       "title": "12-30 · 후보 견주기 · 펼친 장면에 무엇을 보이나",
@@ -660,17 +684,12 @@
     "Ref-list-copy.dc.html",
     "Head-wire-now.dc.html",
     "Home-dash.dc.html",
-    "Stage-harness.dc.html",
-    "Stage-detail.dc.html",
-    "Stage-day.dc.html",
     "Device-view.dc.html",
-    "Menu-wide.dc.html",
-    "Stage-project.dc.html",
     "Head-wire-pick.dc.html",
-    "Stage-marks.dc.html",
-    "Stage-states.dc.html",
-    "Stage-first.dc.html",
-    "Stage-choose.dc.html",
+    "Flow-first.dc.html",
+    "Head-wire-redo.dc.html",
+    "Stage-detail.dc.html",
+    "Menu-wide.dc.html",
     "Head-wire-later.dc.html",
     "Wire-compare.dc.html",
     "Wire-radar.dc.html",
@@ -692,6 +711,14 @@
     "Words-b.dc.html",
     "Words-c.dc.html",
     "Words-d.dc.html",
+    "Head-past-0.dc.html",
+    "Stage-harness.dc.html",
+    "Stage-day.dc.html",
+    "Stage-project.dc.html",
+    "Stage-states.dc.html",
+    "Stage-first.dc.html",
+    "Stage-choose.dc.html",
+    "Stage-marks.dc.html",
     "Head-past-1.dc.html",
     "Past-harness.dc.html",
     "Past-day.dc.html",
