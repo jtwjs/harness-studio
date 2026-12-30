@@ -357,6 +357,14 @@
   );
 }
 
+@utility fold-hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--base-none) 0 3px,
+    transparent 3px 6px
+  );
+}
+
 @utility focus-inset {
   &:focus-visible {
     outline-offset: -2px;

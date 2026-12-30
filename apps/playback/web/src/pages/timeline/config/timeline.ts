@@ -3,3 +3,6 @@ export const IDLE_LIMIT_MS = 5 * 60_000;
 
 /** 처음 열 때 보이는 길이다. */
 export const FIRST_LENGTH_MS = 5 * 60_000;
+
+/** 접은 틈 하나의 폭이다. */
+export const FOLD_X = 12;

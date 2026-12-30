@@ -48,6 +48,9 @@
 | `SceneItem` · `SessionHead` | `Impl-rules-detail` | `entities/rule/` |
 | `AppShell`(옆 메뉴 · 화면 머리 · 상세 칸의 자리) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `widgets/app-shell/` |
 | `Tooltip` | `Parts-light` · `Parts-dark` | `shared/ui/tooltip/` |
+| `ActionBlock`(타임라인의 네모) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/action-block/` |
+| `BlockMark` · `MarkLines`(막힘 표시와 이어짐) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/block-mark/` · `pages/timeline/ui/mark-lines/` |
+| `LaneColumn`(단계 칸) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/lane-column/` |
 
 ### 새 부품
 
@@ -72,12 +75,9 @@
 | 스크롤 막대 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 고른 막대의 기둥 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 횟수를 견주는 가로 막대 | | `Parts-light` · `Parts-dark` | 아직 없음 |
-| 타임라인의 네모 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
-| 막힘 표시와 이어짐 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 날짜 띠 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 작업 고르기와 확대 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 작은 지도 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
-| 단계 칸 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 커밋 · PR 표시와 이어짐 칸 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 거미줄과 표 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 

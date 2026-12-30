@@ -7,6 +7,8 @@ import { LinkButton } from "@/shared/ui/link-button";
 import { shortDay } from "../../model/calendar-day";
 import { missingValues } from "../../model/missing-values";
 import type { TimelineSearch } from "../../model/timeline-search";
+import { useTimelineAddress } from "../../model/use-timeline-address";
+import { StageBoard } from "../stage-board";
 import { StageLanes } from "../stage-lanes";
 
 interface DaySectionProps {
@@ -24,6 +26,7 @@ export const DaySection = ({
   search,
   onDayOpen,
 }: DaySectionProps) => {
+  const { replaceView } = useTimelineAddress();
   const { data, dataUpdatedAt, isError, isFetching, refetch } =
     useSuspenseQuery(dayQueries.day(project, day));
   const missing = missingValues(data, search);
@@ -55,9 +58,9 @@ export const DaySection = ({
           </>
         )}
       </div>
-      <StageLanes>
-        {data.actions.length === 0 && (
-          <div className="flex flex-col items-center gap-3">
+      {data.actions.length === 0 ? (
+        <StageLanes>
+          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
             <p className="text-heading text-ink">
               {`${shortDay(day)}에 한 작업 없음`}
             </p>
@@ -67,8 +70,14 @@ export const DaySection = ({
               </LinkButton>
             )}
           </div>
-        )}
-      </StageLanes>
+        </StageLanes>
+      ) : (
+        <StageBoard
+          day={data}
+          search={search}
+          onViewChange={(view) => replaceView(project, { ...search, ...view })}
+        />
+      )}
     </>
   );
 };

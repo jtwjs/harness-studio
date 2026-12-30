@@ -1,6 +1,7 @@
 import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 
 import type { MissingValue } from "./missing-values";
+import type { TimelineSearch } from "./timeline-search";
 
 const TIMELINE = "/p/$project/timeline";
 
@@ -24,6 +25,14 @@ export const useTimelineAddress = () => {
       void navigate({ to: TIMELINE, params: { project } }),
     openDay: (project: string, day: string) =>
       void navigate({ to: TIMELINE, params: { project }, search: { day } }),
+    replaceView: (project: string, search: TimelineSearch) =>
+      void navigate({
+        to: TIMELINE,
+        params: { project },
+        search,
+        replace: true,
+        state: true,
+      }),
     dismissMissing: (value: MissingValue) =>
       void navigate({
         to: ".",

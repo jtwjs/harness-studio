@@ -1,4 +1,4 @@
-import type { DayAction } from "@/shared/api";
+import type { DayAction, DayResponse } from "@/shared/api";
 
 type StageCount = { actions: number; blocks: number };
 export type DayCounts = {
@@ -36,3 +36,11 @@ export const countDay = (
     },
   };
 };
+
+export const countInstructions = (
+  instructions: DayResponse["instructions"],
+  workKey: string | null,
+): number =>
+  workKey === null
+    ? instructions.length
+    : instructions.filter(({ work }) => work === workKey).length;
