@@ -57,8 +57,9 @@
     {
       "step": 8,
       "name": "action-source",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 c9e69f7 · 막히지 않은 행동의 원문을 부를 때만 읽어 낸다"
     },
     {
       "step": 9,
