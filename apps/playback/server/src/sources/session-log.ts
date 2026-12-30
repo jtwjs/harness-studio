@@ -2,6 +2,7 @@ import { createReadStream } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import { createInterface } from "node:readline";
+import type { MadeKey } from "../contract.ts";
 import {
   type Fields,
   fieldsOf,
@@ -10,6 +11,7 @@ import {
   readLines,
   textOf,
 } from "./log-lines.ts";
+import { madeByCommand } from "./made-by-command.ts";
 
 type Place = {
   branch: string | null;
@@ -26,6 +28,8 @@ export type SessionEvent =
       atMs: number;
       /** 경로를 뺀 파일이나 폴더의 이름이다. */
       targetName: string | null;
+      /** 명령이 만들려 한 것이다. 만들었는지는 결과를 봐야 안다. */
+      tried: readonly MadeKey[];
     } & Place)
   | {
       kind: "result";
@@ -33,6 +37,8 @@ export type SessionEvent =
       failed: boolean;
       /** 허락과 거절을 가르지 않는다. */
       userDecided: boolean;
+      /** 결과에 적힌 만든 것이다. 만들었어도 안 적힌 결과가 많다. */
+      recorded: readonly MadeKey[];
       atMs: number;
     }
   | ({ kind: "user"; atMs: number } & Place);
@@ -48,6 +54,13 @@ export type SessionEvents = {
 /** `input`은 도구에 준 값이고 꼴이 도구마다 다르다. */
 export type Action = { tool: string; input: unknown };
 
+export type FirstFacts = {
+  /** 경로 전체다. */
+  startFolder: string | null;
+  /** 사람이 친 첫 글에 처음 나온 글 파일의 이름이다. 경로는 뺀다. */
+  briefName: string | null;
+};
+
 export type SessionTexts = {
   session: SessionEvents;
   /** 막힌 호출과 그 뒤의 호출이다. 부른 번호에서 간다. */
@@ -58,6 +71,16 @@ export type SessionTexts = {
 
 const SESSION_EXTENSION = ".jsonl";
 const AGENT_INFO_EXTENSION = ".meta.json";
+const SHELL_TOOL = "Bash";
+
+/** 결과의 `pr.action`에서 간다. */
+const MADE_BY_PR_ACTION = new Map<string, MadeKey>([
+  ["created", "pr"],
+  ["merged", "merge"],
+]);
+
+/** 이름의 길이를 묶어, 빈칸 없는 긴 글에서 느려지지 않게 한다. */
+const BRIEF_NAME = /[^\s/\\"'`()<>[\]@:,]{1,255}?\.md(?![\w-]|\.\w)/;
 
 /** `origin`이 없는 줄 가운데 명령의 출력과 알림의 앞부분이다. */
 const NOT_TYPED_PREFIXES = [
@@ -110,6 +133,21 @@ const targetNameOf = (input: unknown) => {
   return name === "" ? null : name;
 };
 
+const triedOf = (tool: string, input: unknown): MadeKey[] =>
+  tool === SHELL_TOOL
+    ? madeByCommand(textOf(fieldsOf(input).command) ?? "")
+    : [];
+
+const recordedOf = (line: Fields): MadeKey[] => {
+  const { commit, pr } = fieldsOf(fieldsOf(line.toolUseResult).gitOperation);
+  const madePr = MADE_BY_PR_ACTION.get(textOf(fieldsOf(pr).action) ?? "");
+
+  return [
+    ...(isFields(commit) ? (["commit"] as const) : []),
+    ...(madePr === undefined ? [] : [madePr]),
+  ];
+};
+
 const callEvent = (
   line: Fields,
   block: Fields,
@@ -127,6 +165,7 @@ const callEvent = (
     tool,
     atMs,
     targetName: targetNameOf(block.input),
+    tried: triedOf(tool, block.input),
     ...placeOf(line),
   };
 };
@@ -156,6 +195,7 @@ const resultEvent = (
     call,
     failed: block.is_error === true,
     userDecided: isUserDecided(line),
+    recorded: recordedOf(line),
     atMs,
   };
 };
@@ -204,21 +244,36 @@ const parseLine = (value: unknown): SessionEvent[] | null => {
   return isBroken ? null : complete;
 };
 
-export const readStartFolder = async (file: string): Promise<string | null> => {
+const isTypedLine = (line: Fields) =>
+  line.type === "user" &&
+  blocksOf(line, "tool_result").length === 0 &&
+  isTypedText(line);
+
+/** 읽지 못한 파일의 값은 모두 `null`이다. */
+export const readFirstFacts = async (file: string): Promise<FirstFacts> => {
   const stream = createReadStream(file);
+  let startFolder: string | null = null;
+  let firstTyped: string | null = null;
 
   try {
     for await (const text of createInterface({ input: stream })) {
-      const folder = textOf(fieldsOf(parseJson(text)?.value).cwd);
-      if (folder !== null) return folder;
+      const line = fieldsOf(parseJson(text)?.value);
+      startFolder ??= textOf(line.cwd);
+      if (firstTyped === null && isTypedLine(line)) {
+        firstTyped = messageText(line);
+      }
+      if (startFolder !== null && firstTyped !== null) break;
     }
-
-    return null;
   } catch {
-    return null;
+    return { startFolder: null, briefName: null };
   } finally {
     stream.destroy();
   }
+
+  return {
+    startFolder,
+    briefName: BRIEF_NAME.exec(firstTyped ?? "")?.[0] ?? null,
+  };
 };
 
 export const findSessionFiles = async (

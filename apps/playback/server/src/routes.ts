@@ -41,8 +41,8 @@ import { readRuleLog } from "./sources/rule-log.ts";
 import {
   findSessionFiles,
   findSubagentFiles,
+  readFirstFacts,
   readSession,
-  readStartFolder,
   type SessionEvents,
 } from "./sources/session-log.ts";
 
@@ -143,7 +143,7 @@ const readSessions = (
   const files = [...sessionFiles].filter(([id]) => named.has(id));
 
   return mapInBatches(files, async ([id, file]) => {
-    const startFolder = await readStartFolder(file);
+    const { startFolder } = await readFirstFacts(file);
 
     return {
       id,
@@ -322,7 +322,10 @@ const hasKnownLines = async (
       return hookLog.first !== null;
     case "session-log":
       return (
-        (await firstFound([...sessionFiles.values()], readStartFolder)) !== null
+        (await firstFound(
+          [...sessionFiles.values()],
+          async (file) => (await readFirstFacts(file)).startFolder,
+        )) !== null
       );
     case "data":
       return true;

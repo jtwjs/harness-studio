@@ -176,6 +176,14 @@ const followBlocks = (
   );
 };
 
+const madeBy = (
+  { tried }: CallEvent,
+  result: ResultEvent | undefined,
+): DayAction["made"] =>
+  result === undefined || result.failed
+    ? []
+    : [...new Set([...tried, ...result.recorded])];
+
 /** 세션 기록만 보고 아는 값이다. */
 const recordedValues = (
   { call, agent, delegated, event }: OwnedCall,
@@ -191,6 +199,7 @@ const recordedValues = (
   waitedForUser: result?.userDecided === true || event.tool === ASKING_TOOL,
   tool: event.tool,
   targetName: event.targetName,
+  made: madeBy(event, result),
 });
 
 /** 앞뒤 행동의 작업이 모두 그날에 없으면 붙일 줄이 없어 뺀다. */
@@ -318,7 +327,6 @@ export const buildDay = ({
           work,
           ...staged,
           ...(blocked.get(own.call) ?? { blocks: [], nextCall: null }),
-          made: [],
         },
       ];
     });

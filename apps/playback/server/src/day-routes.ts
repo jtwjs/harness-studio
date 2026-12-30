@@ -23,8 +23,8 @@ import type { RuleLog } from "./sources/rule-log.ts";
 import {
   findSubagentFiles,
   readDelegatingCall,
+  readFirstFacts,
   readSession,
-  readStartFolder,
   type SessionEvents,
 } from "./sources/session-log.ts";
 import { readWorkLog } from "./sources/work-log.ts";
@@ -198,7 +198,9 @@ const countGuessed = (
 
 export const createDayReader = (settings: Settings) => {
   const { config } = settings;
-  const startFolders = createFileMemory(readStartFolder);
+  const startFolders = createFileMemory(
+    async (file) => (await readFirstFacts(file)).startFolder,
+  );
   const newestCalls = createFileMemory(readCallTimes);
   const unknownCalls = createFileMemory(readCallTimes);
   /** `readAll`이 넘기지 않은 파일을 버려서 프로젝트마다 따로 둔다. */
