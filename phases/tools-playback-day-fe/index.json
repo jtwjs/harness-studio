@@ -56,15 +56,16 @@
     {
       "step": 8,
       "name": "board-controls",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 991419b"
+      "summary": "작업을 고르고 넓히고 끌어서 옮기는 머리를 만든다. 테스트 991419b, 구현 79e55ba. 두 판정 모두 0"
     },
     {
       "step": 9,
       "name": "action-detail",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 0489ed5"
     },
     {
       "step": 10,
