@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { formatClock } from "@/entities/day";
 import type { DayResponse } from "@/shared/api";
@@ -16,6 +16,7 @@ import {
   placeScene,
 } from "../../model/board-scene";
 import { layDay, nearestTopY } from "../../model/day-board";
+import { listWorks } from "../../model/day-works";
 import { openedView } from "../../model/opened-view";
 import { countLanes, STAGE_LANES } from "../../model/stage-lanes";
 import { ALL_WORKS, type TimelineSearch } from "../../model/timeline-search";
@@ -24,18 +25,29 @@ import { useOpenedScroll } from "../../model/use-opened-scroll";
 import { ActionBlock } from "../action-block";
 import { ActionLines } from "../action-lines";
 import { BlockMark } from "../block-mark";
-import { BoardHead } from "../board-head";
+import { BoardLegend } from "../board-legend";
+import { DayRows } from "../day-frame";
+import { HookBlocks } from "../hook-blocks";
 import { MarkLines } from "../mark-lines";
 import { MovingLanes } from "../moving-lanes";
 import { TimeRuler } from "../time-ruler";
+import { WorkPicker } from "../work-picker";
+import { ZoomControl } from "../zoom-control";
 
 interface StageBoardProps {
   day: DayResponse;
   search: TimelineSearch;
+  /** 바닥의 아래 줄에서 읽는 법의 뒤에 둔다. */
+  notice: ReactNode;
   onViewChange: (view: Omit<TimelineSearch, "day">) => void;
 }
 
-export const StageBoard = ({ day, search, onViewChange }: StageBoardProps) => {
+export const StageBoard = ({
+  day,
+  search,
+  notice,
+  onViewChange,
+}: StageBoardProps) => {
   /** 끌어 옮긴 때다. 주소가 `fromAt`에서 바뀌면 버리고 주소를 따른다. */
   const [dragged, setDragged] = useState<{
     centerMs: number;
@@ -99,20 +111,33 @@ export const StageBoard = ({ day, search, onViewChange }: StageBoardProps) => {
     frame && onViewChange({ ...addressOf(frame.view), action: call });
 
   return (
-    <>
-      <div className="flex h-8 items-center gap-4">
-        {frame && scene && (
-          <BoardHead
-            day={day}
-            board={board}
-            frame={frame}
-            workKey={workKey}
-            hasFoldInView={scene.hasFoldInView}
-            onWorkPick={(work) => onViewChange(addressOf(frame.view, work))}
-            onViewChange={showView}
-          />
-        )}
-      </div>
+    <DayRows
+      blocks={<HookBlocks actions={day.actions} workKey={workKey} />}
+      controls={
+        frame &&
+        scene && (
+          <>
+            <WorkPicker
+              works={listWorks(day.works, board.actions)}
+              workKey={workKey}
+              onPick={(work) => onViewChange(addressOf(frame.view, work))}
+              onFit={(span) => showView(frame.viewport.fitRange(span))}
+            />
+            <ZoomControl
+              frame={frame}
+              hasFoldInView={scene.hasFoldInView}
+              onViewChange={showView}
+            />
+          </>
+        )
+      }
+      footer={
+        <>
+          <BoardLegend />
+          {notice}
+        </>
+      }
+    >
       <MovingLanes
         stack={board.stack}
         counts={countLanes(day, workKey)}
@@ -139,7 +164,7 @@ export const StageBoard = ({ day, search, onViewChange }: StageBoardProps) => {
           />
         )}
       </MovingLanes>
-    </>
+    </DayRows>
   );
 };
 

@@ -6,6 +6,7 @@ import { failureReason } from "../../model/failure-reason";
 import type { Project } from "../../model/latest-project";
 import type { TimelineSearch } from "../../model/timeline-search";
 import { useTimelineAddress } from "../../model/use-timeline-address";
+import { DayFrame, DayRows } from "../day-frame";
 import { DaySection } from "../day-section";
 import { DayStrip } from "../day-strip";
 import { StageLanes } from "../stage-lanes";
@@ -33,26 +34,28 @@ export const ProjectDay = ({
   const day = search.day ?? lastDay;
 
   return (
-    <>
-      <DayStrip
-        key={key}
-        project={key}
-        day={day}
-        today={today}
-        onDayOpen={(opened) => openDay(key, opened)}
-      />
+    <DayFrame
+      strip={
+        <DayStrip
+          key={key}
+          project={key}
+          day={day}
+          today={today}
+          onDayOpen={(opened) => openDay(key, opened)}
+        />
+      }
+    >
       <AsyncBoundary
         key={`${key} ${day}`}
         pendingFallback={
-          <>
-            <div className="h-6" />
-            <div className="h-8" />
+          <DayRows footer={<div className="hidden h-10 @legend:block" />}>
             <StageLanes isLoading />
-          </>
+          </DayRows>
         }
         rejectedFallback={({ error, reset }) => (
           <Message
             place="page"
+            className="col-span-full"
             title="이 날의 기록을 받지 못했다"
             lines={[failureReason(error)]}
             action={<Button onClick={reset}>다시 시도</Button>}
@@ -67,6 +70,6 @@ export const ProjectDay = ({
           onDayOpen={(opened) => openDay(key, opened)}
         />
       </AsyncBoundary>
-    </>
+    </DayFrame>
   );
 };

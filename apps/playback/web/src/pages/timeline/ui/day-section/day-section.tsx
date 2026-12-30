@@ -8,6 +8,7 @@ import { shortDay } from "../../model/calendar-day";
 import { missingValues } from "../../model/missing-values";
 import type { TimelineSearch } from "../../model/timeline-search";
 import { useTimelineAddress } from "../../model/use-timeline-address";
+import { DayRows } from "../day-frame";
 import { StageBoard } from "../stage-board";
 import { StageLanes } from "../stage-lanes";
 
@@ -31,6 +32,26 @@ export const DaySection = ({
     useSuspenseQuery(dayQueries.day(project, day));
   const missing = missingValues(data, search);
 
+  const notice = (
+    <div
+      role="status"
+      className="flex items-center gap-2 text-label text-ink-mute not-empty:h-10"
+    >
+      {data.unreadAgentFiles > 0 && (
+        <span className="text-ink">
+          {`못 읽은 에이전트 기록 ${data.unreadAgentFiles}`}
+        </span>
+      )}
+      {isFetching && <span>받는 중</span>}
+      {isError && !isFetching && (
+        <>
+          <span>{`마지막 ${formatMoment(dataUpdatedAt)}`}</span>
+          <LinkButton onClick={() => void refetch()}>다시 시도</LinkButton>
+        </>
+      )}
+    </div>
+  );
+
   return (
     <>
       {missing.length > 0 && (
@@ -46,40 +67,26 @@ export const DaySection = ({
           replace
         />
       )}
-      <div
-        role="status"
-        className="flex h-6 items-center gap-2 text-label text-ink-mute"
-      >
-        {data.unreadAgentFiles > 0 && (
-          <span className="text-ink">
-            {`못 읽은 에이전트 기록 ${data.unreadAgentFiles}`}
-          </span>
-        )}
-        {isFetching && <span>받는 중</span>}
-        {isError && !isFetching && (
-          <>
-            <span>{`마지막 ${formatMoment(dataUpdatedAt)}`}</span>
-            <LinkButton onClick={() => void refetch()}>다시 시도</LinkButton>
-          </>
-        )}
-      </div>
       {data.actions.length === 0 ? (
-        <StageLanes>
-          <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
-            <p className="text-heading text-ink">
-              {`${shortDay(day)}에 한 작업 없음`}
-            </p>
-            {day !== lastDay && (
-              <LinkButton onClick={() => onDayOpen(lastDay)}>
-                마지막 작업이 있는 날로
-              </LinkButton>
-            )}
-          </div>
-        </StageLanes>
+        <DayRows footer={notice}>
+          <StageLanes>
+            <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
+              <p className="text-heading text-ink">
+                {`${shortDay(day)}에 한 작업 없음`}
+              </p>
+              {day !== lastDay && (
+                <LinkButton onClick={() => onDayOpen(lastDay)}>
+                  마지막 작업이 있는 날로
+                </LinkButton>
+              )}
+            </div>
+          </StageLanes>
+        </DayRows>
       ) : (
         <StageBoard
           day={data}
           search={search}
+          notice={notice}
           onViewChange={(view) => replaceView(project, { ...search, ...view })}
         />
       )}

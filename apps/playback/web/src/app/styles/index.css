@@ -315,6 +315,10 @@
   --radius-lg: 6px;
   --radius-xl: 8px;
 
+  --container-legend: 640px;
+  --container-one-row: 920px;
+  --container-named-counts: 1200px;
+
   --shadow-*: initial;
   --inset-shadow-*: initial;
   --drop-shadow-*: initial;

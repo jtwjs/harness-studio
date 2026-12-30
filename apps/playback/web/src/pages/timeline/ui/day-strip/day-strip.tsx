@@ -71,7 +71,7 @@ export const DayStrip = ({ project, day, today, onDayOpen }: DayStripProps) => {
   return (
     <div
       ref={measure}
-      className="grid h-10 grid-cols-[auto_auto_auto_minmax(0,1fr)] content-start gap-x-px"
+      className="grid min-h-10 grid-cols-[auto_auto_auto] content-start justify-start gap-x-px"
     >
       {width !== null && (
         <>
@@ -150,11 +150,9 @@ export const DayStrip = ({ project, day, today, onDayOpen }: DayStripProps) => {
                 <Cells days={days} />
                 <div
                   role="status"
-                  className="col-start-4 row-start-1 flex items-start gap-1 pl-3 text-label text-ink-mute"
+                  className="col-span-full row-start-2 flex items-center gap-1 pt-4 text-label text-ink-mute"
                 >
-                  <span className="py-1 break-keep">
-                    날마다의 수를 받지 못했다
-                  </span>
+                  <span>날마다의 수를 받지 못했다</span>
                   <LinkButton onClick={reset}>다시 시도</LinkButton>
                 </div>
               </>
