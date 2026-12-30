@@ -28,9 +28,9 @@
     {
       "step": 4,
       "name": "view-window",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 eea3c62"
+      "summary": "보이는 창 · 처음 여는 자리 · 하루의 수를 구한다. 테스트 eea3c62, 구현 4274303. 두 판정 모두 0"
     },
     {
       "step": 5,
