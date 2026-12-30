@@ -28,15 +28,16 @@
     {
       "step": 4,
       "name": "board-hints",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 8f3cd23"
+      "summary": "테스트 8f3cd23. 막힘 표시 옆에 글을 쓰고, 지시에서 선을 긋고, 올린 작업만 짙게 둔다. 닫은 알림과 이어짐 칸의 초점을 옮긴다"
     },
     {
       "step": 5,
       "name": "detail-reading",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 c3c5c0e"
     },
     {
       "step": 6,
