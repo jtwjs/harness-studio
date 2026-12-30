@@ -23,7 +23,8 @@
       "step": 3,
       "name": "head-merge",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 e5d1fea"
     },
     {
       "step": 4,
