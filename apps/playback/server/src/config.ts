@@ -16,6 +16,8 @@ export type Config = {
   hookLogDir: string | null;
   sessionLogDir: string | null;
   workLogFile: string;
+  /** 설치된 하네스의 폴더다. */
+  harnessDir: string | null;
   dataDir: string;
   tempRoots: string[];
 };
@@ -30,6 +32,7 @@ const SETTINGS = {
 } as const satisfies Record<FolderKey, string>;
 
 const WORK_LOG_SETTING = "PLAYBACK_WORK_LOG";
+const HARNESS_SETTING = "PLAYBACK_HARNESS_DIR";
 
 const FIXED_TEMP_ROOTS = [
   "/tmp",
@@ -56,6 +59,7 @@ export const readConfig = (
     workLogFile:
       read(WORK_LOG_SETTING) ??
       join(configDir, "claude-harness", "work-log.jsonl"),
+    harnessDir: read(HARNESS_SETTING),
     dataDir:
       read(SETTINGS.data) ?? join(stateDir, "harness-studio", "playback"),
     tempRoots: systemTempRoot

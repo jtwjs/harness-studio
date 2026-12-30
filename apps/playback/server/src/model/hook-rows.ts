@@ -118,7 +118,8 @@ const countBlocks = (blocks: Block[]): BlockCounts => {
   };
 };
 
-const dayKey = (date: Date) =>
+/** 이 컴퓨터의 시간대로 본 `YYYY-MM-DD`다. */
+export const dayKey = (date: Date) =>
   [
     date.getFullYear(),
     String(date.getMonth() + 1).padStart(2, "0"),

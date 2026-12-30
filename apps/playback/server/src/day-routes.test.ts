@@ -1,0 +1,448 @@
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import {
+  chmodSync,
+  closeSync,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  readdirSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+  writeSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import { dayRecords, recordedDay } from "../fixtures/day-records.ts";
+import {
+  denyLine,
+  hookLine,
+  type RecordDirs,
+  type Records,
+  toolUse,
+  userText,
+  writeRecords,
+} from "../fixtures/records.ts";
+import type {
+  ApiError,
+  DayResponse,
+  ProjectsResponse,
+  StatusResponse,
+} from "./contract.ts";
+import { createPlayback } from "./routes.ts";
+
+const NOW = new Date(2026, 11, 20, 12);
+const DAY = "2026-12-19";
+const DAY_BEFORE = "2026-12-18";
+const SHOP_DAY = `/api/projects/sample-shop/days/${DAY}`;
+
+let dir: string;
+let dirs: RecordDirs;
+let log: ReturnType<typeof spyOn<Console, "log">>;
+
+const write = (records: Records) => {
+  dirs = writeRecords(dir, records);
+  for (const { repo } of records.repos) {
+    mkdirSync(join(dirs.repos, repo, ".git"), { recursive: true });
+  }
+};
+
+type Settings = {
+  sessionLogDir?: string | null;
+  tempRoots?: string[];
+  harnessDir?: string | null;
+};
+
+const handlerWith = ({
+  sessionLogDir = dirs.sessions,
+  tempRoots = [],
+  harnessDir = null,
+}: Settings = {}) =>
+  createPlayback({
+    config: {
+      ruleLogDir: dirs.ruleLog,
+      hookLogDir: dirs.hookLog,
+      sessionLogDir,
+      workLogFile: dirs.workLog,
+      harnessDir,
+      dataDir: join(dir, "data"),
+      tempRoots,
+    },
+    home: join(dir, "home"),
+    now: () => NOW,
+  }).handle;
+
+const ask = async <Body>(path: string, handler = handlerWith()) => {
+  const response = await handler(new Request(`http://127.0.0.1:4310${path}`));
+  if (response === null) throw new Error("앱이 맡지 않은 경로다");
+
+  return { status: response.status, body: (await response.json()) as Body };
+};
+const dayOf = async (path: string, handler = handlerWith()) =>
+  (await ask<DayResponse>(path, handler)).body;
+const projectsOf = async (handler = handlerWith()) =>
+  (await ask<ProjectsResponse>("/api/projects", handler)).body.projects;
+
+const filesIn = (folder: string) =>
+  readdirSync(folder, { recursive: true, encoding: "utf8" })
+    .map((name) => join(folder, name))
+    .filter((path) => statSync(path).isFile());
+
+const sessionFile = (project: string, session: string) =>
+  join(dirs.sessions, project, `${session}.jsonl`);
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "playback-day-"));
+  write(dayRecords(NOW, join(dir, "repos")));
+  log = spyOn(console, "log").mockImplementation(() => undefined);
+});
+
+afterEach(() => {
+  log.mockRestore();
+  chmodSync(dirs.sessions, 0o755);
+  rmSync(dir, { recursive: true, force: true });
+});
+
+test("고른 날은 만든 기록의 하루다", () => {
+  expect(recordedDay(NOW)).toEqual(new Date(2026, 11, 19));
+});
+
+describe("프로젝트 목록 경로", () => {
+  test("프로젝트마다 이름과 마지막으로 일한 날을 낸다", async () => {
+    expect(await projectsOf()).toEqual([
+      {
+        key: "sample-notes",
+        name: "sample-notes",
+        short: "SN",
+        colorIndex: 0,
+        lastDay: DAY,
+      },
+      {
+        key: "sample-shop",
+        name: "sample-shop",
+        short: "SS",
+        colorIndex: 1,
+        lastDay: DAY,
+      },
+    ]);
+  });
+
+  describe("행동이 하나도 없는 프로젝트가 있는 경우", () => {
+    test("마지막 날을 비워 낸다", async () => {
+      const records = dayRecords(NOW, join(dir, "repos"));
+      write({
+        ...records,
+        repos: [...records.repos, { repo: "sample-empty", ruleFiles: [] }],
+        sessions: [
+          ...records.sessions,
+          {
+            project: "sample-empty",
+            session: "empty-0001",
+            lines: [
+              userText({
+                sessionId: "empty-0001",
+                cwd: join(dir, "repos", "sample-empty"),
+              }),
+            ],
+          },
+        ],
+      });
+
+      expect(
+        (await projectsOf()).map(({ key, lastDay }) => [key, lastDay]),
+      ).toEqual([
+        ["sample-empty", null],
+        ["sample-notes", DAY],
+        ["sample-shop", DAY],
+      ]);
+    });
+  });
+
+  describe("임시 폴더에서 시작한 세션만 있는 경우", () => {
+    test("프로젝트를 내지 않는다", async () => {
+      expect(await projectsOf(handlerWith({ tempRoots: [dir] }))).toEqual([]);
+    });
+  });
+});
+
+describe("하루 경로", () => {
+  test("그날의 모든 세션과 맡긴 에이전트의 행동을 작업으로 묶어 낸다", async () => {
+    const { status, body } = await ask<DayResponse>(SHOP_DAY);
+
+    expect(status).toBe(200);
+    expect(body).toMatchObject({
+      project: "sample-shop",
+      day: DAY,
+      hasStageRecord: true,
+      unreadAgentFiles: 0,
+    });
+    expect(body.actions).toHaveLength(66);
+    expect(
+      body.actions.filter(({ delegated }) => delegated !== null),
+    ).toHaveLength(12);
+    expect(
+      body.actions.filter(
+        ({ delegated }) => delegated !== null && delegated.by === null,
+      ),
+    ).toEqual([]);
+    expect(
+      body.works
+        .map(({ key, name, nameFrom, kind }) => [key, name, nameFrom, kind])
+        .sort(),
+    ).toMatchObject([
+      ["b:feature/search-box", "feature/search-box", "branch", "work"],
+      [
+        expect.stringContaining("feature/stock-alert"),
+        expect.any(String),
+        "branch",
+        "work",
+      ],
+      ["s:day-0004", expect.any(String), "session", "session"],
+      ["t:cart-total", "장바구니 합계 고치기", "title", "work"],
+    ]);
+  });
+
+  test("다른 프로젝트의 같은 트랙에 적힌 이름을 가져오지 않는다", async () => {
+    const { works, actions } = await dayOf(
+      `/api/projects/sample-notes/days/${DAY}`,
+    );
+
+    expect(actions).toHaveLength(4);
+    expect(works).toMatchObject([{ key: "t:cart-total", nameFrom: "track" }]);
+  });
+
+  test("폴더의 경로와 명령을 싣지 않는다", async () => {
+    const texts = [
+      JSON.stringify(await projectsOf()),
+      JSON.stringify(await dayOf(SHOP_DAY)),
+    ];
+
+    for (const text of texts) {
+      expect(text).not.toContain(dir);
+      expect(text).not.toContain("echo sample");
+    }
+  });
+
+  describe("그날에 한 행동이 없는 경우", () => {
+    test("오류가 아니라 빈 하루를 낸다", async () => {
+      const { status, body } = await ask<DayResponse>(
+        "/api/projects/sample-shop/days/2026-12-20",
+      );
+
+      expect(status).toBe(200);
+      expect(body).toMatchObject({ works: [], actions: [], instructions: [] });
+    });
+  });
+
+  describe("지운 훅의 막음이 두 기록에 남아 있는 경우", () => {
+    test("막음으로 내지 않는다", async () => {
+      const records = dayRecords(NOW, join(dir, "repos"));
+      const call = "toolu_day-0004_1_1";
+      const removed = { repo: "sample-shop", session: "day-0004", call };
+      write({
+        ...records,
+        ruleLog: [
+          ...records.ruleLog,
+          denyLine({ ...removed, rule: "whole-read", hook: "whole-read" }),
+        ],
+        hookLog: [
+          ...records.hookLog,
+          hookLine({ ...removed, at: `${DAY}T10:00:00`, hook: "whole-read" }),
+        ],
+      });
+      const { actions } = await dayOf(SHOP_DAY);
+
+      expect(actions.find((action) => action.call === call)?.blocks).toEqual(
+        [],
+      );
+    });
+  });
+
+  describe("맡긴 에이전트의 파일 하나를 읽을 권한이 없는 경우", () => {
+    test("읽은 행동은 내고 못 읽은 파일의 수를 낸다", async () => {
+      const [agentFile = ""] = filesIn(dirs.sessions).filter(
+        (path) => path.includes("subagents") && path.endsWith(".jsonl"),
+      );
+      chmodSync(agentFile, 0o000);
+      const { actions, unreadAgentFiles } = await dayOf(SHOP_DAY);
+
+      expect(actions).toHaveLength(60);
+      expect(unreadAgentFiles).toBe(1);
+    });
+  });
+
+  describe("그날이 되기 전에 마지막으로 고친 세션 파일이 있는 경우", () => {
+    test("그 파일을 읽지 않는다", async () => {
+      const old = new Date(2026, 11, 18, 23);
+      utimesSync(sessionFile("sample-shop", "day-0004"), old, old);
+
+      expect((await dayOf(SHOP_DAY)).works.map(({ key }) => key)).not.toContain(
+        "s:day-0004",
+      );
+    });
+  });
+
+  describe("이른 날을 열고 늦은 날을 연 뒤 이른 날을 다시 여는 경우", () => {
+    test("앞서 읽은 파일의 값을 그대로 쓴다", async () => {
+      const cwd = join(dir, "repos", "sample-shop");
+      const lineOf = (call: string, hour: number) =>
+        toolUse({
+          sessionId: "early-0001",
+          cwd,
+          call,
+          timestamp: new Date(2026, 11, 18, hour).toISOString(),
+        });
+      const records = dayRecords(NOW, join(dir, "repos"));
+      write({
+        ...records,
+        sessions: [
+          ...records.sessions,
+          {
+            project: "sample-shop",
+            session: "early-0001",
+            lines: [lineOf("toolu_early", 10)],
+            subagents: [
+              {
+                agent: "early",
+                toolUseId: "toolu_early",
+                lines: [lineOf("toolu_early_help", 11)],
+              },
+            ],
+          },
+        ],
+      });
+      const early = filesIn(dirs.sessions).filter((path) =>
+        path.includes("early"),
+      );
+      const changed = new Date(2026, 11, 18, 12);
+      for (const file of early) utimesSync(file, changed, changed);
+      const handler = handlerWith();
+      const path = `/api/projects/sample-shop/days/${DAY_BEFORE}`;
+
+      const before = await dayOf(path, handler);
+      expect(before.actions.map(({ call }) => call)).toContain(
+        "toolu_early_help",
+      );
+      await dayOf(SHOP_DAY, handler);
+      for (const file of early.filter((each) => each.includes("subagents"))) {
+        if (file.endsWith(".jsonl")) chmodSync(file, 0o000);
+      }
+
+      expect((await dayOf(path, handler)).actions).toEqual(before.actions);
+    });
+  });
+
+  describe("날의 꼴이 틀리거나 없는 날인 경우", () => {
+    test("잘못된 요청으로 답한다", async () => {
+      for (const day of ["2026-13-01", "2026-02-30", "2026-1-1", "today"]) {
+        expect(
+          await ask<ApiError>(`/api/projects/sample-shop/days/${day}`),
+        ).toEqual({ status: 400, body: { error: "bad-request" } });
+      }
+    });
+  });
+
+  describe("모르는 프로젝트인 경우", () => {
+    test("없다고 답한다", async () => {
+      expect(await ask<ApiError>(`/api/projects/nowhere/days/${DAY}`)).toEqual({
+        status: 404,
+        body: { error: "not-found" },
+      });
+    });
+  });
+});
+
+describe("세션 기록 폴더를 읽지 못하는 경우", () => {
+  test("빈 답이 아니라 읽지 못했다고 답한다", async () => {
+    const refused: { status: number; body: ApiError } = {
+      status: 500,
+      body: { error: "unreadable" },
+    };
+    const missing = handlerWith({ sessionLogDir: join(dir, "nowhere") });
+
+    expect(await ask<ApiError>("/api/projects", missing)).toEqual(refused);
+    expect(await ask<ApiError>(SHOP_DAY, missing)).toEqual(refused);
+
+    chmodSync(dirs.sessions, 0o000);
+    expect(await ask<ApiError>("/api/projects")).toEqual(refused);
+    expect(await ask<ApiError>(SHOP_DAY)).toEqual(refused);
+  });
+});
+
+describe("읽는 동안 기록이 자라는 경우", () => {
+  test("읽기 전용인 기록을 열고, 덧붙은 줄이 다음 답에 든다", async () => {
+    const [hookFile = ""] = filesIn(dirs.hookLog);
+    const appending = openSync(hookFile, "a");
+    const files = filesIn(dir);
+    for (const file of files) chmodSync(file, 0o444);
+    const handler = handlerWith();
+    const call = "toolu_day-0004_1_1";
+    const blocksOf = async () =>
+      (await dayOf(SHOP_DAY, handler)).actions.find(
+        (action) => action.call === call,
+      )?.blocks;
+
+    try {
+      expect(await blocksOf()).toEqual([]);
+      writeSync(
+        appending,
+        `${hookLine({
+          at: `${DAY}T10:00:00`,
+          repo: "sample-shop",
+          session: "day-0004",
+          hook: "late-guard",
+          call,
+        })}\n`,
+      );
+      expect(await blocksOf()).toEqual([{ hook: "late-guard", again: false }]);
+    } finally {
+      closeSync(appending);
+    }
+    expect(filesIn(dir)).toEqual(files);
+  });
+});
+
+describe("하네스 기록의 판 번호", () => {
+  const recordsOf = async (harnessDir: string | null) =>
+    (await ask<StatusResponse>("/api/status", handlerWith({ harnessDir }))).body
+      .records;
+  const harnessWith = (text: string) => {
+    const harness = join(dir, "harness");
+    mkdirSync(harness, { recursive: true });
+    writeFileSync(join(harness, "records.json"), text);
+
+    return harness;
+  };
+
+  test("설치된 하네스가 아는 판보다 높아도 두 번호를 낸다", async () => {
+    expect(await recordsOf(harnessWith('{"version":9}'))).toEqual({
+      known: 3,
+      found: 9,
+    });
+  });
+
+  describe("설정이 비었거나 파일이 없거나 번호를 읽을 수 없는 경우", () => {
+    test("찾은 번호를 비워 낸다", async () => {
+      const unknown = { known: 3, found: null };
+
+      expect(await recordsOf(null)).toEqual(unknown);
+      expect(await recordsOf(join(dir, "nowhere"))).toEqual(unknown);
+      expect(await recordsOf(harnessWith("{"))).toEqual(unknown);
+      expect(await recordsOf(harnessWith('{"version":"셋"}'))).toEqual(unknown);
+    });
+  });
+});
+
+describe("서버 로그", () => {
+  test("경로의 꼴만 쓰고 프로젝트 이름과 날을 쓰지 않는다", async () => {
+    await projectsOf();
+    await dayOf(SHOP_DAY);
+    const logged = JSON.stringify(log.mock.calls);
+
+    expect(logged).toContain("/api/projects ");
+    expect(logged).toContain("/api/projects/:project/days/:day");
+    expect(logged).not.toContain("sample-shop");
+    expect(logged).not.toContain(DAY);
+  });
+});

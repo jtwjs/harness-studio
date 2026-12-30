@@ -66,6 +66,13 @@
       "status": "completed",
       "tdd": true,
       "summary": "프로젝트 목록과 하루의 경로, 하네스 기록의 판 번호를 낸다. 테스트 c06d941, 구현 908f203. 두 판정 모두 0"
+    },
+    {
+      "step": 10,
+      "name": "session-places",
+      "status": "pending",
+      "tdd": true,
+      "summary": "테스트 6d9e6a8"
     }
   ]
 }

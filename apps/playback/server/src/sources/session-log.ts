@@ -27,7 +27,14 @@ export type SessionEvent =
       /** 경로를 뺀 파일이나 폴더의 이름이다. */
       targetName: string | null;
     } & Place)
-  | { kind: "result"; call: string; failed: boolean; atMs: number }
+  | {
+      kind: "result";
+      call: string;
+      failed: boolean;
+      /** 허락과 거절을 가르지 않는다. */
+      userDecided: boolean;
+      atMs: number;
+    }
   | ({ kind: "user"; atMs: number } & Place);
 
 export type SessionEvents = {
@@ -130,11 +137,27 @@ const userEvent = (line: Fields, atMs: number): SessionEvent => ({
   ...placeOf(line),
 });
 
-const resultEvent = (block: Fields, atMs: number): SessionEvent | null => {
+const isUserDecided = (line: Fields) => {
+  const source = textOf(fieldsOf(line.permissionDecision).source);
+
+  return source !== null && source.startsWith("user_");
+};
+
+const resultEvent = (
+  line: Fields,
+  block: Fields,
+  atMs: number,
+): SessionEvent | null => {
   const call = textOf(block.tool_use_id);
   if (call === null) return null;
 
-  return { kind: "result", call, failed: block.is_error === true, atMs };
+  return {
+    kind: "result",
+    call,
+    failed: block.is_error === true,
+    userDecided: isUserDecided(line),
+    atMs,
+  };
 };
 
 /** 꼭 있어야 할 값이 없는 행동은 `null`이다. */
@@ -147,7 +170,7 @@ const eventsOf = (line: Fields, atMs: number): (SessionEvent | null)[] => {
     case "user": {
       const results = blocksOf(line, "tool_result");
       if (results.length > 0) {
-        return results.map((block) => resultEvent(block, atMs));
+        return results.map((block) => resultEvent(line, block, atMs));
       }
 
       return isTypedText(line) ? [userEvent(line, atMs)] : [];

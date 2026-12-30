@@ -42,9 +42,9 @@
     {
       "step": 6,
       "name": "timeline-page",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 83e1a05"
+      "summary": "주소로 여는 타임라인 화면의 틀을 만든다. 테스트 83e1a05, 구현 b87c63a. 두 판정 모두 0"
     },
     {
       "step": 7,
@@ -61,6 +61,12 @@
     {
       "step": 9,
       "name": "action-detail",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 10,
+      "name": "session-places",
       "status": "pending",
       "tdd": true
     }

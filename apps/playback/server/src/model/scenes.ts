@@ -41,7 +41,8 @@ const patternOf = (deny: Deny, rowOf: RowOf) => {
   return rule === rowOf(deny) ? "" : rule;
 };
 
-const ruleKeyOf = (deny: Deny, rowOf: RowOf) => {
+/** 같은 규칙이면 같은 글자다. 훅을 모르는 거절은 규칙 값까지 같아야 한다. */
+export const ruleKeyOf = (deny: Deny, rowOf: RowOf) => {
   const row = rowOf(deny);
 
   return JSON.stringify(row === "" ? [row, deny.rule] : [row]);
@@ -56,7 +57,10 @@ const resultOf = (events: SessionEvent[], call: string) =>
     .find((event) => event.call === call);
 
 /** 막힌 호출과 같은 메시지의 호출은 거절을 보기 전에 낸 것이라 건너뛴다. */
-const findNext = (events: SessionEvent[], blocked: CallEvent): FoundNext => {
+export const findNext = (
+  events: SessionEvent[],
+  blocked: CallEvent,
+): FoundNext => {
   const start = resultOf(events, blocked.call) ?? blocked;
   const later = events.slice(events.indexOf(start) + 1);
   const next = later
