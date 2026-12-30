@@ -1,12 +1,11 @@
-import { createReadStream } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
-import { createInterface } from "node:readline";
 import type { MadeKey } from "../contract.ts";
 import {
   type Fields,
   fieldsOf,
   isFields,
+  type LogLine,
   parseJson,
   readLines,
   textOf,
@@ -68,6 +67,9 @@ export type SessionTexts = {
   /** 막힌 호출의 결과 줄이 없으면 `null`이다. */
   said: string | null;
 };
+
+/** 줄에서 값을 추리는 코드를 고쳐 나오는 값이 달라지면 올린다. 색인이 이 수로 다시 읽을 파일을 안다. */
+export const READER_VERSION = 1;
 
 const SESSION_EXTENSION = ".jsonl";
 const AGENT_INFO_EXTENSION = ".meta.json";
@@ -249,31 +251,73 @@ const isTypedLine = (line: Fields) =>
   blocksOf(line, "tool_result").length === 0 &&
   isTypedText(line);
 
-/** 읽지 못한 파일의 값은 모두 `null`이다. */
-export const readFirstFacts = async (file: string): Promise<FirstFacts> => {
-  const stream = createReadStream(file);
-  let startFolder: string | null = null;
-  let firstTyped: string | null = null;
+export type SessionLine = {
+  /** 줄의 글이 그대로 들어 있어 담아 두지 않는다. */
+  fields: Fields;
+  events: SessionEvent[];
+  broken: boolean;
+};
 
-  try {
-    for await (const text of createInterface({ input: stream })) {
-      const line = fieldsOf(parseJson(text)?.value);
-      startFolder ??= textOf(line.cwd);
-      if (firstTyped === null && isTypedLine(line)) {
-        firstTyped = messageText(line);
-      }
-      if (startFolder !== null && firstTyped !== null) break;
-    }
-  } catch {
-    return { startFolder: null, briefName: null };
-  } finally {
-    stream.destroy();
-  }
+export const parseSessionLine = ({
+  text,
+  unterminated,
+}: LogLine): SessionLine => {
+  const json = parseJson(text);
+  const events = json && parseLine(json.value);
 
   return {
-    startFolder,
-    briefName: BRIEF_NAME.exec(firstTyped ?? "")?.[0] ?? null,
+    fields: fieldsOf(json?.value),
+    events: events ?? [],
+    broken: events === null && (json !== null || !unterminated),
   };
+};
+
+export type FoundFacts = {
+  startFolder: string | null;
+  /** 사람이 친 글이 아직 나오지 않았으면 `null`이다. */
+  firstTyped: { briefName: string | null } | null;
+};
+
+export const NOTHING_FOUND: FoundFacts = {
+  startFolder: null,
+  firstTyped: null,
+};
+
+const firstTypedIn = (line: Fields): FoundFacts["firstTyped"] =>
+  isTypedLine(line)
+    ? { briefName: BRIEF_NAME.exec(messageText(line))?.[0] ?? null }
+    : null;
+
+export const addFacts = (
+  { startFolder, firstTyped }: FoundFacts,
+  line: Fields,
+): FoundFacts => ({
+  startFolder: startFolder ?? textOf(line.cwd),
+  firstTyped: firstTyped ?? firstTypedIn(line),
+});
+
+export const factsFrom = ({
+  startFolder,
+  firstTyped,
+}: FoundFacts): FirstFacts => ({
+  startFolder,
+  briefName: firstTyped?.briefName ?? null,
+});
+
+/** 읽지 못한 파일의 값은 모두 `null`이다. */
+export const readFirstFacts = async (file: string): Promise<FirstFacts> => {
+  let found = NOTHING_FOUND;
+
+  try {
+    for await (const line of readLines(file)) {
+      found = addFacts(found, parseSessionLine(line).fields);
+      if (found.startFolder !== null && found.firstTyped !== null) break;
+    }
+  } catch {
+    return factsFrom(NOTHING_FOUND);
+  }
+
+  return factsFrom(found);
 };
 
 export const findSessionFiles = async (
@@ -338,26 +382,11 @@ const withoutRepeatedCalls = (events: SessionEvent[]) => {
   });
 };
 
-const collectEvents = async (
-  file: string,
-  see: (line: Fields) => void,
-): Promise<SessionEvents | null> => {
-  const read: SessionEvent[] = [];
-  let brokenLines = 0;
-
-  try {
-    for await (const { text, unterminated } of readLines(file)) {
-      const json = parseJson(text);
-      const parsed = json && parseLine(json.value);
-      if (parsed) {
-        read.push(...parsed);
-        see(fieldsOf(json.value));
-      } else if (json || !unterminated) brokenLines += 1;
-    }
-  } catch {
-    return null;
-  }
-
+/** `read`는 파일의 줄 차례다. */
+export const sessionOf = (
+  read: SessionEvent[],
+  brokenLines: number,
+): SessionEvents => {
   const events = withoutRepeatedCalls(read);
   const lastMs = events
     .filter((event) => event.kind !== "user")
@@ -368,6 +397,27 @@ const collectEvents = async (
     lastMs: lastMs === -Infinity ? null : lastMs,
     brokenLines,
   };
+};
+
+const collectEvents = async (
+  file: string,
+  see: (line: Fields) => void,
+): Promise<SessionEvents | null> => {
+  const read: SessionEvent[] = [];
+  let brokenLines = 0;
+
+  try {
+    for await (const line of readLines(file)) {
+      const { fields, events, broken } = parseSessionLine(line);
+      read.push(...events);
+      if (broken) brokenLines += 1;
+      else see(fields);
+    }
+  } catch {
+    return null;
+  }
+
+  return sessionOf(read, brokenLines);
 };
 
 export const readSession = (file: string): Promise<SessionEvents | null> =>

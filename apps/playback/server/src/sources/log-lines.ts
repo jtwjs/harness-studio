@@ -44,17 +44,28 @@ export const splitLines = (text: string): LogLine[] => {
 
 const NEWLINE = 0x0a;
 
-/** 큰 파일을 통째로 올리지 않고 조각마다 줄을 낸다. 읽지 못하면 던진다. */
-export async function* readLines(path: string): AsyncGenerator<LogLine> {
-  const chunks: AsyncIterable<Buffer> = createReadStream(path);
+/** 자리는 파일의 바이트로 센다. `end`는 줄바꿈의 다음이다. */
+export type PlacedLine = LogLine & { start: number; end: number };
+
+/** 큰 파일을 통째로 올리지 않고 조각마다 줄을 낸다. `from`은 줄이 시작하는 자리여야 한다. 읽지 못하면 던진다. */
+export async function* readLines(
+  path: string,
+  from = 0,
+): AsyncGenerator<PlacedLine> {
+  const chunks: AsyncIterable<Buffer> = createReadStream(path, { start: from });
+  let nextStart = from;
   /** 글자가 조각의 경계에 걸릴 수 있어, 줄이 끝날 때까지 바이트로 둔다. */
   let pending: Buffer[] = [];
 
-  const takeLine = (unterminated: boolean): LogLine[] => {
-    const text = Buffer.concat(pending).toString("utf8");
+  const takeLine = (unterminated: boolean): PlacedLine[] => {
+    const bytes = Buffer.concat(pending);
+    const text = bytes.toString("utf8");
+    const start = nextStart;
+    const end = start + bytes.length + (unterminated ? 0 : 1);
     pending = [];
+    nextStart = end;
 
-    return text.trim() === "" ? [] : [{ text, unterminated }];
+    return text.trim() === "" ? [] : [{ text, unterminated, start, end }];
   };
 
   for await (const chunk of chunks) {

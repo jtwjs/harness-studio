@@ -1,0 +1,230 @@
+import { createHash } from "node:crypto";
+import { open, stat } from "node:fs/promises";
+import type { StatusResponse } from "../contract.ts";
+import { mapInBatches } from "./file-memory.ts";
+import { type PlacedLine, readLines } from "./log-lines.ts";
+import {
+  createIndexQueries,
+  type FileStamp,
+  type FileUpdate,
+  type IndexQueries,
+  type LineNote,
+  openIndexStore,
+  type PlacedEvent,
+} from "./session-index-store.ts";
+import {
+  addFacts,
+  type FirstFacts,
+  type FoundFacts,
+  parseSessionLine,
+  READER_VERSION,
+  type SessionEvents,
+} from "./session-log.ts";
+
+export type SessionIndex = {
+  /** 넘긴 파일만 지금 크기와 고친 때에 맞춘다. 같은 파일을 맞추는 일은 함께 기다린다. */
+  refresh: (files: string[]) => Promise<void>;
+  /** 목록에 없는 파일을 색인에서 뺀 뒤 남은 파일을 모두 맞춘다. */
+  refreshAll: (files: string[]) => Promise<void>;
+  /** 맞춘 적이 없거나 읽지 못한 파일은 `null`이다. */
+  eventsOf: (file: string) => SessionEvents | null;
+  /** 맞춘 적이 없거나 읽지 못한 파일은 `null`이다. */
+  factsOf: (file: string) => FirstFacts | null;
+  /** 겹친 부른 번호는 가장 이른 때 하나다. */
+  callTimesOf: (files: string[]) => { call: string; atMs: number }[];
+  /** 여러 파일에 있으면 가장 이른 때의 파일이다. */
+  fileOf: (call: string) => string | null;
+  state: () => StatusResponse["index"];
+  close: () => void;
+};
+
+type ReadPart = Pick<FileUpdate, "events" | "notes"> & { end: number };
+type Stats = Pick<FileStamp, "size" | "mtimeMs">;
+type Progress = { totalFiles: number; readFiles: number };
+
+const FINGERPRINT_BYTES = 4096;
+
+/** 자리 바로 앞의 바이트만 본다. 그보다 앞이 바뀐 것은 모른다. */
+const fingerprintAt = async (path: string, end: number): Promise<string> => {
+  const length = Math.min(FINGERPRINT_BYTES, end);
+  const handle = await open(path);
+
+  try {
+    const { buffer, bytesRead } = await handle.read(
+      Buffer.alloc(length),
+      0,
+      length,
+      end - length,
+    );
+
+    return createHash("sha256")
+      .update(buffer.subarray(0, bytesRead))
+      .digest("hex");
+  } finally {
+    await handle.close();
+  }
+};
+
+const findStart = async (
+  path: string,
+  size: number,
+  before: FileStamp | null,
+): Promise<number> => {
+  const canContinue =
+    before !== null &&
+    before.readerVersion === READER_VERSION &&
+    size > before.size &&
+    (await fingerprintAt(path, before.end)) === before.fingerprint;
+
+  return canContinue ? before.end : 0;
+};
+
+const notesOf = (
+  { start: lineStart }: PlacedLine,
+  broken: boolean,
+  before: FoundFacts,
+  after: FoundFacts,
+): LineNote[] => [
+  ...(broken ? [{ lineStart, kind: "broken", value: null } as const] : []),
+  ...(before.startFolder === after.startFolder
+    ? []
+    : [{ lineStart, kind: "start-folder", value: after.startFolder } as const]),
+  ...(before.firstTyped !== null || after.firstTyped === null
+    ? []
+    : [
+        {
+          lineStart,
+          kind: "first-typed",
+          value: after.firstTyped.briefName,
+        } as const,
+      ]),
+];
+
+const readPart = async (
+  path: string,
+  from: number,
+  known: FoundFacts,
+): Promise<ReadPart> => {
+  const events: PlacedEvent[] = [];
+  const notes: LineNote[] = [];
+  let found = known;
+  let end = from;
+
+  for await (const line of readLines(path, from)) {
+    const parsed = parseSessionLine(line);
+    const after = addFacts(found, parsed.fields);
+    events.push(
+      ...parsed.events.map((event, nth) => ({
+        lineStart: line.start,
+        nth,
+        event,
+      })),
+    );
+    notes.push(...notesOf(line, parsed.broken, found, after));
+    found = after;
+    if (!line.unterminated) end = line.end;
+  }
+
+  return { events, notes, end };
+};
+
+const isCurrent = (stamp: FileStamp | null, { size, mtimeMs }: Stats) =>
+  stamp?.size === size &&
+  stamp.mtimeMs === mtimeMs &&
+  stamp.readerVersion === READER_VERSION;
+
+const readUpdate = async (
+  store: IndexQueries,
+  path: string,
+  { size, mtimeMs }: Stats,
+  before: FileStamp | null,
+): Promise<FileUpdate> => {
+  const from = await findStart(path, size, before);
+  const { events, notes, end } = await readPart(
+    path,
+    from,
+    store.factsBefore(path, from),
+  );
+  const fingerprint = await fingerprintAt(path, end);
+
+  return {
+    path,
+    before,
+    from,
+    stamp: { size, mtimeMs, readerVersion: READER_VERSION, end, fingerprint },
+    events,
+    notes,
+  };
+};
+
+const createMatcher = (store: IndexQueries) => {
+  const running = new Map<string, Promise<void>>();
+
+  /** 읽는 사이에 다른 서버가 고쳐 다시 해야 하면 `false`다. */
+  const tryMatch = async (path: string): Promise<boolean> => {
+    const before = store.stampOf(path);
+    const stats = await stat(path).catch(() => null);
+    if (stats !== null && isCurrent(before, stats)) return true;
+
+    const update =
+      stats && (await readUpdate(store, path, stats, before).catch(() => null));
+    if (update !== null) return store.write(update);
+    await store.remove(path);
+
+    return true;
+  };
+
+  const match = async (path: string): Promise<void> => {
+    while (!(await tryMatch(path)));
+  };
+
+  return (path: string): Promise<void> => {
+    const joined = running.get(path);
+    if (joined) return joined;
+
+    const matching = match(path).finally(() => running.delete(path));
+    running.set(path, matching);
+
+    return matching;
+  };
+};
+
+/** 세션 기록에서 추린 값을 자료 폴더에 두고, 바뀐 파일만 다시 읽는다. */
+export const openSessionIndex = (
+  settings: Parameters<typeof openIndexStore>[0],
+): Promise<SessionIndex> => {
+  const { db, problem } = openIndexStore(settings);
+  const store = createIndexQueries(db);
+  const match = createMatcher(store);
+  let isReady = false;
+  let shown: Progress = { totalFiles: 0, readFiles: 0 };
+
+  return Promise.resolve({
+    refresh: async (files) => {
+      await mapInBatches([...new Set(files)], match);
+    },
+    refreshAll: async (files) => {
+      const wanted = [...new Set(files)];
+      const progress = { totalFiles: wanted.length, readFiles: 0 };
+      if (!isReady) shown = progress;
+
+      await store.keepOnly(wanted);
+      await mapInBatches(wanted, async (file) => {
+        await match(file);
+        progress.readFiles += 1;
+      });
+      shown = progress;
+      isReady = true;
+    },
+    eventsOf: store.eventsOf,
+    factsOf: store.factsOf,
+    callTimesOf: store.callTimesOf,
+    fileOf: store.fileOf,
+    state: () => ({
+      state: isReady ? "ready" : "building",
+      ...shown,
+      problem,
+    }),
+    close: store.close,
+  });
+};
