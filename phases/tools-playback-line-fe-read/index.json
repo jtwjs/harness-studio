@@ -15,7 +15,8 @@
       "step": 2,
       "name": "made-marks",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 57826ab"
     },
     {
       "step": 3,
