@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "activity-query",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 100aac4"
+      "summary": "테스트 100aac4 · 30일의 수를 받는 요청과, 수를 띠의 진하기와 읽는 글로 바꾸는 함수를 더했다"
     },
     {
       "step": 2,
