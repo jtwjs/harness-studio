@@ -77,9 +77,9 @@
     {
       "step": 11,
       "name": "chain-fit",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 89fc0b7"
+      "summary": "긴 명령을 세 줄로 접고 보인 글의 머리말을 뺀다. 테스트 89fc0b7, 구현 f704987. 두 판정 모두 0"
     }
   ]
 }
