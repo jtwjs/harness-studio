@@ -22,12 +22,15 @@
 ## 작업
 
 - 라우터를 앱에 단다. `apps/playback/web/src/routes/p.$project.timeline.tsx`와 `/`. 라우트 파일은 페이지를 잇기만 한다. 갈 곳을 고르는 일은 `apps/playback/web/src/pages/timeline/model/latest-project.ts`가 한다. `/`와 모르는 주소는 마지막 날이 가장 늦은 프로젝트의 타임라인으로 보낸다. `/parts`의 갈래는 그대로 먼저 본다
-- `apps/playback/web/src/pages/timeline/model/timeline-search.ts`: 주소의 값 `day` · `work` · `action` · `at`(가운데의 때) · `span`(보이는 길이). 꼴이 틀린 값은 뺀다. 프로젝트와 날은 다른 화면으로 옮겨 가는 것이라 push, 나머지는 replace다. `day`가 없으면 그 프로젝트의 `lastDay`다. `work`가 없으면 `firstView`가 고른 것이고, 「모든 작업」은 `work=all`이다
+- `apps/playback/web/src/pages/timeline/model/timeline-search.ts`: 주소의 값 `day` · `work` · `action` · `at`(가운데의 때) · `span`(보이는 길이). 꼴이 틀린 값은 뺀다. 프로젝트와 날은 다른 화면으로 옮겨 가는 것이라 push, 나머지는 replace다. `day`가 없으면 그 프로젝트의 `lastDay`다. `work`가 없으면 `firstView`가 고른 것이고, 「모든 작업」은 `work=all`이다. `at`은 밀리초로 센 때, `span`은 밀리초로 센 길이다. 라우터는 부모 라우트의 거르지 않은 값을 합쳐 준다. 뺄 값은 지우지 말고 `undefined`로 준다
 - `apps/playback/web/src/shared/ui/async-boundary/`: `AsyncBoundary`(`pendingFallback` · `rejectedFallback({ error, reset })`). 있던 `@suspensive/react`를 쓴다. 두는 자리는 react-components.md의 `fail-boundary-places`를 따른다
 - `apps/playback/web/src/pages/timeline/ui/timeline-page/`: 껍데기에 프로젝트와 탭을 넘기고, 본문은 상태마다 전이표의 글을 보인다. 앞뒤 날 단추로 날을 바꾼다. 날짜 띠의 30일은 아직 두지 않는다. 정상의 본문은 다음 step의 자리만 둔다
-- 주소의 프로젝트나 작업이나 행동이 기록에 없으면 그 값을 빼고 화면 위 띠에 알린다. 받기 전에는 없다고 말하지 않는다
-- 다시 받다 실패하면 앞의 값을 두고 「오래된 값」을 보인다
-- `.claude/rules/frontend.md`의 「주소에 담을 상태」 행과 `app.test.tsx`의 첫 화면 단언은 결정이 바뀐 것이라 검증 세션이 넘기기 전에 고친다
+- 단추의 이름은 「앞날」 · 「뒷날」이다. 일한 적이 없는 프로젝트(`lastDay`가 `null`)는 「이 프로젝트에 한 작업 없음」만 보이고 날의 단추를 두지 않는다
+- 프로젝트 목록을 못 쓰면 본문은 껍데기의 전이표대로다: 서버가 답하지 않음 「서버에 닿지 못했다」와 「다시 시도」 · 폴더는 읽혔고 프로젝트가 없음 「읽은 기록에 프로젝트가 없다」와 읽은 폴더의 경로와 「다시 읽기」 · 읽은 기록 폴더가 하나도 없음 「아직 읽은 폴더가 없다」와 폴더마다의 설정 이름과 까닭과 할 일
+- 읽은 폴더는 `/api/status`의 `folders`로 채운다. 자료 폴더(`data`)는 읽는 기록이 아니라 뺀다. 못 읽은 것은 `unset` · `missing` · `denied`다. 있으면 단추의 이름이 「읽은 폴더 2개, 못 읽은 폴더 1개」이고, 창에 못 읽은 폴더의 까닭과 할 일을 보인다
+- 주소의 프로젝트나 작업이나 행동이 기록에 없으면 그 값을 빼고 화면 위 띠에 알린다. 받기 전에는 없다고 말하지 않는다. 글은 「주소의 작업을 기록에서 찾지 못했다」이고, 빠진 값마다 한 줄이다. 주소에서 뺀 뒤에도 알림은 남는다. 모르는 프로젝트는 마지막 날이 가장 늦은 프로젝트를 열고 알린다
+- 다시 받다 실패하면 앞의 값을 두고 「마지막 12-30 13:52」와 「다시 시도」를 보인다. 때는 마지막으로 받은 때이고 이 컴퓨터의 시간대다
+- 보이는 길이(`lengthMs`)는 접은 틈을 뺀 길이다. 글로 쓰면 하루보다 짧게 읽힌다. 이 step에서는 쓰지 않는다. `board-controls`가 정한다
 - 멈춤: .claude/rules/frontend.md: 남이 쓴 글(사용자 입력 · 외부 응답 · 로그)을 거르지 않고 HTML로 넣는다. .claude/rules/design.md: 없음
 - 예상 냄새: `duplicated_source_of_truth`: 고른 날 · 작업 · 행동을 `useState`에 다시 담지 않는다
 
