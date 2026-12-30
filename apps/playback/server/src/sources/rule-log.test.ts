@@ -142,6 +142,27 @@ describe("규칙 기록 읽기", () => {
       });
     });
 
+    describe("볼 규칙이 없어 판정을 부르지 않았다고 스크립트가 적은 줄인 경우", () => {
+      test("판정에도 건너뛴 줄에도 세지 않는다", async () => {
+        const noRule = {
+          source: "script",
+          result: "규칙 없음",
+          rule: undefined,
+          nth: undefined,
+          call: undefined,
+        };
+        const log = await readLines([
+          withKeys(judgeLine(), { ...noRule, why: "id 없음" }),
+          withKeys(judgeLine(), { ...noRule, why: "볼 것 없음" }),
+          withKeys(judgeLine(), { ...noRule, at: "계획" }),
+        ]);
+
+        expect(log.judgments).toEqual([]);
+        expect(log.brokenLines).toBe(0);
+        expect(log.unreadKinds).toEqual([]);
+      });
+    });
+
     describe("에이전트가 적은 결과가 아는 낱말이 아닌 경우", () => {
       test("건너뛴 줄로 센다", async () => {
         const log = await readLines([
