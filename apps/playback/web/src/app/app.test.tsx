@@ -913,6 +913,35 @@ describe("고른 행동의 상세", () => {
     });
   });
 
+  describe("막힌 명령이 길고 보인 글에 도구의 머리말이 붙은 경우", () => {
+    test("명령을 접어 두고 머리말을 뺀 글을 보이고, 누르면 명령을 펼친다", async () => {
+      server.use(
+        ruleHandlers.source("list-09", {
+          ...againSource,
+          blocked: command("sample save --every ".repeat(40)),
+          said: piece(
+            "PreToolUse:Bash hook error: [sample hook 10]: 모두 고르는 말은 쓸 수 없다",
+          ),
+        }),
+      );
+      const detail = await openDetail("list-09");
+
+      expect(
+        await within(detail).findByText("모두 고르는 말은 쓸 수 없다"),
+      ).toBeDefined();
+      const toggle = within(detail).getByRole("button", {
+        name: "명령 펼치기",
+      });
+      expect(toggle.getAttribute("aria-expanded")).toBe("false");
+      await userEvent.click(toggle);
+      expect(
+        within(detail)
+          .getByRole("button", { name: "명령 접기" })
+          .getAttribute("aria-expanded"),
+      ).toBe("true");
+    });
+  });
+
   describe("막힌 행동의 원문을 받지 못한 경우", () => {
     test("행동의 값은 그대로 두고 까닭을 보이고, 다시 시도하면 원문이 보인다", async () => {
       server.use(
