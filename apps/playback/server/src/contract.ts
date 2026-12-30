@@ -232,6 +232,8 @@ export type DayAction = {
   /** `null`이면 결과가 아직 오지 않았다. */
   endedAt: string | null;
   failed: boolean;
+  /** 사용자의 답이나 허락을 기다린 행동이다. 기다린 시간과 돈 시간은 기록에서 갈리지 않는다. */
+  waitedForUser: boolean;
   tool: string;
   targetName: string | null;
   stage: StageKey | "unknown" | "outside";
