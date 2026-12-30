@@ -23,6 +23,12 @@
       "status": "pending",
       "tdd": false,
       "kind": "measure"
+    },
+    {
+      "step": 4,
+      "name": "no-rule-lines",
+      "status": "pending",
+      "summary": "테스트 65f02c9"
     }
   ]
 }

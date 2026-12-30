@@ -42,9 +42,9 @@
     {
       "step": 6,
       "name": "thin-empty-lanes",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 afecb54"
+      "summary": "테스트 afecb54. 행동이 0이고 규칙 위반도 없는 단계의 줄을 한 줄 높이로 얇게 둔다"
     }
   ]
 }
