@@ -1,0 +1,480 @@
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import {
+  appendFileSync,
+  chmodSync,
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  readFileSync,
+  rmSync,
+  statSync,
+  utimesSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { dayRecords } from "../../fixtures/day-records.ts";
+import {
+  toolResult,
+  toolUse,
+  userText,
+  writeRecords,
+} from "../../fixtures/records.ts";
+import { readConfig } from "../config.ts";
+import { openSessionIndex } from "./session-index.ts";
+import {
+  findSessionFiles,
+  findSubagentFiles,
+  readFirstFacts,
+  readSession,
+} from "./session-log.ts";
+
+const INDEX_FILE = "session-index.sqlite";
+const FIRST_AT = "2026-12-01T01:00:00.000Z";
+const SECOND_AT = "2026-12-01T01:01:00.000Z";
+const FIRST_MS = Date.parse(FIRST_AT);
+const SECOND_MS = Date.parse(SECOND_AT);
+
+const firstCall = toolUse({ call: "toolu_sample_0001", timestamp: FIRST_AT });
+const secondCall = toolUse({ call: "toolu_sample_0002", timestamp: SECOND_AT });
+
+type SessionIndex = Awaited<ReturnType<typeof openSessionIndex>>;
+
+describe("세션 기록의 색인", () => {
+  let root: string;
+  let dataDir: string;
+  let recordsDir: string;
+  let opened: SessionIndex[];
+
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), "pb-session-index-"));
+    dataDir = join(root, "state", "playback");
+    recordsDir = join(root, "sessions");
+    opened = [];
+  });
+
+  afterEach(() => {
+    for (const index of opened) index.close();
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  const openIn = async (dir: string, repoRoots: string[] = []) => {
+    const config = readConfig(
+      { PLAYBACK_DATA_DIR: dir, PLAYBACK_SESSION_LOG_DIR: recordsDir },
+      root,
+    );
+    const index = await openSessionIndex({ config, repoRoots });
+    opened.push(index);
+
+    return index;
+  };
+  const closeAll = () => {
+    for (const index of opened.splice(0)) index.close();
+  };
+  const reopen = async () => {
+    closeAll();
+
+    return openIn(dataDir);
+  };
+  const fileNamed = (session: string) =>
+    join(recordsDir, "sample-project", `${session}.jsonl`);
+  const writeSession = (session: string, text: string) => {
+    const file = fileNamed(session);
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, text);
+
+    return file;
+  };
+  const writeLines = (session: string, lines: string[]) =>
+    writeSession(session, lines.map((line) => `${line}\n`).join(""));
+  const callsOf = (index: SessionIndex, file: string) =>
+    index
+      .eventsOf(file)
+      ?.events.flatMap((event) => (event.kind === "call" ? event.call : []));
+
+  describe("맞춘 적이 없는 파일인 경우", () => {
+    test("값이 없다", async () => {
+      const index = await openIn(dataDir);
+      const file = writeLines("sess-0001", [firstCall]);
+
+      expect(index.eventsOf(file)).toBeNull();
+      expect(index.factsOf(file)).toBeNull();
+      expect(index.fileOf("toolu_sample_0001")).toBeNull();
+    });
+  });
+
+  describe("맡긴 에이전트까지 든 여러 날의 기록인 경우", () => {
+    test("파일을 바로 읽은 값과 같고, 다시 켜도 같다", async () => {
+      const dirs = writeRecords(
+        root,
+        dayRecords(new Date(2026, 11, 20, 12), join(root, "repos")),
+      );
+      const sessions = [...(await findSessionFiles(dirs.sessions)).values()];
+      const agents = await Promise.all(sessions.map(findSubagentFiles));
+      const files = [...sessions, ...agents.flat()];
+      expect(agents.flat().length).toBeGreaterThan(0);
+      await (await openIn(dataDir)).refreshAll(files);
+
+      const index = await reopen();
+      for (const file of files) {
+        expect(index.eventsOf(file)).toEqual(await readSession(file));
+        expect(index.factsOf(file)).toEqual(await readFirstFacts(file));
+      }
+    });
+  });
+
+  describe("색인을 만든 뒤 세션 기록에 줄이 붙은 경우", () => {
+    test("다시 켜면 붙은 줄의 행동이 들고, 색인을 지우고 다시 만든 값과 같다", async () => {
+      const file = writeLines("sess-0001", [firstCall]);
+      await (await openIn(dataDir)).refreshAll([file]);
+      appendFileSync(
+        file,
+        [
+          firstCall,
+          secondCall,
+          toolResult({ call: "toolu_sample_0002", timestamp: SECOND_AT }),
+          userText({ content: "docs/sample-brief.md를 읽는다" }),
+          '{"깨진',
+          "",
+        ].join("\n"),
+      );
+      const appended = await reopen();
+      await appended.refreshAll([file]);
+      const grown = [
+        appended.eventsOf(file),
+        appended.factsOf(file),
+        appended.callTimesOf([file]),
+      ];
+
+      expect(callsOf(appended, file)).toEqual([
+        "toolu_sample_0001",
+        "toolu_sample_0002",
+      ]);
+      expect(appended.eventsOf(file)).toMatchObject({
+        brokenLines: 1,
+        lastMs: SECOND_MS,
+      });
+      expect(appended.factsOf(file)?.briefName).toBe("sample-brief.md");
+
+      closeAll();
+      rmSync(dataDir, { recursive: true });
+      const rebuilt = await openIn(dataDir);
+      await rebuilt.refreshAll([file]);
+      expect([
+        rebuilt.eventsOf(file),
+        rebuilt.factsOf(file),
+        rebuilt.callTimesOf([file]),
+      ]).toEqual(grown);
+    });
+
+    test("이미 읽은 앞부분은 다시 읽지 않는다", async () => {
+      const farApart = Array.from({ length: 400 }, () =>
+        JSON.stringify({ type: "summary", text: "x".repeat(200) }),
+      );
+      const file = writeLines("sess-0001", [firstCall, ...farApart]);
+      const index = await openIn(dataDir);
+      await index.refresh([file]);
+      writeLines("sess-0001", [
+        firstCall.replace("toolu_sample_0001", "toolu_sample_9999"),
+        ...farApart,
+        secondCall,
+      ]);
+      await index.refresh([file]);
+
+      expect(callsOf(index, file)).toEqual([
+        "toolu_sample_0001",
+        "toolu_sample_0002",
+      ]);
+    });
+  });
+
+  describe("마지막 줄이 줄바꿈 없이 끝난 경우", () => {
+    test("마저 써진 뒤에도 그 줄의 행동은 하나다", async () => {
+      for (const written of [secondCall.length, 40]) {
+        const file = writeSession(
+          `sess-${written}`,
+          `${firstCall}\n${secondCall.slice(0, written)}`,
+        );
+        const index = await openIn(dataDir);
+        await index.refresh([file]);
+        expect(index.eventsOf(file)).toEqual(await readSession(file));
+        expect(index.eventsOf(file)?.brokenLines).toBe(0);
+
+        appendFileSync(file, `${secondCall.slice(written)}\n`);
+        await index.refresh([file]);
+        expect(callsOf(index, file)).toEqual([
+          "toolu_sample_0001",
+          "toolu_sample_0002",
+        ]);
+        expect(index.eventsOf(file)?.brokenLines).toBe(0);
+      }
+    });
+  });
+
+  describe("이미 읽은 기록이 다른 글로 바뀐 경우", () => {
+    test("앞의 행동을 버리고 처음부터 읽는다", async () => {
+      const other = toolUse({ call: "toolu_sample_0003" });
+      const changes = [
+        `${firstCall}\n`.replace("toolu_sample_0001", "toolu_sample_0003"),
+        other,
+        `${"x".repeat(firstCall.length + 50)}\n${other}\n`,
+      ];
+      for (const [order, changed] of changes.entries()) {
+        const index = await openIn(dataDir);
+        const file = writeLines(`sess-${order}`, [firstCall]);
+        await index.refresh([file]);
+        writeFileSync(file, changed);
+        utimesSync(file, new Date(), new Date(Date.now() + 5000));
+        await index.refresh([file]);
+
+        expect(callsOf(index, file)).toEqual(["toolu_sample_0003"]);
+      }
+    });
+  });
+
+  describe("크기도 고친 때도 그대로인 경우", () => {
+    test("다시 켜도 파일을 읽지 않고 색인의 값을 쓴다", async () => {
+      const readAt = new Date("2026-12-01T02:00:00.000Z");
+      const file = writeLines("sess-0001", [firstCall]);
+      utimesSync(file, readAt, readAt);
+      await (await openIn(dataDir)).refresh([file]);
+      writeLines("sess-0001", [
+        firstCall.replace("toolu_sample_0001", "toolu_sample_0009"),
+      ]);
+      utimesSync(file, readAt, readAt);
+      const after = await reopen();
+      await after.refresh([file]);
+
+      expect(callsOf(after, file)).toEqual(["toolu_sample_0001"]);
+    });
+  });
+
+  describe("색인에 든 기록 파일을 지운 경우", () => {
+    test("다시 켜면 그 파일의 행동이 빠진다", async () => {
+      const kept = writeLines("sess-0001", [firstCall]);
+      const removed = writeLines("sess-0002", [secondCall]);
+      await (await openIn(dataDir)).refreshAll([kept, removed]);
+      rmSync(removed);
+      const index = await reopen();
+      await index.refreshAll([kept]);
+
+      expect(index.eventsOf(removed)).toBeNull();
+      expect(index.factsOf(removed)).toBeNull();
+      expect(index.fileOf("toolu_sample_0002")).toBeNull();
+      expect(index.callTimesOf([kept, removed])).toEqual([
+        { call: "toolu_sample_0001", atMs: FIRST_MS },
+      ]);
+    });
+  });
+
+  describe("읽던 파일을 읽을 수 없게 된 경우", () => {
+    test("앞의 값을 버리고, 나머지 파일은 그대로 읽는다", async () => {
+      const lost = writeLines("sess-0001", [firstCall]);
+      const kept = writeLines("sess-0002", [secondCall]);
+      const index = await openIn(dataDir);
+      await index.refreshAll([lost, kept]);
+      appendFileSync(lost, `${secondCall}\n`);
+      chmodSync(lost, 0o000);
+      await index.refreshAll([lost, kept]);
+
+      expect(index.eventsOf(lost)).toBeNull();
+      expect(index.fileOf("toolu_sample_0001")).toBeNull();
+      expect(callsOf(index, kept)).toEqual(["toolu_sample_0002"]);
+    });
+  });
+
+  describe("같은 부른 번호가 두 파일에 있는 경우", () => {
+    test("가장 이른 때 하나와 그 파일을 낸다", async () => {
+      const later = writeLines("sess-0001", [
+        toolUse({ call: "toolu_sample_0001", timestamp: SECOND_AT }),
+      ]);
+      const earlier = writeLines("sess-0002", [firstCall]);
+      const index = await openIn(dataDir);
+      await index.refresh([later, earlier]);
+
+      expect(index.callTimesOf([later, earlier])).toEqual([
+        { call: "toolu_sample_0001", atMs: FIRST_MS },
+      ]);
+      expect(index.callTimesOf([later])).toEqual([
+        { call: "toolu_sample_0001", atMs: SECOND_MS },
+      ]);
+      expect(index.fileOf("toolu_sample_0001")).toBe(earlier);
+    });
+  });
+
+  describe("같은 파일을 한꺼번에 여러 번 맞춘 경우", () => {
+    test("행동은 한 번만 든다", async () => {
+      const file = writeLines("sess-0001", [firstCall, secondCall]);
+      const index = await openIn(dataDir);
+      await Promise.all([
+        index.refresh([file]),
+        index.refreshAll([file]),
+        index.refresh([file, file]),
+      ]);
+
+      expect(callsOf(index, file)).toEqual([
+        "toolu_sample_0001",
+        "toolu_sample_0002",
+      ]);
+    });
+  });
+
+  describe("전체를 맞추기 앞과 뒤인 경우", () => {
+    test("앞에는 만드는 중이고, 끝나면 읽은 파일의 수와 함께 다 된 것이다", async () => {
+      const files = [
+        writeLines("sess-0001", [firstCall]),
+        writeLines("sess-0002", [secondCall]),
+        fileNamed("sess-none"),
+      ];
+      const index = await openIn(dataDir);
+      await index.refresh(files.slice(0, 1));
+      expect(index.state()).toMatchObject({ state: "building", problem: null });
+
+      const building = index.refreshAll(files);
+      expect(index.state()).toMatchObject({
+        state: "building",
+        totalFiles: files.length,
+      });
+      await building;
+      expect(index.state()).toEqual({
+        state: "ready",
+        readFiles: files.length,
+        totalFiles: files.length,
+        problem: null,
+      });
+    });
+  });
+
+  describe("긴 글이 든 기록으로 색인을 만든 경우", () => {
+    test("행동의 이름과 때는 있고 글은 어느 파일에도 없다", async () => {
+      const texts = {
+        command: `sample-command ${"가".repeat(3000)}`,
+        result: `sample-result ${"나".repeat(3000)}`,
+        typed: `sample-typed docs/plans/sample-brief.md ${"다".repeat(3000)}`,
+        answer: `sample-answer ${"라".repeat(3000)}`,
+      };
+      const file = writeLines("sess-0001", [
+        userText({ content: texts.typed }),
+        JSON.stringify({
+          type: "assistant",
+          timestamp: FIRST_AT,
+          message: {
+            id: "msg_sample_01",
+            content: [{ type: "text", text: texts.answer }],
+          },
+        }),
+        toolUse({ input: { command: texts.command } }),
+        toolResult({ content: texts.result }),
+        toolUse({
+          call: "toolu_sample_0002",
+          tool: "Edit",
+          input: {
+            file_path: "/work/sample-repo/deep/sample-target.ts",
+            old_string: texts.command,
+          },
+        }),
+      ]);
+      const index = await openIn(dataDir);
+      await index.refreshAll([file]);
+      const written = () =>
+        readdirSync(dataDir)
+          .map((name) => readFileSync(join(dataDir, name)).toString("utf8"))
+          .join("\n");
+      const whileOpen = written();
+      closeAll();
+      const afterClose = written();
+
+      for (const name of [
+        "toolu_sample_0002",
+        "Edit",
+        "sample-target.ts",
+        "sample-brief.md",
+      ]) {
+        expect(afterClose).toContain(name);
+      }
+      for (const text of [
+        "sample-command",
+        "sample-result",
+        "sample-typed",
+        "sample-answer",
+        "docs/plans",
+        "deep/sample-target.ts",
+      ]) {
+        expect(whileOpen).not.toContain(text);
+        expect(afterClose).not.toContain(text);
+      }
+    });
+  });
+
+  describe("자료 폴더가 아직 없는 경우", () => {
+    test("본인만 읽게 폴더와 파일을 만든다", async () => {
+      const file = writeLines("sess-0001", [firstCall]);
+      const index = await openIn(dataDir);
+      await index.refreshAll([file]);
+      const modeOf = (path: string) => statSync(path).mode & 0o777;
+
+      expect(modeOf(dataDir)).toBe(0o700);
+      expect(readdirSync(dataDir)).toContain(INDEX_FILE);
+      for (const name of readdirSync(dataDir)) {
+        expect([name, modeOf(join(dataDir, name))]).toEqual([name, 0o600]);
+      }
+    });
+  });
+
+  describe("색인 파일이 깨진 경우", () => {
+    test("버리고 다시 만든다", async () => {
+      const file = writeLines("sess-0001", [firstCall]);
+      await (await openIn(dataDir)).refreshAll([file]);
+      closeAll();
+      writeFileSync(join(dataDir, INDEX_FILE), "x".repeat(8192));
+      const index = await openIn(dataDir);
+      await index.refreshAll([file]);
+
+      expect(index.state().problem).toBeNull();
+      expect(callsOf(index, file)).toEqual(["toolu_sample_0001"]);
+      const again = await reopen();
+      expect(callsOf(again, file)).toEqual(["toolu_sample_0001"]);
+    });
+  });
+
+  describe("한 자료 폴더를 두 서버가 연 경우", () => {
+    test("둘 다 파일에 두고 같은 값을 낸다", async () => {
+      const files = [
+        writeLines("sess-0001", [firstCall]),
+        writeLines("sess-0002", [secondCall]),
+      ];
+      const one = await openIn(dataDir);
+      const other = await openIn(dataDir);
+      await Promise.all([one.refreshAll(files), other.refreshAll(files)]);
+
+      for (const index of [one, other]) {
+        expect(index.state().problem).toBeNull();
+        expect(index.callTimesOf(files)).toHaveLength(2);
+      }
+    });
+  });
+
+  describe("자료 폴더에 색인을 둘 수 없는 경우", () => {
+    test("까닭을 주고, 폴더를 만들지 않고, 메모리에서 같은 값을 낸다", async () => {
+      const file = writeLines("sess-0001", [firstCall, secondCall]);
+      const repo = join(root, "repo");
+      const locked = join(root, "locked");
+      mkdirSync(repo);
+      mkdirSync(locked);
+      chmodSync(locked, 0o500);
+      for (const { dir, problem } of [
+        { dir: join(repo, "data"), problem: "inside-repo" },
+        { dir: join(recordsDir, "data"), problem: "inside-records" },
+        { dir: join(locked, "data"), problem: "denied" },
+      ] as const) {
+        const index = await openIn(dir, [repo]);
+        await index.refreshAll([file]);
+
+        expect(index.state()).toMatchObject({ state: "ready", problem });
+        expect(index.eventsOf(file)).toEqual(await readSession(file));
+        expect(existsSync(dir)).toBe(false);
+      }
+    });
+  });
+});

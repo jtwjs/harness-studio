@@ -1,5 +1,6 @@
 import {
   type Fields,
+  fieldsOf,
   isFields,
   type LogLine,
   numberOf,
@@ -23,6 +24,7 @@ export type Deny = Stamp & {
   harness: string | null;
 };
 
+export const RULE_LOG_EXTENSION = ".jsonl";
 const JUDGMENT_RESULTS = ["어김", "지킴", "해당없음", "모름"] as const;
 
 export type Judgment = Stamp & {
@@ -183,10 +185,15 @@ const countKinds = (lines: ParsedLine[]) => {
     .sort((a, b) => (a.kind < b.kind ? -1 : 1));
 };
 
+/** 그 줄의 세션이다. 모르면 `null`이다. */
+export const ruleSessionsIn = ({ text }: LogLine): (string | null)[] => [
+  textOf(fieldsOf(parseJson(text)?.value).session),
+];
+
 export const readRuleLog = async (dir: string | null): Promise<RuleLog> => {
   const { lines: logLines, unreadableFiles } = await readLogLines(
     dir,
-    ".jsonl",
+    RULE_LOG_EXTENSION,
   );
   const lines = logLines.flatMap(parseLine);
   const stamps = lines

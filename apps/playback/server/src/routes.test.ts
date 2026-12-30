@@ -952,11 +952,17 @@ describe("남기지 않는 것", () => {
     expect(logged).not.toContain("echo sample");
   });
 
-  test("어느 파일도 쓰지 않는다", async () => {
-    const before = readdirSync(dir, { recursive: true }).sort();
-    await status();
-    await rules();
+  test("자료 폴더 밖에는 어느 파일도 쓰지 않는다", async () => {
+    const outside = () =>
+      readdirSync(dir, { recursive: true, encoding: "utf8" })
+        .filter((name) => name !== "data" && !name.startsWith("data/"))
+        .sort();
+    const before = outside();
+    const { handle, readAhead } = playbackWith();
+    await readAhead();
+    await status(handle);
+    await rules(handle);
 
-    expect(readdirSync(dir, { recursive: true }).sort()).toEqual(before);
+    expect(outside()).toEqual(before);
   });
 });

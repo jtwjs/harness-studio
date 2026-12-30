@@ -1,10 +1,13 @@
 import type { DayAction, DayResponse, DayWork } from "../contract.ts";
 import type { HookLine } from "../sources/hook-log.ts";
-import type { Deny } from "../sources/rule-log.ts";
+import type { Deny, Judgment } from "../sources/rule-log.ts";
 import type { SessionEvent } from "../sources/session-log.ts";
 import { stageActions } from "./action-stages.ts";
+import { findViolations } from "./day-violations.ts";
 import { createHookOf } from "./hook-rows.ts";
+import { onePerVerdict } from "./rule-rows.ts";
 import { findNext, ruleKeyOf } from "./scenes.ts";
+import { RUNNING_WITHIN_MS } from "./status-words.ts";
 import { groupWorks } from "./works.ts";
 
 type CallEvent = Extract<SessionEvent, { kind: "call" }>;
@@ -95,6 +98,23 @@ const ownCalls = (files: ReadFile[]): OwnedCall[] => {
   );
 };
 
+/** `calls`는 겹친 부른 번호를 하나로 줄인 것이고 때의 차례다. */
+export const gatherCalls = (files: AgentFile[], hookLines: HookLine[]) => {
+  const readFiles = orderFiles(files);
+  const calls = ownCalls(readFiles);
+  const known = new Set(calls.map(({ call }) => call));
+  const ownLines = hookLines.filter(
+    ({ call }) => call !== null && known.has(call),
+  );
+  const trackOfCall = new Map(
+    ownLines.flatMap(({ call, track }) =>
+      call === null || track === null ? [] : [[call, track] as const],
+    ),
+  );
+
+  return { readFiles, calls, ownLines, trackOfCall };
+};
+
 const resultsByCall = (files: ReadFile[]): Map<string, ResultEvent> =>
   firstBy(
     files.flatMap(({ events }) =>
@@ -103,7 +123,7 @@ const resultsByCall = (files: ReadFile[]): Map<string, ResultEvent> =>
     ({ call }) => call,
   );
 
-const createBlockersOf = (denies: Deny[], hookLines: HookLine[]) => {
+export const createBlockersOf = (denies: Deny[], hookLines: HookLine[]) => {
   const hookOf = createHookOf({ denies, hookLines });
   const deniesByCall = Map.groupBy(denies, ({ call }) => call);
   const blockedLines = Map.groupBy(
@@ -176,6 +196,14 @@ const followBlocks = (
   );
 };
 
+const madeBy = (
+  { tried }: CallEvent,
+  result: ResultEvent | undefined,
+): DayAction["made"] =>
+  result === undefined || result.failed
+    ? []
+    : [...new Set([...tried, ...result.recorded])];
+
 /** 세션 기록만 보고 아는 값이다. */
 const recordedValues = (
   { call, agent, delegated, event }: OwnedCall,
@@ -191,6 +219,7 @@ const recordedValues = (
   waitedForUser: result?.userDecided === true || event.tool === ASKING_TOOL,
   tool: event.tool,
   targetName: event.targetName,
+  made: madeBy(event, result),
 });
 
 /** 앞뒤 행동의 작업이 모두 그날에 없으면 붙일 줄이 없어 뺀다. */
@@ -258,8 +287,34 @@ const worksOfUnread = (
     });
 };
 
+/** 고른 날이 아닌 날의 행동도 본다. */
+const runningWorks = (
+  calls: OwnedCall[],
+  results: Map<string, ResultEvent>,
+  workOf: Map<string, string>,
+  now: Date,
+): Set<string | undefined> => {
+  const byWork = Map.groupBy(calls, ({ call }) => workOf.get(call));
+  const isRunning = (own: OwnedCall[]) => {
+    const lastMs = own.reduce(
+      (latest, { call, atMs }) =>
+        Math.max(latest, atMs, results.get(call)?.atMs ?? atMs),
+      -Infinity,
+    );
+    const isMerged = own.some(({ call, event }) =>
+      madeBy(event, results.get(call)).includes("merge"),
+    );
+
+    return !isMerged && now.getTime() - lastMs < RUNNING_WITHIN_MS;
+  };
+
+  return new Set(
+    [...byWork].filter(([, own]) => isRunning(own)).map(([key]) => key),
+  );
+};
+
 /**
- * 어긋난 작업인지는 그날 훅에 또 막힌 것으로만 정한다. 게이트의 막음과 규칙 위반은 보지 않는다.
+ * 어긋난 작업인지는 그날 훅에 또 막힌 것과 그날의 규칙 위반으로 정한다. 게이트의 막음은 보지 않는다.
  */
 export const buildDay = ({
   project,
@@ -269,6 +324,8 @@ export const buildDay = ({
   hookLines,
   titles,
   baseBranches,
+  judgments,
+  now,
 }: {
   project: string;
   /** `YYYY-MM-DD`이고 서버가 도는 컴퓨터의 시간대다. */
@@ -279,23 +336,18 @@ export const buildDay = ({
   /** 트랙에서 이름으로 간다. */
   titles: Map<string, string>;
   baseBranches: string[];
+  /** 이 프로젝트의 판정만 받는다. */
+  judgments: Judgment[];
+  now: Date;
 }): Omit<DayResponse, "measured"> => {
   const range = dayRangeOf(day);
-  const readFiles = orderFiles(files);
-  const calls = ownCalls(readFiles);
+  const { readFiles, calls, ownLines, trackOfCall } = gatherCalls(
+    files,
+    hookLines,
+  );
   const results = resultsByCall(readFiles);
 
-  const known = new Set(calls.map(({ call }) => call));
-  const ownLines = hookLines.filter(
-    ({ call }) => call !== null && known.has(call),
-  );
-  const trackOfCall = new Map(
-    ownLines.flatMap(({ call, track }) =>
-      call === null || track === null ? [] : [[call, track] as const],
-    ),
-  );
-
-  const { workOf, works } = groupWorks({
+  const { workOf, workOfBranch, works } = groupWorks({
     calls,
     trackOfCall,
     titles,
@@ -318,7 +370,6 @@ export const buildDay = ({
           work,
           ...staged,
           ...(blocked.get(own.call) ?? { blocks: [], nextCall: null }),
-          made: [],
         },
       ];
     });
@@ -330,11 +381,20 @@ export const buildDay = ({
     return work !== undefined && dayKeys.has(work) ? work : null;
   };
   const unread = worksOfUnread(files, readFiles, range, dayWorkOf);
-  const driftedKeys = new Set(
-    actions
+  const violations = findViolations({
+    judgments: onePerVerdict(judgments).filter((line) => isIn(range, line)),
+    calls,
+    workOf,
+    workOfBranch,
+    dayKeys,
+  });
+  const driftedKeys = new Set([
+    ...actions
       .filter(({ blocks }) => blocks.some(({ again }) => again))
       .map(({ work }) => work),
-  );
+    ...violations.map(({ work }) => work),
+  ]);
+  const runningKeys = runningWorks(calls, results, workOf, now);
   const dayCalls = new Set(actions.map(({ call }) => call));
 
   return {
@@ -348,11 +408,11 @@ export const buildDay = ({
       ...work,
       drifted: driftedKeys.has(work.key),
       unreadAgentFiles: unread.filter((key) => key === work.key).length,
-      running: false,
+      running: runningKeys.has(work.key),
     })),
     actions,
     instructions: instructionsIn(readFiles, range, dayWorkOf),
     unreadAgentFiles: unread.length,
-    violations: [],
+    violations,
   };
 };

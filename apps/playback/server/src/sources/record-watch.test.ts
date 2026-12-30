@@ -1,0 +1,163 @@
+import { describe, expect, test } from "bun:test";
+import { createRecordWatch, findChanges, type Marks } from "./record-watch.ts";
+
+const marks = (sizes: Record<string, number>, mtimeMs = 1): Marks =>
+  new Map(
+    Object.entries(sizes).map(([path, size]) => [path, { size, mtimeMs }]),
+  );
+
+describe("앞뒤로 본 파일을 견주기", () => {
+  test("새것 · 커진 것 · 줄어든 것 · 때만 바뀐 것 · 지운 것을 읽을 자리와 함께 낸다", () => {
+    const before = marks({ same: 5, grown: 5, shrunk: 5, touched: 5, gone: 5 });
+    const after: Marks = new Map([
+      ...marks({ same: 5, grown: 9, shrunk: 2, added: 3 }),
+      ...marks({ touched: 5 }, 2),
+    ]);
+
+    expect(findChanges(before, after)).toEqual([
+      { path: "grown", fromByte: 5 },
+      { path: "shrunk", fromByte: 0 },
+      { path: "added", fromByte: 0 },
+      { path: "touched", fromByte: 0 },
+      { path: "gone", fromByte: 0 },
+    ]);
+    expect(findChanges(after, after)).toEqual([]);
+  });
+});
+
+/** 대기열에 든 일이 다 끝날 때까지 기다린다. */
+const settle = () => Bun.sleep(5);
+
+const watching = () => {
+  const state = {
+    seen: marks({ a: 1 }),
+    looks: 0,
+    waits: 0,
+    looking: 0,
+    mostLooking: 0,
+    fails: false,
+  };
+  let next: (() => void) | undefined;
+  const watch = createRecordWatch({
+    look: async () => {
+      state.looks += 1;
+      state.looking += 1;
+      state.mostLooking = Math.max(state.mostLooking, state.looking);
+      await Bun.sleep(1);
+      state.looking -= 1;
+      if (state.fails) throw new Error("못 봄");
+
+      return state.seen;
+    },
+    projectsOf: (changes) => Promise.resolve(changes.map(({ path }) => path)),
+    wait: () =>
+      new Promise<void>((done) => {
+        state.waits += 1;
+        next = done;
+      }),
+  });
+  const hear = () => {
+    const heard: string[][] = [];
+
+    return { heard, stop: watch.listen((projects) => heard.push(projects)) };
+  };
+  const tick = async () => {
+    await settle();
+    next?.();
+    await settle();
+  };
+
+  return { state, watch, hear, tick };
+};
+
+describe("기록을 되풀이해 보기", () => {
+  test("듣는 쪽이 없으면 보지 않는다", async () => {
+    const { state } = watching();
+    await settle();
+
+    expect(state).toMatchObject({ looks: 0, waits: 0 });
+  });
+
+  test("바뀐 것이 있을 때만 듣는 모두에게 보내고, 둘이 들어도 한 번만 본다", async () => {
+    const { state, hear, tick } = watching();
+    const first = hear();
+    const second = hear();
+    await tick();
+    expect(first.heard).toEqual([]);
+
+    state.seen = marks({ a: 1, b: 1 });
+    await tick();
+    await tick();
+
+    expect(first.heard).toEqual([["b"]]);
+    expect(second.heard).toEqual([["b"]]);
+    expect(state).toMatchObject({ looks: 4, mostLooking: 1 });
+  });
+
+  test("마지막 하나가 그만 들으면 멈추고, 다시 들으면 그때부터 견준다", async () => {
+    const { state, hear, tick } = watching();
+    const first = hear();
+    const second = hear();
+    await tick();
+    first.stop();
+    state.seen = marks({ a: 1, b: 1 });
+    await tick();
+    expect(first.heard).toEqual([]);
+    expect(second.heard).toEqual([["b"]]);
+
+    second.stop();
+    await tick();
+    const { looks } = state;
+    await tick();
+    expect(state.looks).toBe(looks);
+
+    state.seen = marks({ a: 1, b: 1, c: 1 });
+    const again = hear();
+    await tick();
+    state.seen = marks({ a: 1, b: 1, c: 1, d: 1 });
+    await tick();
+    expect(again.heard).toEqual([["d"]]);
+    expect(state.mostLooking).toBe(1);
+  });
+
+  describe("그만 듣자마자 다시 듣는 경우", () => {
+    test("확인이 둘로 늘지 않고 바뀐 것을 한 번 보낸다", async () => {
+      const { state, hear, tick } = watching();
+      hear().stop();
+      const { heard } = hear();
+      await tick();
+      state.seen = marks({ a: 1, b: 1 });
+      await tick();
+      const { looks } = state;
+      await tick();
+
+      expect(heard).toEqual([["b"]]);
+      expect(state.looks).toBe(looks + 1);
+      expect(state.mostLooking).toBe(1);
+    });
+  });
+
+  describe("보다가 실패한 경우", () => {
+    test("멈추지 않고, 그 사이의 변화를 다음 번에 보낸다", async () => {
+      const { state, hear, tick } = watching();
+      const { heard } = hear();
+      await tick();
+      state.fails = true;
+      state.seen = marks({ a: 1, b: 1 });
+      await tick();
+      expect(heard).toEqual([]);
+
+      state.fails = false;
+      await tick();
+      expect(heard).toEqual([["b"]]);
+    });
+  });
+
+  test("바로 알릴 것은 보기를 기다리지 않고 듣는 모두에게 보낸다", () => {
+    const { watch, hear } = watching();
+    const { heard } = hear();
+    watch.announce(["a", "b"]);
+
+    expect(heard).toEqual([["a", "b"]]);
+  });
+});

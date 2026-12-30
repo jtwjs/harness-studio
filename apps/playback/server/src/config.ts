@@ -69,7 +69,7 @@ export const readConfig = (
 };
 
 /** 아직 없는 경로는 있는 가장 가까운 윗폴더까지만 링크를 푼다. */
-const realPathOf = (path: string): string => {
+export const realPathOf = (path: string): string => {
   const absolute = resolve(path);
   try {
     return realpathSync(absolute);
@@ -116,13 +116,18 @@ const recordFolderState = async (
   return (await hasKnownLines(dir)) ? "ok" : "no-known-lines";
 };
 
-const dataFolderState = (
-  dir: string,
+/** 폴더에 쓸 수 있는지는 보지 않는다. */
+export const dataFolderState = (
+  { dataDir, ruleLogDir, hookLogDir, sessionLogDir }: Config,
   repoRoots: string[],
-  recordDirs: string[],
-): FolderState => {
-  if (repoRoots.some((root) => isInside(dir, root))) return "inside-repo";
-  if (recordDirs.some((root) => isInside(dir, root))) return "inside-records";
+) => {
+  const recordDirs = [ruleLogDir, hookLogDir, sessionLogDir].flatMap(
+    (dir) => dir ?? [],
+  );
+  if (repoRoots.some((root) => isInside(dataDir, root))) return "inside-repo";
+  if (recordDirs.some((root) => isInside(dataDir, root))) {
+    return "inside-records";
+  }
 
   return "ok";
 };
@@ -141,7 +146,6 @@ export const checkFolders = async ({
     { key: "hook-log", path: config.hookLogDir },
     { key: "session-log", path: config.sessionLogDir },
   ];
-  const recordDirs = recordFolders.flatMap(({ path }) => path ?? []);
 
   const records = await Promise.all(
     recordFolders.map(async ({ key, path }) => ({
@@ -158,7 +162,7 @@ export const checkFolders = async ({
       key: "data",
       setting: SETTINGS.data,
       path: config.dataDir,
-      state: dataFolderState(config.dataDir, repoRoots, recordDirs),
+      state: dataFolderState(config, repoRoots),
     },
   ];
 };

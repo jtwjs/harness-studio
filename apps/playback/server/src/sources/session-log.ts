@@ -1,15 +1,16 @@
-import { createReadStream } from "node:fs";
 import { readdir, readFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
-import { createInterface } from "node:readline";
+import type { MadeKey } from "../contract.ts";
 import {
   type Fields,
   fieldsOf,
   isFields,
+  type LogLine,
   parseJson,
   readLines,
   textOf,
 } from "./log-lines.ts";
+import { madeByCommand } from "./made-by-command.ts";
 
 type Place = {
   branch: string | null;
@@ -26,6 +27,8 @@ export type SessionEvent =
       atMs: number;
       /** 경로를 뺀 파일이나 폴더의 이름이다. */
       targetName: string | null;
+      /** 명령이 만들려 한 것이다. 만들었는지는 결과를 봐야 안다. */
+      tried: readonly MadeKey[];
     } & Place)
   | {
       kind: "result";
@@ -33,6 +36,8 @@ export type SessionEvent =
       failed: boolean;
       /** 허락과 거절을 가르지 않는다. */
       userDecided: boolean;
+      /** 결과에 적힌 만든 것이다. 만들었어도 안 적힌 결과가 많다. */
+      recorded: readonly MadeKey[];
       atMs: number;
     }
   | ({ kind: "user"; atMs: number } & Place);
@@ -48,6 +53,13 @@ export type SessionEvents = {
 /** `input`은 도구에 준 값이고 꼴이 도구마다 다르다. */
 export type Action = { tool: string; input: unknown };
 
+export type FirstFacts = {
+  /** 경로 전체다. */
+  startFolder: string | null;
+  /** 사람이 친 첫 글에 처음 나온 글 파일의 이름이다. 경로는 뺀다. */
+  briefName: string | null;
+};
+
 export type SessionTexts = {
   session: SessionEvents;
   /** 막힌 호출과 그 뒤의 호출이다. 부른 번호에서 간다. */
@@ -56,8 +68,22 @@ export type SessionTexts = {
   said: string | null;
 };
 
+/** 줄에서 값을 추리는 코드를 고쳐 나오는 값이 달라지면 올린다. 색인이 이 수로 다시 읽을 파일을 안다. */
+export const READER_VERSION = 1;
+
 const SESSION_EXTENSION = ".jsonl";
+const HELPER_FOLDER = "subagents";
 const AGENT_INFO_EXTENSION = ".meta.json";
+const SHELL_TOOL = "Bash";
+
+/** 결과의 `pr.action`에서 간다. */
+const MADE_BY_PR_ACTION = new Map<string, MadeKey>([
+  ["created", "pr"],
+  ["merged", "merge"],
+]);
+
+/** 이름의 길이를 묶어, 빈칸 없는 긴 글에서 느려지지 않게 한다. */
+const BRIEF_NAME = /[^\s/\\"'`()<>[\]@:,]{1,255}?\.md(?![\w-]|\.\w)/;
 
 /** `origin`이 없는 줄 가운데 명령의 출력과 알림의 앞부분이다. */
 const NOT_TYPED_PREFIXES = [
@@ -110,6 +136,21 @@ const targetNameOf = (input: unknown) => {
   return name === "" ? null : name;
 };
 
+const triedOf = (tool: string, input: unknown): MadeKey[] =>
+  tool === SHELL_TOOL
+    ? madeByCommand(textOf(fieldsOf(input).command) ?? "")
+    : [];
+
+const recordedOf = (line: Fields): MadeKey[] => {
+  const { commit, pr } = fieldsOf(fieldsOf(line.toolUseResult).gitOperation);
+  const madePr = MADE_BY_PR_ACTION.get(textOf(fieldsOf(pr).action) ?? "");
+
+  return [
+    ...(isFields(commit) ? (["commit"] as const) : []),
+    ...(madePr === undefined ? [] : [madePr]),
+  ];
+};
+
 const callEvent = (
   line: Fields,
   block: Fields,
@@ -127,6 +168,7 @@ const callEvent = (
     tool,
     atMs,
     targetName: targetNameOf(block.input),
+    tried: triedOf(tool, block.input),
     ...placeOf(line),
   };
 };
@@ -156,6 +198,7 @@ const resultEvent = (
     call,
     failed: block.is_error === true,
     userDecided: isUserDecided(line),
+    recorded: recordedOf(line),
     atMs,
   };
 };
@@ -204,21 +247,78 @@ const parseLine = (value: unknown): SessionEvent[] | null => {
   return isBroken ? null : complete;
 };
 
-export const readStartFolder = async (file: string): Promise<string | null> => {
-  const stream = createReadStream(file);
+const isTypedLine = (line: Fields) =>
+  line.type === "user" &&
+  blocksOf(line, "tool_result").length === 0 &&
+  isTypedText(line);
+
+export type SessionLine = {
+  /** 줄의 글이 그대로 들어 있어 담아 두지 않는다. */
+  fields: Fields;
+  events: SessionEvent[];
+  broken: boolean;
+};
+
+export const parseSessionLine = ({
+  text,
+  unterminated,
+}: LogLine): SessionLine => {
+  const json = parseJson(text);
+  const events = json && parseLine(json.value);
+
+  return {
+    fields: fieldsOf(json?.value),
+    events: events ?? [],
+    broken: events === null && (json !== null || !unterminated),
+  };
+};
+
+export type FoundFacts = {
+  startFolder: string | null;
+  /** 사람이 친 글이 아직 나오지 않았으면 `null`이다. */
+  firstTyped: { briefName: string | null } | null;
+};
+
+export const NOTHING_FOUND: FoundFacts = {
+  startFolder: null,
+  firstTyped: null,
+};
+
+const firstTypedIn = (line: Fields): FoundFacts["firstTyped"] =>
+  isTypedLine(line)
+    ? { briefName: BRIEF_NAME.exec(messageText(line))?.[0] ?? null }
+    : null;
+
+export const addFacts = (
+  { startFolder, firstTyped }: FoundFacts,
+  line: Fields,
+): FoundFacts => ({
+  startFolder: startFolder ?? textOf(line.cwd),
+  firstTyped: firstTyped ?? firstTypedIn(line),
+});
+
+export const factsFrom = ({
+  startFolder,
+  firstTyped,
+}: FoundFacts): FirstFacts => ({
+  startFolder,
+  briefName: firstTyped?.briefName ?? null,
+});
+
+/** 읽지 못한 파일의 값은 모두 `null`이다. */
+export const readFirstFacts = async (file: string): Promise<FirstFacts> => {
+  let found = NOTHING_FOUND;
 
   try {
-    for await (const text of createInterface({ input: stream })) {
-      const folder = textOf(fieldsOf(parseJson(text)?.value).cwd);
-      if (folder !== null) return folder;
+    for await (const line of readLines(file)) {
+      found = addFacts(found, parseSessionLine(line).fields);
+      if (found.startFolder !== null && found.firstTyped !== null) break;
     }
-
-    return null;
   } catch {
-    return null;
-  } finally {
-    stream.destroy();
+    return factsFrom(NOTHING_FOUND);
   }
+
+  return factsFrom(found);
 };
 
 export const findSessionFiles = async (
@@ -248,7 +348,7 @@ export const findSubagentFiles = async (
   const dir = join(
     dirname(sessionFile),
     basename(sessionFile, SESSION_EXTENSION),
-    "subagents",
+    HELPER_FOLDER,
   );
   const names = await readdir(dir).catch(() => []);
 
@@ -257,6 +357,15 @@ export const findSubagentFiles = async (
     .sort()
     .map((name) => join(dir, name));
 };
+
+export const isSubagentFile = (path: string) =>
+  basename(dirname(path)) === HELPER_FOLDER;
+
+/** 맡긴 에이전트의 파일이면 맡긴 세션이다. */
+export const sessionOfFile = (path: string): string =>
+  isSubagentFile(path)
+    ? basename(dirname(dirname(path)))
+    : basename(path, SESSION_EXTENSION);
 
 /** 이 에이전트를 맡긴 호출의 번호다. */
 export const readDelegatingCall = async (
@@ -283,26 +392,11 @@ const withoutRepeatedCalls = (events: SessionEvent[]) => {
   });
 };
 
-const collectEvents = async (
-  file: string,
-  see: (line: Fields) => void,
-): Promise<SessionEvents | null> => {
-  const read: SessionEvent[] = [];
-  let brokenLines = 0;
-
-  try {
-    for await (const { text, unterminated } of readLines(file)) {
-      const json = parseJson(text);
-      const parsed = json && parseLine(json.value);
-      if (parsed) {
-        read.push(...parsed);
-        see(fieldsOf(json.value));
-      } else if (json || !unterminated) brokenLines += 1;
-    }
-  } catch {
-    return null;
-  }
-
+/** `read`는 파일의 줄 차례다. */
+export const sessionOf = (
+  read: SessionEvent[],
+  brokenLines: number,
+): SessionEvents => {
   const events = withoutRepeatedCalls(read);
   const lastMs = events
     .filter((event) => event.kind !== "user")
@@ -315,8 +409,59 @@ const collectEvents = async (
   };
 };
 
+const collectEvents = async (
+  file: string,
+  see: (line: Fields) => void,
+): Promise<SessionEvents | null> => {
+  const read: SessionEvent[] = [];
+  let brokenLines = 0;
+
+  try {
+    for await (const line of readLines(file)) {
+      const { fields, events, broken } = parseSessionLine(line);
+      read.push(...events);
+      if (broken) brokenLines += 1;
+      else see(fields);
+    }
+  } catch {
+    return null;
+  }
+
+  return sessionOf(read, brokenLines);
+};
+
 export const readSession = (file: string): Promise<SessionEvents | null> =>
   collectEvents(file, () => undefined);
+
+const actionsIn = (line: Fields): (Action & { call: string })[] =>
+  line.type === "assistant"
+    ? blocksOf(line, "tool_use").flatMap(({ id, name, input }) => {
+        const call = textOf(id);
+        const tool = textOf(name);
+
+        return call === null || tool === null ? [] : [{ call, tool, input }];
+      })
+    : [];
+
+/** 그 행동이 없거나 파일을 못 읽으면 `null`이다. 글이 들어 있으니 부르는 쪽은 값을 담아 두지 않는다. */
+export const readAction = async (
+  file: string,
+  wanted: string,
+): Promise<Action | null> => {
+  try {
+    for await (const line of readLines(file)) {
+      const { fields, broken } = parseSessionLine(line);
+      const found = broken
+        ? undefined
+        : actionsIn(fields).find(({ call }) => call === wanted);
+      if (found) return { tool: found.tool, input: found.input };
+    }
+  } catch {
+    return null;
+  }
+
+  return null;
+};
 
 /** 막힌 호출이 그 파일에 없으면 `null`이다. 글이 들어 있으니 부르는 쪽은 값을 담아 두지 않는다. */
 export const readSessionTexts = async (
@@ -333,15 +478,9 @@ export const readSessionTexts = async (
       );
       if (result) said ??= resultText(result);
     }
-    if (line.type !== "assistant") return;
-
-    for (const { id, name, input } of blocksOf(line, "tool_use")) {
-      const call = textOf(id);
-      const tool = textOf(name);
-      if (call === null || tool === null || actions.has(call)) continue;
-      if (call === blocked || actions.size > 0) {
-        actions.set(call, { tool, input });
-      }
+    for (const { call, ...action } of actionsIn(line)) {
+      if (actions.has(call)) continue;
+      if (call === blocked || actions.size > 0) actions.set(call, action);
     }
   });
 

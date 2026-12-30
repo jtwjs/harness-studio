@@ -13,8 +13,8 @@ import {
   findSessionFiles,
   findSubagentFiles,
   readDelegatingCall,
+  readFirstFacts,
   readSession,
-  readStartFolder,
 } from "./session-log.ts";
 
 const CALL_MS = Date.parse("2026-12-01T01:00:00.000Z");
@@ -30,6 +30,7 @@ const sampleCall = {
   branch: "feature/sample",
   folder: "/work/sample-repo",
   targetName: null,
+  tried: [],
 } as const;
 const sampleResult = {
   kind: "result",
@@ -37,6 +38,7 @@ const sampleResult = {
   failed: true,
   userDecided: false,
   atMs: RESULT_MS,
+  recorded: [],
 } as const;
 const sampleUser = {
   kind: "user",
@@ -153,7 +155,7 @@ describe("세션 기록 읽기", () => {
     });
   });
 
-  describe("세션이 시작한 작업 폴더", () => {
+  describe("세션이 시작한 작업 폴더와 지시문 파일", () => {
     describe("작업 폴더가 없는 줄 뒤에 서로 다른 작업 폴더의 줄이 있는 경우", () => {
       test("작업 폴더가 있는 첫 줄의 값을 낸다", async () => {
         const file = writeLines([
@@ -163,16 +165,50 @@ describe("세션 기록 읽기", () => {
           toolUse({ cwd: "/work/second" }),
         ]);
 
-        expect(await readStartFolder(file)).toBe("/work/first");
+        expect((await readFirstFacts(file)).startFolder).toBe("/work/first");
+      });
+    });
+
+    describe("사람이 친 첫 글에 글 파일의 경로가 있는 경우", () => {
+      test("처음 나온 경로에서 파일의 이름만 내고 글은 내지 않는다", async () => {
+        const file = writeLines([
+          toolUse(),
+          userText({
+            content:
+              "/work/docs/brief-sample.md를 읽고 /work/docs/other.md도 본다",
+          }),
+        ]);
+
+        expect(await readFirstFacts(file)).toEqual({
+          startFolder: "/work/sample-repo",
+          briefName: "brief-sample.md",
+        });
+      });
+    });
+
+    describe("글 파일의 경로가 사람이 친 둘째 글이나 사람이 치지 않은 글에만 있는 경우", () => {
+      test("지시문 파일의 이름을 비워 낸다", async () => {
+        const file = writeLines([
+          withKeys(userText({ content: "/work/docs/meta.md" }), {
+            isMeta: true,
+          }),
+          userText({ content: "sample text" }),
+          userText({ content: "/work/docs/brief-sample.md" }),
+        ]);
+
+        expect((await readFirstFacts(file)).briefName).toBeNull();
       });
     });
 
     describe("작업 폴더가 있는 줄이 없거나 파일이 없는 경우", () => {
       test("빈 값을 낸다", async () => {
         const file = writeLines([userText({ cwd: undefined })]);
+        const nothing = { startFolder: null, briefName: null };
 
-        expect(await readStartFolder(file)).toBeNull();
-        expect(await readStartFolder(join(root, "nowhere.jsonl"))).toBeNull();
+        expect(await readFirstFacts(file)).toEqual(nothing);
+        expect(await readFirstFacts(join(root, "nowhere.jsonl"))).toEqual(
+          nothing,
+        );
       });
     });
   });
@@ -297,6 +333,70 @@ describe("세션 기록 읽기", () => {
         );
 
         expect(event).toEqual(sampleCall);
+      });
+    });
+  });
+
+  describe("행동으로 만든 것", () => {
+    describe("커밋과 PR의 명령을 부른 경우", () => {
+      test("명령이 만들려는 것의 종류만 내고 명령은 담지 않는다", async () => {
+        const file = writeLines([
+          toolUse({ input: { command: "git commit -m sample-words" } }),
+          toolUse({
+            call: "toolu_sample_0002",
+            input: { command: "gh pr merge 7" },
+          }),
+        ]);
+        const session = await readSession(file);
+
+        expect(session?.events).toMatchObject([
+          { tried: ["commit"] },
+          { tried: ["merge"] },
+        ]);
+        expect(JSON.stringify(session)).not.toContain("sample-words");
+      });
+    });
+
+    describe("셸이 아닌 도구에 준 글에 그 명령이 든 경우", () => {
+      test("만들려는 것으로 보지 않는다", async () => {
+        const file = writeLines([
+          toolUse({
+            tool: "Write",
+            input: { file_path: "/work/a.md", content: "git commit" },
+          }),
+        ]);
+
+        expect((await readSession(file))?.events).toMatchObject([
+          { tried: [] },
+        ]);
+      });
+    });
+
+    describe("결과에 만든 것이 적힌 경우", () => {
+      test("그 종류를 낸다", async () => {
+        const pr = (action: string) => ({
+          pr: { action, number: 7, url: "https://example.com/pr/7" },
+        });
+        const recorded = async (gitOperation: unknown) =>
+          (
+            await readSession(
+              writeLines([
+                withKeys(toolResult(), { toolUseResult: { gitOperation } }),
+              ]),
+            )
+          )?.events;
+
+        for (const [gitOperation, expected] of [
+          [{ commit: { kind: "committed", sha: "0000000" } }, ["commit"]],
+          [pr("created"), ["pr"]],
+          [pr("merged"), ["merge"]],
+          [pr("closed"), []],
+          [undefined, []],
+        ] as const) {
+          expect(await recorded(gitOperation)).toMatchObject([
+            { recorded: [...expected] },
+          ]);
+        }
       });
     });
   });

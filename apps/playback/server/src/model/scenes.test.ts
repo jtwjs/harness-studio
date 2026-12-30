@@ -36,6 +36,7 @@ const call = (id: string, message: string): SessionEvent => ({
   branch: "feature/sample",
   folder: "/work/sample-repo",
   targetName: null,
+  tried: [],
 });
 const result = (id: string, failed = false): SessionEvent => ({
   kind: "result",
@@ -43,6 +44,7 @@ const result = (id: string, failed = false): SessionEvent => ({
   failed,
   userDecided: false,
   atMs: 0,
+  recorded: [],
 });
 const typed: SessionEvent = {
   kind: "user",
