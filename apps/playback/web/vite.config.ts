@@ -36,5 +36,5 @@ export default defineConfig({
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
   server: { port: 5310, strictPort: true },
-  test: { environment: "jsdom" },
+  test: { environment: "jsdom", setupFiles: ["./src/shared/test/setup.ts"] },
 });
