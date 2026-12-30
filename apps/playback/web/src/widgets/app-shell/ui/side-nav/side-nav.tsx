@@ -9,7 +9,6 @@ import { FolderDisclosure } from "../folder-disclosure";
 
 interface SideNavProps {
   rulesHref: string;
-  /** 받는 동안은 `null`이다. */
   folders: ReadFolders | null;
   isWide: boolean;
   inert: boolean;

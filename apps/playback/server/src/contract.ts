@@ -1,7 +1,7 @@
 export type Count = { value: number } | { none: NoCountKey };
 export type NoCountKey = "no-record" | "counting" | "unreadable";
 export type Ratio = { part: number; whole: number } | { none: NoCountKey };
-/** `from` · `to`는 센 기록의 첫 줄과 마지막 줄의 시각이다. 기록이 없으면 `null`이다. */
+/** `from` · `to`는 센 기록의 첫 줄과 마지막 줄의 시각이다. */
 export type Measured = {
   from: string | null;
   to: string | null;

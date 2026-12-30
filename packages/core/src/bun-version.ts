@@ -4,7 +4,6 @@ const VERSION_FILE = new URL("../../../.bun-version", import.meta.url);
 
 export const readRequiredBun = () => readFileSync(VERSION_FILE, "utf8").trim();
 
-/** 낮지 않으면 `null`이다. */
 export const describeOldBun = ({
   current,
   required,

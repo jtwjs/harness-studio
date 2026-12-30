@@ -20,7 +20,6 @@ export type HookRow = {
 export type DocRow = {
   type: "doc";
   name: string;
-  /** 판정한 기록이 없으면 `null`이다. */
   judged: { broken: string; kept: string; rate: string } | null;
 };
 

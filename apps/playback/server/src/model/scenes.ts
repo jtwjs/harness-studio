@@ -41,7 +41,6 @@ const patternOf = (deny: Deny, rowOf: RowOf) => {
   return rule === rowOf(deny) ? "" : rule;
 };
 
-/** 같은 규칙이면 같은 값이다. 훅을 모르는 줄에서는 규칙 값으로 가른다. */
 const ruleKeyOf = (deny: Deny, rowOf: RowOf) => {
   const row = rowOf(deny);
 

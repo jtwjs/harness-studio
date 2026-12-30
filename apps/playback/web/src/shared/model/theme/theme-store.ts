@@ -23,7 +23,6 @@ const saveChosen = (theme: Theme) => {
 
 const systemDark = () => window.matchMedia("(prefers-color-scheme: dark)");
 
-/** 사용자가 바꾼 적이 없으면 `null`이다. */
 let chosen = readChosen();
 const listeners = new Set<() => void>();
 

@@ -28,7 +28,6 @@ const receive = async (path: string) => {
   }
 };
 
-/** JSON이 아니면 `undefined`다. */
 const parseJson = (text: string): unknown => {
   try {
     return JSON.parse(text);

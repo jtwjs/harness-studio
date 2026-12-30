@@ -68,7 +68,6 @@ const countJudgments = (verdicts: Verdict[]): Judgments => {
 
 const isViolated = ({ result }: Verdict) => result === "어김";
 
-/** 판정이 한 줄도 없을 때만 「기록 없음」이다. */
 const violationRateOf = (
   verdicts: Verdict[],
   count: (counted: Verdict[]) => number,

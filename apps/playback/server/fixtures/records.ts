@@ -495,7 +495,6 @@ const blockedBesideOtherCalls = (plan: SessionPlan): SceneRecords => {
   };
 };
 
-/** 부모가 한 번 막히고, 서브에이전트가 한 메시지에서 낸 호출 둘이 막힌다. */
 const blockedInSubagent = (plan: SessionPlan): SceneRecords => {
   const { session, startMs } = plan;
   const minute = (count: number) => startMs + count * MINUTE_MS;

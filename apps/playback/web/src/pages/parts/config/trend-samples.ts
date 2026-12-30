@@ -6,7 +6,6 @@ const DAYS = [
   ),
 ];
 
-/** 기록이 `values`의 길이만큼만 있으면 그 앞의 날은 기록이 없는 날이다. */
 const trendOf = (values: number[]) => {
   const firstDay = DAYS.length - values.length;
 

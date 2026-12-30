@@ -16,7 +16,6 @@ interface AppShellProps {
   /** `id`는 고른 것을 가른다. 바뀌면 닫을 때 초점이 돌아갈 자리도 바뀐다. */
   detail?: { id: string; content: ReactNode };
   rulesHref: string;
-  /** 받는 동안은 `null`이다. */
   folders: ReadFolders | null;
   onRulesOpen: () => void;
   onKeyGuideOpen: () => void;
