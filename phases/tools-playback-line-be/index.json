@@ -37,7 +37,8 @@
       "step": 5,
       "name": "day-extras",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 512ba86"
     },
     {
       "step": 6,
