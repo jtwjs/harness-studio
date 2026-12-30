@@ -3,6 +3,7 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import {
+  copiedToolUse,
   toolResult,
   toolUse,
   userText,
@@ -11,6 +12,7 @@ import {
 import {
   findSessionFiles,
   findSubagentFiles,
+  readDelegatingCall,
   readSession,
   readStartFolder,
 } from "./session-log.ts";
@@ -25,6 +27,9 @@ const sampleCall = {
   message: "msg_sample_01",
   tool: "Bash",
   atMs: CALL_MS,
+  branch: "feature/sample",
+  folder: "/work/sample-repo",
+  targetName: null,
 } as const;
 const sampleResult = {
   kind: "result",
@@ -32,7 +37,12 @@ const sampleResult = {
   failed: true,
   atMs: RESULT_MS,
 } as const;
-const sampleUser = { kind: "user", atMs: USER_MS } as const;
+const sampleUser = {
+  kind: "user",
+  atMs: USER_MS,
+  branch: null,
+  folder: "/work/sample-repo",
+} as const;
 
 const withKeys = (line: string, extra: Record<string, unknown>) =>
   JSON.stringify({ ...JSON.parse(line), ...extra });
@@ -206,6 +216,23 @@ describe("세션 기록 읽기", () => {
       });
     });
 
+    describe("같은 호출이 요청 사본 줄이나 되풀이된 줄에 또 실린 경우", () => {
+      test("에이전트 줄의 앞의 것 하나만 센다", async () => {
+        const file = writeLines([
+          copiedToolUse(),
+          toolUse(),
+          copiedToolUse(),
+          toolUse({ timestamp: "2026-12-01T01:00:03.000Z" }),
+        ]);
+
+        expect(await readSession(file)).toEqual({
+          events: [sampleCall],
+          lastMs: CALL_MS,
+          brokenLines: 0,
+        });
+      });
+    });
+
     describe("모르는 종류의 줄과 모르는 키가 섞인 경우", () => {
       test("모르는 줄은 버리고 모르는 키는 두고 읽는다", async () => {
         const file = writeLines([
@@ -218,6 +245,92 @@ describe("세션 기록 읽기", () => {
           lastMs: CALL_MS,
           brokenLines: 0,
         });
+      });
+    });
+  });
+
+  describe("행동을 묶을 값과 대상의 이름", () => {
+    const eventOf = async (line: string) =>
+      (await readSession(writeLines([line])))?.events[0];
+
+    describe("브랜치와 작업 폴더가 줄에 있거나 없는 경우", () => {
+      test("그 줄의 값을 내고 없으면 빈 값을 낸다", async () => {
+        const place = { gitBranch: "feature/a", cwd: "/work/other" };
+        const noPlace = { gitBranch: undefined, cwd: undefined };
+        const placed = { branch: "feature/a", folder: "/work/other" };
+        const notPlaced = { branch: null, folder: null };
+
+        expect(await eventOf(toolUse(place))).toMatchObject(placed);
+        expect(await eventOf(toolUse(noPlace))).toMatchObject(notPlaced);
+        expect(await eventOf(userText(place))).toMatchObject(placed);
+        expect(await eventOf(userText(noPlace))).toMatchObject(notPlaced);
+      });
+    });
+
+    describe("도구에 준 값에 파일의 경로가 있는 경우", () => {
+      test("경로는 버리고 파일의 이름만 낸다", async () => {
+        const inputs = [
+          { file_path: "/work/sample-repo/a.ts" },
+          { notebook_path: "/work/sample-repo/b.ipynb" },
+          { pattern: "sample", path: "/work/sample-repo/c" },
+        ];
+        const events = await Promise.all(
+          inputs.map(async (input, index) => {
+            const file = join(root, `target-${index}.jsonl`);
+            writeFileSync(file, `${toolUse({ tool: "Read", input })}\n`);
+
+            return (await readSession(file))?.events[0];
+          }),
+        );
+
+        expect(
+          events.map((event) => event?.kind === "call" && event.targetName),
+        ).toEqual(["a.ts", "b.ipynb", "c"]);
+      });
+    });
+
+    describe("셸 명령에 파일의 경로가 든 경우", () => {
+      test("대상의 이름을 빈 값으로 두고 명령을 담지 않는다", async () => {
+        const event = await eventOf(
+          toolUse({ tool: "Bash", input: { command: "cat /work/a.ts" } }),
+        );
+
+        expect(event).toEqual(sampleCall);
+      });
+    });
+  });
+
+  describe("맡긴 에이전트를 부른 번호", () => {
+    const writeAgent = (meta?: string) => {
+      const file = join(root, "subagents", "agent-sample.jsonl");
+      mkdirSync(dirname(file), { recursive: true });
+      writeFileSync(file, "");
+      if (meta !== undefined) {
+        writeFileSync(join(dirname(file), "agent-sample.meta.json"), meta);
+      }
+
+      return file;
+    };
+
+    describe("정보 파일에 부른 번호가 있는 경우", () => {
+      test("그 번호를 낸다", async () => {
+        const file = writeAgent(
+          JSON.stringify({
+            agentType: "sample",
+            description: "sample",
+            toolUseId: "toolu_sample_0002",
+          }),
+        );
+
+        expect(await readDelegatingCall(file)).toBe("toolu_sample_0002");
+      });
+    });
+
+    describe("정보 파일이 없거나 깨졌거나 번호가 없는 경우", () => {
+      test("빈 값을 낸다", async () => {
+        expect(await readDelegatingCall(writeAgent())).toBeNull();
+        expect(await readDelegatingCall(writeAgent("{not json"))).toBeNull();
+        expect(await readDelegatingCall(writeAgent("{}"))).toBeNull();
       });
     });
   });

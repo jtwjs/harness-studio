@@ -27,6 +27,12 @@ const sampleLine: HookLine = {
   word: "blocked",
   session: "sess-0001",
   test: false,
+  call: null,
+  branch: null,
+  stage: null,
+  stageBy: null,
+  mainRepo: null,
+  track: null,
 };
 
 const WORDS: Record<HookOutcome, string[]> = {
@@ -91,24 +97,43 @@ describe("훅 기록 읽기", () => {
   };
 
   describe("줄의 칸", () => {
-    describe("일곱 칸인 경우", () => {
-      test("아는 칸만 읽고 상세 칸의 글은 담지 않는다", async () => {
+    describe("일곱 칸인 옛 줄인 경우", () => {
+      test("상세 칸의 글을 담지 않고 없는 칸을 빈 값으로 읽으며, 깨진 줄이나 더 있는 줄로 세지 않는다", async () => {
         const log = await readLines([hookLine()]);
 
         expect(log.lines).toEqual([sampleLine]);
+        expect(log.brokenLines).toBe(0);
+        expect(log.widerLines).toBe(0);
       });
     });
 
-    describe("아는 칸보다 둘이 더 붙은 줄이 하나 있는 경우", () => {
-      test("아는 칸으로 읽고 칸이 더 있는 줄의 수 1을 낸다", async () => {
+    describe("아는 열네 칸 뒤에 칸이 하나 더 있는 경우", () => {
+      test("아는 칸을 읽고 칸이 더 있는 줄의 수 1을 낸다", async () => {
+        const context = {
+          call: "toolu_sample_0001",
+          branch: "feature/a",
+          stage: "구현",
+          stageBy: "script",
+          mainRepo: "sample-repo",
+          track: "sample-track",
+        };
         const log = await readLines([
-          hookLine({ extra: ["", "", "later", "more"] }),
-          hookLine(),
+          hookLine({ ...context, extra: ["later"] }),
+          hookLine(context),
         ]);
 
-        expect(log.lines).toEqual([sampleLine, sampleLine]);
+        const known = { ...sampleLine, ...context };
+        expect(log.lines).toEqual([known, known]);
         expect(log.widerLines).toBe(1);
         expect(log.brokenLines).toBe(0);
+      });
+    });
+
+    describe("트랙 칸이 「모름」이고 나머지 새 칸이 빈 경우", () => {
+      test("모두 빈 값으로 읽는다", async () => {
+        const log = await readLines([hookLine({ track: "모름" })]);
+
+        expect(log.lines).toEqual([sampleLine]);
       });
     });
 

@@ -225,11 +225,15 @@ export type DayAction = {
   work: string;
   /** 행동의 주인이다. 본 에이전트면 세션 번호다. */
   agent: string;
+  /** 본 에이전트의 행동이면 `null`이다. `by`는 맡긴 행동의 부른 번호이고 찾지 못했으면 `null`이다. 그 행동이 다른 날의 것이면 이 답의 `actions`에 없다. */
+  delegated: { by: string | null } | null;
   message: string;
   startedAt: string;
   /** `null`이면 결과가 아직 오지 않았다. */
   endedAt: string | null;
   failed: boolean;
+  /** 사용자의 답이나 허락을 기다린 행동이다. 기다린 시간과 돈 시간은 기록에서 갈리지 않는다. */
+  waitedForUser: boolean;
   tool: string;
   targetName: string | null;
   stage: StageKey | "unknown" | "outside";

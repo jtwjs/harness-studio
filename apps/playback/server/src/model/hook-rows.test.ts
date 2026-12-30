@@ -51,6 +51,12 @@ const hookLines = (
     word: outcome,
     session: "sess-0001",
     test: false,
+    call: null,
+    branch: null,
+    stage: null,
+    stageBy: null,
+    mainRepo: null,
+    track: null,
     ...over,
   }));
 

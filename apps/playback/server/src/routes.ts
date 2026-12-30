@@ -26,6 +26,7 @@ import {
   mapInBatches,
 } from "./sources/file-memory.ts";
 import { readHookLog } from "./sources/hook-log.ts";
+import { withoutRemovedHooks } from "./sources/removed-hooks.ts";
 import {
   findRepoRoot,
   readRuleFiles,
@@ -81,7 +82,7 @@ const readLogs = async (config: Config) => {
     findSessionFiles(config.sessionLogDir),
   ]);
 
-  return { ruleLog, hookLog, sessionFiles };
+  return { ...withoutRemovedHooks({ ruleLog, hookLog }), sessionFiles };
 };
 
 type Session = {
