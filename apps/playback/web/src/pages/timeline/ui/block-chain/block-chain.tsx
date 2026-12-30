@@ -7,7 +7,6 @@ import { ruleQueries } from "@/entities/rule";
 import type { DayAction, DayResponse } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { IconButton } from "@/shared/ui/icon-button";
-import { LinkButton } from "@/shared/ui/link-button";
 import { NoValue } from "@/shared/ui/no-value";
 import { Skeleton } from "@/shared/ui/skeleton";
 
@@ -18,8 +17,14 @@ import {
   isSameHookAgain,
   placeInWork,
 } from "../../model/block-chain";
-import { failureReason } from "../../model/failure-reason";
-import { sourceLine, withoutHookHead } from "../../model/source-words";
+import {
+  type ActionSource,
+  type Piece,
+  sourceLine,
+  withoutHookHead,
+} from "../../model/source-words";
+import { FoldableText } from "../foldable-text";
+import { ReceivedSource } from "../received-source";
 import { SourceAction } from "../source-action";
 
 const STEP_WORDS = {
@@ -191,46 +196,46 @@ const BlockedBody = ({
   action: DayAction;
   isOpened: boolean;
 }) => {
-  const { data, error, isPending, refetch } = useQuery(
-    ruleQueries.source(action.call),
-  );
-
-  if (isPending) return <Skeleton width={200} />;
-  if (!data) {
-    return (
-      <div className="flex flex-col items-start text-label">
-        <p className="text-ink">원문을 받지 못했다</p>
-        <p className="wrap-anywhere">{failureReason(error)}</p>
-        <LinkButton onClick={() => void refetch()} className="-ml-1">
-          다시 시도
-        </LinkButton>
-      </div>
-    );
-  }
-
-  const said = "none" in data.said ? null : withoutHookHead(data.said);
+  const query = useQuery(ruleQueries.source(action.call));
 
   return (
-    <>
-      {isOpened ? (
-        <SourceAction source={data.blocked} said={said} />
-      ) : (
-        <>
-          <OneLine text={sourceLine(data.blocked)} />
-          {said && (
-            <p
-              title={said.text}
-              className="line-clamp-3 text-label wrap-anywhere"
-            >
-              {said.text}
-            </p>
-          )}
-        </>
+    <ReceivedSource query={query}>
+      {({ blocked, said }) => (
+        <BlockedSource
+          source={blocked}
+          said={"none" in said ? null : withoutHookHead(said)}
+          isOpened={isOpened}
+        />
       )}
-      {!said && <NoValue className="self-start">보인 글의 기록 없음</NoValue>}
-    </>
+    </ReceivedSource>
   );
 };
+
+const BlockedSource = ({
+  source,
+  said,
+  isOpened,
+}: {
+  source: ActionSource;
+  /** 장치가 보인 글이다. 기록에 없으면 `null`이다. */
+  said: Piece | null;
+  isOpened: boolean;
+}) => (
+  <>
+    {isOpened ? (
+      <SourceAction source={source} />
+    ) : (
+      <OneLine text={sourceLine(source)} />
+    )}
+    {said && isOpened && <FoldableText name="글" piece={said} isProse />}
+    {said && !isOpened && (
+      <p title={said.text} className="line-clamp-3 text-label wrap-anywhere">
+        {said.text}
+      </p>
+    )}
+    {!said && <NoValue className="self-start">보인 글의 기록 없음</NoValue>}
+  </>
+);
 
 /** 앞 막힘의 답에 다음 행동이 들어 있다. 따로 부르지 않고 그 답을 읽는다. */
 const EndBody = ({

@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 
 import {
+  actionSourceSchema,
   activitySchema,
   daySchema,
   projectsSchema,
@@ -48,5 +49,17 @@ export const dayQueries = {
           `/api/projects/${encodeURIComponent(project)}/works/${encodeURIComponent(work)}/stages`,
           workStagesSchema,
         ),
+    }),
+  actionSource: (call: string) =>
+    queryOptions({
+      queryKey: ["action-source", call] as const,
+      queryFn: () =>
+        requestJson(
+          `/api/actions/${encodeURIComponent(call)}/source`,
+          actionSourceSchema,
+        ),
+      // useSuspenseQuery는 gcTime을 1,000ms 아래로 못 내려 상세를 닫은 뒤에도 원문이 남는다. 이 요청은 useQuery로 읽는다.
+      gcTime: 0,
+      refetchOnWindowFocus: false,
     }),
 };

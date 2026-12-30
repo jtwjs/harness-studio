@@ -54,6 +54,8 @@
 | `LaneColumn`(단계 칸) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/lane-column/` |
 | `WorkPicker` · `ZoomControl`(작업 고르기와 확대) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/work-picker/` · `pages/timeline/ui/zoom-control/` |
 | `ActionDetail` · `BlockChain`(상세 칸과 막힘의 이어짐) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/action-detail/` · `pages/timeline/ui/block-chain/` |
+| `ActionWork` · `StageEvidence`(한 일과 단계의 근거) | `Line-screen` | `pages/timeline/ui/action-work/` · `pages/timeline/ui/stage-evidence/` |
+| `FoldableText`(세 줄에서 접는 글) · `RetryNote`(못 받음과 다시 시도) | `Line-screen` | `pages/timeline/ui/foldable-text/` · `pages/timeline/ui/retry-note/` |
 | `DayStrip`(날짜 띠) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/day-strip/` |
 | `MiniMap`(작은 지도) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/mini-map/` |
 | `MadeMark` · `MadeSign`(커밋 · PR 표시) | `Parts-light` · `Parts-dark` | `pages/timeline/ui/made-mark/` · `pages/timeline/ui/made-sign/` |

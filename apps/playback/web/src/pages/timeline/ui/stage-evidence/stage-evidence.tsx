@@ -1,0 +1,37 @@
+import { useSuspenseQuery } from "@tanstack/react-query";
+
+import { dayQueries } from "@/entities/day";
+import type { DayAction } from "@/shared/api";
+import { AsyncBoundary } from "@/shared/ui/async-boundary";
+
+import { stageEvidence } from "../../model/stage-evidence";
+import { RetryNote } from "../retry-note";
+
+interface StageEvidenceProps {
+  project: string;
+  action: DayAction;
+}
+
+export const StageEvidence = ({ project, action }: StageEvidenceProps) => (
+  <AsyncBoundary
+    key={action.work}
+    pendingFallback={<div aria-hidden className="h-8" />}
+    rejectedFallback={({ reset }) => (
+      <RetryNote title="단계를 적은 기록을 받지 못했다" onRetry={reset} />
+    )}
+  >
+    <EvidenceLines project={project} action={action} />
+  </AsyncBoundary>
+);
+
+const EvidenceLines = ({ project, action }: StageEvidenceProps) => {
+  const { data } = useSuspenseQuery(
+    dayQueries.workStages(project, action.work),
+  );
+
+  return stageEvidence(data.starts, action).map((line) => (
+    <p key={line} className="text-label">
+      {line}
+    </p>
+  ));
+};

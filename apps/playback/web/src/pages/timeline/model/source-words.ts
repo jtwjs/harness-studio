@@ -13,7 +13,7 @@ export const cutNoteOf = ({ text, length, cut }: Piece): string | undefined =>
 
 export const sizeOf = ({ length }: Piece): string => letterCount(length);
 
-const FOLDED_LINES = 3;
+export const FOLDED_LINES = 3;
 /** 400px 상세 칸의 한 줄에 드는 고정폭 글자의 수다. */
 const LINE_LETTERS = 36;
 
@@ -25,8 +25,8 @@ const wrappedLines = (line: string) => {
   return Math.max(1, Math.ceil(width / LINE_LETTERS));
 };
 
-/** 화면에서 세 줄을 넘을 명령이다. 화면을 재지 않고 글자의 수로 어림한다. */
-export const isLongCommand = ({ text }: Piece): boolean =>
+/** 화면에서 세 줄을 넘을 글인지 글자의 수로 어림한다. */
+export const guessLong = ({ text }: Piece): boolean =>
   text
     .trimEnd()
     .split("\n")

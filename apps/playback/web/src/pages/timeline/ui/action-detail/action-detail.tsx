@@ -9,7 +9,9 @@ import { STAGE_TONES, UNRECORDED_TONE } from "../../config/stage-tones";
 import { TOOL_ICONS } from "../../config/tool-icons";
 import { factsOf, stageFact } from "../../model/action-facts";
 import { laneOf } from "../../model/stage-lanes";
+import { ActionWork } from "../action-work";
 import { BlockChain } from "../block-chain";
+import { StageEvidence } from "../stage-evidence";
 
 interface ActionDetailProps {
   day: DayResponse;
@@ -68,8 +70,10 @@ export const ActionDetail = ({
           </div>
         ))}
       </dl>
-      {action.blocks.length > 0 && (
+      {action.blocks.length > 0 ? (
         <BlockChain day={day} action={action} onSelect={onSelect} />
+      ) : (
+        <ActionWork key={action.call} call={action.call} />
       )}
       <section className="border-t border-line pt-2">
         <div className="flex h-7 items-center gap-2">
@@ -84,6 +88,9 @@ export const ActionDetail = ({
           )}
         </div>
         {stage.source && <p className="text-label">{stage.source}</p>}
+        {stage.isGuess && (
+          <StageEvidence project={day.project} action={action} />
+        )}
       </section>
     </>
   );
