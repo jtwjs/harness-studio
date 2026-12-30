@@ -65,7 +65,8 @@
       "step": 9,
       "name": "change-events",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 1d3b91d"
     },
     {
       "step": 10,
