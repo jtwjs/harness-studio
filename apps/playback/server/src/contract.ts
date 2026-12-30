@@ -207,6 +207,13 @@ export type ProjectRow = {
   lastDay: string | null;
 };
 export type ProjectsResponse = { projects: ProjectRow[]; measured: Measured };
+export type SessionPlacesResponse = {
+  /** 지워진 폴더의 이름으로 짐작해 놓은 세션이다. `project`는 `ProjectRow`의 `key`다. */
+  guessed: { project: string; sessions: number }[];
+  /** 어느 프로젝트인지 찾지 못해 목록과 하루에서 뺀 세션이다. */
+  unknown: { sessions: number; actions: number; lastDay: string | null };
+  measured: Measured;
+};
 export type DayWork = {
   /** 주소에 쓰는 값이다. */
   key: string;

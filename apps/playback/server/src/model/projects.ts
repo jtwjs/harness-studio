@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { basename } from "node:path";
+import { basename, dirname } from "node:path";
 import type { ProjectRow } from "../contract.ts";
 
 type ProjectName = Pick<ProjectRow, "key" | "name" | "short" | "colorIndex">;
@@ -8,10 +8,18 @@ type StartedSession = {
   session: string;
   /** 세션이 시작한 폴더다. */
   folder: string;
+  folderExists: boolean;
   clone: string | null;
   /** 그 세션의 훅 기록 줄에 적힌 본 클론의 이름이다. 같은 이름이 여러 번 들 수 있다. */
   mainRepos: string[];
   test: boolean;
+};
+
+/** `project`는 본 클론의 경로이고, 남아 있는 폴더에 본 클론이 없으면 그 폴더다. */
+type SessionPlace = {
+  project: string;
+  /** 지워진 폴더의 이름으로 짐작했다. */
+  guessed: boolean;
 };
 
 const WORD_BREAKS = /[-_. ]+/;
@@ -83,22 +91,55 @@ const onlyOne = <Item>(items: Item[]): Item | null => {
   return first === undefined || rest.length > 0 ? null : first;
 };
 
-/** 시험 세션은 빠진다. 값은 본 클론의 경로이고, 본 클론을 모르면 시작한 폴더다. */
+/** 끝의 이름부터이고, 홈 폴더와 그 윗폴더의 이름은 들지 않는다. */
+const namesUpTo = (home: string, folder: string): string[] => {
+  const parent = dirname(folder);
+  if (parent === folder || `${home}/`.startsWith(`${folder}/`)) return [];
+
+  return [basename(folder), ...namesUpTo(home, parent)];
+};
+
+/** 맞는 이름이 처음 나온 곳에서 멈춘다. 그 이름의 본 클론이 둘이면 더 올라가지 않고 `null`이다. */
+const guessClone = (folderNames: string[], clones: string[]) => {
+  const cloneNames = [...new Set(clones.map((clone) => basename(clone)))].sort(
+    (a, b) => b.length - a.length,
+  );
+  const [name] = folderNames.flatMap(
+    (folderName) =>
+      cloneNames.find(
+        (cloneName) =>
+          folderName === cloneName || folderName.startsWith(`${cloneName}-`),
+      ) ?? [],
+  );
+
+  return onlyOne(clones.filter((clone) => basename(clone) === name));
+};
+
+/** 시험 세션은 빠진다. 어느 프로젝트인지 찾지 못한 세션의 값은 `null`이다. */
 export const placeSessions = (
   sessions: StartedSession[],
-): Map<string, string> => {
+  home: string,
+): Map<string, SessionPlace | null> => {
   const real = sessions.filter(({ test }) => !test);
-  const clones = real.flatMap(({ clone }) => clone ?? []);
+  const clones = [...new Set(real.flatMap(({ clone }) => clone ?? []))];
   const cloneNamed = (mainRepos: string[]) => {
     const name = onlyOne(mainRepos);
 
     return onlyOne(clones.filter((clone) => basename(clone) === name));
   };
+  const placeOf = ({
+    folder,
+    folderExists,
+    clone,
+    mainRepos,
+  }: StartedSession): SessionPlace | null => {
+    const found =
+      clone ?? cloneNamed(mainRepos) ?? (folderExists ? folder : null);
+    if (found !== null) return { project: found, guessed: false };
+    const guessed = guessClone(namesUpTo(home, folder), clones);
 
-  return new Map(
-    real.map(({ session, folder, clone, mainRepos }) => [
-      session,
-      clone ?? cloneNamed(mainRepos) ?? folder,
-    ]),
-  );
+    return guessed === null ? null : { project: guessed, guessed: true };
+  };
+
+  return new Map(real.map((session) => [session.session, placeOf(session)]));
 };
