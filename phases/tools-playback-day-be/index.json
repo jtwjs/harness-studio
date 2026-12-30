@@ -1,0 +1,56 @@
+{
+  "project": "harness-studio",
+  "phase": "tools-playback-day-be",
+  "docs": "docs/plans/playback-first-2026-12-29",
+  "after": ["tools-playback-day-spec"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "hook-log-cells",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 2,
+      "name": "session-events",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "work-log",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 4,
+      "name": "projects",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 5,
+      "name": "works",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 6,
+      "name": "action-stages",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 7,
+      "name": "day-model",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 8,
+      "name": "day-routes",
+      "status": "pending",
+      "tdd": true
+    }
+  ]
+}

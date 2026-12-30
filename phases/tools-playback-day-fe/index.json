@@ -1,0 +1,62 @@
+{
+  "project": "harness-studio",
+  "phase": "tools-playback-day-fe",
+  "docs": "docs/plans/playback-first-2026-12-29",
+  "after": ["tools-playback-day-spec"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "v1-values",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "day-entity",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "time-layout",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 4,
+      "name": "view-window",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 5,
+      "name": "project-rail",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "timeline-page",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 7,
+      "name": "stage-board",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 8,
+      "name": "board-controls",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 9,
+      "name": "action-detail",
+      "status": "pending",
+      "tdd": true
+    }
+  ]
+}

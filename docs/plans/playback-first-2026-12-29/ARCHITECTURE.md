@@ -122,7 +122,8 @@ flowchart LR
 | `apps/playback/server/src/model/day.ts`             | 고른 날의 작업 · 행동 · 지시 · 막힘과 또 막힘 · 못 읽은 에이전트 기록의 수를 낸다                               | 6. 목표와 비목표 |
 | `apps/playback/server/src/contract.ts`              | 하루의 답과 프로젝트 목록의 꼴을 더한다                                                                         | 10. 상세 설계    |
 | `apps/playback/web/src/entities/day/`               | 하루의 답을 부르고 단계 · 도구의 낱말과 아이콘을 잇는다                                                         | 6. 목표와 비목표 |
-| `apps/playback/web/src/pages/timeline/lib/`         | 네모의 폭 · 틈 접기 · 줄 나누기 · 선 · 표시 묶기를 순수 함수로 낸다                                             | 10. 상세 설계    |
+| `apps/playback/web/src/pages/timeline/lib/`         | 접은 축 · 줄 나누기 · 표시 묶기 · 보이는 창을 순수 함수로 낸다                                                  | 10. 상세 설계    |
+| `apps/playback/web/src/pages/timeline/model/`       | 네모의 폭 · 선 · 처음 볼 자리 · 고른 작업의 수 · 막힘의 이어짐과 주소의 값                                      | 10. 상세 설계    |
 | `apps/playback/web/src/pages/timeline/ui/`          | 단계 칸 · 네모 · 선 · 막힘 표시 · 눈금 · 확대 · 작업 고르기 · 상세 칸                                           | 6. 목표와 비목표 |
 | `apps/playback/web/src/widgets/app-shell/`          | 옆 메뉴를 프로젝트의 약자 띠로 바꾸고, 머리 띠와 서류철 탭을 둔다                                               | 6. 목표와 비목표 |
 | `apps/playback/web/src/app/styles/index.css`        | 승인된 v1의 색 · 글자 · 간격 값으로 바꾼다                                                                      | 우리 칸          |
@@ -171,7 +172,7 @@ flowchart LR
 3. `sources/session-log.ts`가 그날 0시 뒤에 고친 세션 파일과 그 맡긴 에이전트의 파일을 읽어 행동을 추린다. 이미 읽었고 바뀌지 않은 파일은 메모리의 것을 쓴다.
 4. `sources/removed-hooks.ts`가 지운 훅의 줄을 뺀다. `model/works.ts`가 행동을 작업으로 묶고, `model/action-stages.ts`가 단계와 그 출처를 정한다.
 5. `model/day.ts`가 막힘 · 또 막힘 · 지시 · 못 읽은 에이전트 기록의 수를 붙여 `contract.ts`의 꼴로 돌려준다. 명령 원문과 보인 글은 싣지 않는다.
-6. 화면은 `pages/timeline/lib`의 순수 함수로 자리를 재고 그린다. 수를 다시 세지 않는다.
+6. 화면은 `pages/timeline`의 `model`과 `lib`의 순수 함수로 자리를 재고 그린다. 수를 다시 세지 않는다.
 7. 막힌 네모를 누르면 `GET /api/scenes/<부른 번호>/source`로 그 글만 부른다.
 
 ## 상세 설계
