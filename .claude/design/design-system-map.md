@@ -17,11 +17,12 @@
 | 색 · 글자 · 간격의 토큰 | `apps/playback/web/src/app/styles/index.css` | 있음 |
 | 바탕 부품(단추 · 입력 · 창 · 표) | `apps/playback/web/src/shared/ui/` | 있음. 입력은 없다 |
 | 화면 부품 | FSD 층(`widgets` · `features` · `entities`)의 `ui/` | 껍데기와 장면이 있음 |
+| 옛 이름을 쓰는 코드(`StatusSymbol` · `NoValue` · `/parts`) | `shared/ui/status-mark/` · `shared/ui/no-value/` · `pages/parts/` | 스타일 정본에서 뺀 상태 이름을 아직 쓴다. 옛 화면을 걷어 내는 PR에서 지운다 |
 | 화면 부품의 공통 패키지 | 만들지 않는다. 둘째 도구가 생길 때 사용자가 정한다 | 해당 없음 |
 
 ## 부품 이름
 
-코드 이름이 생기면 이 표에 적는다. 브리프의 「재사용 후보」는 이 표의 이름으로 부른다. 자리는 `apps/playback/web/src/` 아래다.
+코드 이름이 생기면 표에 적는다. 브리프의 「재사용 후보」는 표의 이름으로 부른다. 자리는 `apps/playback/web/src/` 아래다.
 
 | 코드 이름 | 캔버스 보드 | 자리 |
 | --- | --- | --- |
@@ -46,3 +47,33 @@
 | `FoldedBlock` | `Impl-rules-detail` | `shared/ui/folded-block/` |
 | `SceneItem` · `SessionHead` | `Impl-rules-detail` | `entities/rule/` |
 | `AppShell` | `Impl-shell-ready` | `widgets/app-shell/` |
+
+### 새 부품
+
+견본에 있고 코드에는 아직 없다. 보드는 `Parts-light`와 `Parts-dark`에 다 있고, 720 너비의 모습은 `Parts-narrow`에 있다. 코드가 생기면 코드 이름과 자리를 적어 위의 표로 옮긴다.
+
+| 부품 | 코드 이름 | 캔버스 보드 | 상태 |
+| --- | --- | --- | --- |
+| 화면 머리(이름 · 탭 · 기간) | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
+| 작은 탭 | | `Parts-light` · `Parts-dark` | 아직 없음 |
+| 장치 표시와 수 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
+| 종류 고르기 | | `Parts-light` · `Parts-dark` | 아직 없음 |
+| 시간 막대 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음. `TrendBars`를 대신한다 |
+| 바닥선 아래 눈금 | | `Parts-light` · `Parts-dark` | 아직 없음 |
+| 합친 막힘 | | `Parts-light` · `Parts-dark` | 아직 없음 |
+| 비율(분수 · 막대 · 네모) | | `Parts-light` · `Parts-dark` | 아직 없음 |
+| 단계 띠 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
+| 프로젝트 카드 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
+| 큰 수 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
+| 먼저 볼 것의 줄 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
+| 상세 칸 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
+| 풍선 | | `Parts-light` · `Parts-dark` | 아직 없음 |
+
+### 견본에 맞춰 고칠 부품
+
+| 코드 이름 | 고칠 것 | 캔버스 보드 |
+| --- | --- | --- |
+| `AppShell` | 옆 메뉴의 어두운 바탕과 항목의 상태 | `Parts-light` · `Parts-dark` · `Parts-narrow` |
+| `Button` · `LinkButton` · `IconButton` | 테두리 `line-control`, 초점 `accent-ink`, 글 단추의 밑줄 | `Parts-light` · `Parts-dark` |
+| `Table` · `TableRow` · `GroupRow` | 줄 높이, 여는 꺾쇠, 초점과 고른 줄의 선 | `Parts-light` · `Parts-dark` |
+| `Dialog` | 도움말과 「읽은 폴더」의 머리 · 닫기 | `Parts-light` · `Parts-dark` |
