@@ -1149,13 +1149,100 @@ describe("고른 행동의 상세", () => {
   });
 });
 
+describe("작은 지도", () => {
+  const AT_LIST_07 = `${SHOP}?work=all&${centeredAt("list-07")}&span=300000`;
+  const findWindow = async () => {
+    await findFloor();
+
+    return screen.findByRole("slider", { name: "보는 때" });
+  };
+  const pointer = { pointerId: 1, isPrimary: true, clientY: 20 };
+
+  beforeEach(() => {
+    Object.assign(Element.prototype, {
+      setPointerCapture: () => {},
+      hasPointerCapture: () => true,
+      releasePointerCapture: () => {},
+    });
+  });
+
+  afterEach(() => {
+    for (const name of [
+      "setPointerCapture",
+      "hasPointerCapture",
+      "releasePointerCapture",
+    ]) {
+      Reflect.deleteProperty(Element.prototype, name);
+    }
+  });
+
+  describe("창을 오른쪽으로 끈 경우", () => {
+    test("끄는 동안 바닥의 풍선에 뒤의 때를 보이고, 손을 떼면 그 때를 주소에 담는다", async () => {
+      await openAt(AT_LIST_07);
+      const slider = await findWindow();
+      const search = window.location.search;
+      const beforeMs = Number(searchValue("at"));
+      fireEvent.pointerDown(slider, { ...pointer, button: 0, clientX: 300 });
+      fireEvent.pointerMove(slider, { ...pointer, clientX: 340 });
+      fireEvent.pointerMove(slider, { ...pointer, clientX: 400 });
+      const balloon = within(await findFloor()).getByText(/^\d{2}:\d{2}$/);
+      const shown = balloon.textContent;
+      expect(window.location.search).toBe(search);
+      fireEvent.pointerUp(slider, { ...pointer, button: 0, clientX: 400 });
+
+      await waitFor(() => {
+        expect(Number(searchValue("at"))).toBeGreaterThan(beforeMs);
+      });
+      expect(shown).toBe(formatClock(Number(searchValue("at"))));
+      expect(searchValue("span")).toBe("300000");
+    });
+  });
+
+  describe("지도의 빈 곳을 누른 경우", () => {
+    test("왼쪽 끝이면 하루의 처음으로 간다", async () => {
+      await openAt(AT_LIST_07);
+      await findWindow();
+      await userEvent.pointer({
+        keys: "[MouseLeft]",
+        target: screen.getByRole("group", { name: "하루의 지도" }),
+        coords: { clientX: 0, clientY: 20 },
+      });
+
+      await waitFor(() => {
+        expect(`at=${searchValue("at")}`).toBe(centeredAt("list-01"));
+      });
+    });
+  });
+
+  describe("창에서 화살표를 누른 경우", () => {
+    test("보이는 길이의 4분의 1씩 옮기고 보이는 처음과 끝을 읽는다", async () => {
+      await openAt(AT_LIST_07);
+      const slider = await findWindow();
+      const beforeMs = Number(searchValue("at"));
+      act(() => slider.focus());
+      await userEvent.keyboard("{ArrowRight}");
+      await waitFor(() => {
+        expect(Number(searchValue("at"))).toBe(beforeMs + 75_000);
+      });
+      expect((await findWindow()).getAttribute("aria-valuetext")).toBe(
+        `${formatClock(beforeMs - 75_000)}부터 ${formatClock(beforeMs + 225_000)}까지`,
+      );
+
+      await userEvent.keyboard("{ArrowLeft}{ArrowLeft}");
+      await waitFor(() => {
+        expect(Number(searchValue("at"))).toBe(beforeMs - 75_000);
+      });
+    });
+  });
+});
+
 describe("타임라인의 위와 아래 줄", () => {
   const isBefore = (first: Element, second: Element) =>
     (first.compareDocumentPosition(second) &
       Node.DOCUMENT_POSITION_FOLLOWING) !==
     0;
 
-  test("날짜 띠 · 막힘의 수 · 작업 고르기 · 확대 · 바닥 · 알림의 차례다", async () => {
+  test("날짜 띠 · 막힘의 수 · 작업 고르기 · 확대 · 바닥 · 알림 · 지도의 차례다", async () => {
     await openAt(SHOP);
     const floor = await findFloor();
     const inOrder = [
@@ -1165,6 +1252,7 @@ describe("타임라인의 위와 아래 줄", () => {
       screen.getByRole("group", { name: "확대" }),
       floor,
       screen.getByRole("status"),
+      await screen.findByRole("group", { name: "하루의 지도" }),
     ];
 
     for (const [index, element] of inOrder.slice(1).entries()) {
@@ -1186,12 +1274,13 @@ describe("타임라인의 위와 아래 줄", () => {
   });
 
   describe("행동이 없는 날인 경우", () => {
-    test("알림의 자리는 비어 있고 읽는 법은 없다", async () => {
+    test("알림의 자리는 비어 있고 읽는 법과 지도는 없다", async () => {
       await openAt(`${SHOP}?day=${DAY_BEFORE}`);
       await screen.findByText("11-30에 한 작업 없음");
 
       expect(screen.getByRole("status").textContent).toBe("");
       expect(screen.queryByText("같은 훅에 또 막힘")).toBeNull();
+      expect(screen.queryByRole("group", { name: "하루의 지도" })).toBeNull();
     });
   });
 
