@@ -36,7 +36,8 @@
       "step": 5,
       "name": "user-wait",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 29c873e"
     },
     {
       "step": 6,
