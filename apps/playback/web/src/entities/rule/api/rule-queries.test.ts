@@ -230,6 +230,7 @@ const STATUS: StatusResponse = {
   unreadableFiles: UNREADABLE_FILES.map((key) => ({ key, files: 1 })),
   reading: true,
   readAt: AT,
+  records: { known: 3, found: 2 },
 };
 
 const receiveSource = (source: SceneSourceResponse) => {
