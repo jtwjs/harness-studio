@@ -8,7 +8,8 @@
       "step": 1,
       "name": "line-contract",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 18cbf44"
     },
     {
       "step": 2,
