@@ -2,7 +2,9 @@
   "project": "harness-studio",
   "phase": "tools-playback-line-fe-read",
   "docs": "docs/plans/playback-first-2026-12-29",
-  "after": ["tools-playback-line-fe-move"],
+  "after": [
+    "tools-playback-line-fe-move"
+  ],
   "steps": [
     {
       "step": 1,
@@ -21,15 +23,16 @@
     {
       "step": 3,
       "name": "violations",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 7f3e1bb"
+      "summary": "테스트 7f3e1bb. 규칙 위반의 수를 위의 줄과 단계 칸에 보이고, 때에 맞출 때 양옆에 여백을 둔다"
     },
     {
       "step": 4,
       "name": "board-hints",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 8f3cd23"
     },
     {
       "step": 5,
