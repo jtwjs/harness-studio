@@ -24,6 +24,7 @@
 - `apps/playback/web/src/pages/timeline/ui/action-detail/`: 도구 · 대상 · 때 · 돈 시간 · 다음 행동까지 · 작업 · 단계와 「추정」. 출처가 `carried`면 「앞 행동에서 이은 단계」, `outside`면 「단계 밖」. 맡긴 에이전트의 행동이면 맡긴 행동을 보인다. `delegated.by`가 `null`이면 「부른 곳 모름」, 번호가 `actions`에 없으면 「맡긴 행동이 이 날에 없음」이다. `waitedForUser`면 돈 시간의 자리에 「사용자를 기다림」을 쓴다. 결과가 아직이면 끝을 모른다고 쓰고 길이에 「추정」을 붙인다
 - `apps/playback/web/src/pages/timeline/model/block-chain.ts`: `chainOf(day, call)`: 앞으로는 이 행동을 `nextCall`로 가리키는 막힌 행동을, 뒤로는 `nextCall`을 따라간다. 막힘 · 또 막힘 · 다른 훅에 막힘 · 통과 · 실패의 차례와 때, 사이에 든 지시를 준다. 훅을 다시 견주지 않고 `again`을 쓴다
 - 막힌 행동이면 「막힘의 이어짐」과, 막힌 명령과 보인 글을 보인다. 글은 `ruleQueries.source`를 `useQuery`로 부른다. 규칙 `fail-boundary`의 정해 둔 예외다(ARCHITECTURE 「ADR 문턱을 넘지 않은 기술 결정」의 「펼친 장면의 글을 부르는 훅」). 닫거나 다른 행동으로 가면 남지 않는다. 받지 못하면 그 자리에 「원문을 받지 못했다」와 까닭과 「다시 시도」를 두고, 머리의 값은 그대로 보인다
+- `blocks`의 `hook`이 빈 글자면 어느 훅인지 모르는 것이다. 이름 자리에 「훅 모름」을 보인다
 - `entities/rule`의 것은 그 `index.ts`로만 가져온다. `pages`가 두 entity를 조립한다
 - 고른 네모에 테를 두르고, 닫으면 초점이 그 네모로 돌아간다. 상세 칸이 열려도 보던 때는 그대로다
 - 못 읽은 에이전트 기록이 있으면 위의 줄에 「못 읽은 에이전트 기록 N」을 보인다
