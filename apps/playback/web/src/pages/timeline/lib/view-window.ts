@@ -1,0 +1,137 @@
+import {
+  createTimeScale,
+  MINUTE_MS,
+  type TimeScale,
+  type TimeSpan,
+} from "./time-scale.ts";
+
+const MIN_LENGTH_MS = MINUTE_MS;
+const LENGTH_STEPS_MS = [1, 2, 5, 10, 30, 60, 120].map(
+  (minutes) => minutes * MINUTE_MS,
+);
+/** 폭에서 되돌린 길이의 소수 오차를 같은 길이로 본다. */
+const SAME_LENGTH_MS = 1;
+
+export type TimelineView = {
+  centerMs: number;
+  /** 1분의 폭이다. */
+  minuteX: number;
+};
+
+export type Viewport = {
+  scaleOf: (view: TimelineView) => TimeScale;
+  lengthMs: (view: TimelineView) => number;
+  zoomIn: (view: TimelineView) => TimelineView;
+  zoomOut: (view: TimelineView) => TimelineView;
+  fitDay: () => TimelineView;
+  fitRange: (range: TimeSpan) => TimelineView;
+  /** `dx`는 손이 오른쪽으로 옮긴 거리다. */
+  panBy: (view: TimelineView, dx: number) => TimelineView;
+  openAt: (centerMs: number, lengthMs: number) => TimelineView;
+};
+
+interface ViewportOptions {
+  spans: TimeSpan[];
+  foldAfterMs: number;
+  foldX: number;
+  /** 바닥의 폭이다. 0보다 크다. */
+  viewX: number;
+}
+
+const clamp = (value: number, min: number, max: number) =>
+  Math.min(Math.max(value, min), max);
+
+const overlapMs = (one: TimeSpan, other: TimeSpan) =>
+  Math.max(
+    0,
+    Math.min(one.endMs, other.endMs) - Math.max(one.startMs, other.startMs),
+  );
+
+export const createViewport = ({
+  spans,
+  foldAfterMs,
+  foldX,
+  viewX,
+}: ViewportOptions): Viewport => {
+  const scaleOf = ({ minuteX }: Pick<TimelineView, "minuteX">) =>
+    createTimeScale({ spans, foldAfterMs, foldX, minuteX });
+  const lengthMs = ({ minuteX }: TimelineView) => (viewX / minuteX) * MINUTE_MS;
+  const minuteXOf = (length: number) => (viewX * MINUTE_MS) / length;
+
+  // 틈의 때와 하루의 처음과 끝은 1분의 폭에 따라 바뀌지 않는다.
+  const day = scaleOf({ minuteX: viewX });
+
+  const fittingMinuteX = (range: TimeSpan) => {
+    const folds = day.folds.map((fold) => ({
+      insideMs: overlapMs(fold, range),
+      wholeMs: fold.endMs - fold.startMs,
+    }));
+    const foldCount = folds.reduce(
+      (count, { insideMs, wholeMs }) => count + insideMs / wholeMs,
+      0,
+    );
+    const openMs = folds.reduce(
+      (rest, { insideMs }) => rest - insideMs,
+      range.endMs - range.startMs,
+    );
+
+    const cappedMsX = viewX / (openMs + foldCount * foldAfterMs);
+    const msX =
+      cappedMsX * foldAfterMs <= foldX
+        ? cappedMsX
+        : (viewX - foldCount * foldX) / openMs;
+
+    return Math.min(msX * MINUTE_MS, minuteXOf(MIN_LENGTH_MS));
+  };
+
+  const fitRange = (range: TimeSpan) => {
+    const minuteX = fittingMinuteX(range);
+    const { toX, toMs } = scaleOf({ minuteX });
+
+    return {
+      centerMs: toMs((toX(range.startMs) + toX(range.endMs)) / 2),
+      minuteX,
+    };
+  };
+
+  const dayView = fitRange(day);
+  const dayLengthMs = lengthMs(dayView);
+  const stepsMs = [
+    ...LENGTH_STEPS_MS.filter((step) => step < dayLengthMs),
+    dayLengthMs,
+  ];
+
+  const withLength = (view: TimelineView, length: number | undefined) =>
+    length === undefined ? view : { ...view, minuteX: minuteXOf(length) };
+  const clampCenter = (centerMs: number) =>
+    clamp(centerMs, day.startMs, day.endMs);
+
+  return {
+    scaleOf,
+    lengthMs,
+    zoomIn: (view) =>
+      withLength(
+        view,
+        stepsMs.findLast((step) => step < lengthMs(view) - SAME_LENGTH_MS),
+      ),
+    zoomOut: (view) =>
+      withLength(
+        view,
+        stepsMs.find((step) => step > lengthMs(view) + SAME_LENGTH_MS),
+      ),
+    fitDay: () => dayView,
+    fitRange,
+    panBy: (view, dx) => {
+      const { toX, toMs } = scaleOf(view);
+
+      return {
+        ...view,
+        centerMs: clampCenter(toMs(toX(view.centerMs) - dx)),
+      };
+    },
+    openAt: (centerMs, length) => ({
+      centerMs: clampCenter(centerMs),
+      minuteX: minuteXOf(clamp(length, MIN_LENGTH_MS, dayLengthMs)),
+    }),
+  };
+};
