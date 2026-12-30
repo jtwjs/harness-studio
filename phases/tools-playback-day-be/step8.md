@@ -19,7 +19,8 @@
 - `GET /api/projects`: 프로젝트마다의 이름과 마지막 날. 마지막 날은 그 프로젝트의 세션 파일을 고친 때가 늦은 것부터 읽어 처음 나온 행동의 날이다. 행동이 하나도 없으면 `null`이다
 - `GET /api/projects/:project/days/:day`: 고른 날 0시 뒤에 고친 세션 파일과 그 맡긴 에이전트의 파일만 읽는다. 모두 `FileMemory`를 지난다. 이 기억은 규칙 목록이 쓰는 것과 따로 둔다. `readAll`이 넘기지 않은 파일을 버리기 때문이다. 다른 날을 열어도 앞서 읽은 것을 버리지 않게 한다: 넘길 파일을 지금까지 부른 가장 이른 날부터로 잡는다
 - 경로의 값이 둘이다. `Route`의 `answer`가 값을 여럿 받게 넓힌다. 있던 경로의 동작은 그대로다. 날은 `YYYY-MM-DD`이고 있는 날이어야 한다. 아니면 400이다
-- `GET /api/status`에 `records: { known: number; found: number | null }`를 더하고 `contract.ts`의 `StatusResponse`에도 더한다. `known`은 도구가 아는 판 3이고, `found`는 설치된 하네스의 `records.json`의 `version`이다. 읽지 못하면 `null`이고 서버는 멈추지 않는다. 파일의 자리는 설정 `PLAYBACK_HARNESS_DIR`로 받고 기본값은 없다. 비면 `found`는 `null`이다. 계약의 이 칸은 화면이 아직 읽지 않는다
+- 에러는 있던 `ApiError`다: 날의 꼴이 틀리거나 없는 날이면 `bad-request`(400), 모르는 프로젝트면 `not-found`(404), 세션 기록 폴더를 읽지 못하면 `unreadable`(500)이다. 작업이 없는 날은 에러가 아니라 빈 `actions`다
+- `GET /api/status`의 `records.found`를 채운다. 칸과 `known`은 스펙 phase가 굳혔으니 `contract.ts`를 고치지 않는다. `known`은 도구가 아는 판 3이고, `found`는 설치된 하네스의 `records.json`의 `version`이다. 읽지 못하면 `null`이고 서버는 멈추지 않는다. 파일의 자리는 설정 `PLAYBACK_HARNESS_DIR`로 받고 기본값은 없다. 비면 `found`는 `null`이다. 계약의 이 칸은 화면이 아직 읽지 않는다
 - 기록 파일은 읽기로만 연다. 읽는 동안 줄이 붙어도 오류가 나지 않는다
 - 경로마다 걸린 시간의 로그는 있던 꼴이다. 프로젝트 이름과 날을 로그에 쓰지 않는다
 - `main.ts`가 서버를 켠 뒤 하루의 파일을 미리 읽지 않는다. 처음 부를 때 읽는다

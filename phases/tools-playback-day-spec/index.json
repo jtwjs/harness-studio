@@ -14,12 +14,19 @@
     {
       "step": 2,
       "name": "day-contract",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "하루의 답과 프로젝트 목록의 타입을 계약에 더했다. 넘긴 커밋 bc3c6f2, 구현 f04faef. 테스트 무변경과 통과 판정 둘 다 0"
     },
     {
       "step": 3,
       "name": "day-records",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "status-records-contract",
       "status": "pending",
       "tdd": false
     }
