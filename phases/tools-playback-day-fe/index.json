@@ -14,9 +14,9 @@
     {
       "step": 2,
       "name": "day-entity",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 1e66b0c"
+      "summary": "하루의 답을 검사해 받고 단계 · 도구 · 때의 글자를 한 곳에 둔다. 테스트 1e66b0c, 구현 ac45e9b. 두 판정 모두 0"
     },
     {
       "step": 3,
