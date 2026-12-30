@@ -8,7 +8,9 @@ import { join } from "node:path";
 import {
   copiedToolUse,
   denyLine,
+  type GitOperation,
   hookLine,
+  judgeLine,
   localSeconds,
   localSecondsWithOffset,
   type Records,
@@ -25,6 +27,11 @@ type Stage =
 type StageBy = "script" | "command" | "moved" | "conflict" | "";
 /** `Grep`에는 훅이 돌지 않아 훅 기록 줄이 없다. */
 type Tool = "Read" | "Edit" | "Write" | "Bash" | "Grep" | "Agent";
+type Shell = {
+  command: string;
+  isFailed?: boolean;
+  gitOperation?: GitOperation;
+};
 type Turn = {
   stage: Stage;
   stageBy: StageBy;
@@ -33,6 +40,8 @@ type Turn = {
   blockedBy?: string;
   isAsked?: boolean;
   isCopied?: boolean;
+  /** 없으면 `Bash`는 아무것도 만들지 않는 명령이다. */
+  shell?: Shell;
   delegated?: Delegated;
 };
 type Delegated = {
@@ -48,6 +57,8 @@ type Plan = {
   track: string;
   /** 고른 하루의 0시부터 센 초다. 앞날이면 0보다 작다. */
   startSecond: number;
+  /** 고른 하루 앞의 훅 기록 줄에도 부른 번호 뒤의 칸을 적는다. */
+  hasCellsBeforeDay?: boolean;
   turns: Turn[];
 };
 type Work = Plan & { cwd: string; dayStartMs: number };
@@ -69,6 +80,8 @@ const UNKNOWN_TRACK = "모름";
 
 const SECOND_MS = 1000;
 const MINUTE = 60;
+const HOUR = 60 * MINUTE;
+const DAY = 24 * HOUR;
 const SECONDS_BETWEEN_TURNS = [40, 90, 200, 25, 150];
 const SECONDS_BETWEEN_AGENT_TURNS = [15, 35, 20];
 const SECONDS_BEFORE_AGENT_STARTS = 5;
@@ -89,6 +102,26 @@ const turn = (
   tools: Tool[],
   over: Partial<Omit<Turn, "stage" | "tools">> = {},
 ): Turn => ({ stage, stageBy: "script", tools, ...over });
+
+const FOUR_DAYS_BEFORE: Plan = {
+  repo: PICKED_REPO,
+  session: "day-0006",
+  branch: NAMED_BRANCH,
+  track: NAMED_TRACK,
+  startSecond: -4 * DAY + 10 * HOUR,
+  hasCellsBeforeDay: true,
+  turns: [turn("설계", ["Read"], { isAsked: true }), turn("설계", ["Write"])],
+};
+
+const TWO_DAYS_BEFORE: Plan = {
+  repo: PICKED_REPO,
+  session: "day-0007",
+  branch: NAMED_BRANCH,
+  track: NAMED_TRACK,
+  startSecond: -2 * DAY + 10 * HOUR,
+  hasCellsBeforeDay: true,
+  turns: [turn("계획", ["Read"], { isAsked: true }), turn("계획", ["Write"])],
+};
 
 const CROSSING_MIDNIGHT: Plan = {
   repo: PICKED_REPO,
@@ -134,6 +167,30 @@ const CROSSING_MIDNIGHT: Plan = {
     turn("마무리", ["Bash"], { isAsked: true }),
     turn("마무리", ["Bash"]),
     turn("마무리", ["Bash"]),
+    turn("마무리", ["Bash"], {
+      shell: { command: "git commit -m sample", isFailed: true },
+    }),
+    turn("마무리", ["Bash"], { shell: { command: "git commit -m sample" } }),
+    turn("마무리", ["Bash"], {
+      shell: {
+        command: "git commit -m sample",
+        gitOperation: {
+          commit: { branch: "feature/a", kind: "committed", sha: "0000000" },
+        },
+      },
+    }),
+    turn("마무리", ["Bash"], {
+      shell: {
+        command: "gh pr create --title sample --body sample",
+        gitOperation: {
+          pr: {
+            action: "created",
+            number: 7,
+            url: "https://example.com/pr/7",
+          },
+        },
+      },
+    }),
   ],
 };
 
@@ -222,6 +279,8 @@ const SAME_TRACK_IN_OTHER_REPO: Plan = {
 };
 
 const PLANS = [
+  FOUR_DAYS_BEFORE,
+  TWO_DAYS_BEFORE,
   CROSSING_MIDNIGHT,
   BRANCH_ONLY,
   PHASE_BRANCH,
@@ -284,10 +343,13 @@ const scheduleAgent = (
   return { agent, toolUseId: delegating.call, actions };
 };
 
-const inputOf = (tool: Tool, cwd: string): Record<string, unknown> => {
+const inputOf = (
+  { tool, turn: { shell } }: Action,
+  cwd: string,
+): Record<string, unknown> => {
   switch (tool) {
     case "Bash":
-      return { command: "echo sample" };
+      return { command: shell?.command ?? "echo sample" };
     case "Grep":
       return { pattern: "sample", path: join(cwd, "src") };
     case "Agent":
@@ -319,43 +381,48 @@ const sessionLinesOf = (
 
       return [
         ...asked,
-        ...together.flatMap(
-          ({ turn: { isCopied }, tool, call, message, startMs }) => {
-            const used = { call, tool, input: inputOf(tool, cwd) };
+        ...together.flatMap((action) => {
+          const {
+            turn: { isCopied },
+            tool,
+            call,
+            message,
+            startMs,
+          } = action;
+          const used = { call, tool, input: inputOf(action, cwd) };
 
-            return [
-              {
-                atMs: startMs,
-                text: (timestamp: string) =>
-                  toolUse({
-                    ...line,
-                    ...used,
-                    gitBranch: branch,
-                    message,
-                    timestamp,
-                  }),
-              },
-              ...(isCopied
-                ? [
-                    {
-                      atMs: startMs,
-                      text: () =>
-                        copiedToolUse({ sessionId: session, ...used }),
-                    },
-                  ]
-                : []),
-            ];
-          },
-        ),
-        ...together.map(({ turn: { blockedBy }, call, endMs }) => ({
+          return [
+            {
+              atMs: startMs,
+              text: (timestamp: string) =>
+                toolUse({
+                  ...line,
+                  ...used,
+                  gitBranch: branch,
+                  message,
+                  timestamp,
+                }),
+            },
+            ...(isCopied
+              ? [
+                  {
+                    atMs: startMs,
+                    text: () => copiedToolUse({ sessionId: session, ...used }),
+                  },
+                ]
+              : []),
+          ];
+        }),
+        ...together.map(({ turn: { blockedBy, shell }, call, endMs }) => ({
           atMs: endMs,
           text: (timestamp: string) =>
             toolResult({
               ...line,
               timestamp,
               call,
-              failed: blockedBy !== undefined,
+              failed: blockedBy !== undefined || shell?.isFailed === true,
               content: blockedBy ? `[${blockedBy}] 막음: 만든 까닭` : "sample",
+              gitOperation: shell?.gitOperation,
             }),
         })),
       ];
@@ -369,7 +436,8 @@ const hookLinesOf = (work: Work, actions: Action[]) =>
   actions
     .filter(({ tool }) => tool !== "Grep")
     .map(({ turn: { stage, stageBy, blockedBy }, call, startMs }) => {
-      const isOldLine = startMs < work.dayStartMs;
+      const isOldLine =
+        startMs < work.dayStartMs && work.hasCellsBeforeDay !== true;
 
       return hookLine({
         at: localSeconds(new Date(startMs)),
@@ -431,19 +499,77 @@ const recordsOf = (work: Work) => {
   };
 };
 
-const workLogOf = (dayStartMs: number) => {
-  const work = { repo: PICKED_REPO, track: NAMED_TRACK };
-  const stages = [
-    { stage: "계획", minute: -10, do: "합계의 식을 나눈다" },
-    { stage: "구현", minute: -4, do: "합계의 식을 고친다" },
-    { stage: "리뷰", minute: 25, do: "고친 식을 다시 본다" },
-    { stage: "마무리", minute: 35, do: "고친 것을 올린다" },
-  ];
-  const timeOf = (minute: number) =>
-    localSecondsWithOffset(new Date(dayStartMs + minute * MINUTE * SECOND_MS));
+const timeInDay = (dayStartMs: number, minute: number) =>
+  localSecondsWithOffset(new Date(dayStartMs + minute * MINUTE * SECOND_MS));
+
+const violationsOf = (dayStartMs: number) => {
+  const inWork = {
+    t: timeInDay(dayStartMs, 18),
+    repo: PICKED_REPO,
+    session: "day-0001",
+    branch: NAMED_BRANCH,
+    call: "agent-day-judge-01",
+  };
 
   return [
-    trackLine({ ...work, t: timeOf(-11), title: "장바구니 합계 고치기" }),
+    judgeLine({ ...inWork, rule: "sample-day-rule" }),
+    judgeLine({ ...inWork, rule: "sample-day-name-rule" }),
+    judgeLine({
+      t: timeInDay(dayStartMs, 80),
+      repo: PICKED_REPO,
+      session: "day-0004",
+      branch: "feature/no-such-work",
+      call: "agent-day-judge-02",
+      at: "계획",
+      rule: "sample-day-rule",
+    }),
+  ];
+};
+
+const workLogOf = (dayStartMs: number) => {
+  const work = { repo: PICKED_REPO, track: NAMED_TRACK };
+  const firstMinute = (-4 * DAY + 10 * HOUR) / MINUTE;
+  const stages = [
+    {
+      stage: "설계",
+      minute: firstMinute,
+      do: "합계의 뜻을 정한다",
+      why: "합계가 화면마다 다르다",
+    },
+    {
+      stage: "계획",
+      minute: (-2 * DAY + 10 * HOUR) / MINUTE,
+      do: "고칠 차례를 적는다",
+      why: "한 번에 고치면 어디서 틀렸는지 모른다",
+    },
+    {
+      stage: "계획",
+      minute: -10,
+      do: "합계의 식을 나눈다",
+      why: "나눈 식은 따로 시험할 수 있다",
+    },
+    {
+      stage: "구현",
+      minute: -4,
+      do: "합계의 식을 고친다",
+      why: "할인이 두 번 빠진다",
+    },
+    { stage: "리뷰", minute: 25, do: "고친 식을 다시 본다", why: "이유 없음" },
+    {
+      stage: "마무리",
+      minute: 35,
+      do: "고친 것을 올린다",
+      why: "고친 식을 쓰게 한다",
+    },
+  ];
+  const timeOf = (minute: number) => timeInDay(dayStartMs, minute);
+
+  return [
+    trackLine({
+      ...work,
+      t: timeOf(firstMinute - 1),
+      title: "장바구니 합계 고치기",
+    }),
     ...stages.map(({ minute, ...stage }) =>
       stageLine({
         ...work,
@@ -460,10 +586,16 @@ export const dayRecords = (now: Date, reposDir: string): Records => {
   const works = PLANS.map((plan) =>
     recordsOf({ ...plan, cwd: join(reposDir, plan.repo), dayStartMs }),
   );
-  const rules = ruleFile([{ id: "sample-day-rule", strength: "must" }]);
+  const rules = ruleFile([
+    { id: "sample-day-rule", strength: "must" },
+    { id: "sample-day-name-rule", strength: "must" },
+  ]);
 
   return {
-    ruleLog: works.flatMap(({ ruleLog }) => ruleLog),
+    ruleLog: [
+      ...works.flatMap(({ ruleLog }) => ruleLog),
+      ...violationsOf(dayStartMs),
+    ],
     hookLog: works.flatMap(({ hookLog }) => hookLog),
     sessions: works.map(({ session }) => session),
     repos: [PICKED_REPO, OTHER_REPO].map((repo) => ({

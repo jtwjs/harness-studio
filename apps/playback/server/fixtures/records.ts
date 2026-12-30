@@ -99,10 +99,15 @@ export type CopiedToolUse = Pick<
   /** 맡긴 에이전트의 호출에만 있다. */
   agentId?: string;
 };
+/** 커밋과 PR을 만든 명령의 결과에 가끔 있다. */
+export type GitOperation =
+  | { commit: { branch: string; kind: "committed"; sha: string } }
+  | { pr: { action: "created"; number: number; url: string } };
 export type ToolResult = SessionLine & {
   call: string;
   failed: boolean;
   content?: string | { type: "text"; text: string }[];
+  gitOperation?: GitOperation;
 };
 export type UserText = SessionLine & {
   gitBranch?: string;
@@ -297,7 +302,7 @@ export const copiedToolUse = (over: Partial<CopiedToolUse> = {}) => {
 };
 
 export const toolResult = (over: Partial<ToolResult> = {}) => {
-  const { call, failed, content, ...line } = {
+  const { call, failed, content, gitOperation, ...line } = {
     ...sessionDefaults,
     timestamp: "2026-12-01T01:00:01.000Z",
     call: SAMPLE_CALL,
@@ -308,7 +313,7 @@ export const toolResult = (over: Partial<ToolResult> = {}) => {
   return JSON.stringify({
     type: "user",
     ...line,
-    toolUseResult: {},
+    toolUseResult: { gitOperation },
     message: {
       content: [
         { type: "tool_result", tool_use_id: call, is_error: failed, content },
