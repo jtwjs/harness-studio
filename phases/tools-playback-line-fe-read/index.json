@@ -14,15 +14,16 @@
     {
       "step": 2,
       "name": "made-marks",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 57826ab"
+      "summary": "테스트 57826ab. 고른 작업이 만든 커밋 · PR · 머지를 결과가 온 때에 마름모로 보인다"
     },
     {
       "step": 3,
       "name": "violations",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 7f3e1bb"
     },
     {
       "step": 4,
