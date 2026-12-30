@@ -1,7 +1,12 @@
 import { readdir, stat } from "node:fs/promises";
 import { basename } from "node:path";
-import { type Config, isInside } from "./config.ts";
-import type { ApiErrorKey, DayResponse, ProjectRow } from "./contract.ts";
+import { type Config, isInside, isMissing } from "./config.ts";
+import type {
+  ApiErrorKey,
+  DayResponse,
+  ProjectRow,
+  SessionPlacesResponse,
+} from "./contract.ts";
 import { buildDay, dayRangeOf } from "./model/day.ts";
 import { dayKey } from "./model/hook-rows.ts";
 import { nameProjects, placeSessions } from "./model/projects.ts";
@@ -42,6 +47,7 @@ type AgentSource = Pick<
   Parameters<typeof buildDay>[0]["files"][number],
   "session" | "agent" | "delegated"
 > & { path: string };
+type CallTime = { call: string; atMs: number };
 type DayMemory = {
   events: FileMemory<SessionEvents>;
   /** 지금까지 부른 가장 이른 날의 0시다. */
@@ -61,19 +67,31 @@ const canReadFolder = (dir: string | null) =>
         () => false,
       );
 
-/** 읽지 못한 파일은 `null`이고, 행동이 없는 파일은 `atMs`가 `null`이다. */
-const readLastCall = async (
-  file: string,
-): Promise<{ atMs: number | null } | null> => {
+/** 볼 권한이 없는 폴더는 지워졌는지 알 수 없어 남아 있는 것으로 본다. */
+const folderRemains = (folder: string) =>
+  stat(folder).then(
+    () => true,
+    (error: unknown) => !isMissing(error),
+  );
+
+const readCallTimes = async (file: string): Promise<CallTime[] | null> => {
   const read = await readSession(file);
-  if (read === null) return null;
 
-  const atMs = read.events
-    .filter((event) => event.kind === "call")
-    .reduce((latest, event) => Math.max(latest, event.atMs), -Infinity);
-
-  return { atMs: atMs === -Infinity ? null : atMs };
+  return (
+    read?.events
+      .filter((event) => event.kind === "call")
+      .map(({ call, atMs }) => ({ call, atMs })) ?? null
+  );
 };
+
+const lastDayOf = (calls: CallTime[]) =>
+  calls.length === 0
+    ? null
+    : dayKey(
+        new Date(
+          calls.reduce((latest, { atMs }) => Math.max(latest, atMs), -Infinity),
+        ),
+      );
 
 const findChangedTimes = async (
   sessionFiles: Map<string, string>,
@@ -94,7 +112,7 @@ const placeFiles = async (
   { hookLog, sessionFiles }: Logs,
   startFolders: FileMemory<string>,
   { config, home }: Settings,
-): Promise<Map<string, string>> => {
+): Promise<ReturnType<typeof placeSessions>> => {
   const folderOf = await startFolders.readAll([...sessionFiles.values()]);
   const started = [...sessionFiles].flatMap(([session, path]) => {
     const folder = folderOf.get(path) ?? null;
@@ -102,11 +120,15 @@ const placeFiles = async (
     return folder === null ? [] : [{ session, folder }];
   });
   const folders = [...new Set(started.map(({ folder }) => folder))];
-  const cloneOf = new Map(
-    await mapInBatches(
-      folders,
-      async (folder) => [folder, await findMainClone(folder, home)] as const,
-    ),
+  const seenFolders = new Map(
+    await mapInBatches(folders, async (folder) => {
+      const [clone, folderExists] = await Promise.all([
+        findMainClone(folder, home),
+        folderRemains(folder),
+      ]);
+
+      return [folder, { clone, folderExists }] as const;
+    }),
   );
   const testFolders = new Set(
     folders.filter((folder) =>
@@ -119,12 +141,13 @@ const placeFiles = async (
     started.map(({ session, folder }) => ({
       session,
       folder,
-      clone: cloneOf.get(folder) ?? null,
+      ...(seenFolders.get(folder) ?? { clone: null, folderExists: true }),
       mainRepos: (linesBySession.get(session) ?? []).flatMap(
         ({ mainRepo }) => mainRepo ?? [],
       ),
       test: testFolders.has(folder),
     })),
+    home,
   );
 };
 
@@ -155,49 +178,91 @@ const titlesOf = async (config: Config, clone: string) => {
   );
 };
 
+const projectsIn = (places: ReturnType<typeof placeSessions>) =>
+  [...places.values()].flatMap((place) => place?.project ?? []);
+
+const countGuessed = (
+  places: ReturnType<typeof placeSessions>,
+): SessionPlacesResponse["guessed"] => {
+  const guessed = Map.groupBy(
+    [...places.values()].filter((place) => place?.guessed),
+    (place) => place?.project,
+  );
+
+  return [...nameProjects(projectsIn(places))].flatMap(([clone, { key }]) => {
+    const sessions = guessed.get(clone)?.length ?? 0;
+
+    return sessions === 0 ? [] : [{ project: key, sessions }];
+  });
+};
+
 export const createDayReader = (settings: Settings) => {
   const { config } = settings;
   const startFolders = createFileMemory(readStartFolder);
-  const lastCalls = createFileMemory(readLastCall);
+  const newestCalls = createFileMemory(readCallTimes);
+  const unknownCalls = createFileMemory(readCallTimes);
   /** `readAll`이 넘기지 않은 파일을 버려서 프로젝트마다 따로 둔다. */
   const dayMemories = new Map<string, DayMemory>();
 
+  const findPlaces = async (logs: Logs) =>
+    (await canReadFolder(config.sessionLogDir))
+      ? placeFiles(logs, startFolders, settings)
+      : null;
+
   const findProjects = async (logs: Logs): Promise<Project[] | null> => {
-    if (!(await canReadFolder(config.sessionLogDir))) return null;
-
-    const [files, cloneOfSession] = await Promise.all([
+    const [files, places] = await Promise.all([
       findChangedTimes(logs.sessionFiles),
-      placeFiles(logs, startFolders, settings),
+      findPlaces(logs),
     ]);
-    const filesOf = Map.groupBy(files, ({ session }) =>
-      cloneOfSession.get(session),
+    if (places === null) return null;
+
+    const filesOf = Map.groupBy(
+      files,
+      ({ session }) => places.get(session)?.project,
     );
 
-    return [...nameProjects([...cloneOfSession.values()])].map(
-      ([clone, row]) => ({ clone, row, files: filesOf.get(clone) ?? [] }),
-    );
+    return [...nameProjects(projectsIn(places))].map(([clone, row]) => ({
+      clone,
+      row,
+      files: filesOf.get(clone) ?? [],
+    }));
   };
 
   const readLastDays = async (projects: Project[]): Promise<ProjectRow[]> => {
-    const newest = await lastCalls.readAll(
+    const newest = await newestCalls.readAll(
       projects.flatMap(({ files }) =>
         files.slice(0, 1).map(({ path }) => path),
       ),
     );
 
     return mapInBatches(projects, async ({ row, files }) => {
-      const [first, ...older] = files.map(({ path }) => path);
-      const inNewest =
-        first === undefined ? null : (newest.get(first)?.atMs ?? null);
-      const atMs =
-        inNewest ??
-        (await firstFound(
-          older,
-          async (path) => (await readLastCall(path))?.atMs ?? null,
+      const [first = "", ...older] = files.map(({ path }) => path);
+      const lastDay =
+        lastDayOf(newest.get(first) ?? []) ??
+        (await firstFound(older, async (path) =>
+          lastDayOf((await readCallTimes(path)) ?? []),
         ));
 
-      return { ...row, lastDay: atMs === null ? null : dayKey(new Date(atMs)) };
+      return { ...row, lastDay };
     });
+  };
+
+  const countUnknown = async (
+    { sessionFiles }: Logs,
+    sessions: string[],
+  ): Promise<SessionPlacesResponse["unknown"]> => {
+    const files = await mapInBatches(
+      sessions.flatMap((session) => sessionFiles.get(session) ?? []),
+      async (file) => [file, ...(await findSubagentFiles(file))],
+    );
+    const callsOf = await unknownCalls.readAll(files.flat());
+    const calls = [...callsOf.values()].flatMap((read) => read ?? []);
+
+    return {
+      sessions: sessions.length,
+      actions: new Set(calls.map(({ call }) => call)).size,
+      lastDay: lastDayOf(calls),
+    };
   };
 
   const memoryFor = (clone: string, fromMs: number): DayMemory => {
@@ -240,6 +305,23 @@ export const createDayReader = (settings: Settings) => {
       const projects = await findProjects(logs);
 
       return projects === null ? "unreadable" : readLastDays(projects);
+    },
+    readPlaces: async (
+      logs: Logs,
+    ): Promise<
+      | Omit<SessionPlacesResponse, "measured">
+      | Extract<ApiErrorKey, "unreadable">
+    > => {
+      const places = await findPlaces(logs);
+      if (places === null) return "unreadable";
+      const unknown = [...places].flatMap(([session, place]) =>
+        place === null ? [session] : [],
+      );
+
+      return {
+        guessed: countGuessed(places),
+        unknown: await countUnknown(logs, unknown),
+      };
     },
     /** `day`는 `isDay`를 지난 글자다. */
     readDay: async (
