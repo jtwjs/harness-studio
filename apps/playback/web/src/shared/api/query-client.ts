@@ -15,4 +15,9 @@ focusManager.setEventListener((handleFocus) => {
 });
 
 export const createQueryClient = () =>
-  new QueryClient({ defaultOptions: { queries: { retry: false } } });
+  new QueryClient({
+    defaultOptions: {
+      // 서버가 같은 컴퓨터에 있어 네트워크가 끊겨도 답한다.
+      queries: { retry: false, networkMode: "always" },
+    },
+  });
