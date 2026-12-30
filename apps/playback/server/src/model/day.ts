@@ -34,7 +34,7 @@ const ASKING_TOOL = "AskUserQuestion";
 
 const isoOf = (ms: number) => new Date(ms).toISOString();
 
-const rangeOf = (day: string): Range => {
+export const dayRangeOf = (day: string): Range => {
   const from = new Date(`${day}T00:00:00`);
   const to = new Date(from);
   to.setDate(to.getDate() + 1);
@@ -280,7 +280,7 @@ export const buildDay = ({
   titles: Map<string, string>;
   baseBranches: string[];
 }): Omit<DayResponse, "measured"> => {
-  const range = rangeOf(day);
+  const range = dayRangeOf(day);
   const readFiles = orderFiles(files);
   const calls = ownCalls(readFiles);
   const results = resultsByCall(readFiles);
