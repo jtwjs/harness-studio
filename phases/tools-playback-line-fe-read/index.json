@@ -35,15 +35,16 @@
     {
       "step": 5,
       "name": "detail-reading",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 c3c5c0e"
+      "summary": "테스트 c3c5c0e. 상세 칸에 한 일과 단계의 근거를 두고, 훅이 보인 긴 글을 접는다"
     },
     {
       "step": 6,
       "name": "thin-empty-lanes",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 afecb54"
     }
   ]
 }
