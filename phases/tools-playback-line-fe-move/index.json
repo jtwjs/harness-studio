@@ -36,9 +36,9 @@
     {
       "step": 5,
       "name": "board-keys",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 30c08ff"
+      "summary": "테스트 db03017 · 타임라인을 화살표로 옮기고 Enter로 연다"
     },
     {
       "step": 6,
