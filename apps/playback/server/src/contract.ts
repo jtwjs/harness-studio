@@ -190,3 +190,62 @@ export type StatusResponse = {
 export type ApiErrorKey =
   "not-found" | "bad-request" | "forbidden-origin" | "unreadable";
 export type ApiError = { error: ApiErrorKey };
+
+export type StageKey =
+  "design" | "plan" | "implement" | "review" | "retro" | "wrap-up";
+export type StageSource = "delegated" | "record" | "carried" | "none";
+export type ProjectRow = {
+  /** 주소에 쓰는 값이다. */
+  key: string;
+  name: string;
+  short: string;
+  /** 이름의 차례로 정해 기간이 바뀌어도 그대로다. */
+  colorIndex: number;
+  /** `YYYY-MM-DD`이고 서버가 도는 컴퓨터의 시간대다. */
+  lastDay: string | null;
+};
+export type ProjectsResponse = { projects: ProjectRow[]; measured: Measured };
+export type DayWork = {
+  /** 주소에 쓰는 값이다. */
+  key: string;
+  name: string;
+  nameFrom: "title" | "track" | "branch" | "session";
+  kind: "work" | "session";
+  continuesBefore: boolean;
+  continuesAfter: boolean;
+  drifted: boolean;
+  unreadAgentFiles: number;
+};
+export type HookBlock = { hook: string; again: boolean };
+/** `startedAt` · `endedAt`은 시간대가 붙은 ISO 글자다. */
+export type DayAction = {
+  call: string;
+  work: string;
+  /** 행동의 주인이다. 본 에이전트면 세션 번호다. */
+  agent: string;
+  message: string;
+  startedAt: string;
+  /** `null`이면 결과가 아직 오지 않았다. */
+  endedAt: string | null;
+  failed: boolean;
+  tool: string;
+  targetName: string | null;
+  stage: StageKey | "unknown" | "outside";
+  stageSource: StageSource;
+  blocks: HookBlock[];
+  /** 막힌 행동에만 있다. 막힌 결과를 받은 뒤 새 메시지의 첫 행동이다. */
+  nextCall: string | null;
+};
+export type DayResponse = {
+  project: string;
+  /** `YYYY-MM-DD`이고 서버가 도는 컴퓨터의 시간대다. */
+  day: string;
+  hasStageRecord: boolean;
+  works: DayWork[];
+  /** 부른 때의 차례다. */
+  actions: DayAction[];
+  /** `at`은 시간대가 붙은 ISO 글자다. */
+  instructions: { work: string; at: string }[];
+  unreadAgentFiles: number;
+  measured: Measured;
+};
