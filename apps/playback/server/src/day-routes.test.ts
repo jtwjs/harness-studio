@@ -9,6 +9,7 @@ import {
   mkdtempSync,
   openSync,
   readdirSync,
+  readFileSync,
   rmSync,
   statSync,
   utimesSync,
@@ -35,6 +36,7 @@ import type {
   ProjectsResponse,
   SessionPlacesResponse,
   StatusResponse,
+  WorkStagesResponse,
 } from "./contract.ts";
 import { createPlayback } from "./routes.ts";
 
@@ -707,6 +709,149 @@ describe("날마다의 수 경로", () => {
         body: { error: "not-found" },
       });
     });
+  });
+});
+
+describe("작업의 단계 경로", () => {
+  const stagesPath = (project: string, work: string) =>
+    `/api/projects/${project}/works/${encodeURIComponent(work)}/stages`;
+  const stagesOf = async (
+    project: string,
+    work: string,
+    handler = handlerWith(),
+  ) => (await ask<WorkStagesResponse>(stagesPath(project, work), handler)).body;
+  const localIso = (day: number, hour: number, minute: number) =>
+    new Date(2026, 11, day, hour, minute).toISOString();
+
+  test("작업이 걸친 날과, 단계마다 한 할 일과 이유를 때의 차례로 낸다", async () => {
+    const { project, work, days, starts } = await stagesOf(
+      "sample-shop",
+      "t:cart-total",
+    );
+
+    expect({ project, work }).toEqual({
+      project: "sample-shop",
+      work: "t:cart-total",
+    });
+    expect(days.map(({ day }) => day)).toEqual([
+      "2026-12-15",
+      "2026-12-17",
+      DAY_BEFORE,
+      DAY,
+    ]);
+    expect(
+      starts.map(({ at, ...start }) => ({
+        ...start,
+        at: new Date(at).toISOString(),
+      })),
+    ).toEqual([
+      {
+        stage: "design",
+        at: localIso(15, 10, 0),
+        todo: "합계의 뜻을 정한다",
+        why: "합계가 화면마다 다르다",
+      },
+      {
+        stage: "plan",
+        at: localIso(17, 10, 0),
+        todo: "고칠 차례를 적는다",
+        why: "한 번에 고치면 어디서 틀렸는지 모른다",
+      },
+      {
+        stage: "plan",
+        at: localIso(18, 23, 50),
+        todo: "합계의 식을 나눈다",
+        why: "나눈 식은 따로 시험할 수 있다",
+      },
+      {
+        stage: "implement",
+        at: localIso(18, 23, 56),
+        todo: "합계의 식을 고친다",
+        why: "할인이 두 번 빠진다",
+      },
+      {
+        stage: "review",
+        at: localIso(19, 0, 25),
+        todo: "고친 식을 다시 본다",
+        why: "이유 없음",
+      },
+      {
+        stage: "wrap-up",
+        at: localIso(19, 0, 35),
+        todo: "고친 것을 올린다",
+        why: "고친 식을 쓰게 한다",
+      },
+    ]);
+  });
+
+  test("모든 작업의 날과 때가 하루의 답과 같다", async () => {
+    const handler = handlerWith();
+
+    for (const project of ["sample-shop", "sample-notes"]) {
+      const answers: DayResponse[] = [];
+      for (const day of [15, 16, 17, 18, 19, 20]) {
+        answers.push(
+          await dayOf(`/api/projects/${project}/days/2026-12-${day}`, handler),
+        );
+      }
+      const works = new Set(
+        answers.flatMap((answer) => answer.works.map(({ key }) => key)),
+      );
+      expect(works.size).toBeGreaterThan(0);
+
+      for (const work of works) {
+        const expected = answers.flatMap(({ day, actions }) => {
+          const own = actions.filter((action) => action.work === work);
+          const [first] = own;
+          const last = own.at(-1);
+
+          return first && last
+            ? [{ day, startedAt: first.startedAt, endedAt: last.startedAt }]
+            : [];
+        });
+
+        expect((await stagesOf(project, work, handler)).days).toEqual(expected);
+      }
+    }
+  });
+
+  describe("다른 프로젝트에 같은 트랙의 작업이 있는 경우", () => {
+    test("그 프로젝트의 할 일을 가져오지 않는다", async () => {
+      const { days, starts } = await stagesOf("sample-notes", "t:cart-total");
+
+      expect(days.map(({ day }) => day)).toEqual([DAY]);
+      expect(starts).toEqual([]);
+    });
+  });
+
+  describe("모르는 작업이거나 모르는 프로젝트인 경우", () => {
+    test("없다고 답한다", async () => {
+      const refused = { status: 404, body: { error: "not-found" } };
+
+      expect(
+        await ask<unknown>(stagesPath("sample-shop", "t:nothing")),
+      ).toEqual(refused);
+      expect(await ask<unknown>(stagesPath("nobody", "t:cart-total"))).toEqual(
+        refused,
+      );
+    });
+  });
+
+  test("할 일과 이유를 색인과 로그에 남기지 않는다", async () => {
+    const { handle, readAhead } = playbackWith();
+    await readAhead();
+    const { starts } = await stagesOf("sample-shop", "t:cart-total", handle);
+    const texts = starts.flatMap(({ todo, why }) => [todo, why]);
+    const kept = filesIn(join(dir, "data")).map((file) => readFileSync(file));
+    const logged = JSON.stringify(log.mock.calls);
+
+    expect(texts).toHaveLength(12);
+    expect(kept.length).toBeGreaterThan(0);
+    expect(
+      texts.filter((text) => kept.some((bytes) => bytes.includes(text))),
+    ).toEqual([]);
+    expect(texts.filter((text) => logged.includes(text))).toEqual([]);
+    expect(logged).not.toContain("cart-total");
   });
 });
 
