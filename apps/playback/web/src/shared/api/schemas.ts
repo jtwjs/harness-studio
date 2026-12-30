@@ -235,6 +235,7 @@ export const statusSchema = matching<StatusResponse>()(
     ),
     reading: z.boolean(),
     readAt: z.string(),
+    records: z.object({ known: z.number(), found: z.number().nullable() }),
   }),
 );
 

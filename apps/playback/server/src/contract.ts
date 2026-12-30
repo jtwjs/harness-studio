@@ -185,6 +185,8 @@ export type StatusResponse = {
   unreadableFiles: { key: "rule-log" | "hook-log"; files: number }[];
   reading: boolean;
   readAt: string;
+  /** 기록 칸의 정본의 판이다. `known`은 도구가 아는 판이고, `found`는 설치된 하네스의 판이며 읽지 못하면 `null`이다. */
+  records: { known: number; found: number | null };
 };
 
 export type ApiErrorKey =

@@ -40,6 +40,8 @@ import {
   type SessionEvents,
 } from "./sources/session-log.ts";
 
+const KNOWN_RECORDS_VERSION = 3;
+
 type Deps = { config: Config; home: string; now: () => Date };
 type Context = Deps & { memory: FileMemory<SessionEvents> };
 
@@ -335,6 +337,7 @@ const answerStatus = async (context: Context) => {
     ].filter(({ files }) => files > 0),
     reading: context.memory.isReading(),
     readAt: measured.readAt,
+    records: { known: KNOWN_RECORDS_VERSION, found: null },
   });
 };
 
