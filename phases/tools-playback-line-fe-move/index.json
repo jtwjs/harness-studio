@@ -14,8 +14,10 @@
     {
       "step": 2,
       "name": "day-strip",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 0b0d945 · 앞날 · 뒷날 단추를 30일의 띠로 바꾸고, 다시 시도의 누름이 사라지던 버그를 고쳤다",
+      "error_message": "테스트 통과 판정 1번 실패: 띠의 「다시 시도」를 눌러도 요청이 안 나간다. async-boundary가 단추를 새로 만들어 누름이 사라진다"
     },
     {
       "step": 3,
