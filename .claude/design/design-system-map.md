@@ -46,7 +46,8 @@
 | `TextBlock` · `BlockFrame` | `Impl-rules-detail` | `shared/ui/text-block/` |
 | `FoldedBlock` | `Impl-rules-detail` | `shared/ui/folded-block/` |
 | `SceneItem` · `SessionHead` | `Impl-rules-detail` | `entities/rule/` |
-| `AppShell` | `Impl-shell-ready` | `widgets/app-shell/` |
+| `AppShell`(옆 메뉴 · 화면 머리 · 상세 칸의 자리) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `widgets/app-shell/` |
+| `Tooltip` | `Parts-light` · `Parts-dark` | `shared/ui/tooltip/` |
 
 ### 새 부품
 
@@ -54,7 +55,7 @@
 
 | 부품 | 코드 이름 | 캔버스 보드 | 상태 |
 | --- | --- | --- | --- |
-| 화면 머리(이름 · 탭 · 기간) | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
+| 화면 머리의 기간 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 작은 탭 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 장치 표시와 수 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 종류 고르기 | | `Parts-light` · `Parts-dark` | 아직 없음 |
@@ -71,7 +72,6 @@
 | 스크롤 막대 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 고른 막대의 기둥 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 횟수를 견주는 가로 막대 | | `Parts-light` · `Parts-dark` | 아직 없음 |
-| 풍선 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 타임라인의 네모 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 막힘 표시와 이어짐 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 날짜 띠 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
@@ -85,7 +85,6 @@
 
 | 코드 이름 | 고칠 것 | 캔버스 보드 |
 | --- | --- | --- |
-| `AppShell` | 옆 메뉴의 어두운 바탕과 항목의 상태 | `Parts-light` · `Parts-dark` · `Parts-narrow` |
 | `Button` · `LinkButton` · `IconButton` | 테두리 `line-control`, 초점 `accent-ink`, 글 단추의 밑줄 | `Parts-light` · `Parts-dark` |
 | `Table` · `TableRow` · `GroupRow` | 줄 높이, 줄 안의 그래프의 바닥선(`base-row`), 여는 꺾쇠, 올린 줄의 밑줄, 초점과 고른 줄의 선 | `Parts-light` · `Parts-dark` |
 | `Dialog` | 도움말과 「읽은 폴더」의 머리 · 닫기 | `Parts-light` · `Parts-dark` |
