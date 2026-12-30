@@ -148,7 +148,8 @@
       "step": 21,
       "name": "next-counts",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 171f68e"
     }
   ]
 }
