@@ -340,6 +340,102 @@ describe("프로젝트가 여럿인 기록", () => {
   });
 });
 
+describe("색인의 알림", () => {
+  const PROBLEM = /^색인을 저장하지 못해 켤 때마다 다시 읽는다/;
+  const withIndex = (over: Partial<StatusResponse["index"]>) => ({
+    ...status,
+    index: { ...status.index, ...over },
+  });
+
+  describe("색인을 만드는 중인 경우", () => {
+    test("읽은 파일 수를 다시 받아 보이고, 끝나면 지우고 더 부르지 않는다", async () => {
+      const answers: Partial<StatusResponse["index"]>[] = [
+        { state: "building", readFiles: 1204, totalFiles: 3310 },
+        { state: "building", readFiles: 2500, totalFiles: 3310 },
+        { state: "ready", readFiles: 3310, totalFiles: 3310 },
+      ];
+      let asked = 0;
+      server.use(
+        http.get("/api/status", () => {
+          const answer = answers[Math.min(asked, answers.length - 1)];
+          asked += 1;
+
+          return HttpResponse.json(withIndex(answer ?? {}));
+        }),
+      );
+      await openAt(SHOP);
+
+      expect(
+        await screen.findByText("색인 중 · 1,204/3,310 파일"),
+      ).toBeDefined();
+      expect(
+        await screen.findByText("색인 중 · 2,500/3,310 파일", undefined, {
+          timeout: 4000,
+        }),
+      ).toBeDefined();
+      await waitFor(
+        () => {
+          expect(screen.queryByText(/^색인 중/)).toBeNull();
+        },
+        { timeout: 4000 },
+      );
+      expect(asked).toBe(3);
+
+      await act(() => new Promise<void>((done) => setTimeout(done, 2500)));
+      expect(asked).toBe(3);
+    }, 20_000);
+
+    test("파일 수를 아직 모르면 수를 쓰지 않는다", async () => {
+      server.use(ruleHandlers.status(withIndex({ state: "building" })));
+      await openAt(SHOP);
+
+      expect(await screen.findByText("색인 중")).toBeDefined();
+    });
+  });
+
+  describe("색인을 저장하지 못한 경우", () => {
+    test.each([
+      ["inside-repo", "자료 폴더가 레포 안이다"],
+      ["inside-records", "자료 폴더가 기록 폴더 안이다"],
+      ["denied", "자료 폴더에 쓸 권한이 없다"],
+    ] as const)("까닭을 보인다: %s", async (problem, reason) => {
+      server.use(ruleHandlers.status(withIndex({ problem })));
+      await openAt(SHOP);
+
+      expect((await screen.findByText(PROBLEM)).textContent).toBe(
+        `색인을 저장하지 못해 켤 때마다 다시 읽는다 · ${reason}`,
+      );
+    });
+
+    test("받는 동안 닫으면 받은 뒤에도, 다른 프로젝트로 옮겨도 다시 뜨지 않는다", async () => {
+      let release: () => void = () => undefined;
+      const held = new Promise<void>((done) => {
+        release = done;
+      });
+      server.use(
+        ruleHandlers.status(withIndex({ problem: "denied" })),
+        http.get("/api/projects", async () => {
+          await held;
+
+          return HttpResponse.json(sampleProjects);
+        }),
+      );
+      await openAt(SHOP);
+      await screen.findByText(PROBLEM);
+      await press("알림 닫기");
+      expect(screen.queryByText(PROBLEM)).toBeNull();
+
+      release();
+      expect(await findBoard()).toBeDefined();
+      expect(screen.queryByText(PROBLEM)).toBeNull();
+
+      await userEvent.click(screen.getByRole("link", { name: "sample-notes" }));
+      expect(await findScreen("sample-notes")).toBeDefined();
+      expect(screen.queryByText(PROBLEM)).toBeNull();
+    });
+  });
+});
+
 describe("지워진 폴더에서 시작한 세션이 있는 기록", () => {
   describe("읽은 폴더 창을 연 경우", () => {
     test("짐작해 합친 세션과 뺀 세션의 수를 보인다", async () => {
