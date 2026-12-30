@@ -15,6 +15,7 @@ export type Config = {
   ruleLogDir: string | null;
   hookLogDir: string | null;
   sessionLogDir: string | null;
+  workLogFile: string;
   dataDir: string;
   tempRoots: string[];
 };
@@ -27,6 +28,8 @@ const SETTINGS = {
   "session-log": "PLAYBACK_SESSION_LOG_DIR",
   data: "PLAYBACK_DATA_DIR",
 } as const satisfies Record<FolderKey, string>;
+
+const WORK_LOG_SETTING = "PLAYBACK_WORK_LOG";
 
 const FIXED_TEMP_ROOTS = [
   "/tmp",
@@ -41,6 +44,7 @@ export const readConfig = (
 ): Config => {
   const read = (name: string) => env[name] || null;
   const stateDir = read("XDG_STATE_HOME") ?? join(home, ".local", "state");
+  const configDir = read("XDG_CONFIG_HOME") ?? join(home, ".config");
   const systemTempRoot = read("TMPDIR");
 
   return {
@@ -49,6 +53,9 @@ export const readConfig = (
       read(SETTINGS["hook-log"]) ?? join(home, ".claude", "harness-hook-log"),
     sessionLogDir:
       read(SETTINGS["session-log"]) ?? join(home, ".claude", "projects"),
+    workLogFile:
+      read(WORK_LOG_SETTING) ??
+      join(configDir, "claude-harness", "work-log.jsonl"),
     dataDir:
       read(SETTINGS.data) ?? join(stateDir, "harness-studio", "playback"),
     tempRoots: systemTempRoot
