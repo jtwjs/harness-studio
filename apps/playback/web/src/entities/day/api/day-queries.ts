@@ -1,6 +1,7 @@
 import { queryOptions } from "@tanstack/react-query";
 
 import {
+  activitySchema,
   daySchema,
   projectsSchema,
   requestJson,
@@ -26,6 +27,15 @@ export const dayQueries = {
         requestJson(
           `/api/projects/${encodeURIComponent(project)}/days/${day}`,
           daySchema,
+        ),
+    }),
+  activity: (project: string, lastDay: string) =>
+    queryOptions({
+      queryKey: [...dayQueries.all(), "activity", project, lastDay] as const,
+      queryFn: () =>
+        requestJson(
+          `/api/projects/${encodeURIComponent(project)}/activity/${lastDay}`,
+          activitySchema,
         ),
     }),
 };
