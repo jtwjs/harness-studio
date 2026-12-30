@@ -1,7 +1,10 @@
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import {
+  appendFileSync,
   chmodSync,
   closeSync,
+  constants,
+  existsSync,
   mkdirSync,
   mkdtempSync,
   openSync,
@@ -53,12 +56,14 @@ type Settings = {
   sessionLogDir?: string | null;
   tempRoots?: string[];
   harnessDir?: string | null;
+  dataDir?: string;
 };
 
-const handlerWith = ({
+const playbackWith = ({
   sessionLogDir = dirs.sessions,
   tempRoots = [],
   harnessDir = null,
+  dataDir = join(dir, "data"),
 }: Settings = {}) =>
   createPlayback({
     config: {
@@ -67,12 +72,13 @@ const handlerWith = ({
       sessionLogDir,
       workLogFile: dirs.workLog,
       harnessDir,
-      dataDir: join(dir, "data"),
+      dataDir,
       tempRoots,
     },
     home: join(dir, "home"),
     now: () => NOW,
-  }).handle;
+  });
+const handlerWith = (settings?: Settings) => playbackWith(settings).handle;
 
 const ask = async <Body>(path: string, handler = handlerWith()) => {
   const response = await handler(new Request(`http://127.0.0.1:4310${path}`));
@@ -82,6 +88,8 @@ const ask = async <Body>(path: string, handler = handlerWith()) => {
 };
 const dayOf = async (path: string, handler = handlerWith()) =>
   (await ask<DayResponse>(path, handler)).body;
+const statusOf = async (handler: ReturnType<typeof handlerWith>) =>
+  (await ask<StatusResponse>("/api/status", handler)).body;
 const projectsOf = async (handler = handlerWith()) =>
   (await ask<ProjectsResponse>("/api/projects", handler)).body.projects;
 
@@ -521,7 +529,154 @@ describe("읽는 동안 기록이 자라는 경우", () => {
     } finally {
       closeSync(appending);
     }
-    expect(filesIn(dir)).toEqual(files);
+    expect(
+      filesIn(dir).filter((file) => !file.startsWith(join(dir, "data"))),
+    ).toEqual(files);
+  });
+});
+
+describe("색인을 만든 뒤 서버를 다시 켠 경우", () => {
+  const answersOf = async (handler: ReturnType<typeof handlerWith>) => [
+    await projectsOf(handler),
+    await dayOf(SHOP_DAY, handler),
+    await dayOf(`/api/projects/sample-shop/days/${DAY_BEFORE}`, handler),
+  ];
+  const sessionLogs = () =>
+    filesIn(dirs.sessions).filter((path) => path.endsWith(".jsonl"));
+
+  test("바뀌지 않은 세션 파일을 열지 않고 같은 답을 낸다", async () => {
+    const first = playbackWith();
+    await first.readAhead();
+    const before = await answersOf(first.handle);
+    for (const file of sessionLogs()) chmodSync(file, 0o000);
+
+    const second = playbackWith();
+    await second.readAhead();
+    expect(await answersOf(second.handle)).toEqual(before);
+  });
+
+  test("그 사이에 붙은 줄의 행동이 들고, 색인을 지우고 다시 만든 답과 같다", async () => {
+    const before = playbackWith();
+    await before.readAhead();
+    const { actions } = await dayOf(SHOP_DAY, before.handle);
+    appendFileSync(
+      sessionFile("sample-shop", "day-0004"),
+      `${toolUse({
+        sessionId: "day-0004",
+        cwd: join(dir, "repos", "sample-shop"),
+        call: "toolu_added",
+        timestamp: new Date(2026, 11, 19, 23).toISOString(),
+      })}\n`,
+    );
+
+    const grown = playbackWith();
+    await grown.readAhead();
+    const grownAnswers = await answersOf(grown.handle);
+    const grownDay = await dayOf(SHOP_DAY, grown.handle);
+    expect(grownDay.actions.map(({ call }) => call)).toContain("toolu_added");
+    expect(grownDay.actions).toHaveLength(actions.length + 1);
+
+    const rebuilt = playbackWith({ dataDir: join(dir, "data-again") });
+    await rebuilt.readAhead();
+    expect(await answersOf(rebuilt.handle)).toEqual(grownAnswers);
+  });
+
+  test("그 사이에 지운 세션 파일의 행동은 빠진다", async () => {
+    await playbackWith().readAhead();
+    rmSync(sessionFile("sample-shop", "day-0004"));
+
+    const { handle, readAhead } = playbackWith();
+    await readAhead();
+    const calls = (await dayOf(SHOP_DAY, handle)).actions.map(
+      ({ call }) => call,
+    );
+    expect(calls.length).toBeGreaterThan(0);
+    expect(calls.filter((call) => call.includes("day-0004"))).toEqual([]);
+  });
+});
+
+describe("전체 색인을 만드는 동안", () => {
+  test("하루와 목록은 기다리지 않고 답하고, 상태는 만드는 중이라고 낸다", async () => {
+    const pipe = sessionFile("sample-notes", "slow").replace(
+      "slow.jsonl",
+      join("day-0009", "subagents", "agent-slow.jsonl"),
+    );
+    const owner = sessionFile("sample-notes", "day-0009");
+    mkdirSync(join(pipe, ".."), { recursive: true });
+    writeFileSync(
+      owner,
+      `${toolUse({
+        sessionId: "day-0009",
+        cwd: join(dir, "repos", "sample-notes"),
+        call: "toolu_day-0009_1_1",
+        timestamp: new Date(2026, 11, 1, 9).toISOString(),
+      })}\n`,
+    );
+    const old = new Date(2026, 11, 1, 10);
+    utimesSync(owner, old, old);
+    Bun.spawnSync(["mkfifo", pipe]);
+    const { handle, readAhead } = playbackWith();
+    const ahead = readAhead();
+
+    const during = await Promise.race([
+      Promise.all([
+        dayOf(SHOP_DAY, handle),
+        projectsOf(handle),
+        statusOf(handle),
+      ]),
+      Bun.sleep(3000).then(() => null),
+    ]);
+    const writer = openSync(pipe, constants.O_RDWR | constants.O_NONBLOCK);
+    await Bun.sleep(50);
+    closeSync(writer);
+    rmSync(pipe);
+    await ahead;
+
+    const [day, projects, status] = during ?? [];
+    expect(day?.actions.length).toBeGreaterThan(0);
+    expect(projects).toHaveLength(2);
+    expect(status).toMatchObject({
+      reading: true,
+      index: { state: "building", problem: null },
+    });
+    const files = filesIn(dirs.sessions).filter((path) =>
+      path.endsWith(".jsonl"),
+    );
+    expect(await statusOf(handle)).toMatchObject({
+      reading: false,
+      index: {
+        state: "ready",
+        // 만드는 동안 지운 파일 하나까지 센 수다.
+        readFiles: files.length + 1,
+        totalFiles: files.length + 1,
+        problem: null,
+      },
+    });
+  });
+});
+
+describe("자료 폴더가 레포나 워크트리 안인 경우", () => {
+  test("까닭을 내고, 아무것도 쓰지 않고, 하루는 그대로 답한다", async () => {
+    const worktree = join(dir, "worktree");
+    mkdirSync(worktree);
+    writeFileSync(
+      join(worktree, ".git"),
+      `gitdir: ${join(dir, "repos", "sample-shop", ".git", "worktrees", "w")}\n`,
+    );
+    const expected = await dayOf(SHOP_DAY);
+    for (const root of [join(dir, "repos", "sample-shop"), worktree]) {
+      const dataDir = join(root, "data");
+      const { handle, readAhead } = playbackWith({ dataDir });
+      await readAhead();
+      const { folders, index } = await statusOf(handle);
+
+      expect(index).toMatchObject({ state: "ready", problem: "inside-repo" });
+      expect(folders.find(({ key }) => key === "data")?.state).toBe(
+        "inside-repo",
+      );
+      expect(await dayOf(SHOP_DAY, handle)).toEqual(expected);
+      expect(existsSync(dataDir)).toBe(false);
+    }
   });
 });
 
