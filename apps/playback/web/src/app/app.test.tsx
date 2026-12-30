@@ -1149,6 +1149,77 @@ describe("고른 행동의 상세", () => {
   });
 });
 
+describe("타임라인의 위와 아래 줄", () => {
+  const isBefore = (first: Element, second: Element) =>
+    (first.compareDocumentPosition(second) &
+      Node.DOCUMENT_POSITION_FOLLOWING) !==
+    0;
+
+  test("날짜 띠 · 막힘의 수 · 작업 고르기 · 확대 · 바닥 · 알림의 차례다", async () => {
+    await openAt(SHOP);
+    const floor = await findFloor();
+    const inOrder = [
+      await findStrip(),
+      screen.getByRole("group", { name: "훅 막음" }),
+      screen.getByRole("button", { name: /^작업 고르기/ }),
+      screen.getByRole("group", { name: "확대" }),
+      floor,
+      screen.getByRole("status"),
+    ];
+
+    for (const [index, element] of inOrder.slice(1).entries()) {
+      const previous = inOrder[index];
+      expect(previous && isBefore(previous, element)).toBe(true);
+    }
+  });
+
+  test("바닥의 아래에 네모와 또 막힘의 선을 읽는 법을 쓴다", async () => {
+    await openAt(SHOP);
+    const floor = await findFloor();
+
+    for (const text of [
+      "왼쪽은 돈 시간, 오른쪽은 다음 행동까지",
+      "같은 훅에 또 막힘",
+    ]) {
+      expect(isBefore(floor, screen.getByText(text))).toBe(true);
+    }
+  });
+
+  describe("행동이 없는 날인 경우", () => {
+    test("알림의 자리는 비어 있고 읽는 법은 없다", async () => {
+      await openAt(`${SHOP}?day=${DAY_BEFORE}`);
+      await screen.findByText("11-30에 한 작업 없음");
+
+      expect(screen.getByRole("status").textContent).toBe("");
+      expect(screen.queryByText("같은 훅에 또 막힘")).toBeNull();
+    });
+  });
+
+  describe("하루를 받는 동안", () => {
+    test("띠는 그 자리에 남고 다른 날을 고를 수 있다", async () => {
+      server.use(
+        http.get(
+          `/api/projects/sample-shop/days/${DAY_BEFORE}`,
+          () => new Promise<never>(() => undefined),
+        ),
+      );
+      await openAt(SHOP);
+      await findFloor();
+      const strip = await findStrip();
+      await pressOnStrip("{ArrowLeft}");
+      await waitFor(() => {
+        expect(searchValue("day")).toBe(DAY_BEFORE);
+      });
+      expect(screen.queryByRole("group", { name: "훅 막음" })).toBeNull();
+      expect(await findStrip()).toBe(strip);
+
+      await pressStripAt(29);
+      expect(await findFloor()).toBeDefined();
+      expect(document.activeElement).toBe(strip);
+    });
+  });
+});
+
 describe("못 읽은 에이전트 기록이 있는 날", () => {
   test("그 수를 타임라인 위에 보인다", async () => {
     await openAt(SHOP);
