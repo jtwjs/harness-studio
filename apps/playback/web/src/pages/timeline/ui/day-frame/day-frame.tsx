@@ -39,7 +39,7 @@ export const DayRows = ({
       {controls}
     </div>
     {children}
-    <div className="col-span-full -mx-4 flex items-center gap-6 border-t border-line bg-surface px-4 wide:-mx-6 wide:px-6">
+    <div className="col-span-full -mx-4 flex flex-col gap-x-6 border-t border-line bg-surface px-4 wide:-mx-6 wide:px-6 @one-row:flex-row @one-row:items-center">
       {footer}
     </div>
   </>

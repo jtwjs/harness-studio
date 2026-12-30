@@ -9,6 +9,7 @@ import { useTimelineAddress } from "../../model/use-timeline-address";
 import { DayFrame, DayRows } from "../day-frame";
 import { DaySection } from "../day-section";
 import { DayStrip } from "../day-strip";
+import { MapPlace } from "../mini-map";
 import { StageLanes } from "../stage-lanes";
 
 interface ProjectDayProps {
@@ -48,7 +49,13 @@ export const ProjectDay = ({
       <AsyncBoundary
         key={`${key} ${day}`}
         pendingFallback={
-          <DayRows footer={<div className="hidden h-10 @legend:block" />}>
+          <DayRows
+            footer={
+              <MapPlace>
+                <div className="h-15 rounded-md bg-base-none" />
+              </MapPlace>
+            }
+          >
             <StageLanes isLoading />
           </DayRows>
         }

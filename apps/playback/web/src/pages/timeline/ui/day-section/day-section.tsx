@@ -35,7 +35,7 @@ export const DaySection = ({
   const notice = (
     <div
       role="status"
-      className="flex items-center gap-2 text-label text-ink-mute not-empty:h-10"
+      className="flex shrink-0 items-center gap-2 text-label text-ink-mute not-empty:h-8"
     >
       {data.unreadAgentFiles > 0 && (
         <span className="text-ink">

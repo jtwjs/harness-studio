@@ -14,13 +14,10 @@ import {
   placeBoardMarks,
 } from "./board-marks";
 import { openWindow } from "./board-window.ts";
-import type { BoardFrame } from "./board-frame.ts";
+import { type BoardFrame, visibleSpan } from "./board-frame.ts";
 import type { DayBoard } from "./day-board.ts";
 
 const FLAG_TEXT_X = 48;
-
-/** 주소에 담으며 생긴 밀리초의 오차로 앞의 분을 쓰지 않게 한다. */
-const wholeSecond = (ms: number) => Math.round(ms / 1000) * 1000;
 
 export type BoardFold = {
   startMs: number;
@@ -62,10 +59,11 @@ interface SceneOptions {
 export const placeScene = ({
   day,
   board,
-  frame: { viewport, view, viewX },
+  frame,
   workKey,
   selectedCall,
 }: SceneOptions): BoardScene => {
+  const { viewport, view, viewX } = frame;
   const scale = viewport.scaleOf(view);
   const window = openWindow({
     scale,
@@ -98,8 +96,7 @@ export const placeScene = ({
   });
 
   return {
-    startMs: wholeSecond(scale.toMs(window.leftX)),
-    endMs: wholeSecond(scale.toMs(window.leftX + viewX)),
+    ...visibleSpan(frame),
     hasFoldInView: folds.some(({ x, widthX }) => window.isVisible(x, widthX)),
     ticks: placeTicks({
       scale,

@@ -8,7 +8,7 @@ import { useElementWidth } from "@/shared/model/element-width";
 import { STAGE_TONES, UNRECORDED_TONE } from "../../config/stage-tones";
 import type { LaneStack } from "../../lib/lane-stack";
 import type { TimelineView } from "../../lib/view-window";
-import { frameBoard } from "../../model/board-frame";
+import { frameBoard, frameMap } from "../../model/board-frame";
 import {
   type BoardFlag,
   type BoardFold,
@@ -18,6 +18,7 @@ import {
 import { layDay, nearestTopY } from "../../model/day-board";
 import { listWorks } from "../../model/day-works";
 import { openedView } from "../../model/opened-view";
+import { placeMap } from "../../model/map-scene";
 import { countLanes, STAGE_LANES } from "../../model/stage-lanes";
 import { ALL_WORKS, type TimelineSearch } from "../../model/timeline-search";
 import { useKeptLength } from "../../model/use-kept-length";
@@ -26,10 +27,10 @@ import { ActionBlock } from "../action-block";
 import { ActionLines } from "../action-lines";
 import { BlockMark } from "../block-mark";
 import { BoardLegend } from "../board-legend";
-import { DayRows } from "../day-frame";
 import { HookBlocks } from "../hook-blocks";
 import { MarkLines } from "../mark-lines";
-import { MovingLanes } from "../moving-lanes";
+import { MapPicture } from "../mini-map";
+import { MovingBoard } from "../moving-board";
 import { TimeRuler } from "../time-ruler";
 import { WorkPicker } from "../work-picker";
 import { ZoomControl } from "../zoom-control";
@@ -56,6 +57,7 @@ export const StageBoard = ({
   if (dragged && dragged.fromAt !== search.at) setDragged(null);
 
   const { width, measure } = useElementWidth();
+  const { width: mapWidth, measure: measureMap } = useElementWidth();
   const board = layDay(day);
   const opened = openedView(day, search);
   const { workKey } = opened;
@@ -90,6 +92,8 @@ export const StageBoard = ({
     frame &&
     placeScene({ day, board, frame, workKey, selectedCall: search.action });
 
+  const map = mapWidth === null ? null : frameMap(board, mapWidth);
+
   const addressOf = (view: TimelineView, work = workKey) => ({
     work: work ?? ALL_WORKS,
     at: Math.round(view.centerMs),
@@ -111,7 +115,7 @@ export const StageBoard = ({
     frame && onViewChange({ ...addressOf(frame.view), action: call });
 
   return (
-    <DayRows
+    <MovingBoard
       blocks={<HookBlocks actions={day.actions} workKey={workKey} />}
       controls={
         frame &&
@@ -131,40 +135,47 @@ export const StageBoard = ({
           </>
         )
       }
-      footer={
+      notes={
         <>
           <BoardLegend />
           {notice}
         </>
       }
-    >
-      <MovingLanes
-        stack={board.stack}
-        counts={countLanes(day, workKey)}
-        frame={frame}
-        floorLabel={
-          scene
-            ? `행동의 타임라인 ${formatClock(scene.startMs)}부터 ${formatClock(scene.endMs)}까지`
-            : "행동의 타임라인"
-        }
-        scrollerRef={scrollerRef}
-        measureRef={measure}
-        ruler={scene && <TimeRuler ticks={scene.ticks} folds={scene.folds} />}
-        backdrop={
-          <LaneFloors stack={board.stack} hasStageRecord={day.hasStageRecord} />
-        }
-        onRedraw={redraw}
-        onSettle={settle}
-      >
-        {scene && (
-          <SceneLayer
-            scene={scene}
+      stack={board.stack}
+      counts={countLanes(day, workKey)}
+      frame={frame}
+      map={map}
+      floorLabel={
+        scene
+          ? `행동의 타임라인 ${formatClock(scene.startMs)}부터 ${formatClock(scene.endMs)}까지`
+          : "행동의 타임라인"
+      }
+      scrollerRef={scrollerRef}
+      measureRef={measure}
+      measureMapRef={measureMap}
+      mapPicture={
+        map && (
+          <MapPicture
+            scene={placeMap({ board, map, workKey })}
             hasStageRecord={day.hasStageRecord}
-            onSelect={selectAction}
           />
-        )}
-      </MovingLanes>
-    </DayRows>
+        )
+      }
+      ruler={scene && <TimeRuler ticks={scene.ticks} folds={scene.folds} />}
+      backdrop={
+        <LaneFloors stack={board.stack} hasStageRecord={day.hasStageRecord} />
+      }
+      onRedraw={redraw}
+      onSettle={settle}
+    >
+      {scene && (
+        <SceneLayer
+          scene={scene}
+          hasStageRecord={day.hasStageRecord}
+          onSelect={selectAction}
+        />
+      )}
+    </MovingBoard>
   );
 };
 

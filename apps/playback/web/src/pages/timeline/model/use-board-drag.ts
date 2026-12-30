@@ -17,15 +17,21 @@ const WHEEL_REST_MS = 150;
 interface BoardDragOptions {
   /** 바닥의 폭을 재기 전이면 `null`이다. */
   frame: BoardFrame | null;
+  /** 작은 지도다. 폭을 재기 전이면 `null`이다. */
+  map: BoardFrame | null;
   /** 그려 둔 범위의 밖으로 나갔다. */
   onRedraw: (centerMs: number) => void;
   /** 손을 뗐다. */
   onSettle: (centerMs: number) => void;
 }
 
+/** `dx`는 손이 오른쪽으로 옮긴 거리다. */
+type Pan = (from: TimelineView, dx: number) => TimelineView;
+
 /** `centerMs`는 옮기는 중이 아니면 `null`이다. `shiftX`는 그려 둔 것을 옮길 거리다. */
 export const useBoardDrag = ({
   frame,
+  map,
   onRedraw,
   onSettle,
 }: BoardDragOptions) => {
@@ -66,11 +72,10 @@ export const useBoardDrag = ({
     };
   };
 
-  const onPointerMove = ({
-    clientX,
-    pointerId,
-    currentTarget,
-  }: PointerEvent<HTMLElement>) => {
+  const dragBy = (
+    { clientX, pointerId, currentTarget }: PointerEvent<HTMLElement>,
+    pan: Pan,
+  ) => {
     const press = pressRef.current;
     if (!press || !frame) return;
 
@@ -81,7 +86,7 @@ export const useBoardDrag = ({
       press.isDragging = true;
       currentTarget.setPointerCapture(pointerId);
     }
-    moveTo(frame, frame.viewport.panBy(press.view, dx));
+    moveTo(frame, pan(press.view, dx));
   };
 
   const onPointerLeave = () => {
@@ -93,13 +98,23 @@ export const useBoardDrag = ({
     settle();
   };
 
+  const panFloor: Pan = (from, dx) =>
+    frame ? frame.viewport.panBy(from, dx) : from;
+  const panMap: Pan = (from, dx) =>
+    map
+      ? {
+          ...from,
+          centerMs: map.viewport.panBy(
+            { ...map.view, centerMs: from.centerMs },
+            -dx,
+          ).centerMs,
+        }
+      : from;
+
   const roll = useEffectEvent((deltaX: number) => {
     if (!frame) return;
 
-    moveTo(
-      frame,
-      frame.viewport.panBy(movedRef.current ?? frame.view, -deltaX),
-    );
+    moveTo(frame, panFloor(movedRef.current ?? frame.view, -deltaX));
   });
   const rest = useEffectEvent(settle);
 
@@ -131,8 +146,20 @@ export const useBoardDrag = ({
     shiftX: frame && moved ? frame.viewport.shiftX(frame.view, moved) : 0,
     floorHandlers: {
       onPointerDown,
-      onPointerMove,
+      onPointerMove: (event: PointerEvent<HTMLElement>) =>
+        dragBy(event, panFloor),
       onPointerLeave,
+      onPointerUp: onRelease,
+      onPointerCancel: onRelease,
+    },
+    windowHandlers: {
+      onPointerDown: (event: PointerEvent<HTMLElement>) => {
+        onPointerDown(event);
+        // 창은 좁아서, 끌기로 보기 전에 손이 밖으로 나갈 수 있다.
+        event.currentTarget.setPointerCapture(event.pointerId);
+      },
+      onPointerMove: (event: PointerEvent<HTMLElement>) =>
+        dragBy(event, panMap),
       onPointerUp: onRelease,
       onPointerCancel: onRelease,
     },
