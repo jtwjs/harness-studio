@@ -34,8 +34,21 @@
     {
       "step": 5,
       "name": "keep-selected-and-next-day",
+      "status": "completed",
+      "summary": "테스트 a92deaf. 상세가 열려 바닥이 좁아져도 고른 행동을 화면 안에 두고, 날이 넘어가면 날짜 띠에 새 날을 만든다"
+    },
+    {
+      "step": 6,
+      "name": "rest-when-hidden",
       "status": "pending",
-      "summary": "테스트 a92deaf"
+      "summary": "테스트 c6f1a91"
+    },
+    {
+      "step": 7,
+      "name": "one-block-tooltip",
+      "status": "pending",
+      "tdd": false,
+      "summary": "테스트 c6f1a91"
     }
   ]
 }
