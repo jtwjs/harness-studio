@@ -24,12 +24,13 @@
 ## 작업
 
 - `apps/playback/web/src/entities/rule/model/`의 순수 함수. 저마다 짝 테스트가 있다(`tdd-guard`)
-  - `group-rows.ts`: 상태마다 묶는다. 묶음의 차례는 서버가 준 차례이고 안에서는 차단이 많은 차례다. 어김이 없는 문서 규칙은 접을 수로 따로 낸다. 어긴 문서 규칙은 줄로 남는다. 「훅 미상」은 묶음 밖 맨 아래다
-  - `sort-rows.ts`: 열 하나와 방향으로 놓는다. 값이 없는 줄은 방향과 상관없이 뒤에, 「훅 미상」은 맨 뒤에 둔다
-  - `format-ratio.ts`: 위반율은 정수 %, 차단율은 소수 한 자리다. `whole`이 0이면 `null`을 내고 화면은 칸을 비운다
-  - `trend-days.ts`: `daily`를 서른 칸으로 편다. 기록의 첫 줄보다 앞의 날은 `null`, 막음이 없는 날은 0이다
-  - `group-scenes.ts`: 장면을 세션으로 묶고 새것부터 놓는다. 세션을 모르는 장면은 맨 아래 한 묶음이다
-  - `scene-key.ts`: 장면 하나를 가리키는 값. 부른 번호가 있으면 부른 번호와 규칙 값, 없으면 시각과 규칙 값이다. 기록의 글은 넣지 않는다
+  - `group-rows.ts`: `groupRows(rows)` → `{ groups: { status, rows, folded }[], unknownHook }`. 상태마다 묶는다. 묶음의 차례는 서버가 준 차례이고 안에서는 차단이 많은 차례다. 어김이 없는 문서 규칙은 접을 수로 따로 낸다. 어긴 문서 규칙은 줄로 남는다. 「훅 미상」은 묶음 밖 맨 아래다
+  - `sort-rows.ts`: `sortRows(rows, { column, direction })`. 열은 `status` · `name` · `kind` · `blocked` · `blockedRate` · `againInSession` · `sessions`이고, 방향은 `ascending` · `descending`이다. 「실행 · 차단율」 열은 차단율로 놓는다. 상태의 차례는 서버가 준 차례다. 값이 같으면 받은 차례를 지킨다. 값이 없는 줄은 방향과 상관없이 뒤에, 「훅 미상」은 맨 뒤에 둔다
+  - `format-ratio.ts`: `formatViolationRate` · `formatBlockedRate`. 받는 것은 `part`와 `whole`이다. 위반율은 정수 %, 차단율은 소수 한 자리다. `whole`이 0이면 `null`을 내고 화면은 칸을 비운다
+  - `trend-days.ts`: `trendDays(daily)`. `daily`를 서른 칸으로 편다. 서버는 오늘까지의 날을 빠짐없이 주니 앞을 채우기만 한다. 기록의 첫 줄보다 앞의 날은 `null`, 막음이 없는 날은 0이다
+  - `group-scenes.ts`: `groupScenes(scenes)` → `{ session, scenes }[]`. 장면을 세션으로 묶는다. 세션은 새것부터, 한 세션 안은 옛것부터다. 막힌 뒤 또 막히기까지가 위에서 아래로 이어진다. 서버가 장면을 새것부터 주므로 `at`의 글자를 견주지 않는다. 세션을 모르는 장면은 맨 아래 한 묶음이다
+  - `scene-key.ts`: `sceneKey(scene)`. 장면 하나를 가리키는 값. 부른 번호가 있으면 부른 번호와 규칙 값, 없으면 시각과 규칙 값이다. 기록의 글은 넣지 않는다
+- `apps/playback/web/src/shared/api/query-client.ts`: `networkMode: "always"`를 기본값에 더한다. 서버가 같은 컴퓨터에 있어 네트워크가 끊겨도 답한다. 이 값이면 다시 이어진 때에 스스로 부르지 않으니, `source`의 `refetchOnReconnect: false`는 뺀다
 - 테스트: AC-51(차단의 차례 · 「훅 미상」이 맨 아래) · AC-71(열흘 전보다 앞은 없음, 닷새 전은 0) · AC-135(6과 44는 12%, 어김이 없는 것은 접을 수에 든다)
 - 멈춤: 없음
 - 예상 냄새: `primitive_obsession`: 「값 없음」을 0이나 빈 글자로 바꾸지 않는다
