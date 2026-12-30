@@ -24,6 +24,7 @@ import type {
   SceneSourceResponse,
   StatusResponse,
 } from "@/shared/api";
+import { blockId } from "@/pages/timeline/lib/block-id.ts";
 import { server } from "@/shared/msw/server.ts";
 import { render } from "@/shared/test/render.tsx";
 
@@ -135,6 +136,14 @@ const laneTexts = (board: HTMLElement) => {
 };
 const findFloor = async () =>
   within(await findBoard()).findByRole("group", { name: /^행동의 타임라인 / });
+/** 타임라인에 초점이 있을 때 화면 낭독기가 읽는 행동의 이름이다. */
+const currentName = async () => {
+  const id = (await findFloor()).getAttribute("aria-activedescendant");
+
+  return id === null
+    ? null
+    : (document.getElementById(id)?.getAttribute("aria-label") ?? null);
+};
 const pickWork = async (name: RegExp) => {
   await userEvent.click(
     await screen.findByRole("button", { name: /^작업 고르기/ }),
@@ -977,7 +986,7 @@ describe("타임라인의 머리", () => {
 
 describe("고른 행동의 상세", () => {
   describe("네모를 누른 경우", () => {
-    test("행동의 값을 보이고, 닫으면 보던 때를 두고 초점이 그 네모로 돌아간다", async () => {
+    test("행동의 값을 보이고, 닫으면 보던 때를 두고 초점이 타임라인의 그 행동으로 돌아간다", async () => {
       await openAt(SHOP);
       const board = await findBoard();
       const block = await within(board).findByRole("button", {
@@ -1003,9 +1012,8 @@ describe("고른 행동의 상세", () => {
       });
       expect(searchValue("action")).toBeNull();
       expect(searchValue("at")).toBe(at);
-      expect(document.activeElement?.getAttribute("aria-label")).toMatch(
-        /^고치기 filter\.ts/,
-      );
+      expect(document.activeElement).toBe(await findFloor());
+      expect(await currentName()).toMatch(/^고치기 filter\.ts/);
     });
   });
 
@@ -1146,6 +1154,167 @@ describe("고른 행동의 상세", () => {
       ).toBeDefined();
       expect(within(detail).queryByText(/원문을 받지 못했다/)).toBeNull();
     });
+  });
+});
+
+describe("타임라인의 키", () => {
+  const focusFloor = async () => {
+    const floor = await findFloor();
+    act(() => floor.focus());
+
+    return floor;
+  };
+  const expectCurrent = async (call: string) => {
+    await waitFor(async () => {
+      expect((await findFloor()).getAttribute("aria-activedescendant")).toBe(
+        blockId(call),
+      );
+    });
+    expect(document.getElementById(blockId(call))).not.toBeNull();
+  };
+
+  describe("고른 네모의 상세를 닫고 화살표와 Enter를 누른 경우", () => {
+    test("같은 작업의 다음 행동과 다음 막힘으로 옮기고, Enter를 누를 때 상세가 열린다", async () => {
+      await openAt(`${SHOP}?work=all&action=list-07`);
+      await findDetail();
+      await press("닫기");
+      await waitFor(() => {
+        expect(searchValue("action")).toBeNull();
+      });
+      await expectCurrent("list-07");
+
+      await userEvent.keyboard("{ArrowRight}");
+      await expectCurrent("list-ask");
+      await userEvent.keyboard("{ArrowDown}");
+      await expectCurrent("list-08");
+      expect(searchValue("action")).toBeNull();
+      expect(screen.queryByRole("complementary", { name: "상세" })).toBeNull();
+
+      await userEvent.keyboard("{Enter}");
+      await waitFor(() => {
+        expect(searchValue("action")).toBe("list-08");
+      });
+      expect(plainText(await findDetail())).toContain(
+        `시각${secondsOf("list-08")}`,
+      );
+    });
+  });
+
+  describe("상세가 열려 있는 경우", () => {
+    test("화살표가 고른 행동도 바꾼다", async () => {
+      await openAt(`${SHOP}?work=all&action=list-08`);
+      await findDetail();
+      await focusFloor();
+      await userEvent.keyboard("{ArrowDown}");
+
+      await waitFor(() => {
+        expect(searchValue("action")).toBe("list-09");
+      });
+      expect(plainText(await findDetail())).toContain(
+        `시각${secondsOf("list-09")}`,
+      );
+      await expectCurrent("list-09");
+    });
+  });
+
+  describe("고른 행동 없이 초점을 둔 경우", () => {
+    test("보는 때에 가장 가까운 행동에서 시작하고, 작업을 바꾸면 그 작업에서 시작한다", async () => {
+      await openAt(`${SHOP}?work=all&${centeredAt("list-07")}`);
+      await focusFloor();
+      await expectCurrent("list-07");
+      await userEvent.keyboard("{ArrowLeft}");
+      await expectCurrent("list-06");
+
+      await pickWork(/shop-cart-total/);
+      await waitFor(() => {
+        expect(searchValue("work")).toBe("work-cart");
+      });
+      await focusFloor();
+      await expectCurrent("cart-04");
+      await userEvent.keyboard("{ArrowRight}");
+      await expectCurrent("cart-help-02");
+    });
+  });
+
+  describe("다음 행동이 화면 안인 경우와 밖인 경우", () => {
+    test("안이면 보던 때를 두고, 밖이면 그 때가 보이게 옮긴다", async () => {
+      const halfMs = 30_000;
+      await openAt(
+        `${SHOP}?work=all&${centeredAt("list-07")}&span=${halfMs * 2}`,
+      );
+      await focusFloor();
+      await userEvent.keyboard("{ArrowRight}");
+      await expectCurrent("list-ask");
+      expect(`at=${searchValue("at")}`).toBe(centeredAt("list-07"));
+
+      await userEvent.keyboard("{ArrowDown}");
+      await expectCurrent("list-08");
+      const blockedMs = Number(centeredAt("list-08").slice(3));
+      await waitFor(() => {
+        expect(
+          Math.abs(Number(searchValue("at")) - blockedMs),
+        ).toBeLessThanOrEqual(halfMs);
+      });
+      expect(searchValue("span")).toBe(String(halfMs * 2));
+    });
+  });
+
+  test("타임라인은 초점 자리 하나이고, 지금 행동의 단계와 막힘까지 읽는다", async () => {
+    await openAt(`${SHOP}?work=all&${centeredAt("list-09")}`);
+    const floor = await focusFloor();
+    await expectCurrent("list-09");
+
+    expect(floor.getAttribute("tabindex")).toBe("0");
+    const inside = within(floor).getAllByRole("button");
+    expect(inside.length).toBeGreaterThan(0);
+    expect(inside.filter(({ tabIndex }) => tabIndex >= 0)).toEqual([]);
+    const name = await currentName();
+    expect(name).toContain("구현");
+    expect(name).toContain("sample-commit-guard 또 막힘");
+  });
+
+  describe("화살표를 Alt · Ctrl · Meta와 같이 누른 경우", () => {
+    test("옮기지 않는다", async () => {
+      await openAt(`${SHOP}?work=all&${centeredAt("list-07")}`);
+      await focusFloor();
+      await expectCurrent("list-07");
+      await userEvent.keyboard(
+        "{Alt>}{ArrowRight}{/Alt}{Control>}{ArrowRight}{/Control}{Meta>}{ArrowRight}{/Meta}",
+      );
+
+      await expectCurrent("list-07");
+    });
+  });
+
+  describe("작은 지도에 초점이 있는 경우", () => {
+    test("화살표가 보는 때만 옮기고 고른 행동을 바꾸지 않는다", async () => {
+      await openAt(`${SHOP}?work=all&action=list-08&${centeredAt("list-08")}`);
+      await findDetail();
+      const map = await screen.findByRole("slider", { name: "보는 때" });
+      act(() => map.focus());
+      await userEvent.keyboard("{ArrowRight}");
+
+      await waitFor(() => {
+        expect(`at=${searchValue("at")}`).not.toBe(centeredAt("list-08"));
+      });
+      expect(searchValue("action")).toBe("list-08");
+    });
+  });
+
+  test("키 조작 안내에 타임라인의 키를 쓴다", async () => {
+    await openAt(SHOP);
+    await findFloor();
+    await press("키 조작 안내");
+    const text = (await screen.findByRole("dialog", { name: "키 조작" }))
+      .textContent;
+
+    for (const word of [
+      "앞뒤 행동으로 옮기기",
+      "앞뒤 막힘으로 옮기기",
+      "상세 열기",
+    ]) {
+      expect(text).toContain(word);
+    }
   });
 });
 
