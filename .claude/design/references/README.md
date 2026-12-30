@@ -2,7 +2,7 @@
 
 이 폴더의 그림은 커밋하지 않는다. 남의 화면이고 용량이 크다. 커밋하는 것은 이 글뿐이다.
 
-- 찍은 날: 2026-12-29
+- 찍은 날: 2026-12-29. `overlap-stacked-dots`와 `rail-guideline` · `rail-divided` · `replay-player` · `graph-note` · `graph-drill`은 2026-12-30
 - 찍은 크기: 가로 1440
 - 출처의 이름과 주소는 이 레포에 적지 않는다(공개 레포의 규칙). 다른 컴퓨터에서 다시 찍을 때는 아래의 역할에 맞는 공개 화면을 새로 고른다
 - 어느 화면도 통째로 따르지 않는다. 기능마다 한 부품씩 참고한다. 무엇을 가져오고 무엇을 안 가져오는지는 `../brief.md` 「레퍼런스 부품」에 있다
@@ -25,6 +25,12 @@
 | `empty-trace-viewer` · `empty-search` · `error-trace-viewer` | 빈 화면 · 0건 · 못 읽은 화면 |
 | `tone-lines` · `tone-editor` · `tone-ui-dashboard` · `tone-ui-tasks` | 선으로 가르는 톤 · 아이콘 띠와 접히는 옆 칸 |
 | `ds-a` ~ `ds-g` · `ds-reg1-list` · `ds-reg2-list` | 스타일 글을 고르려고 본 화면. 값은 `../DESIGN.md`에 있다 |
+| `overlap-stacked-dots` | 겹치는 점을 위로 쌓는 그림 |
+| `rail-guideline` | 좁은 옆 메뉴에 이름을 늘 쓰는 꼴 |
+| `rail-divided` | 세 구역과 선으로 가른 좁은 옆 메뉴 |
+| `replay-player` | 다시 보기 도구의 재생 줄과 일 목록. 빈 시간을 접는 법 |
+| `graph-note` · `graph-drill` | 그래프 위의 메모와, 그래프에서 원본으로 내려가는 창 |
+| `empty-search-crop` | `empty-search`에서 로그인한 사람의 사진이 있는 윗줄을 잘라 낸 것 |
 | `later-agent-trace-docs` · `later-devtools-perf` · `later-tone-product-intro` · `later-trace-waterfall-docs` | 이번에 쓰지 않았다. 첫 판 뒤에 다시 본다 |
 
 파일의 확장자는 모두 `.jpg`다.

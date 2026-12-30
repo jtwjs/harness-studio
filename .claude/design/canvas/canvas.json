@@ -10,62 +10,86 @@
   },
   "pages": [
     {
-      "id": "work-playback",
-      "name": "작업: playback"
-    },
-    {
-      "id": "explore-frame",
-      "name": "탐색: 새 틀"
-    },
-    {
-      "id": "explore-rules",
-      "name": "탐색: 규칙 화면"
-    },
-    {
-      "id": "explore-words",
-      "name": "탐색: 낱말"
-    },
-    {
-      "id": "explore-color",
-      "name": "탐색: 색과 글자"
-    },
-    {
-      "id": "previous",
-      "name": "이전 그림"
+      "id": "start",
+      "name": "시작"
     },
     {
       "id": "reference",
       "name": "레퍼런스"
+    },
+    {
+      "id": "wire",
+      "name": "와이어프레임"
+    },
+    {
+      "id": "ds",
+      "name": "디자인 시스템"
+    },
+    {
+      "id": "old-rules",
+      "name": "화면: 규칙(옛 틀)"
     }
   ],
   "boards": {
-    "Main.dc.html": {
+    "Start.dc.html": {
       "x": 0,
       "y": 0,
-      "w": 1200,
-      "h": 2951,
-      "title": "탐색 · 견본 밝은 판",
-      "page": "explore-color"
+      "w": 1320,
+      "h": 1265,
+      "title": "playback",
+      "page": "start"
     },
-    "Swatch-dark.dc.html": {
-      "x": 1280,
+    "Ref-time.dc.html": {
+      "x": 0,
       "y": 0,
-      "w": 1200,
-      "h": 2951,
-      "title": "탐색 · 견본 어두운 판",
-      "page": "explore-color"
+      "w": 3008,
+      "h": 1640,
+      "title": "레퍼런스 · 시간 줄과 그래프",
+      "page": "reference"
     },
-    "Swatch-dark-blue.dc.html": {
-      "x": 2560,
-      "y": 0,
-      "w": 1200,
-      "h": 2995,
-      "title": "탐색 · 견본 어두운 판 · 파란 강조",
-      "page": "explore-color"
+    "Ref-menu.dc.html": {
+      "x": 0,
+      "y": 1780,
+      "w": 3008,
+      "h": 1265,
+      "title": "레퍼런스 · 메뉴",
+      "page": "reference"
+    },
+    "Ref-color.dc.html": {
+      "x": 0,
+      "y": 3185,
+      "w": 2416,
+      "h": 2115,
+      "title": "레퍼런스 · 색",
+      "page": "reference"
+    },
+    "Ref-type.dc.html": {
+      "x": 0,
+      "y": 5440,
+      "w": 3008,
+      "h": 910,
+      "title": "레퍼런스 · 글자와 간격",
+      "page": "reference"
+    },
+    "Ref-table.dc.html": {
+      "x": 0,
+      "y": 6490,
+      "w": 3008,
+      "h": 910,
+      "title": "레퍼런스 · 표와 필터",
+      "page": "reference"
+    },
+    "Ref-empty.dc.html": {
+      "x": 0,
+      "y": 7540,
+      "w": 1824,
+      "h": 910,
+      "title": "레퍼런스 · 빈 화면",
+      "page": "reference"
     },
     "Ref-list-source.dc.html": {
       "x": 0,
-      "y": 0,
+      "y": 8590,
       "w": 1440,
       "h": 900,
       "title": "레퍼런스 · 목록 원본",
@@ -73,487 +97,374 @@
     },
     "Ref-list-copy.dc.html": {
       "x": 1520,
-      "y": 0,
+      "y": 8590,
       "w": 1440,
       "h": 900,
       "title": "레퍼런스 · 목록 따라",
       "page": "reference"
     },
-    "Swatch-light-prev.dc.html": {
+    "Head-wire-1.dc.html": {
       "x": 0,
       "y": 0,
+      "w": 2400,
+      "h": 130,
+      "title": "와이어프레임 v1 · 시안 · 답을 기다린다",
+      "page": "wire"
+    },
+    "Wire-map.dc.html": {
+      "x": 0,
+      "y": 210,
+      "w": 1400,
+      "h": 820,
+      "title": "v1 · 시안 · 구성도",
+      "page": "wire"
+    },
+    "Wire-rail.dc.html": {
+      "x": 1480,
+      "y": 210,
+      "w": 1430,
+      "h": 775,
+      "title": "v1 · 시안 · 옆 메뉴",
+      "page": "wire"
+    },
+    "Wire-harness.dc.html": {
+      "x": 2990,
+      "y": 210,
+      "w": 1520,
+      "h": 1255,
+      "title": "v1 · 시안 · 하네스 · 정상",
+      "page": "wire"
+    },
+    "Wire-harness-detail.dc.html": {
+      "x": 4590,
+      "y": 210,
+      "w": 1520,
+      "h": 1260,
+      "title": "v1 · 시안 · 하네스 · 상세 칸 열림",
+      "page": "wire"
+    },
+    "Wire-harness-from.dc.html": {
+      "x": 6190,
+      "y": 210,
+      "w": 1520,
+      "h": 1165,
+      "title": "v1 · 시안 · 하네스 · 프로젝트에서 건너왔을 때",
+      "page": "wire"
+    },
+    "Wire-project.dc.html": {
+      "x": 7790,
+      "y": 210,
+      "w": 1520,
+      "h": 1450,
+      "title": "v1 · 시안 · 프로젝트 · 규칙 · 정상",
+      "page": "wire"
+    },
+    "Wire-rule-detail.dc.html": {
+      "x": 9390,
+      "y": 210,
+      "w": 1520,
+      "h": 1190,
+      "title": "v1 · 시안 · 프로젝트 · 규칙 · 상세 칸 열림",
+      "page": "wire"
+    },
+    "Wire-project-empty.dc.html": {
+      "x": 10990,
+      "y": 210,
+      "w": 3000,
+      "h": 1015,
+      "title": "v1 · 시안 · 프로젝트 · 규칙 · 비었을 때",
+      "page": "wire"
+    },
+    "Wire-narrow.dc.html": {
+      "x": 14070,
+      "y": 210,
+      "w": 800,
+      "h": 1270,
+      "title": "v1 · 시안 · 하네스 · 좁은 창 720",
+      "page": "wire"
+    },
+    "Head-wire-pick.dc.html": {
+      "x": 0,
+      "y": 1800,
+      "w": 2400,
+      "h": 130,
+      "title": "v1에서 고를 것 셋",
+      "page": "wire"
+    },
+    "Wire-pick-overlap.dc.html": {
+      "x": 0,
+      "y": 2010,
+      "w": 980,
+      "h": 1180,
+      "title": "v1 · 후보 견주기 · 겹친 점",
+      "page": "wire"
+    },
+    "Wire-pick-again.dc.html": {
+      "x": 1060,
+      "y": 2010,
+      "w": 984,
+      "h": 880,
+      "title": "v1 · 후보 견주기 · 다시 막힌 것을 잇는 법",
+      "page": "wire"
+    },
+    "Wire-pick-group.dc.html": {
+      "x": 2124,
+      "y": 2010,
+      "w": 1464,
+      "h": 1340,
+      "title": "v1 · 후보 견주기 · 문서 규칙과 훅을 가르는 법",
+      "page": "wire"
+    },
+    "Head-ds-1.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 2400,
+      "h": 130,
+      "title": "디자인 시스템 v1 · 승인 · 색과 글자와 낱말",
+      "page": "ds"
+    },
+    "Main.dc.html": {
+      "x": 0,
+      "y": 210,
       "w": 1200,
-      "h": 2570,
-      "title": "이전 · 견본 밝은 판",
-      "page": "previous"
+      "h": 2951,
+      "title": "v1 · 승인 · 견본 · 밝은 판",
+      "page": "ds"
+    },
+    "Swatch-dark.dc.html": {
+      "x": 1280,
+      "y": 210,
+      "w": 1200,
+      "h": 2951,
+      "title": "v1 · 승인 · 견본 · 어두운 판",
+      "page": "ds"
+    },
+    "Head-ds-color.dc.html": {
+      "x": 0,
+      "y": 3301,
+      "w": 2400,
+      "h": 130,
+      "title": "v1의 후보 · 강조색",
+      "page": "ds"
     },
     "Accent-ink-light.dc.html": {
-      "x": 3840,
-      "y": 0,
+      "x": 0,
+      "y": 3511,
       "w": 1200,
       "h": 1500,
-      "title": "탐색 · 강조색 후보 · 색 없음 · 밝은 판",
-      "page": "explore-color"
-    },
-    "Accent-ink-dark.dc.html": {
-      "x": 5120,
-      "y": 0,
-      "w": 1200,
-      "h": 1500,
-      "title": "탐색 · 강조색 후보 · 색 없음 · 어두운 판",
-      "page": "explore-color"
+      "title": "후보 A · 강조색 없음",
+      "page": "ds"
     },
     "Accent-magenta-light.dc.html": {
-      "x": 0,
-      "y": 3235,
+      "x": 1280,
+      "y": 3511,
       "w": 1200,
       "h": 1480,
-      "title": "탐색 · 강조색 후보 · 자홍 · 밝은 판",
-      "page": "explore-color"
-    },
-    "Accent-magenta-dark.dc.html": {
-      "x": 1280,
-      "y": 3235,
-      "w": 1200,
-      "h": 1500,
-      "title": "탐색 · 강조색 후보 · 자홍 · 어두운 판",
-      "page": "explore-color"
+      "title": "후보 B · 강조색 자홍",
+      "page": "ds"
     },
     "Accent-blue-light.dc.html": {
-      "x": 6400,
-      "y": 0,
+      "x": 2560,
+      "y": 3511,
       "w": 1200,
       "h": 1480,
-      "title": "탐색 · 강조색 후보 · 파랑 · 밝은 판",
-      "page": "explore-color"
-    },
-    "Accent-blue-dark.dc.html": {
-      "x": 7680,
-      "y": 0,
-      "w": 1200,
-      "h": 1500,
-      "title": "탐색 · 강조색 후보 · 파랑 · 어두운 판",
-      "page": "explore-color"
+      "title": "후보 C · 강조색 파랑 · 고름",
+      "page": "ds"
     },
     "Palette-blue-light.dc.html": {
-      "x": 2560,
-      "y": 3235,
-      "w": 1200,
-      "h": 1949,
-      "title": "탐색 · 색 전체 후보 · 파랑 · 밝은 판",
-      "page": "explore-color"
-    },
-    "Palette-blue-dark.dc.html": {
       "x": 3840,
-      "y": 3235,
+      "y": 3511,
       "w": 1200,
       "h": 1949,
-      "title": "탐색 · 색 전체 후보 · 파랑 · 어두운 판",
-      "page": "explore-color"
+      "title": "후보 D · 바탕과 선과 글자까지 파랑",
+      "page": "ds"
     },
-    "Palette-blue-dim.dc.html": {
-      "x": 5120,
-      "y": 3235,
-      "w": 1200,
-      "h": 1949,
-      "title": "탐색 · 색 전체 후보 · 파랑 · 흐린 어두운 판",
-      "page": "explore-color"
+    "Head-ds-words.dc.html": {
+      "x": 0,
+      "y": 5600,
+      "w": 2400,
+      "h": 130,
+      "title": "v1의 후보 · 화면의 낱말",
+      "page": "ds"
     },
     "Words-a.dc.html": {
       "x": 0,
-      "y": 0,
+      "y": 5810,
       "w": 1200,
       "h": 1936,
-      "title": "탐색 · 낱말 후보 가 · 쉬운 말 다듬기",
-      "page": "explore-words"
+      "title": "후보 A · 쉬운 말 다듬기",
+      "page": "ds"
     },
     "Words-b.dc.html": {
       "x": 1280,
-      "y": 0,
+      "y": 5810,
       "w": 1200,
       "h": 1936,
-      "title": "탐색 · 낱말 후보 나 · 짧은 한국어 명사",
-      "page": "explore-words"
+      "title": "후보 B · 짧은 한국어 명사",
+      "page": "ds"
     },
     "Words-c.dc.html": {
       "x": 2560,
-      "y": 0,
+      "y": 5810,
       "w": 1200,
       "h": 1936,
-      "title": "탐색 · 낱말 후보 다 · 영어 딱지",
-      "page": "explore-words"
+      "title": "후보 C · 영어 딱지",
+      "page": "ds"
     },
     "Words-d.dc.html": {
       "x": 3840,
-      "y": 0,
+      "y": 5810,
       "w": 1200,
       "h": 1936,
-      "title": "탐색 · 낱말 후보 라 · 나를 고친 안",
-      "page": "explore-words"
+      "title": "후보 D · B를 고친 안 · 고름",
+      "page": "ds"
     },
-    "Rules-list.dc.html": {
+    "Head-old-2.dc.html": {
       "x": 0,
       "y": 0,
-      "w": 1240,
-      "h": 2050,
-      "title": "탐색 · 규칙 화면 1 · 목록 한 줄",
-      "page": "explore-rules"
-    },
-    "Rules-numbers.dc.html": {
-      "x": 1320,
-      "y": 0,
-      "w": 1480,
-      "h": 484,
-      "title": "탐색 · 규칙 화면 2 · 상세 칸의 수",
-      "page": "explore-rules"
-    },
-    "Rules-scenes.dc.html": {
-      "x": 2880,
-      "y": 0,
-      "w": 1480,
-      "h": 827,
-      "title": "탐색 · 규칙 화면 3 · 차단 장면 가르기",
-      "page": "explore-rules"
-    },
-    "Rules-screen-light.dc.html": {
-      "x": 4440,
-      "y": 0,
-      "w": 1440,
-      "h": 900,
-      "title": "탐색 · 규칙 화면 4 · 추천안을 합친 화면 · 밝은 판",
-      "page": "explore-rules"
-    },
-    "Rules-screen-dark.dc.html": {
-      "x": 7480,
-      "y": 0,
-      "w": 1440,
-      "h": 900,
-      "title": "탐색 · 규칙 화면 4 · 추천안을 합친 화면 · 어두운 판",
-      "page": "explore-rules"
-    },
-    "Rules-screen-doc.dc.html": {
-      "x": 5960,
-      "y": 0,
-      "w": 1440,
-      "h": 900,
-      "title": "탐색 · 규칙 화면 5 · 문서 규칙을 고른 화면",
-      "page": "explore-rules"
-    },
-    "Rules-screen-prev.dc.html": {
-      "x": 0,
-      "y": 2810,
-      "w": 1440,
-      "h": 900,
-      "title": "이전 · 규칙 화면 4 · 추천안을 합친 화면 · 밝은 판",
-      "page": "previous"
-    },
-    "Flow-rules.dc.html": {
-      "x": 0,
-      "y": 0,
-      "w": 3480,
-      "h": 676,
-      "title": "흐름 · 규칙을 고칠지 뺄지 정하기",
-      "page": "work-playback"
-    },
-    "Impl-rules-ready.dc.html": {
-      "x": 0,
-      "y": 916,
-      "w": 2280,
-      "h": 3180,
-      "title": "구현 · 규칙 · 정상",
-      "page": "work-playback"
-    },
-    "Impl-rules-detail.dc.html": {
-      "x": 2360,
-      "y": 916,
-      "w": 2280,
-      "h": 4976,
-      "title": "구현 · 규칙 · 상세 칸 열림",
-      "page": "work-playback"
-    },
-    "Impl-rules-limit.dc.html": {
-      "x": 4720,
-      "y": 916,
-      "w": 2280,
-      "h": 2148,
-      "title": "구현 · 규칙 · 한계 데이터",
-      "page": "work-playback"
-    },
-    "Impl-rules-loading.dc.html": {
-      "x": 0,
-      "y": 6132,
-      "w": 2280,
-      "h": 748,
-      "title": "구현 · 규칙 · 로딩",
-      "page": "work-playback"
-    },
-    "Impl-rules-empty.dc.html": {
-      "x": 2360,
-      "y": 6132,
-      "w": 2280,
-      "h": 748,
-      "title": "구현 · 규칙 · 빈",
-      "page": "work-playback"
-    },
-    "Impl-rules-error.dc.html": {
-      "x": 4720,
-      "y": 6132,
-      "w": 2280,
-      "h": 748,
-      "title": "구현 · 규칙 · 에러",
-      "page": "work-playback"
-    },
-    "Impl-rules-zero.dc.html": {
-      "x": 7080,
-      "y": 6132,
-      "w": 2280,
-      "h": 1248,
-      "title": "구현 · 규칙 · 진짜 0",
-      "page": "work-playback"
-    },
-    "Impl-rules-refreshing.dc.html": {
-      "x": 9440,
-      "y": 6132,
-      "w": 2280,
-      "h": 1148,
-      "title": "구현 · 규칙 · 새로 고치는 중",
-      "page": "work-playback"
-    },
-    "Impl-rules-stale.dc.html": {
-      "x": 11800,
-      "y": 6132,
-      "w": 2280,
-      "h": 1148,
-      "title": "구현 · 규칙 · 오래된 값",
-      "page": "work-playback"
-    },
-    "Impl-rules-failed.dc.html": {
-      "x": 14160,
-      "y": 6132,
-      "w": 2280,
-      "h": 1148,
-      "title": "구현 · 규칙 · 못 가져옴",
-      "page": "work-playback"
-    },
-    "Impl-shell-ready.dc.html": {
-      "x": 0,
-      "y": 7620,
-      "w": 2280,
-      "h": 1188,
-      "title": "구현 · 껍데기 · 정상",
-      "page": "work-playback"
-    },
-    "Impl-shell-loading.dc.html": {
-      "x": 2360,
-      "y": 7620,
-      "w": 2280,
-      "h": 748,
-      "title": "구현 · 껍데기 · 로딩",
-      "page": "work-playback"
-    },
-    "Impl-shell-reading.dc.html": {
-      "x": 4720,
-      "y": 7620,
-      "w": 2280,
-      "h": 748,
-      "title": "구현 · 껍데기 · 읽는 중",
-      "page": "work-playback"
-    },
-    "Impl-shell-empty.dc.html": {
-      "x": 7080,
-      "y": 7620,
-      "w": 2280,
-      "h": 1208,
-      "title": "구현 · 껍데기 · 빈",
-      "page": "work-playback"
-    },
-    "Impl-shell-unset.dc.html": {
-      "x": 9440,
-      "y": 7620,
-      "w": 2280,
-      "h": 1724,
-      "title": "구현 · 껍데기 · 설정 없음",
-      "page": "work-playback"
-    },
-    "Impl-shell-error.dc.html": {
-      "x": 11800,
-      "y": 7620,
-      "w": 2280,
-      "h": 748,
-      "title": "구현 · 껍데기 · 에러",
-      "page": "work-playback"
-    },
-    "Impl-shell-notfound.dc.html": {
-      "x": 14160,
-      "y": 7620,
-      "w": 2280,
-      "h": 1148,
-      "title": "구현 · 껍데기 · 주소의 값을 못 찾음",
-      "page": "work-playback"
-    },
-    "Impl-shell-keys.dc.html": {
-      "x": 16520,
-      "y": 7620,
-      "w": 2280,
-      "h": 1148,
-      "title": "구현 · 껍데기 · 안내 창 열림",
-      "page": "work-playback"
-    },
-    "Explore-doc-rows.dc.html": {
-      "x": 0,
-      "y": 2290,
-      "w": 2176,
-      "h": 490,
-      "title": "탐색 · 문서 규칙의 줄에 무엇을 보이나",
-      "page": "explore-rules"
-    },
-    "Explore-scene.dc.html": {
-      "x": 2256,
-      "y": 2290,
-      "w": 2176,
-      "h": 586,
-      "title": "탐색 · 펼친 장면에 무엇을 보이나",
-      "page": "explore-rules"
-    },
-    "Prev-rules-ready.dc.html": {
-      "x": 0,
-      "y": 3950,
-      "w": 2280,
-      "h": 1764,
-      "title": "이전 · 규칙 · 정상",
-      "page": "previous"
-    },
-    "Prev-rules-detail.dc.html": {
-      "x": 2360,
-      "y": 3950,
-      "w": 2280,
-      "h": 3420,
-      "title": "이전 · 규칙 · 상세 칸 열림",
-      "page": "previous"
-    },
-    "Prev-rules-limit.dc.html": {
-      "x": 4720,
-      "y": 3950,
-      "w": 2280,
-      "h": 1688,
-      "title": "이전 · 규칙 · 한계 데이터",
-      "page": "previous"
-    },
-    "Prev-rules-error.dc.html": {
-      "x": 7080,
-      "y": 3950,
-      "w": 2280,
-      "h": 748,
-      "title": "이전 · 규칙 · 에러",
-      "page": "previous"
-    },
-    "Prev-shell-empty.dc.html": {
-      "x": 9440,
-      "y": 3950,
-      "w": 2280,
-      "h": 748,
-      "title": "이전 · 껍데기 · 빈",
-      "page": "previous"
+      "w": 2400,
+      "h": 130,
+      "title": "규칙(옛 틀) v2 · 거절",
+      "page": "old-rules"
     },
     "Frame-ready.dc.html": {
       "x": 0,
-      "y": 0,
+      "y": 210,
       "w": 3000,
       "h": 2024,
-      "title": "탐색 · 새 틀 · 정상",
-      "page": "explore-frame"
+      "title": "v2 · 거절 · 규칙 · 정상",
+      "page": "old-rules"
     },
-    "Frame-detail.dc.html": {
-      "x": 3080,
-      "y": 0,
+    "Head-old-1.dc.html": {
+      "x": 0,
+      "y": 2374,
+      "w": 2400,
+      "h": 130,
+      "title": "규칙(옛 틀) v1 · 승인됐던 구현 보드",
+      "page": "old-rules"
+    },
+    "Impl-rules-ready.dc.html": {
+      "x": 0,
+      "y": 2584,
+      "w": 2280,
+      "h": 3180,
+      "title": "v1 · 승인 · 규칙 · 정상",
+      "page": "old-rules"
+    },
+    "Impl-rules-detail.dc.html": {
+      "x": 2360,
+      "y": 2584,
+      "w": 2280,
+      "h": 4976,
+      "title": "v1 · 승인 · 규칙 · 상세 칸 열림",
+      "page": "old-rules"
+    },
+    "Flow-rules.dc.html": {
+      "x": 4720,
+      "y": 2584,
       "w": 3480,
-      "h": 1428,
-      "title": "탐색 · 새 틀 · 상세 칸 열림",
-      "page": "explore-frame"
+      "h": 676,
+      "title": "v1 · 승인 · 흐름 · 규칙을 고칠지 뺄지 정하기",
+      "page": "old-rules"
     },
-    "Frame-states.dc.html": {
-      "x": 6640,
-      "y": 0,
-      "w": 3000,
-      "h": 1860,
-      "title": "탐색 · 새 틀 · 요약 띠의 상태",
-      "page": "explore-frame"
+    "Head-old-pick.dc.html": {
+      "x": 0,
+      "y": 7700,
+      "w": 2400,
+      "h": 130,
+      "title": "v1의 후보",
+      "page": "old-rules"
     },
-    "Frame-dark.dc.html": {
-      "x": 9720,
-      "y": 0,
-      "w": 3000,
-      "h": 1348,
-      "title": "탐색 · 새 틀 · 어두운 판",
-      "page": "explore-frame"
+    "Rules-list.dc.html": {
+      "x": 0,
+      "y": 7910,
+      "w": 1240,
+      "h": 2050,
+      "title": "v1 · 후보 견주기 · 목록 한 줄",
+      "page": "old-rules"
     },
-    "Frame-more.dc.html": {
-      "x": 12800,
-      "y": 0,
-      "w": 3000,
-      "h": 2044,
-      "title": "탐색 · 새 틀 · 메뉴 셋 · 읽은 폴더 · 720",
-      "page": "explore-frame"
+    "Rules-numbers.dc.html": {
+      "x": 1320,
+      "y": 7910,
+      "w": 1480,
+      "h": 484,
+      "title": "v1 · 후보 견주기 · 상세 칸의 수",
+      "page": "old-rules"
+    },
+    "Rules-scenes.dc.html": {
+      "x": 2880,
+      "y": 7910,
+      "w": 1480,
+      "h": 827,
+      "title": "v1 · 후보 견주기 · 차단 장면 가르기",
+      "page": "old-rules"
+    },
+    "Explore-doc-rows.dc.html": {
+      "x": 4440,
+      "y": 7910,
+      "w": 2176,
+      "h": 490,
+      "title": "v1 · 후보 견주기 · 문서 규칙의 줄에 무엇을 보이나",
+      "page": "old-rules"
+    },
+    "Explore-scene.dc.html": {
+      "x": 6696,
+      "y": 7910,
+      "w": 2176,
+      "h": 586,
+      "title": "v1 · 후보 견주기 · 펼친 장면에 무엇을 보이나",
+      "page": "old-rules"
     }
   },
   "order": [
-    "Swatch-light-prev.dc.html",
-    "Main.dc.html",
-    "Swatch-dark.dc.html",
-    "Swatch-dark-blue.dc.html",
-    "Accent-ink-light.dc.html",
-    "Accent-ink-dark.dc.html",
-    "Accent-magenta-light.dc.html",
-    "Accent-magenta-dark.dc.html",
-    "Accent-blue-light.dc.html",
-    "Accent-blue-dark.dc.html",
-    "Palette-blue-light.dc.html",
-    "Palette-blue-dark.dc.html",
-    "Palette-blue-dim.dc.html",
+    "Start.dc.html",
+    "Ref-time.dc.html",
+    "Ref-menu.dc.html",
+    "Ref-color.dc.html",
+    "Ref-type.dc.html",
+    "Ref-table.dc.html",
+    "Ref-empty.dc.html",
     "Ref-list-source.dc.html",
     "Ref-list-copy.dc.html",
+    "Head-wire-1.dc.html",
+    "Wire-map.dc.html",
+    "Wire-rail.dc.html",
+    "Wire-harness.dc.html",
+    "Wire-harness-detail.dc.html",
+    "Wire-harness-from.dc.html",
+    "Wire-project.dc.html",
+    "Wire-rule-detail.dc.html",
+    "Wire-project-empty.dc.html",
+    "Wire-narrow.dc.html",
+    "Head-wire-pick.dc.html",
+    "Wire-pick-overlap.dc.html",
+    "Wire-pick-again.dc.html",
+    "Wire-pick-group.dc.html",
+    "Head-ds-1.dc.html",
+    "Main.dc.html",
+    "Swatch-dark.dc.html",
+    "Head-ds-color.dc.html",
+    "Accent-ink-light.dc.html",
+    "Accent-magenta-light.dc.html",
+    "Accent-blue-light.dc.html",
+    "Palette-blue-light.dc.html",
+    "Head-ds-words.dc.html",
     "Words-a.dc.html",
     "Words-b.dc.html",
     "Words-c.dc.html",
     "Words-d.dc.html",
+    "Head-old-2.dc.html",
+    "Frame-ready.dc.html",
+    "Head-old-1.dc.html",
+    "Impl-rules-ready.dc.html",
+    "Impl-rules-detail.dc.html",
+    "Flow-rules.dc.html",
+    "Head-old-pick.dc.html",
     "Rules-list.dc.html",
     "Rules-numbers.dc.html",
     "Rules-scenes.dc.html",
-    "Rules-screen-light.dc.html",
-    "Rules-screen-dark.dc.html",
-    "Rules-screen-doc.dc.html",
-    "Rules-screen-prev.dc.html",
-    "Flow-rules.dc.html",
-    "Impl-rules-ready.dc.html",
-    "Impl-rules-detail.dc.html",
-    "Impl-rules-limit.dc.html",
-    "Impl-rules-loading.dc.html",
-    "Impl-rules-empty.dc.html",
-    "Impl-rules-error.dc.html",
-    "Impl-rules-zero.dc.html",
-    "Impl-rules-refreshing.dc.html",
-    "Impl-rules-stale.dc.html",
-    "Impl-rules-failed.dc.html",
-    "Impl-shell-ready.dc.html",
-    "Impl-shell-loading.dc.html",
-    "Impl-shell-reading.dc.html",
-    "Impl-shell-empty.dc.html",
-    "Impl-shell-unset.dc.html",
-    "Impl-shell-error.dc.html",
-    "Impl-shell-notfound.dc.html",
-    "Impl-shell-keys.dc.html",
     "Explore-doc-rows.dc.html",
-    "Explore-scene.dc.html",
-    "Prev-rules-ready.dc.html",
-    "Prev-rules-detail.dc.html",
-    "Prev-rules-limit.dc.html",
-    "Prev-rules-error.dc.html",
-    "Prev-shell-empty.dc.html",
-    "Frame-ready.dc.html",
-    "Frame-detail.dc.html",
-    "Frame-states.dc.html",
-    "Frame-dark.dc.html",
-    "Frame-more.dc.html"
+    "Explore-scene.dc.html"
   ],
   "notes": {},
   "designSystems": []
