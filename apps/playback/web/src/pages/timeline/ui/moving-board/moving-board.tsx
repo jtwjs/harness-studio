@@ -8,6 +8,7 @@ import {
 
 import { formatClock } from "@/entities/day";
 import { cn } from "@/shared/lib/cn";
+import { Button } from "@/shared/ui/button";
 
 import { blockId, FLOOR_ID } from "../../lib/block-id";
 import type { LaneStack } from "../../lib/lane-stack";
@@ -15,6 +16,7 @@ import type { BoardFrame } from "../../model/board-frame";
 import { isMoveKey } from "../../model/board-keys";
 import type { LaneCounts } from "../../model/stage-lanes";
 import { useBoardDrag } from "../../model/use-board-drag";
+import { type FollowedWork, useFollowEnd } from "../../model/use-follow-end";
 import { DayRows } from "../day-frame";
 import { MapPlace, MiniMap } from "../mini-map";
 import { StageLanes } from "../stage-lanes";
@@ -33,6 +35,7 @@ interface MovingBoardProps {
   floorLabel: string;
   /** 바닥에 초점이 있을 때 읽을 행동이다. */
   currentCall: string | undefined;
+  followed: FollowedWork;
   scrollerRef: Ref<HTMLDivElement>;
   /** 폭을 잴 자리에 붙인다. */
   measureRef: Ref<HTMLDivElement>;
@@ -62,6 +65,7 @@ export const MovingBoard = ({
   map,
   floorLabel,
   currentCall,
+  followed,
   scrollerRef,
   measureRef,
   measureMapRef,
@@ -84,8 +88,21 @@ export const MovingBoard = ({
       onSettle,
     });
   const isMoving = centerMs !== null;
+  const shownFrame =
+    frame && isMoving ? { ...frame, view: { ...frame.view, centerMs } } : frame;
+  const { lastMs, newCount } = useFollowEnd({
+    work: followed,
+    frame: shownFrame,
+    isMoving,
+    onFollow: onSettle,
+  });
   const shifted = { transform: `translateX(${shiftX}px)` };
 
+  const showEnd = () => {
+    // 누르면 단추가 사라져 초점을 잃는다.
+    floorRef.current?.focus({ preventScroll: true });
+    onSettle(lastMs);
+  };
   const pressKey = (event: KeyboardEvent) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
 
@@ -113,11 +130,7 @@ export const MovingBoard = ({
           {notes}
           <MapPlace>
             <MiniMap
-              frame={
-                frame && centerMs !== null
-                  ? { ...frame, view: { ...frame.view, centerMs } }
-                  : frame
-              }
+              frame={shownFrame}
               map={map}
               isMoving={isMoving}
               measureRef={measureMapRef}
@@ -135,9 +148,19 @@ export const MovingBoard = ({
         counts={counts}
         scrollerRef={scrollerRef}
         ruler={
-          <div className="absolute inset-0" style={shifted}>
-            {ruler}
-          </div>
+          <>
+            <div className="absolute inset-0" style={shifted}>
+              {ruler}
+            </div>
+            {newCount > 0 && (
+              <Button
+                onClick={showEnd}
+                className="absolute inset-y-0.5 right-1 h-auto bg-surface-overlay px-2 text-label focus-inset"
+              >
+                {`새 행동 ${newCount}개`}
+              </Button>
+            )}
+          </>
         }
       >
         <div

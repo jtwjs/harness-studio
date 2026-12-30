@@ -1,3 +1,4 @@
+import { useChangeEvents } from "@/entities/day";
 import type { DayAction } from "@/shared/api";
 
 import { FLOOR_ID } from "../../lib/block-id";
@@ -27,6 +28,7 @@ export const OpenedProject = ({
   isStale,
 }: OpenedProjectProps) => {
   const { replaceView } = useTimelineAddress();
+  const { isRefreshing } = useChangeEvents(project.key);
   const selected = useSelectedAction({
     project: project.key,
     day: search.day ?? project.lastDay ?? today,
@@ -69,7 +71,12 @@ export const OpenedProject = ({
           : undefined
       }
     >
-      <ProjectDay project={project} today={today} search={search} />
+      <ProjectDay
+        project={project}
+        today={today}
+        search={search}
+        isRefreshing={isRefreshing}
+      />
     </TimelineShell>
   );
 };

@@ -9,4 +9,5 @@ export {
   formatLength,
   formatMoment,
 } from "./model/format-time.ts";
+export { useChangeEvents } from "./model/use-change-events.ts";
 export { type ToolKind, toolKindOf, toolWordOf } from "./model/tool-kind.ts";

@@ -17,8 +17,10 @@ import {
 import { openWindow } from "./board-window.ts";
 import { type BoardFrame, visibleSpan } from "./board-frame.ts";
 import type { DayBoard } from "./day-board.ts";
+import { listWorks } from "./day-works.ts";
 
 const FLAG_TEXT_X = 48;
+const RUNNING_TEXT_X = 56;
 
 export type BoardFold = {
   startMs: number;
@@ -31,6 +33,13 @@ export type BoardFlag = {
   x: number;
   isDim: boolean;
   /** 다음 깃발과 가까우면 글을 뺀다. */
+  hasText: boolean;
+};
+/** 도는 작업의 마지막 네모 끝이다. */
+export type RunningEnd = {
+  workKey: string;
+  x: number;
+  /** 다음 것과 가까우면 글을 뺀다. */
   hasText: boolean;
 };
 
@@ -47,6 +56,7 @@ export type BoardScene = {
   links: BoardLink[];
   marks: BoardMark[];
   markLinks: BoardMarkLink[];
+  runningEnds: RunningEnd[];
 };
 
 interface SceneOptions {
@@ -85,6 +95,14 @@ export const placeScene = ({
     }))
     .toSorted((one, other) => one.x - other.x);
 
+  const runningEnds = listWorks(day.works, board.actions)
+    .flatMap(({ key, span, isRunning }) =>
+      isRunning && span && (workKey === null || key === workKey)
+        ? [{ workKey: key, x: window.toX(span.endMs) }]
+        : [],
+    )
+    .toSorted((one, other) => one.x - other.x);
+
   const folds = scale.folds.map(({ startMs, endMs }) => {
     const x = window.toX(startMs);
 
@@ -116,5 +134,12 @@ export const placeScene = ({
     links: placeLinks(board.actions, day.instructions, window),
     marks,
     markLinks,
+    runningEnds: runningEnds
+      .map((end, index) => ({
+        ...end,
+        hasText:
+          (runningEnds[index + 1]?.x ?? Infinity) - end.x >= RUNNING_TEXT_X,
+      }))
+      .filter(({ x }) => window.isNear(x, RUNNING_TEXT_X)),
   };
 };

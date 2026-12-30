@@ -28,7 +28,7 @@ const receive = async (path: string) => {
   }
 };
 
-const parseJson = (text: string): unknown => {
+export const parseJson = (text: string): unknown => {
   try {
     return JSON.parse(text);
   } catch {

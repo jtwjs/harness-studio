@@ -17,12 +17,15 @@ interface ProjectDayProps {
   /** 서버가 기록을 읽은 날이다. 이 뒤의 날은 아직 오지 않았다. */
   today: string;
   search: TimelineSearch;
+  /** 기록이 바뀌어 저절로 다시 받는 중이다. */
+  isRefreshing: boolean;
 }
 
 export const ProjectDay = ({
   project: { key, lastDay },
   today,
   search,
+  isRefreshing,
 }: ProjectDayProps) => {
   const { openDay } = useTimelineAddress();
 
@@ -74,6 +77,7 @@ export const ProjectDay = ({
           day={day}
           lastDay={lastDay}
           search={search}
+          isRefreshing={isRefreshing}
           onDayOpen={(opened) => openDay(key, opened)}
         />
       </AsyncBoundary>

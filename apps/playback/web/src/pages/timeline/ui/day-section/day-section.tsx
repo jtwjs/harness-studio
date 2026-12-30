@@ -17,6 +17,8 @@ interface DaySectionProps {
   day: string;
   lastDay: string;
   search: TimelineSearch;
+  /** 기록이 바뀌어 저절로 다시 받는 중이다. 받는 중이라고 알리지 않는다. */
+  isRefreshing: boolean;
   onDayOpen: (day: string) => void;
 }
 
@@ -25,12 +27,14 @@ export const DaySection = ({
   day,
   lastDay,
   search,
+  isRefreshing,
   onDayOpen,
 }: DaySectionProps) => {
   const { replaceView } = useTimelineAddress();
   const { data, dataUpdatedAt, isError, isFetching, refetch } =
     useSuspenseQuery(dayQueries.day(project, day));
   const missing = missingValues(data, search);
+  const isLoading = isFetching && !isRefreshing;
 
   const notice = (
     <div
@@ -42,8 +46,8 @@ export const DaySection = ({
           {`못 읽은 에이전트 기록 ${data.unreadAgentFiles}`}
         </span>
       )}
-      {isFetching && <span>받는 중</span>}
-      {isError && !isFetching && (
+      {isLoading && <span>받는 중</span>}
+      {isError && !isLoading && (
         <>
           <span>{`마지막 ${formatMoment(dataUpdatedAt)}`}</span>
           <LinkButton onClick={() => void refetch()}>다시 시도</LinkButton>

@@ -25,7 +25,7 @@ export type {
   WorkStagesResponse,
 } from "./contract.ts";
 export { createQueryClient } from "./query-client.ts";
-export { RequestError, requestJson } from "./request.ts";
+export { parseJson, RequestError, requestJson } from "./request.ts";
 export {
   actionSourceSchema,
   activitySchema,

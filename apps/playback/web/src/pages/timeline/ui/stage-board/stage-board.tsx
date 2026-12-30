@@ -13,18 +13,19 @@ import {
   type BoardFlag,
   type BoardFold,
   type BoardScene,
+  type RunningEnd,
   placeScene,
 } from "../../model/board-scene";
 import { type BoardAction, layDay, nearestAction } from "../../model/day-board";
 import { moveBy } from "../../model/board-keys";
 import { listWorks } from "../../model/day-works";
-import { openedView } from "../../model/opened-view";
 import { placeMap } from "../../model/map-scene";
 import { countLanes, STAGE_LANES } from "../../model/stage-lanes";
 import { ALL_WORKS, type TimelineSearch } from "../../model/timeline-search";
 import { useCurrentAction } from "../../model/use-current-action";
 import { useKeptLength } from "../../model/use-kept-length";
 import { useOpenedScroll } from "../../model/use-opened-scroll";
+import { useOpenedView } from "../../model/use-opened-view";
 import { ActionBlock } from "../action-block";
 import { ActionLines } from "../action-lines";
 import { BlockMark } from "../block-mark";
@@ -61,7 +62,7 @@ export const StageBoard = ({
   const { width, measure } = useElementWidth();
   const { width: mapWidth, measure: measureMap } = useElementWidth();
   const board = layDay(day);
-  const opened = openedView(day, search);
+  const opened = useOpenedView(day, search);
   const { workKey } = opened;
   const itemOf = (call: string | null) =>
     board.actions.find(({ action }) => action.call === call);
@@ -189,6 +190,13 @@ export const StageBoard = ({
           : "행동의 타임라인"
       }
       currentCall={currentCall}
+      followed={{
+        workKey,
+        starts: board.actions
+          .filter(({ action }) => workKey === null || action.work === workKey)
+          .map(({ span }) => span.startMs),
+        hasSelected: search.action !== undefined,
+      }}
       scrollerRef={scrollerRef}
       measureRef={measure}
       measureMapRef={measureMap}
@@ -265,6 +273,9 @@ const SceneLayer = ({
     {scene.flags.map((flag) => (
       <Flag key={flag.id} flag={flag} />
     ))}
+    {scene.runningEnds.map((end) => (
+      <RunningLine key={end.workKey} end={end} />
+    ))}
     <ActionLines links={scene.links} />
     {scene.blocks.map((block) => (
       <ActionBlock
@@ -302,5 +313,14 @@ const Flag = ({ flag: { x, isDim, hasText } }: { flag: BoardFlag }) => (
       <path d="M0 0H15L11 4.5L15 9H1.5V22H0Z" />
     </svg>
     {hasText && !isDim && "지시"}
+  </div>
+);
+
+const RunningLine = ({ end: { x, hasText } }: { end: RunningEnd }) => (
+  <div
+    className="pointer-events-none absolute inset-y-0 border-l border-dashed border-ink-faint pt-3.5 pl-2 text-label font-semibold whitespace-nowrap text-ink"
+    style={{ left: x }}
+  >
+    {hasText && "도는 중"}
   </div>
 );
