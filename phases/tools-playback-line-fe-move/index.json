@@ -16,7 +16,8 @@
       "name": "day-strip",
       "status": "pending",
       "tdd": true,
-      "summary": "테스트 0b0d945"
+      "summary": "테스트 0b0d945",
+      "error_message": "테스트 통과 판정 1번 실패: 띠의 「다시 시도」를 눌러도 요청이 안 나간다. async-boundary가 단추를 새로 만들어 누름이 사라진다"
     },
     {
       "step": 3,
