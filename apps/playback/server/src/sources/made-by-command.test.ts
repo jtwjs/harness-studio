@@ -57,6 +57,7 @@ describe("명령이 만들려는 것", () => {
       "git commit --dry-run",
       "git commit --help",
       "gh pr create --help",
+      "gh pr merge 7 --auto --squash",
       "git log --grep commit",
       "echo git commit",
       "git show commit",

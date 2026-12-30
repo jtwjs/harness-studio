@@ -44,6 +44,7 @@ const result = (id: string, failed = false): SessionEvent => ({
   failed,
   userDecided: false,
   atMs: 0,
+  recorded: [],
 });
 const typed: SessionEvent = {
   kind: "user",
