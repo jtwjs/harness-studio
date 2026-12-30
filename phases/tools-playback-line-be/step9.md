@@ -16,11 +16,14 @@
 
 ## 작업
 
-- 경로 `GET /api/events`: `text/event-stream`. 기록이 바뀌면 `event: change`에 `ChangeEvent`를 JSON 한 줄로 보낸다. 색인을 다 만들었을 때도 한 번 보낸다. 그때는 모든 프로젝트다
+- 경로 `GET /api/events`: `text/event-stream`. 기록이 바뀌면 `event: change`에 `ChangeEvent`를 JSON 한 줄로 보낸다. 색인을 다 만들었을 때도 한 번 보낸다. 그때는 모든 프로젝트다. 이어지자마자 주석 줄(`:`로 시작)을 하나 보내 화면의 `open`이 바로 나게 한다. `Cache-Control: no-store`를 붙인다
 - `apps/playback/server/src/sources/record-watch.ts`: 듣는 쪽이 하나라도 있을 때만 1초마다 세션 파일 · 최근 하루에 고친 세션의 맡긴 에이전트 파일 · 훅 기록 · 규칙 기록 · 작업 기록의 크기와 고친 때를 본다. 앞의 확인이 끝나야 다음을 센다. 듣는 쪽이 여럿이어도 확인은 하나다. 연결이 끊기면(`cancel`) 뺀다
-- 세션 파일이 바뀌면 그 프로젝트만, 훅 기록 · 규칙 기록 · 작업 기록이 바뀌면 그 줄이 가리키는 세션의 프로젝트를 싣는다. 못 찾으면 모든 프로젝트다. 바뀐 것이 없으면 보내지 않는다
+- 세션 파일이 바뀌면 그 프로젝트만, 훅 기록 · 규칙 기록이 바뀌면 붙은 줄이 가리키는 세션의 프로젝트를 싣는다. 못 찾으면 모든 프로젝트다. 작업 기록은 드물게 바뀌니 모든 프로젝트다. 훅 기록은 행동마다 붙으니, 붙은 자리부터만 읽고 파일을 처음부터 다시 읽지 않는다. 세션이 어느 프로젝트인지는 한 번 찾으면 담아 두고, 모르는 세션이 나올 때만 다시 찾는다. 바뀐 것이 없으면 보내지 않는다
 - 파일을 열어 두거나 잠그지 않는다(R-1). 파일 감시 API를 쓰지 않는 까닭을 커밋의 `결정:` 줄에 적는다: 맡긴 에이전트의 폴더가 뒤에 생겨 폴더마다 다시 걸어야 한다
-- `event-stream`의 쓰는 법은 Context7의 `/oven-sh/bun`에서 먼저 본다. 시간은 밖에서 받아 테스트가 1초를 기다리지 않게 한다
+- `event-stream`의 쓰는 법은 Context7의 `/oven-sh/bun`에서 먼저 본다. 시간은 밖에서 받아 테스트가 1초를 기다리지 않게 한다: `createPlayback`의 `deps`에 선택 칸 `wait?: () => Promise<void>`를 더하고, 없으면 1초를 기다린다
+- `record-watch.ts`가 내는 것 둘
+  - `type Marks = Map<string, { size: number; mtimeMs: number }>`(경로에서 간다). `findChanges(before: Marks, after: Marks): { path: string; fromByte: number }[]`는 순수 함수다. 새 파일과 줄어든 파일과 크기가 같고 때만 바뀐 파일의 `fromByte`는 0, 커진 파일은 앞의 크기, 지운 파일은 0이다. `after`의 차례이고 지운 것이 뒤다
+  - `createRecordWatch({ look, projectsOf, wait }): { listen, announce }`. `look: () => Promise<Marks>`, `projectsOf: (changes) => Promise<string[]>`. `listen(send: (projects: string[]) => void)`는 그만 듣는 함수를 내고, `announce(projects)`는 듣는 모두에게 보낸다. 처음 듣는 쪽이 생기면 한 번 보아 견줄 값으로 삼고, 기다렸다 보기를 되풀이한다. 보다가 실패하면 그 번은 건너뛰고 다음에 다시 본다. 실패한 번의 변화는 다음 번에 든다
 - 멈춤: 없음. 서버의 장부가 없다
 - 예상 냄새: `side_effects_in_calculation`: 앞뒤 값을 견줘 바뀐 프로젝트를 내는 것은 순수 함수로 둔다
 
