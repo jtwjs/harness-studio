@@ -19,7 +19,7 @@ import {
   placeInWork,
 } from "../../model/block-chain";
 import { failureReason } from "../../model/failure-reason";
-import { sourceLine } from "../../model/source-words";
+import { sourceLine, withoutHookHead } from "../../model/source-words";
 import { SourceAction } from "../source-action";
 
 const STEP_WORDS = {
@@ -208,7 +208,7 @@ const BlockedBody = ({
     );
   }
 
-  const said = "none" in data.said ? null : data.said;
+  const said = "none" in data.said ? null : withoutHookHead(data.said);
 
   return (
     <>

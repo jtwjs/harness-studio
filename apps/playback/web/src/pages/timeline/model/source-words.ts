@@ -13,6 +13,38 @@ export const cutNoteOf = ({ text, length, cut }: Piece): string | undefined =>
 
 export const sizeOf = ({ length }: Piece): string => letterCount(length);
 
+const FOLDED_LINES = 3;
+/** 400px 상세 칸의 한 줄에 드는 고정폭 글자의 수다. */
+const LINE_LETTERS = 36;
+
+const letterWidth = (letter: string) => (letter > "\u2e7f" ? 2 : 1);
+
+const wrappedLines = (line: string) => {
+  const width = [...line].reduce((sum, letter) => sum + letterWidth(letter), 0);
+
+  return Math.max(1, Math.ceil(width / LINE_LETTERS));
+};
+
+/** 화면에서 세 줄을 넘을 명령이다. 화면을 재지 않고 글자의 수로 어림한다. */
+export const isLongCommand = ({ text }: Piece): boolean =>
+  text
+    .trimEnd()
+    .split("\n")
+    .reduce((sum, line) => sum + wrappedLines(line), 0) > FOLDED_LINES;
+
+const HOOK_HEAD = /^[A-Za-z]+:\S+ hook error: \[.*?\]: */;
+
+/** 훅의 글 앞에 도구가 붙인 머리말을 뺀다. */
+export const withoutHookHead = (said: Piece): Piece => {
+  const text = said.text.replace(HOOK_HEAD, "");
+
+  return {
+    ...said,
+    text,
+    length: said.length - ([...said.text].length - [...text].length),
+  };
+};
+
 const rangeWords = (range: ReadRange) =>
   range === null
     ? []
