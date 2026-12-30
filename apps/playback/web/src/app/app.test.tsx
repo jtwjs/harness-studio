@@ -1134,6 +1134,80 @@ describe("고른 행동의 상세", () => {
     });
   });
 
+  describe("상세가 열려 바닥이 좁아진 경우", () => {
+    const WIDE_X = 1000;
+    const NARROW_X = 600;
+    const WIDE_MS = 300_000;
+    const NARROW_HALF_MS = (WIDE_MS * NARROW_X) / WIDE_X / 2;
+    const pickedMs = Number(centeredAt("list-07").slice(3));
+    /** 부르면 바닥의 폭이 바뀐다. */
+    const stubWidths = () => {
+      const resizes = new Set<(width: number) => void>();
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          private resize: ((width: number) => void) | undefined;
+          constructor(
+            private readonly onResize: (
+              entries: { target: Element; contentRect: DOMRectInit }[],
+            ) => void,
+          ) {}
+          observe(target: Element) {
+            this.resize = (width) =>
+              this.onResize([{ target, contentRect: { width, height: 600 } }]);
+            resizes.add(this.resize);
+            this.resize(WIDE_X);
+          }
+          unobserve() {}
+          disconnect() {
+            if (this.resize) resizes.delete(this.resize);
+          }
+        },
+      );
+
+      return (width: number) =>
+        act(() => {
+          for (const resize of resizes) resize(width);
+        });
+    };
+    const selectAwayFrom = async (awayMs: number) => {
+      const resizeTo = stubWidths();
+      await openAt(`${SHOP}?work=all&at=${pickedMs + awayMs}&span=${WIDE_MS}`);
+      await userEvent.click(
+        await within(await findFloor()).findByRole("button", {
+          name: /^고치기 filter\.ts/,
+        }),
+      );
+      await findDetail();
+      expect(searchValue("at")).toBe(String(pickedMs + awayMs));
+      resizeTo(NARROW_X);
+      await waitFor(() => {
+        expect(searchValue("span")).toBe(String(NARROW_HALF_MS * 2));
+      });
+    };
+
+    test.each([
+      ["왼쪽", 130_000],
+      ["오른쪽", -130_000],
+    ])(
+      "고른 행동이 %s 끝에 있었으면 보이는 만큼만 옮긴다",
+      async (_, awayMs) => {
+        await selectAwayFrom(awayMs);
+
+        const movedMs = Number(searchValue("at")) - pickedMs;
+        expect(Math.abs(movedMs)).toBeLessThan(NARROW_HALF_MS);
+        expect(Math.sign(movedMs)).toBe(Math.sign(awayMs));
+        expect(searchValue("action")).toBe("list-07");
+      },
+    );
+
+    test("고른 행동이 그대로 보이면 보던 때를 둔다", async () => {
+      await selectAwayFrom(30_000);
+
+      expect(searchValue("at")).toBe(String(pickedMs + 30_000));
+    });
+  });
+
   describe("기록에 그대로 있지 않은 값인 경우", () => {
     test("단계를 어디서 알았는지와 모르는 것을 말로 보인다", async () => {
       expect(plainText(await openDetail("list-05"))).toContain(
@@ -1796,6 +1870,50 @@ describe("기록이 바뀌었다는 알림", () => {
         ).toBeLessThanOrEqual(120_000);
       });
       expect(newButton()).toBeNull();
+    });
+  });
+
+  describe("화면을 열어 둔 채 날이 넘어간 경우", () => {
+    test("연 날은 그대로 두고, 날짜 띠에 새 날이 생겨 그날의 행동을 열 수 있다", async () => {
+      const nextDay = "2026-12-02";
+      const startedAt = new Date(2026, 11, 2, 0, 5).toISOString();
+      const readAt = new Date(2026, 11, 2, 0, 6).toISOString();
+      const live = await openLive(AT_END);
+      live.answer = () =>
+        HttpResponse.json({
+          ...running,
+          measured: { ...running.measured, readAt },
+        });
+      server.use(
+        dayHandlers.day("sample-shop", nextDay, {
+          ...running,
+          day: nextDay,
+          actions: [
+            {
+              ...lastAction,
+              call: "cart-next-day",
+              tool: "Edit",
+              targetName: "next.ts",
+              startedAt,
+            },
+          ],
+          instructions: [],
+          measured: { ...running.measured, readAt },
+        }),
+      );
+      notify(["sample-shop"]);
+      await waitFor(() => {
+        expect(live.days).toBe(2);
+      });
+      await settle();
+      expect(await stripText()).toMatch(/^12-01/);
+
+      await pressOnStrip("{ArrowRight}");
+      expect(await stripText()).toMatch(/^12-02/);
+      expect(
+        await screen.findByRole("button", { name: /^고치기 next\.ts/ }),
+      ).toBeDefined();
+      expect(searchValue("day")).toBe(nextDay);
     });
   });
 
