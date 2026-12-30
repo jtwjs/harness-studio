@@ -70,9 +70,9 @@
     {
       "step": 10,
       "name": "session-places",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 6d9e6a8"
+      "summary": "지워진 폴더의 세션을 이름으로 짐작해 놓고, 모르는 세션의 수를 새 경로로 낸다. 테스트 6d9e6a8, 구현 689e5f6. 두 판정 모두 0"
     }
   ]
 }
