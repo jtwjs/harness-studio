@@ -8,7 +8,8 @@
       "step": 1,
       "name": "hook-log-cells",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 7f576ab"
     },
     {
       "step": 2,

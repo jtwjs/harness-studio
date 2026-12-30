@@ -8,7 +8,8 @@
       "step": 1,
       "name": "v1-values",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 4115983(이름의 수를 고친 기존 테스트)"
     },
     {
       "step": 2,
