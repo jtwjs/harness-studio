@@ -15,7 +15,7 @@ import {
   type BoardScene,
   placeScene,
 } from "../../model/board-scene";
-import { layDay, nearestAction } from "../../model/day-board";
+import { type BoardAction, layDay, nearestAction } from "../../model/day-board";
 import { moveBy } from "../../model/board-keys";
 import { listWorks } from "../../model/day-works";
 import { openedView } from "../../model/opened-view";
@@ -130,23 +130,26 @@ export const StageBoard = ({
   };
   const selectAction = (call: string) =>
     frame && onViewChange({ ...addressOf(frame.view), action: call });
+  /** 화면 밖의 행동이면 그 때로 옮긴다. */
+  const showAction = ({ action, span }: BoardAction, isOpen: boolean) => {
+    if (!frame) return;
+
+    if (!isInFrame(frame, span.startMs)) {
+      settle(span.startMs, isOpen ? action.call : undefined);
+    } else if (isOpen) {
+      selectAction(action.call);
+    }
+  };
   const moveCurrent = (key: string) => {
-    if (!frame || currentCall === undefined) return;
+    if (currentCall === undefined) return;
 
     const next = itemOf(
       moveBy(key, { actions: day.actions, current: currentCall }),
     );
     if (!next) return;
 
-    const { call } = next.action;
-    const { startMs } = next.span;
-    const isDetailOpen = search.action !== undefined;
-    holdAction(call);
-    if (!isInFrame(frame, startMs)) {
-      settle(startMs, isDetailOpen ? call : undefined);
-    } else if (isDetailOpen) {
-      selectAction(call);
-    }
+    holdAction(next.action.call);
+    showAction(next, search.action !== undefined);
   };
 
   return (
@@ -204,7 +207,7 @@ export const StageBoard = ({
       onRedraw={redraw}
       onSettle={(centerMs) => settle(centerMs)}
       onMoveKey={moveCurrent}
-      onOpenKey={() => currentCall !== undefined && selectAction(currentCall)}
+      onOpenKey={() => current && showAction(current, true)}
     >
       {scene && (
         <SceneLayer
