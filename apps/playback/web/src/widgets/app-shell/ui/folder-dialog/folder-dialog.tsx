@@ -1,34 +1,50 @@
 import { Folder } from "lucide-react";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { Dialog } from "@/shared/ui/dialog";
-import { IconButton } from "@/shared/ui/icon-button";
 
 import type { ReadFolders } from "../../model/read-folders";
 import { FolderList } from "../folder-list";
+import { RailButton } from "../rail-button";
+import { UnreadFolderList } from "../unread-folder-list";
 
-export const FolderDialog = ({ folders }: { folders: ReadFolders }) => {
+interface FolderDialogProps {
+  folders: ReadFolders;
+  children?: ReactNode;
+}
+
+export const FolderDialog = ({ folders, children }: FolderDialogProps) => {
   const [isOpen, setIsOpen] = useState(false);
-  const title = `읽은 폴더 ${folders.items.length}개`;
+  const { items, unread, note } = folders;
+  const title = [
+    `읽은 폴더 ${items.length}개`,
+    ...(unread.length > 0 ? [`못 읽은 폴더 ${unread.length}개`] : []),
+  ].join(", ");
 
   return (
     <>
-      <IconButton
+      <RailButton
         label={title}
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         onClick={() => setIsOpen(true)}
-        className="size-8 border-transparent"
       >
         <Folder />
-      </IconButton>
+        {unread.length > 0 && (
+          <span className="absolute top-0.5 right-0 flex h-4 min-w-4 items-center justify-center rounded-md bg-rail-on px-1 text-label font-semibold text-on-rail-on">
+            {unread.length}
+          </span>
+        )}
+      </RailButton>
       <Dialog
         title={title}
         closeLabel="읽은 폴더 닫기"
         open={isOpen}
         onOpenChange={setIsOpen}
       >
-        <FolderList {...folders} />
+        {unread.length > 0 && <UnreadFolderList folders={unread} />}
+        <FolderList items={items} note={note} />
+        {children}
       </Dialog>
     </>
   );

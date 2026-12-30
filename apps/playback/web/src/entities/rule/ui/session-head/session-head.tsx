@@ -7,7 +7,7 @@ interface SessionHeadProps {
 
 export const SessionHead = ({ name, place, blockCount }: SessionHeadProps) => (
   <div className="flex min-h-8 items-center gap-2 border-b border-line px-3">
-    <h4 className="shrink-0 text-dense font-semibold text-ink">{name}</h4>
+    <h4 className="shrink-0 text-label font-semibold text-ink">{name}</h4>
     <span title={place} className="min-w-0 truncate text-label text-ink-mute">
       {place}
     </span>

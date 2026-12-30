@@ -1,0 +1,102 @@
+import { describe, expect, test } from "vitest";
+import type { DayAction } from "@/shared/api";
+import { linkActions } from "./action-links.ts";
+
+const at = (minute: number) =>
+  new Date(
+    Date.parse("2026-12-01T00:00:00.000Z") + minute * 60_000,
+  ).toISOString();
+
+const action = (
+  call: string,
+  minute: number,
+  over: Partial<DayAction> = {},
+): DayAction => ({
+  call,
+  work: "work-1",
+  agent: "sess-1",
+  delegated: null,
+  message: `msg-${call}`,
+  startedAt: at(minute),
+  endedAt: at(minute),
+  failed: false,
+  waitedForUser: false,
+  tool: "Bash",
+  targetName: null,
+  stage: "plan",
+  stageSource: "record",
+  blocks: [],
+  nextCall: null,
+  ...over,
+});
+const helper = (agent: string, by: string | null) => ({
+  agent,
+  delegated: { by },
+});
+
+const linksOf = (
+  actions: DayAction[],
+  instructions: { work: string; at: string }[] = [],
+) => linkActions({ actions, instructions }).map(({ from, to }) => [from, to]);
+
+describe("하루의 행동을 잇는 선", () => {
+  describe("한 지시 안에서 단계가 바뀐 경우", () => {
+    test("일어난 차례로 잇고 단계가 바뀌는 곳에서 끊지 않는다", () => {
+      expect(
+        linksOf([
+          action("a", 1),
+          action("b", 2),
+          action("c", 3, { stage: "implement" }),
+        ]),
+      ).toEqual([
+        ["a", "b"],
+        ["b", "c"],
+      ]);
+    });
+  });
+
+  describe("두 행동 사이에 지시가 든 경우", () => {
+    test("그 작업의 지시를 넘어서는 잇지 않는다", () => {
+      const actions = [action("a", 1), action("b", 3)];
+
+      expect(linksOf(actions, [{ work: "work-1", at: at(2) }])).toEqual([]);
+      expect(linksOf(actions, [{ work: "work-2", at: at(2) }])).toEqual([
+        ["a", "b"],
+      ]);
+    });
+  });
+
+  describe("에이전트 둘을 나란히 맡긴 경우", () => {
+    test("맡긴 행동마다 그 에이전트의 첫 행동에 잇고, 맡긴 에이전트의 선은 지시로 끊지 않는다", () => {
+      const links = linksOf(
+        [
+          action("ask-1", 1),
+          action("ask-2", 1),
+          action("two-1", 2, helper("agent-2", "ask-2")),
+          action("one-1", 3, helper("agent-1", "ask-1")),
+          action("two-2", 5, helper("agent-2", "ask-2")),
+        ],
+        [{ work: "work-1", at: at(4) }],
+      );
+
+      expect(links.sort()).toEqual([
+        ["ask-1", "ask-2"],
+        ["ask-1", "one-1"],
+        ["ask-2", "two-1"],
+        ["two-1", "two-2"],
+      ]);
+    });
+  });
+
+  describe("맡긴 행동이 이 날에 없거나 번호를 모르는 경우", () => {
+    test("맡긴 선을 내지 않는다", () => {
+      expect(
+        linksOf([
+          action("a", 1),
+          action("one-1", 2, helper("agent-1", "yesterday")),
+          action("two-1", 3, helper("agent-2", null)),
+        ]),
+      ).toEqual([]);
+    });
+  });
+});

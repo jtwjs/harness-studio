@@ -1,72 +1,90 @@
-import { CircleQuestionMark, Contrast } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { useTheme } from "@/shared/model/theme";
 import { useIsWideWindow } from "@/shared/model/wide-window";
-import { IconButton } from "@/shared/ui/icon-button";
 
 import type { ReadFolders } from "../../model/read-folders";
+import type { ScreenTab, ShellProject } from "../../model/shell-link";
 import { DetailPanel } from "../detail-panel";
-import { SideNav } from "../side-nav";
+import { ProjectRail } from "../project-rail";
+import { ScreenHead } from "../screen-head";
 
 interface AppShellProps {
-  title: string;
+  /** 아직 받지 못했으면 `null`이다. */
+  projects: ShellProject[] | null;
+  currentProject: string | null;
+  /** 연 프로젝트가 없을 때의 화면 이름이다. */
+  title?: string;
+  tabs: ScreenTab[];
+  /** 머리 띠의 오른쪽 자리다. */
+  headSlot?: ReactNode;
   notice?: ReactNode;
   children: ReactNode;
-  /** `id`는 고른 것을 가른다. 바뀌면 닫을 때 초점이 돌아갈 자리도 바뀐다. */
-  detail?: { id: string; content: ReactNode };
-  rulesHref: string;
+  /** 아직 받지 못했으면 `null`이다. */
   folders: ReadFolders | null;
-  onRulesOpen: () => void;
+  /** 「읽은 폴더」 창의 목록 아래 자리다. 창을 열어야 그린다. */
+  folderSlot?: ReactNode;
+  /** `id`는 고른 것을 가른다. 바뀌면 닫을 때 초점이 돌아갈 자리도 바뀐다. */
+  detail?: {
+    id: string;
+    /** 본문에서 고른 것의 DOM id다. 앞뒤로 넘긴 뒤 닫아도 초점이 고른 것으로 간다. */
+    ownerId?: string;
+    content: ReactNode;
+    onClose: () => void;
+  };
+  onProjectOpen: (key: string) => void;
+  onTabOpen: (key: string) => void;
   onKeyGuideOpen: () => void;
-  onDetailClose: () => void;
 }
 
 export const AppShell = ({
-  title,
+  projects,
+  currentProject,
+  title = "프로젝트 없음",
+  tabs,
+  headSlot,
   notice,
   children,
-  detail,
-  rulesHref,
   folders,
-  onRulesOpen,
+  folderSlot,
+  detail,
+  onProjectOpen,
+  onTabOpen,
   onKeyGuideOpen,
-  onDetailClose,
 }: AppShellProps) => {
   const isWide = useIsWideWindow();
-  const { toggleTheme } = useTheme();
   const isCovered = detail !== undefined && !isWide;
+  const currentName = projects?.find(({ key }) => key === currentProject)?.name;
 
   return (
     <div className="relative flex h-dvh overflow-hidden">
-      <SideNav
-        rulesHref={rulesHref}
+      <ProjectRail
+        projects={projects}
+        currentProject={currentProject}
         folders={folders}
-        isWide={isWide}
+        folderSlot={folderSlot}
         inert={isCovered}
-        onRulesOpen={onRulesOpen}
+        onProjectOpen={onProjectOpen}
+        onKeyGuideOpen={onKeyGuideOpen}
       />
-      <main
-        inert={isCovered}
-        className="relative isolate flex min-w-0 flex-1 flex-col gap-3 overflow-y-auto p-4 *:shrink-0"
-      >
-        <div className="flex items-center gap-2">
-          <h1 className="min-w-0 flex-1 text-title text-ink">{title}</h1>
-          <IconButton label="키 조작 안내" onClick={onKeyGuideOpen}>
-            <CircleQuestionMark />
-          </IconButton>
-          <IconButton label="밝은 판과 어두운 판 바꾸기" onClick={toggleTheme}>
-            <Contrast />
-          </IconButton>
+      <main inert={isCovered} className="isolate flex min-w-0 flex-1 flex-col">
+        <ScreenHead
+          title={projects ? (currentName ?? title) : null}
+          tabs={tabs}
+          onTabOpen={onTabOpen}
+        >
+          {headSlot}
+        </ScreenHead>
+        <div className="relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3 *:shrink-0 wide:px-6">
+          {notice}
+          {children}
         </div>
-        {notice}
-        {children}
       </main>
       {detail && (
         <DetailPanel
           detailId={detail.id}
+          ownerId={detail.ownerId}
           isCovering={isCovered}
-          onClose={onDetailClose}
+          onClose={detail.onClose}
         >
           {detail.content}
         </DetailPanel>

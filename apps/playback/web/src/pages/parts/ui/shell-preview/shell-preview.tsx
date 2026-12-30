@@ -7,7 +7,12 @@ import { AppShell } from "@/widgets/app-shell";
 
 import { NAME_GUARD_STATS } from "../../config/rule-samples";
 import { SCENE_SAMPLES } from "../../config/scene-samples";
-import { FOLDER_SAMPLE, type ShellHash } from "../../config/shell-samples";
+import {
+  FOLDER_SAMPLE,
+  PROJECT_SAMPLES,
+  type ShellHash,
+  TAB_SAMPLES,
+} from "../../config/shell-samples";
 import { KeyGuide } from "../key-guide";
 import { RuleTable } from "../rule-table";
 import { SceneCard } from "../scene-card";
@@ -16,6 +21,8 @@ const ignore = () => {};
 
 export const ShellPreview = ({ hash }: { hash: ShellHash }) => {
   const hasTable = hash === "#shell-detail";
+  const isLoading = hash === "#shell-loading";
+  const [projectKey, setProjectKey] = useState("sample-shop");
   const [selectedName, setSelectedName] = useState(
     hasTable ? "name-guard" : null,
   );
@@ -26,20 +33,22 @@ export const ShellPreview = ({ hash }: { hash: ShellHash }) => {
   return (
     <>
       <AppShell
-        title="규칙"
-        folders={hash === "#shell-loading" ? null : FOLDER_SAMPLE}
-        rulesHref="/parts"
+        projects={isLoading ? null : PROJECT_SAMPLES}
+        currentProject={projectKey}
+        tabs={TAB_SAMPLES}
+        folders={isLoading ? null : FOLDER_SAMPLE}
         detail={
           selectedName === null
             ? undefined
             : {
                 id: selectedName,
                 content: <Detail name={selectedName} onClose={closeDetail} />,
+                onClose: closeDetail,
               }
         }
-        onRulesOpen={ignore}
+        onProjectOpen={setProjectKey}
+        onTabOpen={ignore}
         onKeyGuideOpen={() => setIsGuideOpen(true)}
-        onDetailClose={closeDetail}
       >
         {hasTable && (
           <RuleTable selectedName={selectedName} onSelect={setSelectedName} />

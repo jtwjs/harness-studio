@@ -31,7 +31,7 @@ export const StatLines = ({
           key={name}
           className="grid min-h-8 grid-cols-[96px_56px_minmax(0,1fr)] items-center gap-x-3 px-3"
         >
-          <dt className="text-dense">{name}</dt>
+          <dt className="text-label">{name}</dt>
           <dd className="text-right font-mono text-value font-semibold text-ink">
             {value}
           </dd>

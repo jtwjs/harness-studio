@@ -12,8 +12,8 @@ const LAYOUT = {
   panel: {
     Title: "p",
     frame: "p-4",
-    box: "gap-1 text-dense",
-    title: "text-dense font-semibold",
+    box: "gap-1 text-body",
+    title: "text-body font-semibold",
   },
 } as const;
 

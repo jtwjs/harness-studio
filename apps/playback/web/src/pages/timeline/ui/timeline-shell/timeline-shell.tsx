@@ -1,0 +1,107 @@
+import { useQuery } from "@tanstack/react-query";
+import { X } from "lucide-react";
+import { type ComponentProps, type ReactNode, useState } from "react";
+
+import { ruleQueries } from "@/entities/rule";
+import { IconButton } from "@/shared/ui/icon-button";
+import { NoticeBand } from "@/shared/ui/notice-band";
+import { AppShell } from "@/widgets/app-shell";
+
+import type { Project } from "../../model/latest-project";
+import { readFolders } from "../../model/read-folders";
+import { useTimelineAddress } from "../../model/use-timeline-address";
+import { KeyGuide } from "../key-guide";
+import { SessionPlaces } from "../session-places";
+
+const MISSING_WORDS = {
+  project: "프로젝트를",
+  work: "작업을",
+  action: "행동을",
+};
+
+interface TimelineShellProps {
+  /** 아직 받지 못했으면 `null`이다. */
+  projects: Project[] | null;
+  current: string | null;
+  /** 연 프로젝트가 없을 때의 화면 이름이다. */
+  title?: string;
+  /** 목록을 다시 받다 실패해 앞의 목록을 보이는 중이다. */
+  isStale?: boolean;
+  detail?: ComponentProps<typeof AppShell>["detail"];
+  children: ReactNode;
+}
+
+export const TimelineShell = ({
+  projects,
+  current,
+  title,
+  isStale = false,
+  detail,
+  children,
+}: TimelineShellProps) => {
+  const [isGuideOpen, setIsGuideOpen] = useState(false);
+  const { missing, hrefOf, openProject, dismissMissing } = useTimelineAddress();
+  const status = useQuery(ruleQueries.status());
+
+  const notices = [
+    ...missing.map((value) => ({
+      id: value,
+      text: `주소의 ${MISSING_WORDS[value]} 기록에서 찾지 못했다`,
+      action: (
+        <IconButton label="알림 닫기" onClick={() => dismissMissing(value)}>
+          <X />
+        </IconButton>
+      ),
+    })),
+    ...(isStale
+      ? [
+          {
+            id: "stale",
+            text: "프로젝트 목록을 다시 받지 못했다. 앞의 목록이다",
+          },
+        ]
+      : []),
+    ...(status.isError && current !== null
+      ? [{ id: "folders", text: "읽은 폴더를 받지 못했다" }]
+      : []),
+  ];
+
+  return (
+    <>
+      <AppShell
+        projects={
+          projects?.map(({ key, name, short }) => ({
+            key,
+            name,
+            short,
+            href: hrefOf(key),
+          })) ?? null
+        }
+        currentProject={current}
+        title={title}
+        tabs={
+          current === null
+            ? []
+            : [
+                {
+                  key: "timeline",
+                  name: "타임라인",
+                  href: hrefOf(current),
+                  isCurrent: true,
+                },
+              ]
+        }
+        notice={notices.length > 0 && <NoticeBand notices={notices} />}
+        folders={status.data ? readFolders(status.data) : null}
+        folderSlot={projects && <SessionPlaces projects={projects} />}
+        detail={detail}
+        onProjectOpen={openProject}
+        onTabOpen={() => current !== null && openProject(current)}
+        onKeyGuideOpen={() => setIsGuideOpen(true)}
+      >
+        {children}
+      </AppShell>
+      <KeyGuide open={isGuideOpen} onOpenChange={setIsGuideOpen} />
+    </>
+  );
+};

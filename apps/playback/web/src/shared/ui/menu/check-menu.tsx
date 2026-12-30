@@ -44,7 +44,7 @@ export const CheckMenu = ({
             checked={isChecked}
             onCheckedChange={() => onToggle(id)}
             onSelect={keepOpen}
-            className="flex h-8 cursor-pointer items-center gap-2 px-3 text-dense focus-inset transition-colors data-highlighted:bg-line"
+            className="flex h-8 cursor-pointer items-center gap-2 px-3 text-body focus-inset transition-colors data-highlighted:bg-line"
           >
             <span className="size-3 shrink-0">
               <DropdownMenu.ItemIndicator asChild>

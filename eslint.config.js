@@ -65,6 +65,20 @@ const layerPolicies = [
   },
 ];
 
+const SLICE_ENTRY_MESSAGE =
+  "슬라이스 밖에서는 그 슬라이스의 index.ts만 import 한다";
+
+// index.ts로 내보내면 견본이 빌드한 화면에 들어간다.
+const testLayerPolicies = [
+  ...layerPolicies,
+  ...["app", ...SLICED_LAYERS].map((layer) => ({
+    from: { element: { type: layer } },
+    allow: {
+      to: { file: { categories: "http-sample", captured: SAME_WEB_APP } },
+    },
+  })),
+];
+
 export default defineConfig(
   globalIgnores(["**/dist/", "**/*.gen.ts"]),
   js.configs.recommended,
@@ -103,6 +117,11 @@ export default defineConfig(
           pattern: "apps/*/server/src/contract.ts",
           capture: ["webApp"],
         },
+        {
+          category: "http-sample",
+          pattern: `${WEB_SRC}/{entities,features}/*/api/*.msw.ts`,
+          capture: ["webApp"],
+        },
       ],
     },
     rules: {
@@ -122,7 +141,31 @@ export default defineConfig(
           patterns: [
             {
               group: SLICED_LAYERS.map((layer) => `@/${layer}/*/**`),
-              message: "슬라이스 밖에서는 그 슬라이스의 index.ts만 import 한다",
+              message: SLICE_ENTRY_MESSAGE,
+            },
+          ],
+        },
+      ],
+    },
+  },
+  {
+    files: [`${WEB_SRC}/**/*.test.{ts,tsx}`],
+    rules: {
+      "boundaries/dependencies": [
+        "error",
+        {
+          default: "disallow",
+          checkUnknownLocals: true,
+          policies: testLayerPolicies,
+        },
+      ],
+      "no-restricted-imports": [
+        "error",
+        {
+          patterns: [
+            {
+              regex: `^@/(${SLICED_LAYERS.join("|")})/[^/]+/(?!api/[^/]+\\.msw\\.ts$)`,
+              message: SLICE_ENTRY_MESSAGE,
             },
           ],
         },

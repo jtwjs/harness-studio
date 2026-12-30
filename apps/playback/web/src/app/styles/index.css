@@ -10,11 +10,13 @@
   color-scheme: light;
 
   --canvas: #f6f5f4;
+  --base-head: #ebebeb;
   --surface: #ffffff;
   --surface-raised: #f7f6f5;
   --surface-overlay: #ffffff;
   --line: #ebebeb;
   --line-strong: #d4d4d4;
+  --line-control: #8a8a8a;
   --ink: #171717;
   --ink-body: #4d4d4d;
   --ink-mute: #6b6b6b;
@@ -25,22 +27,87 @@
   --accent-soft: #ddf4ff;
   --on-accent: #ffffff;
   --scrim: rgba(23, 23, 23, 0.4);
-
+  --rail: #2a2a2a;
+  --rail-open: #4a4a4a;
+  --rail-line: #5a5a5a;
+  --rail-ink: #e6e6e6;
+  --rail-mute: #a6a6a6;
+  --rail-on: #ffffff;
+  --on-rail-on: #171717;
+  --rail-focus: #1f6feb;
+  --base-read: var(--ink);
+  --base-row: #d4d4d4;
+  --base-future: var(--ink-faint);
+  --base-none: #e4e4e4;
   --state-blocked: #dc3c3d;
-  --state-passed: #0aac23;
-  --state-estimate: #b77a00;
-  --state-running: var(--accent);
+  --device-hook: #47588c;
+  --device-gate: #cc751b;
+  --device-rule: #4c887c;
+  --device-hook-dim: #bfc5d7;
+  --device-gate-dim: #edcfaf;
+  --device-rule-dim: #c0d5d1;
+  --on-device-hook: #ffffff;
+  --stage-design: #abdbfc;
+  --stage-plan: #afa5ea;
+  --stage-build: #dddb85;
+  --stage-review: #c79090;
+  --stage-reflect: #f2c1cc;
+  --stage-wrap: #9ec98b;
+  --stage-design-edge: #598eb2;
+  --stage-plan-edge: #8c7fcc;
+  --stage-build-edge: #918d1f;
+  --stage-review-edge: #b67979;
+  --stage-reflect-edge: #ae7b87;
+  --stage-wrap-edge: #65954f;
+  --stage-design-soft: #e6f4fe;
+  --stage-plan-soft: #e7e4f9;
+  --stage-build-soft: #f5f4da;
+  --stage-review-soft: #eedede;
+  --stage-reflect-soft: #fbecf0;
+  --stage-wrap-soft: #e2efdc;
+  --on-stage-design: #171717;
+  --on-stage-plan: #171717;
+  --on-stage-build: #171717;
+  --on-stage-review: #171717;
+  --on-stage-reflect: #171717;
+  --on-stage-wrap: #171717;
+  --stage-design-dim: #f5fbff;
+  --stage-design-dim-run: #e2f2fe;
+  --stage-plan-dim: #f5f4fc;
+  --stage-plan-dim-run: #e3e0f8;
+  --stage-build-dim: #fbfbf0;
+  --stage-build-dim-run: #f3f2d4;
+  --stage-review-dim: #f8f2f2;
+  --stage-review-dim-run: #ebd8d8;
+  --stage-reflect-dim: #fdf8f9;
+  --stage-reflect-dim-run: #fae9ed;
+  --stage-wrap-dim: #f3f9f1;
+  --stage-wrap-dim-run: #ddecd6;
+  --stage-unknown-dim: #f1f1f1;
+  --stage-unknown-dim-run: #d6d6d6;
+  --stage-unknown: var(--surface);
+  --day-1: #c9c9c8;
+  --day-2: #929191;
+  --day-3: #5a5a59;
+  --project-1: #6e0a45;
+  --project-2: #9c7ae8;
+  --project-3: #40a144;
+  --project-4: #077a99;
+  --project-5: #805307;
+  --project-6: #252c8f;
 }
 
 [data-theme="dark"] {
   color-scheme: dark;
 
   --canvas: #15171d;
+  --base-head: #0e1015;
   --surface: #1f2229;
   --surface-raised: #2c2f37;
   --surface-overlay: #2c2f37;
   --line: #33363e;
   --line-strong: #575c68;
+  --line-control: #7d8391;
   --ink: #f3f5f9;
   --ink-body: #d8dce5;
   --ink-mute: #abb0bc;
@@ -51,21 +118,86 @@
   --accent-soft: #222d3f;
   --on-accent: #ffffff;
   --scrim: rgba(0, 0, 0, 0.6);
-
+  --rail: #0e1015;
+  --rail-open: #33363e;
+  --rail-line: #33363e;
+  --rail-ink: #d8dce5;
+  --rail-mute: #949aa8;
+  --rail-on: #f3f5f9;
+  --on-rail-on: #15171d;
+  --rail-focus: #4493f8;
+  --base-read: var(--ink);
+  --base-row: #575c68;
+  --base-future: var(--ink-faint);
+  --base-none: #3b3f49;
   --state-blocked: #eb6263;
-  --state-passed: #0aac23;
-  --state-estimate: #fbb315;
-  --state-running: var(--accent-ink);
+  --device-hook: #7b86df;
+  --device-gate: #e28b22;
+  --device-rule: #37a8a1;
+  --device-hook-dim: #3f4569;
+  --device-gate-dim: #634727;
+  --device-rule-dim: #275153;
+  --on-device-hook: #15171d;
+  --stage-design: #84d1f7;
+  --stage-plan: #b69be6;
+  --stage-build: #c4c065;
+  --stage-review: #b37175;
+  --stage-reflect: #e7acc0;
+  --stage-wrap: #84ad67;
+  --stage-design-edge: var(--stage-design);
+  --stage-plan-edge: var(--stage-plan);
+  --stage-build-edge: var(--stage-build);
+  --stage-review-edge: var(--stage-review);
+  --stage-reflect-edge: var(--stage-reflect);
+  --stage-wrap-edge: var(--stage-wrap);
+  --stage-design-soft: #3d5667;
+  --stage-plan-soft: #4c4662;
+  --stage-build-soft: #50513b;
+  --stage-review-soft: #4b3a40;
+  --stage-reflect-soft: #5b4b56;
+  --stage-wrap-soft: #3d4c3c;
+  --on-stage-design: #15171d;
+  --on-stage-plan: #15171d;
+  --on-stage-build: #15171d;
+  --on-stage-review: #15171d;
+  --on-stage-reflect: #15171d;
+  --on-stage-wrap: #15171d;
+  --stage-design-dim: #2b3742;
+  --stage-design-dim-run: #425f71;
+  --stage-plan-dim: #313140;
+  --stage-plan-dim-run: #544c6b;
+  --stage-build-dim: #333530;
+  --stage-build-dim-run: #59593e;
+  --stage-review-dim: #312b32;
+  --stage-review-dim-run: #533e44;
+  --stage-reflect-dim: #37333b;
+  --stage-reflect-dim-run: #65525e;
+  --stage-wrap-dim: #2b3330;
+  --stage-wrap-dim-run: #42533f;
+  --stage-unknown-dim: #2a2e35;
+  --stage-unknown-dim-run: #40444d;
+  --stage-unknown: var(--surface);
+  --day-1: #414349;
+  --day-2: #797b80;
+  --day-3: #b0b2b7;
+  --project-1: #f68771;
+  --project-2: #c677c4;
+  --project-3: #40cdbd;
+  --project-4: #2d8387;
+  --project-5: #a95f22;
+  --project-6: #7264c1;
 }
 
 @theme inline {
   --color-*: initial;
   --color-canvas: var(--canvas);
+  --color-base-head: var(--base-head);
   --color-surface: var(--surface);
   --color-surface-raised: var(--surface-raised);
   --color-surface-overlay: var(--surface-overlay);
   --color-line: var(--line);
   --color-line-strong: var(--line-strong);
+  --color-line-control: var(--line-control);
   --color-ink: var(--ink);
   --color-ink-body: var(--ink-body);
   --color-ink-mute: var(--ink-mute);
@@ -76,10 +208,74 @@
   --color-accent-soft: var(--accent-soft);
   --color-on-accent: var(--on-accent);
   --color-scrim: var(--scrim);
+  --color-rail: var(--rail);
+  --color-rail-open: var(--rail-open);
+  --color-rail-line: var(--rail-line);
+  --color-rail-ink: var(--rail-ink);
+  --color-rail-mute: var(--rail-mute);
+  --color-rail-on: var(--rail-on);
+  --color-on-rail-on: var(--on-rail-on);
+  --color-rail-focus: var(--rail-focus);
+  --color-base-read: var(--base-read);
+  --color-base-row: var(--base-row);
+  --color-base-future: var(--base-future);
+  --color-base-none: var(--base-none);
   --color-state-blocked: var(--state-blocked);
-  --color-state-passed: var(--state-passed);
-  --color-state-estimate: var(--state-estimate);
-  --color-state-running: var(--state-running);
+  --color-device-hook: var(--device-hook);
+  --color-device-gate: var(--device-gate);
+  --color-device-rule: var(--device-rule);
+  --color-device-hook-dim: var(--device-hook-dim);
+  --color-device-gate-dim: var(--device-gate-dim);
+  --color-device-rule-dim: var(--device-rule-dim);
+  --color-on-device-hook: var(--on-device-hook);
+  --color-stage-design: var(--stage-design);
+  --color-stage-plan: var(--stage-plan);
+  --color-stage-build: var(--stage-build);
+  --color-stage-review: var(--stage-review);
+  --color-stage-reflect: var(--stage-reflect);
+  --color-stage-wrap: var(--stage-wrap);
+  --color-stage-design-edge: var(--stage-design-edge);
+  --color-stage-plan-edge: var(--stage-plan-edge);
+  --color-stage-build-edge: var(--stage-build-edge);
+  --color-stage-review-edge: var(--stage-review-edge);
+  --color-stage-reflect-edge: var(--stage-reflect-edge);
+  --color-stage-wrap-edge: var(--stage-wrap-edge);
+  --color-stage-design-soft: var(--stage-design-soft);
+  --color-stage-plan-soft: var(--stage-plan-soft);
+  --color-stage-build-soft: var(--stage-build-soft);
+  --color-stage-review-soft: var(--stage-review-soft);
+  --color-stage-reflect-soft: var(--stage-reflect-soft);
+  --color-stage-wrap-soft: var(--stage-wrap-soft);
+  --color-on-stage-design: var(--on-stage-design);
+  --color-on-stage-plan: var(--on-stage-plan);
+  --color-on-stage-build: var(--on-stage-build);
+  --color-on-stage-review: var(--on-stage-review);
+  --color-on-stage-reflect: var(--on-stage-reflect);
+  --color-on-stage-wrap: var(--on-stage-wrap);
+  --color-stage-design-dim: var(--stage-design-dim);
+  --color-stage-design-dim-run: var(--stage-design-dim-run);
+  --color-stage-plan-dim: var(--stage-plan-dim);
+  --color-stage-plan-dim-run: var(--stage-plan-dim-run);
+  --color-stage-build-dim: var(--stage-build-dim);
+  --color-stage-build-dim-run: var(--stage-build-dim-run);
+  --color-stage-review-dim: var(--stage-review-dim);
+  --color-stage-review-dim-run: var(--stage-review-dim-run);
+  --color-stage-reflect-dim: var(--stage-reflect-dim);
+  --color-stage-reflect-dim-run: var(--stage-reflect-dim-run);
+  --color-stage-wrap-dim: var(--stage-wrap-dim);
+  --color-stage-wrap-dim-run: var(--stage-wrap-dim-run);
+  --color-stage-unknown-dim: var(--stage-unknown-dim);
+  --color-stage-unknown-dim-run: var(--stage-unknown-dim-run);
+  --color-stage-unknown: var(--stage-unknown);
+  --color-day-1: var(--day-1);
+  --color-day-2: var(--day-2);
+  --color-day-3: var(--day-3);
+  --color-project-1: var(--project-1);
+  --color-project-2: var(--project-2);
+  --color-project-3: var(--project-3);
+  --color-project-4: var(--project-4);
+  --color-project-5: var(--project-5);
+  --color-project-6: var(--project-6);
   --color-state-neutral: var(--ink-mute);
   --color-state-none: var(--ink-faint);
 
@@ -87,22 +283,25 @@
   --font-mono: "Geist Mono Variable", "Pretendard Variable", monospace;
 
   --text-*: initial;
-  --text-title: 20px;
-  --text-title--line-height: 28px;
+  --text-title: 18px;
+  --text-title--line-height: 24px;
   --text-title--font-weight: 600;
+  --text-figure: 24px;
+  --text-figure--line-height: 28px;
+  --text-figure--font-weight: 600;
   --text-heading: 14px;
   --text-heading--line-height: 20px;
   --text-heading--font-weight: 600;
   --text-body: 14px;
   --text-body--line-height: 20px;
   --text-body--font-weight: 400;
-  --text-dense: 13px;
-  --text-dense--line-height: 20px;
-  --text-dense--font-weight: 400;
   --text-label: 12px;
   --text-label--line-height: 16px;
-  --text-label--font-weight: 500;
-  --text-value: 13px;
+  --text-label--font-weight: 400;
+  --text-device-title: 18px;
+  --text-device-title--line-height: 24px;
+  --text-device-title--font-weight: 600;
+  --text-value: 14px;
   --text-value--line-height: 20px;
   --text-value--font-weight: 400;
   --text-value-small: 12px;
@@ -126,7 +325,6 @@
   --default-transition-duration: 120ms;
   --default-transition-timing-function: var(--ease-out);
 
-  --animate-running: running 2s var(--ease-out) infinite;
   --animate-fade-in: fade-in --theme(--transition-duration-panel)
     var(--ease-out);
   --animate-fade-out: fade-out --theme(--transition-duration-panel)
@@ -137,12 +335,6 @@
 @theme static {
   --breakpoint-*: initial;
   --breakpoint-wide: 1000px;
-}
-
-@keyframes running {
-  50% {
-    opacity: 0.4;
-  }
 }
 
 @keyframes fade-in {
@@ -162,6 +354,14 @@
     135deg,
     currentColor 0 2px,
     transparent 2px 4px
+  );
+}
+
+@utility fold-hatch {
+  background-image: repeating-linear-gradient(
+    135deg,
+    var(--base-none) 0 3px,
+    transparent 3px 6px
   );
 }
 
@@ -188,7 +388,7 @@
   }
 
   :focus-visible {
-    outline: 2px solid var(--accent);
+    outline: 2px solid var(--accent-ink);
     outline-offset: 2px;
   }
 

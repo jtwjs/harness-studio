@@ -6,9 +6,9 @@ const symbolStyle = cva("inline-block size-2.5 shrink-0", {
   variants: {
     kind: {
       blocked: "rounded-xs bg-state-blocked",
-      passed: "rounded-full bg-state-passed",
-      estimate: "rounded-xs border hatch text-state-estimate",
-      running: "animate-running rounded-full border-2 border-state-running",
+      passed: "rounded-full bg-ink-mute",
+      estimate: "rounded-xs border hatch text-ink-mute",
+      running: "rounded-full border-2 border-ink-mute",
       neutral:
         "rounded-full border-3 border-transparent bg-state-neutral bg-clip-padding",
       none: "h-0 border-t border-dashed border-state-none",

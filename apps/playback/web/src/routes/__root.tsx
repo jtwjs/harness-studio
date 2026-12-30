@@ -1,3 +1,7 @@
 import { createRootRoute } from "@tanstack/react-router";
 
-export const Route = createRootRoute();
+import { TimelinePage } from "@/pages/timeline";
+
+export const Route = createRootRoute({
+  notFoundComponent: () => <TimelinePage project={null} search={{}} />,
+});

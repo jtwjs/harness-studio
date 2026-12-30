@@ -27,7 +27,7 @@ export const TableCell = ({
       scope={isRowHeader ? "row" : undefined}
       colSpan={colSpan}
       className={cn(
-        "h-8 border-b border-line px-2 text-left text-dense first:relative wide:px-3",
+        "h-8 border-b border-line px-2 text-left text-label first:relative wide:px-3",
         isNumber && "text-right font-mono text-value",
         isRowHeader && "sticky left-0 z-1 bg-inherit first:sticky",
         isIndented && "pl-6.5 wide:pl-7.5",

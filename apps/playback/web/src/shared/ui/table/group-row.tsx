@@ -27,7 +27,7 @@ export const GroupRow = ({
         onClick={onToggle}
         className="sticky left-0 w-[100cqi] px-2 wide:px-3"
       >
-        <StatusMark kind={kind} className="text-dense font-semibold">
+        <StatusMark kind={kind} className="text-label font-semibold">
           {name}
         </StatusMark>
         <span className="font-mono text-value-small">{count}</span>

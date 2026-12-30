@@ -21,7 +21,7 @@ export const Chip = ({ className, children, ...props }: ChipProps) => {
       className={cn(
         "inline-flex h-6 min-w-6 disabled-look cursor-pointer items-center justify-center gap-1 rounded-lg border px-2 text-label whitespace-nowrap transition-colors",
         isSelected
-          ? "border-accent bg-accent-soft text-ink"
+          ? "border-accent bg-accent-soft font-semibold text-ink"
           : "border-line-strong text-ink-body enabled:hover:bg-surface-raised",
         className,
       )}

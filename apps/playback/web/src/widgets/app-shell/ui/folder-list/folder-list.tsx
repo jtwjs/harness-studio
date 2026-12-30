@@ -1,6 +1,9 @@
 import type { ReadFolders } from "../../model/read-folders";
 
-export const FolderList = ({ items, note }: ReadFolders) => (
+export const FolderList = ({
+  items,
+  note,
+}: Pick<ReadFolders, "items" | "note">) => (
   <div className="flex flex-col gap-2">
     <ul className="flex flex-col gap-2">
       {items.map(({ name, path }) => (

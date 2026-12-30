@@ -17,7 +17,7 @@
 | 색 · 글자 · 간격의 토큰 | `apps/playback/web/src/app/styles/index.css` | 있음 |
 | 바탕 부품(단추 · 입력 · 창 · 표) | `apps/playback/web/src/shared/ui/` | 있음. 입력은 없다 |
 | 화면 부품 | FSD 층(`widgets` · `features` · `entities`)의 `ui/` | 껍데기와 장면이 있음 |
-| 옛 이름을 쓰는 코드(`StatusSymbol` · `NoValue` · `/parts`) | `shared/ui/status-mark/` · `shared/ui/no-value/` · `pages/parts/` | 스타일 정본에서 뺀 상태 이름을 아직 쓴다. 옛 화면을 걷어 내는 PR에서 지운다 |
+| 옛 이름을 쓰는 코드(`StatusSymbol` · `NoValue` · `/parts`) | `shared/ui/status-mark/` · `shared/ui/no-value/` · `pages/parts/` | 스타일 정본에서 뺀 색 이름 `state-neutral` · `state-none`을 아직 쓴다. 옛 화면을 걷어 내는 PR에서 지운다 |
 | 화면 부품의 공통 패키지 | 만들지 않는다. 둘째 도구가 생길 때 사용자가 정한다 | 해당 없음 |
 
 ## 부품 이름
@@ -43,10 +43,17 @@
 | `Table` · `SortHeader` · `TableRow` · `TableCell` · `RowButton` · `GroupRow` | `Impl-rules-ready` | `shared/ui/table/` |
 | `Dialog` | `Impl-shell-keys` | `shared/ui/dialog/` |
 | `CheckMenu` | `Impl-rules-ready` | `shared/ui/menu/` |
+| `RadioMenu` | `Parts-light` · `Parts-dark` | `shared/ui/menu/` |
 | `TextBlock` · `BlockFrame` | `Impl-rules-detail` | `shared/ui/text-block/` |
 | `FoldedBlock` | `Impl-rules-detail` | `shared/ui/folded-block/` |
 | `SceneItem` · `SessionHead` | `Impl-rules-detail` | `entities/rule/` |
-| `AppShell` | `Impl-shell-ready` | `widgets/app-shell/` |
+| `AppShell`(옆 메뉴 · 화면 머리 · 상세 칸의 자리) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `widgets/app-shell/` |
+| `Tooltip` | `Parts-light` · `Parts-dark` | `shared/ui/tooltip/` |
+| `ActionBlock`(타임라인의 네모) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/action-block/` |
+| `BlockMark` · `MarkLines`(막힘 표시와 이어짐) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/block-mark/` · `pages/timeline/ui/mark-lines/` |
+| `LaneColumn`(단계 칸) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/lane-column/` |
+| `WorkPicker` · `ZoomControl`(작업 고르기와 확대) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/work-picker/` · `pages/timeline/ui/zoom-control/` |
+| `ActionDetail` · `BlockChain`(상세 칸과 막힘의 이어짐) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/action-detail/` · `pages/timeline/ui/block-chain/` |
 
 ### 새 부품
 
@@ -54,7 +61,7 @@
 
 | 부품 | 코드 이름 | 캔버스 보드 | 상태 |
 | --- | --- | --- | --- |
-| 화면 머리(이름 · 탭 · 기간) | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
+| 화면 머리의 기간 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 작은 탭 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 장치 표시와 수 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 종류 고르기 | | `Parts-light` · `Parts-dark` | 아직 없음 |
@@ -66,18 +73,12 @@
 | 프로젝트 카드 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 큰 수 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 먼저 볼 것의 줄 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
-| 상세 칸 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 작업의 줄 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 스크롤 막대 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 고른 막대의 기둥 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 횟수를 견주는 가로 막대 | | `Parts-light` · `Parts-dark` | 아직 없음 |
-| 풍선 | | `Parts-light` · `Parts-dark` | 아직 없음 |
-| 타임라인의 네모 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
-| 막힘 표시와 이어짐 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 날짜 띠 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
-| 작업 고르기와 확대 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 작은 지도 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
-| 단계 칸 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 커밋 · PR 표시와 이어짐 칸 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 거미줄과 표 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 
@@ -85,7 +86,6 @@
 
 | 코드 이름 | 고칠 것 | 캔버스 보드 |
 | --- | --- | --- |
-| `AppShell` | 옆 메뉴의 어두운 바탕과 항목의 상태 | `Parts-light` · `Parts-dark` · `Parts-narrow` |
-| `Button` · `LinkButton` · `IconButton` | 테두리 `line-control`, 초점 `accent-ink`, 글 단추의 밑줄 | `Parts-light` · `Parts-dark` |
+| `Button` · `LinkButton` · `IconButton` | 테두리 `line-control`, 초점 `accent-ink` | `Parts-light` · `Parts-dark` |
 | `Table` · `TableRow` · `GroupRow` | 줄 높이, 줄 안의 그래프의 바닥선(`base-row`), 여는 꺾쇠, 올린 줄의 밑줄, 초점과 고른 줄의 선 | `Parts-light` · `Parts-dark` |
 | `Dialog` | 도움말과 「읽은 폴더」의 머리 · 닫기 | `Parts-light` · `Parts-dark` |
