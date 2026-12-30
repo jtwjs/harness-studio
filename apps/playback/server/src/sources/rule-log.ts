@@ -92,12 +92,16 @@ const parseDeny = (stamp: Stamp, fields: Fields): ParsedLine => {
   };
 };
 
+/** 훅이 남긴 줄이거나, 볼 규칙이 없어 판정을 부르지 않았다고 스크립트가 적은 줄이다. */
+const isNotJudged = ({ source, result }: Fields) =>
+  source === "hook" || (source === "script" && result === "규칙 없음");
+
 const parseJudgment = (
   stamp: Stamp,
   fields: Fields,
   stage: Judgment["stage"],
 ): ParsedLine => {
-  if (fields.source === "hook") return { kind: "unused", stamp };
+  if (isNotJudged(fields)) return { kind: "unused", stamp };
 
   const repo = textOf(fields.repo);
   const rule = textOf(fields.rule);
