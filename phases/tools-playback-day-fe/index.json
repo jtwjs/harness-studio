@@ -35,14 +35,16 @@
     {
       "step": 5,
       "name": "project-rail",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "프로젝트를 고르는 옆 메뉴와 화면 머리를 만든다. 기준 3beede4, 구현 4814776. 두 판정 모두 0"
     },
     {
       "step": 6,
       "name": "timeline-page",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 83e1a05"
     },
     {
       "step": 7,
