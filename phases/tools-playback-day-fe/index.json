@@ -21,15 +21,16 @@
     {
       "step": 3,
       "name": "time-layout",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 292f43c"
+      "summary": "타임라인의 폭 · 접기 · 줄 · 이음 · 막힘 표시의 자리를 잰다. 테스트 8d57765, 구현 4a05569. 두 판정 모두 0"
     },
     {
       "step": 4,
       "name": "view-window",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 eea3c62"
     },
     {
       "step": 5,

@@ -16,10 +16,10 @@
 
 ## 작업
 
-- `apps/playback/server/src/model/action-stages.ts`: `stageActions({ calls, hookLines }): Map<string, Pick<DayAction, "stage" | "stageSource">>`
+- `apps/playback/server/src/model/action-stages.ts`: `stageActions({ calls, hookLines }): Map<string, Pick<DayAction, "stage" | "stageSource">>`. `calls`는 때의 차례이고 `{ call, session, delegated }`다. `hookLines`는 `{ call, stage, stageBy, atMs }`이고 차례를 믿지 않는다. 행동이 하루에 수천 개라 행동마다 모든 줄을 훑지 않는다
 - 차례: ① 맡긴 에이전트의 행동이면 맡긴 행동의 단계이고 `delegated`다. 스스로의 훅 기록 줄은 보지 않는다. 맡긴 행동을 못 찾으면 `unknown`과 `none`이다. 맡긴 에이전트가 또 맡긴 것도 같은 법으로 끝까지 올라간다 ② 그 부른 번호의 줄에 단계가 있으면 그 단계이고 `record`다 ③ 줄이 없거나 단계 칸이 없으면 같은 세션의 본 에이전트가 바로 앞에 한 행동의 단계이고 `carried`다. 앞이 `unknown`이면 `unknown`과 `none`이다 ④ 앞이 없으면 `unknown`과 `none`이다
 - 기록의 글자와 열쇠: 설계 `design` · 계획 `plan` · 구현 `implement` · 리뷰 `review` · 회고 `retro` · 마무리 `wrap-up` · 단계 밖 `outside`. 「모름」과 모르는 글자는 `unknown`이다. `stageBy`가 `conflict`이면 `unknown`이다. 이 셋은 줄이 있으니 `record`다. 앞에서 잇지 않는다
-- 같은 부른 번호의 줄이 여럿이고 단계가 갈리면 때가 가장 이른 줄을 쓴다
+- 같은 부른 번호의 줄이 여럿이면 단계가 적힌 줄 가운데 가장 이른 것을 쓴다
 - 멈춤: 없음. 서버의 장부가 없다
 - 예상 냄새: `mysterious_name`: 기록의 글자와 열쇠를 잇는 표는 이 파일 한 곳에 둔다
 
