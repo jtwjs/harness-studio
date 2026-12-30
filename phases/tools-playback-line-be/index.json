@@ -23,7 +23,8 @@
       "step": 3,
       "name": "session-index",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 cdd4fb1"
     },
     {
       "step": 4,
