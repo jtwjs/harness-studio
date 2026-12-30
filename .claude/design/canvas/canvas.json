@@ -35,7 +35,7 @@
       "x": 0,
       "y": 0,
       "w": 1320,
-      "h": 1915,
+      "h": 2070,
       "title": "playback",
       "page": "start"
     },
@@ -132,7 +132,7 @@
       "y": 5090,
       "w": 2400,
       "h": 130,
-      "title": "고를 것 · 하네스와 프로젝트에서 먼저 열리는 보기",
+      "title": "고른 것 · 하네스와 프로젝트에서 먼저 열리는 보기",
       "page": "wire"
     },
     "Flow-first.dc.html": {
@@ -143,9 +143,25 @@
       "title": "후보 · 흐름별",
       "page": "wire"
     },
-    "Head-wire-redo.dc.html": {
+    "Head-wire-miss.dc.html": {
       "x": 0,
       "y": 9215,
+      "w": 2400,
+      "h": 130,
+      "title": "고를 것 · 실수",
+      "page": "wire"
+    },
+    "Miss-view.dc.html": {
+      "x": 0,
+      "y": 9425,
+      "w": 3000,
+      "h": 2146,
+      "title": "실수 · 막는 장치를 만든 뒤 멈췄나",
+      "page": "wire"
+    },
+    "Head-wire-redo.dc.html": {
+      "x": 0,
+      "y": 11711,
       "w": 2400,
       "h": 130,
       "title": "고른 뒤 다시 그릴 것",
@@ -153,7 +169,7 @@
     },
     "Stage-detail.dc.html": {
       "x": 0,
-      "y": 9425,
+      "y": 11921,
       "w": 1520,
       "h": 1815,
       "title": "단계별 · 상세 칸 열림",
@@ -161,7 +177,7 @@
     },
     "Menu-wide.dc.html": {
       "x": 1600,
-      "y": 9425,
+      "y": 11921,
       "w": 1520,
       "h": 2795,
       "title": "옆 메뉴 · 넓히고 줄이기",
@@ -169,7 +185,7 @@
     },
     "Head-wire-later.dc.html": {
       "x": 0,
-      "y": 12360,
+      "y": 14856,
       "w": 2400,
       "h": 130,
       "title": "새 방향에 아직 안 맞춘 것",
@@ -177,7 +193,7 @@
     },
     "Wire-compare.dc.html": {
       "x": 0,
-      "y": 12570,
+      "y": 15066,
       "w": 1520,
       "h": 2165,
       "title": "후보 견주기 · 프로젝트 비교",
@@ -185,55 +201,71 @@
     },
     "Wire-radar.dc.html": {
       "x": 1600,
-      "y": 12570,
+      "y": 15066,
       "w": 1480,
       "h": 3075,
       "title": "후보 견주기 · 거미줄 그래프",
       "page": "wire"
     },
-    "Wire-miss.dc.html": {
-      "x": 3160,
-      "y": 12570,
-      "w": 1520,
-      "h": 1165,
-      "title": "후보 · 실수와 메모리",
-      "page": "wire"
-    },
     "Wire-gate.dc.html": {
-      "x": 4760,
-      "y": 12570,
+      "x": 3160,
+      "y": 15066,
       "w": 1924,
       "h": 1800,
       "title": "후보 견주기 · 게이트",
       "page": "wire"
     },
     "Wire-origin.dc.html": {
-      "x": 6764,
-      "y": 12570,
+      "x": 5164,
+      "y": 15066,
       "w": 1600,
       "h": 975,
       "title": "후보 견주기 · 규칙은 어디서 왔나",
       "page": "wire"
     },
     "Wire-version.dc.html": {
-      "x": 8444,
-      "y": 12570,
+      "x": 6844,
+      "y": 15066,
       "w": 1122,
       "h": 1010,
       "title": "후보 견주기 · 하네스 버전이 바뀐 때",
       "page": "wire"
     },
     "Wire-mono.dc.html": {
-      "x": 9646,
-      "y": 12570,
+      "x": 8046,
+      "y": 15066,
       "w": 1520,
       "h": 1715,
       "title": "후보 견주기 · 앱이 여럿인 레포",
       "page": "wire"
     },
-    "Head-ds-1.dc.html": {
+    "Head-ds-style.dc.html": {
       "x": 0,
       "y": 0,
+      "w": 2400,
+      "h": 130,
+      "title": "고를 것 · 전체의 느낌",
+      "page": "ds"
+    },
+    "Style-a.dc.html": {
+      "x": 0,
+      "y": 210,
+      "w": 1520,
+      "h": 2623,
+      "title": "후보 A · 흰 칸과 고요한 바탕",
+      "page": "ds"
+    },
+    "Style-b.dc.html": {
+      "x": 1600,
+      "y": 210,
+      "w": 1520,
+      "h": 2224,
+      "title": "후보 B · 선으로 짠 촘촘한 판",
+      "page": "ds"
+    },
+    "Head-ds-1.dc.html": {
+      "x": 0,
+      "y": 2973,
       "w": 2400,
       "h": 130,
       "title": "색과 글자와 낱말",
@@ -241,7 +273,7 @@
     },
     "Main.dc.html": {
       "x": 0,
-      "y": 210,
+      "y": 3183,
       "w": 1200,
       "h": 2951,
       "title": "견본 · 밝은 판",
@@ -249,7 +281,7 @@
     },
     "Swatch-dark.dc.html": {
       "x": 1280,
-      "y": 210,
+      "y": 3183,
       "w": 1200,
       "h": 2951,
       "title": "견본 · 어두운 판",
@@ -257,7 +289,7 @@
     },
     "Head-ds-color.dc.html": {
       "x": 0,
-      "y": 3301,
+      "y": 6274,
       "w": 2400,
       "h": 130,
       "title": "견준 후보 · 강조색",
@@ -265,7 +297,7 @@
     },
     "Accent-ink-light.dc.html": {
       "x": 0,
-      "y": 3511,
+      "y": 6484,
       "w": 1200,
       "h": 1500,
       "title": "후보 A · 강조색 없음",
@@ -273,7 +305,7 @@
     },
     "Accent-magenta-light.dc.html": {
       "x": 1280,
-      "y": 3511,
+      "y": 6484,
       "w": 1200,
       "h": 1480,
       "title": "후보 B · 강조색 자홍",
@@ -281,7 +313,7 @@
     },
     "Accent-blue-light.dc.html": {
       "x": 2560,
-      "y": 3511,
+      "y": 6484,
       "w": 1200,
       "h": 1480,
       "title": "후보 C · 강조색 파랑 · 고름",
@@ -289,7 +321,7 @@
     },
     "Palette-blue-light.dc.html": {
       "x": 3840,
-      "y": 3511,
+      "y": 6484,
       "w": 1200,
       "h": 1949,
       "title": "후보 D · 바탕과 선과 글자까지 파랑",
@@ -297,7 +329,7 @@
     },
     "Head-ds-words.dc.html": {
       "x": 0,
-      "y": 5600,
+      "y": 8573,
       "w": 2400,
       "h": 130,
       "title": "견준 후보 · 화면의 낱말",
@@ -305,7 +337,7 @@
     },
     "Words-a.dc.html": {
       "x": 0,
-      "y": 5810,
+      "y": 8783,
       "w": 1200,
       "h": 1936,
       "title": "후보 A · 쉬운 말 다듬기",
@@ -313,7 +345,7 @@
     },
     "Words-b.dc.html": {
       "x": 1280,
-      "y": 5810,
+      "y": 8783,
       "w": 1200,
       "h": 1936,
       "title": "후보 B · 짧은 한국어 명사",
@@ -321,7 +353,7 @@
     },
     "Words-c.dc.html": {
       "x": 2560,
-      "y": 5810,
+      "y": 8783,
       "w": 1200,
       "h": 1936,
       "title": "후보 C · 영어 딱지",
@@ -329,7 +361,7 @@
     },
     "Words-d.dc.html": {
       "x": 3840,
-      "y": 5810,
+      "y": 8783,
       "w": 1200,
       "h": 1936,
       "title": "후보 D · B를 고친 안 · 고름",
@@ -437,6 +469,14 @@
       "w": 1520,
       "h": 2270,
       "title": "12-30 · 후보 견주기 · 타임라인의 끌기와 작은 지도 · 셋째 PR",
+      "page": "past"
+    },
+    "Wire-miss.dc.html": {
+      "x": 6400,
+      "y": 5270,
+      "w": 1520,
+      "h": 1165,
+      "title": "12-30 · 후보 · 실수와 메모리",
       "page": "past"
     },
     "Head-past-2.dc.html": {
@@ -687,17 +727,21 @@
     "Device-view.dc.html",
     "Head-wire-pick.dc.html",
     "Flow-first.dc.html",
+    "Head-wire-miss.dc.html",
+    "Miss-view.dc.html",
     "Head-wire-redo.dc.html",
     "Stage-detail.dc.html",
     "Menu-wide.dc.html",
     "Head-wire-later.dc.html",
     "Wire-compare.dc.html",
     "Wire-radar.dc.html",
-    "Wire-miss.dc.html",
     "Wire-gate.dc.html",
     "Wire-origin.dc.html",
     "Wire-version.dc.html",
     "Wire-mono.dc.html",
+    "Head-ds-style.dc.html",
+    "Style-a.dc.html",
+    "Style-b.dc.html",
     "Head-ds-1.dc.html",
     "Main.dc.html",
     "Swatch-dark.dc.html",
@@ -724,6 +768,7 @@
     "Past-day.dc.html",
     "Home-one.dc.html",
     "Wire-timeline.dc.html",
+    "Wire-miss.dc.html",
     "Head-past-2.dc.html",
     "Wire-map.dc.html",
     "Wire-rail.dc.html",
