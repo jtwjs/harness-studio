@@ -1,5 +1,9 @@
 import { describe, expect, test } from "vitest";
-import { formatClock, formatLength } from "./format-time.ts";
+import {
+  formatClock,
+  formatClockSeconds,
+  formatLength,
+} from "./format-time.ts";
 
 const SECOND_MS = 1000;
 const MINUTE_MS = 60 * SECOND_MS;
@@ -11,6 +15,14 @@ describe("행동의 때", () => {
       const atMs = new Date(2026, 11, 1, 9, 36, 59).getTime();
 
       expect(formatClock(atMs)).toBe("09:36");
+    });
+  });
+
+  describe("이어진 막힘처럼 초까지 가려야 하는 경우", () => {
+    test("초도 두 자리로 쓴다", () => {
+      const atMs = new Date(2026, 11, 1, 9, 36, 5).getTime();
+
+      expect(formatClockSeconds(atMs)).toBe("09:36:05");
     });
   });
 

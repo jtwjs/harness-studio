@@ -15,9 +15,13 @@ import {
   samplePlaces,
   sampleProjects,
 } from "@/entities/day/api/day.msw.ts";
-import { formatClock } from "@/entities/day";
+import { formatClock, formatClockSeconds } from "@/entities/day";
 import { ruleHandlers } from "@/entities/rule/api/rule.msw.ts";
-import type { DayResponse, StatusResponse } from "@/shared/api";
+import type {
+  DayResponse,
+  SceneSourceResponse,
+  StatusResponse,
+} from "@/shared/api";
 import { server } from "@/shared/msw/server.ts";
 import { render } from "@/shared/test/render.tsx";
 
@@ -72,6 +76,27 @@ const failDay = (day: string) =>
     HttpResponse.json({ error: "unreadable" }, { status: 500 }),
   );
 
+const piece = (text: string) => ({ text, length: text.length, cut: false });
+const command = (text: string) => ({
+  tool: "Bash",
+  kind: "command" as const,
+  command: piece(text),
+});
+const firstSource: SceneSourceResponse = {
+  call: "list-08",
+  blocked: command("sample save --all"),
+  said: piece("바꾼 파일을 하나씩 고른다"),
+  next: command("sample save --every"),
+  results: [],
+};
+const againSource: SceneSourceResponse = {
+  call: "list-09",
+  blocked: command("sample save --every"),
+  said: piece("모두 고르는 말은 쓸 수 없다"),
+  next: command("sample save filter.ts"),
+  results: [],
+};
+
 // 개발인지 빌드인지를 모듈을 읽을 때 정할 수도 있어, 열 때마다 새로 읽는다.
 const openAt = async (path: string) => {
   window.history.replaceState(null, "", path);
@@ -120,6 +145,19 @@ const centeredAt = (call: string) => {
 
   return `at=${Date.parse(action.startedAt)}`;
 };
+const secondsOf = (call: string) =>
+  formatClockSeconds(Number(centeredAt(call).slice(3)));
+const findDetail = () => screen.findByRole("complementary", { name: "상세" });
+const plainText = ({ textContent }: HTMLElement) =>
+  textContent.replaceAll(/\s/g, "");
+const openDetail = async (call: string) => {
+  cleanup();
+  await openAt(`${SHOP}?work=all&action=${call}`);
+  const detail = await findDetail();
+  await within(detail).findByRole("button", { name: "닫기" });
+
+  return detail;
+};
 const searchValue = (name: string) =>
   new URLSearchParams(window.location.search).get(name);
 
@@ -153,6 +191,8 @@ beforeEach(() => {
     dayHandlers.day("sample-shop", LAST_DAY, sampleDay),
     serveEmptyDay("sample-shop", DAY_BEFORE),
     serveEmptyDay("sample-notes", "2026-11-28"),
+    ruleHandlers.source("list-08", firstSource),
+    ruleHandlers.source("list-09", againSource),
   );
 });
 
@@ -752,6 +792,159 @@ describe("타임라인의 머리", () => {
       });
       expect(searchValue("span")).toBe("300000");
     });
+  });
+});
+
+describe("고른 행동의 상세", () => {
+  describe("네모를 누른 경우", () => {
+    test("행동의 값을 보이고, 닫으면 보던 때를 두고 초점이 그 네모로 돌아간다", async () => {
+      await openAt(SHOP);
+      const board = await findBoard();
+      const block = await within(board).findByRole("button", {
+        name: /^고치기 filter\.ts/,
+      });
+      await userEvent.click(block);
+
+      const text = plainText(await findDetail());
+      expect(text).toContain("고치기filter.ts");
+      expect(text).toContain(`시각${secondsOf("list-07")}`);
+      expect(text).toContain("돈시간9초");
+      expect(text).toContain("다음행동까지11초");
+      expect(text).toContain("작업목록에거르기더하기");
+      expect(text).toContain("단계구현추정");
+      expect(text).not.toContain("막힘의이어짐");
+
+      const at = searchValue("at");
+      await press("닫기");
+      await waitFor(() => {
+        expect(
+          screen.queryByRole("complementary", { name: "상세" }),
+        ).toBeNull();
+      });
+      expect(searchValue("action")).toBeNull();
+      expect(searchValue("at")).toBe(at);
+      expect(document.activeElement?.getAttribute("aria-label")).toMatch(
+        /^고치기 filter\.ts/,
+      );
+    });
+  });
+
+  describe("기록에 그대로 있지 않은 값인 경우", () => {
+    test("단계를 어디서 알았는지와 모르는 것을 말로 보인다", async () => {
+      expect(plainText(await openDetail("list-05"))).toContain(
+        "앞행동에서이은단계",
+      );
+      expect(plainText(await openDetail("cart-07"))).toContain("단계밖");
+
+      const waited = plainText(await openDetail("list-ask"));
+      expect(waited).toContain("돈시간사용자를기다림");
+
+      const running = plainText(await openDetail("cart-08"));
+      expect(running).toContain("끝을모름");
+      expect(running).toContain("50초추정");
+    });
+
+    test("맡긴 에이전트의 행동이면 맡긴 행동이나 찾지 못한 까닭을 보인다", async () => {
+      expect(plainText(await openDetail("help-03"))).toContain(
+        `맡긴행동에이전트${secondsOf("list-11")}`,
+      );
+      expect(plainText(await openDetail("cart-help-02"))).toContain(
+        "부른곳모름",
+      );
+      expect(plainText(await openDetail("cart-help-01"))).toContain(
+        "맡긴행동이이날에없음",
+      );
+    });
+  });
+
+  describe("같은 훅에 또 막힌 네모를 누른 경우", () => {
+    test("막힘부터 통과까지를 때와 막힌 명령과 보인 글로 차례로 보인다", async () => {
+      const detail = await openDetail("list-09");
+      const chain = within(detail).getByRole("list", {
+        name: "막힘의 이어짐",
+      });
+      await within(chain).findByText("모두 고르는 말은 쓸 수 없다");
+      const instructedMs = Date.parse(sampleDay.instructions[2]?.at ?? "");
+
+      expect(
+        within(chain)
+          .getAllByRole("listitem")
+          .map((item) => plainText(item)),
+      ).toEqual([
+        expect.stringMatching(
+          new RegExp(
+            `^${secondsOf("list-08")}막힘.*samplesave--all.*바꾼파일을하나씩고른다`,
+          ),
+        ),
+        expect.stringMatching(
+          new RegExp(
+            `^${secondsOf("list-09")}또막힘.*samplesave--every.*모두고르는말은쓸수없다`,
+          ),
+        ),
+        expect.stringMatching(
+          new RegExp(`^${formatClockSeconds(instructedMs)}지시`),
+        ),
+        expect.stringMatching(
+          new RegExp(`^${secondsOf("list-10")}통과.*samplesavefilter\\.ts`),
+        ),
+      ]);
+      expect(plainText(detail)).toMatch(
+        /그뒤로이작업에서sample-commit-guard가막은것은0번이다/,
+      );
+    });
+
+    test("이 작업의 몇째 막힘인지 보이고, 앞 막힘으로 가면 그 때를 보인다", async () => {
+      const detail = await openDetail("list-09");
+      expect(plainText(detail)).toContain("이작업의막힘2/2");
+      expect(
+        within(detail)
+          .getByRole("button", { name: "뒤 막힘" })
+          .hasAttribute("disabled"),
+      ).toBe(true);
+      await userEvent.click(
+        within(detail).getByRole("button", { name: "앞 막힘" }),
+      );
+
+      await waitFor(() => {
+        expect(searchValue("action")).toBe("list-08");
+      });
+      expect(`at=${searchValue("at")}`).toBe(centeredAt("list-08"));
+      expect(plainText(await findDetail())).toContain("이작업의막힘1/2");
+    });
+  });
+
+  describe("막힌 행동의 원문을 받지 못한 경우", () => {
+    test("행동의 값은 그대로 두고 까닭을 보이고, 다시 시도하면 원문이 보인다", async () => {
+      server.use(
+        http.get(
+          "/api/scenes/list-08/source",
+          () => HttpResponse.json({ error: "unreadable" }, { status: 500 }),
+          { once: true },
+        ),
+      );
+      const detail = await openDetail("list-08");
+      expect(
+        await within(detail).findByText(/원문을 받지 못했다/),
+      ).toBeDefined();
+      expect(plainText(detail)).toContain("서버가기록을읽지못했다");
+      expect(plainText(detail)).toContain("돈시간1초");
+      await userEvent.click(
+        within(detail).getByRole("button", { name: "다시 시도" }),
+      );
+
+      expect(
+        await within(detail).findByText("바꾼 파일을 하나씩 고른다"),
+      ).toBeDefined();
+      expect(within(detail).queryByText(/원문을 받지 못했다/)).toBeNull();
+    });
+  });
+});
+
+describe("못 읽은 에이전트 기록이 있는 날", () => {
+  test("그 수를 타임라인 위에 보인다", async () => {
+    await openAt(SHOP);
+
+    expect(await screen.findByText("못 읽은 에이전트 기록 1")).toBeDefined();
   });
 });
 
