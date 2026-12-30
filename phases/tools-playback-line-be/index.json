@@ -50,8 +50,9 @@
     {
       "step": 7,
       "name": "work-stages",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 499b542 · 작업이 걸친 날과 단계마다의 할 일과 이유를 낸다"
     },
     {
       "step": 8,
