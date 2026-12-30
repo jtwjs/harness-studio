@@ -430,6 +430,46 @@
       "h": 748,
       "title": "이전 · 껍데기 · 빈",
       "page": "work-playback"
+    },
+    "Frame-ready.dc.html": {
+      "x": 0,
+      "y": 23000,
+      "w": 3000,
+      "h": 2024,
+      "title": "탐색 · 새 틀 · 정상",
+      "page": "work-playback"
+    },
+    "Frame-detail.dc.html": {
+      "x": 3080,
+      "y": 23000,
+      "w": 3480,
+      "h": 1428,
+      "title": "탐색 · 새 틀 · 상세 칸 열림",
+      "page": "work-playback"
+    },
+    "Frame-states.dc.html": {
+      "x": 6640,
+      "y": 23000,
+      "w": 3000,
+      "h": 1860,
+      "title": "탐색 · 새 틀 · 요약 띠의 상태",
+      "page": "work-playback"
+    },
+    "Frame-dark.dc.html": {
+      "x": 9720,
+      "y": 23000,
+      "w": 3000,
+      "h": 1348,
+      "title": "탐색 · 새 틀 · 어두운 판",
+      "page": "work-playback"
+    },
+    "Frame-more.dc.html": {
+      "x": 12800,
+      "y": 23000,
+      "w": 3000,
+      "h": 2044,
+      "title": "탐색 · 새 틀 · 메뉴 셋 · 읽은 폴더 · 720",
+      "page": "work-playback"
     }
   },
   "order": [
@@ -484,7 +524,12 @@
     "Prev-rules-detail.dc.html",
     "Prev-rules-limit.dc.html",
     "Prev-rules-error.dc.html",
-    "Prev-shell-empty.dc.html"
+    "Prev-shell-empty.dc.html",
+    "Frame-ready.dc.html",
+    "Frame-detail.dc.html",
+    "Frame-states.dc.html",
+    "Frame-dark.dc.html",
+    "Frame-more.dc.html"
   ],
   "notes": {},
   "designSystems": []
