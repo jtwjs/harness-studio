@@ -7,11 +7,15 @@ import {
   type StatusResponse,
 } from "@/shared/api";
 import { server } from "@/shared/msw/server.ts";
+import {
+  HOOK_ROW as ROW,
+  SCENE,
+  type Row,
+  type Scene,
+} from "@/shared/test/rule-samples.ts";
 import { ruleQueries } from "./rule-queries.ts";
 import { ruleHandlers } from "./rule.msw.ts";
 
-type Row = RulesResponse["rows"][number];
-type Scene = RuleDetailResponse["scenes"][number];
 type Reason = NonNullable<Row["reason"]>["key"];
 type NoCount = Extract<Row["blocked"], { none: string }>["none"];
 type Action = SceneSourceResponse["blocked"];
@@ -110,26 +114,6 @@ const MEASURED = { from: AT, to: null, readAt: AT };
 const PIECE = { text: "sample text", length: 9_000, cut: true };
 const JUDGMENTS = { violated: 1, kept: 2, notApplicable: 3, unknown: 4 };
 
-const ROW: Row = {
-  kind: "hook",
-  id: HOOK,
-  strength: null,
-  status: "watching",
-  reason: { key: "watching-other", n: null },
-  blocked: { value: 3 },
-  againInSession: { value: 1 },
-  sessions: { value: 2 },
-  ran: { value: 40 },
-  skipped: { value: 5 },
-  unseen: { value: 0 },
-  blockedRate: { part: 3, whole: 40 },
-  judgments: null,
-  violationRate: null,
-  noSession: 1,
-  daily: [{ day: "2026-12-29", blocked: 3 }],
-  test: { blocked: 1, judged: 0 },
-};
-
 const RULES: RulesResponse = {
   rows: [
     ...KINDS.map((kind) => ({ ...ROW, kind })),
@@ -155,24 +139,6 @@ const RULES: RulesResponse = {
   ],
   judgments: { must: JUDGMENTS, recommended: { none: "no-record" } },
   measured: MEASURED,
-};
-
-const SCENE: Scene = {
-  call: CALL,
-  at: AT,
-  repo: "sample-repo",
-  branch: "sample-branch",
-  session: "sample-session",
-  tool: "Bash",
-  ruleValue: "sample-hook/sample-pattern",
-  pattern: "sample-pattern",
-  together: 1,
-  alongside: 2,
-  nth: 1,
-  next: "success",
-  nextPattern: null,
-  after: "unknown",
-  test: false,
 };
 
 const DETAIL: RuleDetailResponse = {
