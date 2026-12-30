@@ -36,8 +36,9 @@
     {
       "step": 5,
       "name": "day-extras",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 512ba86 · 91c990c · 도는 작업과 규칙 위반을 하루에 싣고, 위반이 난 작업을 어긋났다고 한다"
     },
     {
       "step": 6,
