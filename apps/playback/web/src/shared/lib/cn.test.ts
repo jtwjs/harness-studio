@@ -17,9 +17,7 @@ const textSizeNames = () =>
 describe("글자 크기 클래스를 받은 부품", () => {
   describe("글자 색을 같이 준 경우", () => {
     test("크기와 색이 둘 다 남는다", () => {
-      expect(cn("text-body", "text-ink-mute")).toBe(
-        "text-body text-ink-mute",
-      );
+      expect(cn("text-body", "text-ink-mute")).toBe("text-body text-ink-mute");
     });
   });
 
