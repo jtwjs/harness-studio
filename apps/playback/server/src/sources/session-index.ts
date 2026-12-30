@@ -33,6 +33,8 @@ export type SessionIndex = {
   factsOf: (file: string) => FirstFacts | null;
   /** 겹친 부른 번호는 가장 이른 때 하나다. */
   callTimesOf: (files: string[]) => { call: string; atMs: number }[];
+  /** 색인에 든 모든 파일에서 가장 이른 행동의 때다. */
+  firstCallMs: () => number | null;
   /** 여러 파일에 있으면 가장 이른 때의 파일이다. */
   fileOf: (call: string) => string | null;
   state: () => StatusResponse["index"];
@@ -227,6 +229,7 @@ export const openSessionIndex = (
     eventsOf: store.eventsOf,
     factsOf: store.factsOf,
     callTimesOf: store.callTimesOf,
+    firstCallMs: store.firstCallMs,
     fileOf: store.fileOf,
     state: () => ({
       state: isReady ? "ready" : "building",

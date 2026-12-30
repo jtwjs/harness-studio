@@ -126,6 +126,18 @@ export const dayKey = (date: Date) =>
     String(date.getDate()).padStart(2, "0"),
   ].join("-");
 
+/** `last`의 날로 끝나고 이른 날부터다. */
+export const daysUntil = (last: Date): string[] =>
+  Array.from({ length: DAILY_DAYS }, (_, index) =>
+    dayKey(
+      new Date(
+        last.getFullYear(),
+        last.getMonth(),
+        last.getDate() - (DAILY_DAYS - 1 - index),
+      ),
+    ),
+  );
+
 /** 날은 서버가 도는 컴퓨터의 시각으로 가른다. */
 export const dailyBlocked = ({
   blockedAt,
@@ -141,15 +153,7 @@ export const dailyBlocked = ({
   const firstDay = dayKey(new Date(firstDenyMs));
   const blockedByDay = Map.groupBy(blockedAt, (ms) => dayKey(new Date(ms)));
 
-  return Array.from({ length: DAILY_DAYS }, (_, index) =>
-    dayKey(
-      new Date(
-        now.getFullYear(),
-        now.getMonth(),
-        now.getDate() - (DAILY_DAYS - 1 - index),
-      ),
-    ),
-  )
+  return daysUntil(now)
     .filter((day) => day >= firstDay)
     .map((day) => ({ day, blocked: blockedByDay.get(day)?.length ?? 0 }));
 };

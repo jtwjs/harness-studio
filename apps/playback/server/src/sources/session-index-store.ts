@@ -392,6 +392,12 @@ export const createIndexQueries = (db: Database) => {
      )
      GROUP BY call ORDER BY atMs, call`,
   );
+  /** 파일마다 색인의 첫 줄만 본다. */
+  const firstCall = db.query<{ atMs: number | null }, []>(
+    `SELECT MIN((
+       SELECT MIN(at_ms) FROM events WHERE kind = 'call' AND file = files.id
+     )) AS atMs FROM files`,
+  );
   const callFile = db.query<{ path: string }, { call: string }>(
     `SELECT files.path FROM events JOIN files ON files.id = events.file
      WHERE events.kind = 'call' AND events.call = $call
@@ -465,6 +471,7 @@ export const createIndexQueries = (db: Database) => {
       stampOf(path) === null ? null : factsFrom(factsBefore(path, Infinity)),
     callTimesOf: (paths: string[]) =>
       callTimes.all({ paths: JSON.stringify(paths) }),
+    firstCallMs: () => firstCall.get()?.atMs ?? null,
     fileOf: (call: string) => callFile.get({ call })?.path ?? null,
     close: () => db.close(),
   };

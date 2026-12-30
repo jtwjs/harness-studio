@@ -2,6 +2,7 @@ import { access, readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { checkFolders, type Config, isInside, realPathOf } from "./config.ts";
 import type {
+  ActivityResponse,
   ApiError,
   DayResponse,
   FolderKey,
@@ -71,7 +72,14 @@ type Body =
   | ProjectsResponse
   | SessionPlacesResponse
   | DayResponse
+  | ActivityResponse
   | ApiError;
+
+type Unmeasured =
+  | Omit<ProjectsResponse, "measured">
+  | Omit<SessionPlacesResponse, "measured">
+  | Omit<DayResponse, "measured">
+  | Omit<ActivityResponse, "measured">;
 
 type Route = {
   /** 서버 로그에 쓰는 경로의 꼴이다. */
@@ -497,35 +505,45 @@ const answerSource = async ({ config, now }: Context, call: string) => {
   return response;
 };
 
-const answerProjects = async ({ config, days, now }: Context) => {
-  const logs = await readLogs(config);
-  const projects = await days.readProjects(logs);
-  if (typeof projects === "string") return refuse(projects);
-
-  return json({ projects, measured: measuredOf(logs, now()) });
-};
-
-const answerPlaces = async ({ config, days, now }: Context) => {
-  const logs = await readLogs(config);
-  const places = await days.readPlaces(logs);
-  if (typeof places === "string") return refuse(places);
-
-  return json({ ...places, measured: measuredOf(logs, now()) });
-};
-
-const answerDay = async (
-  { config, days, now }: Context,
-  project: string,
-  day: string,
+/** 세션의 자리로 세는 답은 모두 같은 기록에서 읽고 같은 잰 때를 붙인다. */
+const answerMeasured = async (
+  { config, now }: Context,
+  read: (logs: Logs) => Promise<Unmeasured | keyof typeof ERROR_STATUS>,
 ) => {
-  if (!isDay(day)) return refuse("bad-request");
-
   const logs = await readLogs(config);
-  const found = await days.readDay(logs, project, day);
+  const found = await read(logs);
   if (typeof found === "string") return refuse(found);
 
   return json({ ...found, measured: measuredOf(logs, now()) });
 };
+
+const answerProjects = (context: Context) =>
+  answerMeasured(context, async (logs) => {
+    const projects = await context.days.readProjects(logs);
+
+    return typeof projects === "string" ? projects : { projects };
+  });
+
+const answerPlaces = (context: Context) =>
+  answerMeasured(context, context.days.readPlaces);
+
+const answerDay = async (context: Context, project: string, day: string) =>
+  isDay(day)
+    ? answerMeasured(context, (logs) =>
+        context.days.readDay(logs, project, day),
+      )
+    : refuse("bad-request");
+
+const answerActivity = async (
+  context: Context,
+  project: string,
+  day: string,
+) =>
+  isDay(day)
+    ? answerMeasured(context, (logs) =>
+        context.days.readActivity(logs, project, day),
+      )
+    : refuse("bad-request");
 
 const ROUTES: Route[] = [
   { shape: "/api/status", path: /^\/api\/status$/, answer: answerStatus },
@@ -564,6 +582,11 @@ const ROUTES: Route[] = [
     shape: "/api/projects/:project/days/:day",
     path: /^\/api\/projects\/([^/]+)\/days\/([^/]+)$/,
     answer: answerDay,
+  },
+  {
+    shape: "/api/projects/:project/activity/:day",
+    path: /^\/api\/projects\/([^/]+)\/activity\/([^/]+)$/,
+    answer: answerActivity,
   },
 ];
 

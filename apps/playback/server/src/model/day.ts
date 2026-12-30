@@ -106,7 +106,7 @@ const resultsByCall = (files: ReadFile[]): Map<string, ResultEvent> =>
     ({ call }) => call,
   );
 
-const createBlockersOf = (denies: Deny[], hookLines: HookLine[]) => {
+export const createBlockersOf = (denies: Deny[], hookLines: HookLine[]) => {
   const hookOf = createHookOf({ denies, hookLines });
   const deniesByCall = Map.groupBy(denies, ({ call }) => call);
   const blockedLines = Map.groupBy(

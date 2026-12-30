@@ -2,11 +2,13 @@ import { readdir, stat } from "node:fs/promises";
 import { basename } from "node:path";
 import { type Config, isInside, isMissing } from "./config.ts";
 import type {
+  ActivityResponse,
   ApiErrorKey,
   DayResponse,
   ProjectRow,
   SessionPlacesResponse,
 } from "./contract.ts";
+import { buildActivity } from "./model/activity.ts";
 import { buildDay, dayRangeOf } from "./model/day.ts";
 import { dayKey } from "./model/hook-rows.ts";
 import { nameProjects, placeSessions } from "./model/projects.ts";
@@ -235,17 +237,25 @@ export const createDayReader = (settings: Settings) => {
       ),
     }));
 
+  /** 세션 파일과 그 맡긴 에이전트의 파일에 든 행동이다. */
+  const readCallTimes = async (sessionFiles: string[]) => {
+    const found = await mapInBatches(sessionFiles, async (file) => [
+      file,
+      ...(await findSubagentFiles(file)),
+    ]);
+    const files = found.flat();
+    await index.refresh(files);
+
+    return index.callTimesOf(files);
+  };
+
   const countUnknown = async (
     { sessionFiles }: Logs,
     sessions: string[],
   ): Promise<SessionPlacesResponse["unknown"]> => {
-    const found = await mapInBatches(
+    const calls = await readCallTimes(
       sessions.flatMap((session) => sessionFiles.get(session) ?? []),
-      async (file) => [file, ...(await findSubagentFiles(file))],
     );
-    const files = found.flat();
-    await index.refresh(files);
-    const calls = index.callTimesOf(files);
 
     return {
       sessions: sessions.length,
@@ -323,6 +333,35 @@ export const createDayReader = (settings: Settings) => {
         baseBranches,
         judgments: judgmentsOf(project, projects, logs.ruleLog.judgments),
         now: now(),
+      });
+    },
+    /** `lastDay`는 `isDay`를 지난 글자다. 전체 색인이 끝나기를 기다리지 않는다. */
+    readActivity: async (
+      logs: Logs,
+      key: string,
+      lastDay: string,
+    ): Promise<
+      | Omit<ActivityResponse, "measured">
+      | Extract<ApiErrorKey, "not-found" | "unreadable">
+    > => {
+      const projects = await findProjects(logs);
+      if (projects === null) return "unreadable";
+      const project = projects.find(({ row }) => row.key === key);
+      if (project === undefined) return "not-found";
+
+      const isCounting = index.state().state === "building";
+      const calls = isCounting
+        ? []
+        : await readCallTimes(project.files.map(({ path }) => path));
+
+      return buildActivity({
+        project: key,
+        lastDay,
+        calls,
+        firstCallMs: index.firstCallMs(),
+        denies: logs.ruleLog.denies,
+        hookLines: logs.hookLog.lines,
+        isCounting,
       });
     },
   };
