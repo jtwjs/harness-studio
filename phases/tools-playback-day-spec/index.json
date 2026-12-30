@@ -22,7 +22,9 @@
       "step": 3,
       "name": "day-records",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "넘긴 커밋 983e56c, 구현 6ea4cad",
+      "error_message": "요청 사본의 꼴이 실제와 다르다. step 글이 틀렸다(테스트 무변경과 통과 판정은 둘 다 0). 글을 고쳐 다시 넘긴다"
     },
     {
       "step": 4,

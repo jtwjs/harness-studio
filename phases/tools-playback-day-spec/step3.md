@@ -17,12 +17,13 @@
 
 - `apps/playback/server/fixtures/records.ts`를 고친다. 있던 함수의 부르는 법과 내는 글자는 그대로 둔다(있던 테스트가 쓴다)
   - `hookLine`의 `HookLine`에 없어도 되는 칸 `call` · `origin` · `branch` · `stage` · `stageBy` · `mainRepo` · `track`을 더한다. 하나라도 주면 열네 칸을 다 쓰고 안 준 칸은 빈 글자다. 하나도 없으면 지금처럼 일곱 칸이다
-  - `toolUse`에 요청 사본을 만드는 함수 `copiedToolUse`를 더한다: 같은 내용이 `type: "user"`인 줄 안에 실린 꼴이다
+  - `toolUse`에 요청 사본을 만드는 함수 `copiedToolUse`를 더한다: 같은 호출이 시각 없는 `type: "api-request-blob"`인 줄에 한 번 더 실린 꼴이다. 가린 샘플은 아래에 있다
   - `Records["sessions"][number]["subagents"]`에 없어도 되는 `toolUseId`를 더한다. 있으면 `writeRecords`가 `agent-<이름>.jsonl` 옆에 `agent-<이름>.meta.json`을 쓴다
   - `Records`에 없어도 되는 `workLog: string[]`을, `RecordDirs`에 `workLog`(파일 경로)를 더한다. 줄을 내는 `trackLine` · `stageLine`을 더한다
 - `apps/playback/server/fixtures/day-records.ts`에 `dayRecords(now: Date, reposDir: string): Records`를 만든다. 프로젝트 둘, 고른 프로젝트의 하루에 작업 넷(이름 있는 트랙 · 트랙 없는 브랜치 · `<브랜치>--<phase>` · 기준 브랜치의 세션), 맡긴 에이전트 둘, 같은 훅에 이어서 두 번 막히고 통과한 곳 하나, 6분 넘게 빈 틈 하나, 단계 여섯과 모름 · 단계 밖 · `conflict`, 앞날에서 자정을 넘긴 작업 하나가 든다. 앞날의 훅 기록은 일곱 칸이다. 행동은 60개에서 120개 사이다
 - 가린 샘플. 값은 모두 지어낸 것이다
   - 훅 기록 열네 칸(탭으로 나뉜다): `2026-12-01T10:00:00 · sample-repo--a · sample-guard · blocked · 12 · 상세 · sess-0001 · toolu_sample_0001 · (빈 칸) · feature/a · 구현 · script · sample-repo · sample-track`. 단계는 설계 · 계획 · 구현 · 리뷰 · 회고 · 마무리 · 모름 · 단계 밖이고, 단계를 안 법은 `script` · `command` · `moved` · `conflict`이거나 빈 칸이다
+  - 요청 사본: `{"type":"api-request-blob","hash":"sample-hash","sessionId":"sess-0001","message":{"role":"assistant","content":[{"type":"tool_use","id":"toolu_sample_0001","name":"Read","input":{}}]}}`. 맡긴 에이전트의 것이면 `agentId`가 더 있다
   - 정보 파일: `{"agentType":"sample","description":"sample","toolUseId":"toolu_sample_0002"}`
   - 작업 기록: `{"t":"2026-12-01T10:00:00+09:00","at":"트랙","repo":"sample-repo","track":"sample-track","title":"만든 이름"}` · `{"t":"2026-12-01T10:00:00+09:00","at":"단계","repo":"sample-repo","track":"sample-track","branch":"feature/a","stage":"구현","stage_by":"script","do":"만든 할 일","why":"만든 이유"}`
 - 멈춤: 없음. 서버의 장부가 없다
