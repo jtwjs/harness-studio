@@ -1,6 +1,11 @@
 import { http, HttpResponse } from "msw/http";
 
-import type { DayAction, DayResponse, ProjectsResponse } from "@/shared/api";
+import type {
+  DayAction,
+  DayResponse,
+  ProjectsResponse,
+  SessionPlacesResponse,
+} from "@/shared/api";
 
 const PROJECT = "sample-shop";
 const DAY = "2026-12-01";
@@ -269,9 +274,17 @@ export const sampleDay: DayResponse = {
   measured: { from: at("0:00"), to: at("31:00"), readAt: at("31:30") },
 };
 
+export const samplePlaces: SessionPlacesResponse = {
+  guessed: [{ project: PROJECT, sessions: 12 }],
+  unknown: { sessions: 3, actions: 40, lastDay: "2026-11-20" },
+  measured: sampleProjects.measured,
+};
+
 export const dayHandlers = {
   projects: (response: ProjectsResponse) =>
     http.get("/api/projects", () => HttpResponse.json(response)),
+  places: (response: SessionPlacesResponse) =>
+    http.get("/api/session-places", () => HttpResponse.json(response)),
   day: (project: string, day: string, response: DayResponse) =>
     http.get(`/api/projects/${encodeURIComponent(project)}/days/${day}`, () =>
       HttpResponse.json(response),

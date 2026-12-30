@@ -3,6 +3,7 @@ import {
   createQueryClient,
   type DayResponse,
   type ProjectsResponse,
+  type SessionPlacesResponse,
 } from "@/shared/api";
 import { server } from "@/shared/msw/server.ts";
 import { dayQueries } from "./day-queries.ts";
@@ -120,12 +121,19 @@ const SAMPLE_DAY: DayResponse = {
   measured: MEASURED,
 };
 
+const PLACES: SessionPlacesResponse = {
+  guessed: [{ project: PROJECT, sessions: 12 }],
+  unknown: { sessions: 3, actions: 0, lastDay: null },
+  measured: MEASURED,
+};
+
 describe("계약이 정한 값이 하나도 빠짐없이 든 하루", () => {
-  describe("화면이 프로젝트와 하루의 답을 받은 경우", () => {
+  describe("화면이 프로젝트와 하루와 세션을 놓은 자리의 답을 받은 경우", () => {
     test("모든 값을 받아들인다", async () => {
       server.use(
         dayHandlers.projects(PROJECTS),
         dayHandlers.day(PROJECT, DAY, SAMPLE_DAY),
+        dayHandlers.places(PLACES),
       );
       const client = createQueryClient();
 
@@ -133,6 +141,7 @@ describe("계약이 정한 값이 하나도 빠짐없이 든 하루", () => {
       expect(await client.fetchQuery(dayQueries.day(PROJECT, DAY))).toEqual(
         SAMPLE_DAY,
       );
+      expect(await client.fetchQuery(dayQueries.places())).toEqual(PLACES);
     });
   });
 });

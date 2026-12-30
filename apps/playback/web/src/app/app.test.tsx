@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 import {
   dayHandlers,
   sampleDay,
+  samplePlaces,
   sampleProjects,
 } from "@/entities/day/api/day.msw.ts";
 import { ruleHandlers } from "@/entities/rule/api/rule.msw.ts";
@@ -79,6 +80,12 @@ const tabs = () =>
     .map(({ textContent }) => textContent);
 const press = async (name: string) =>
   userEvent.click(await screen.findByRole("button", { name }));
+const openFolders = async () => {
+  await findScreen("sample-shop");
+  await press("읽은 폴더 3개");
+
+  return screen.findByRole("dialog", { name: "읽은 폴더 3개" });
+};
 const searchValue = (name: string) =>
   new URLSearchParams(window.location.search).get(name);
 
@@ -199,6 +206,85 @@ describe("프로젝트가 여럿인 기록", () => {
           name: "읽은 폴더 2개, 못 읽은 폴더 1개",
         }),
       ).toBeDefined();
+    });
+  });
+});
+
+describe("지워진 폴더에서 시작한 세션이 있는 기록", () => {
+  describe("읽은 폴더 창을 연 경우", () => {
+    test("짐작해 합친 세션과 뺀 세션의 수를 보인다", async () => {
+      const [shop, ...others] = sampleProjects.projects;
+      if (!shop) throw new Error("견본에 프로젝트가 없다");
+      server.use(
+        dayHandlers.projects({
+          ...sampleProjects,
+          projects: [{ ...shop, key: "shop-key" }, ...others],
+        }),
+        dayHandlers.day("shop-key", LAST_DAY, sampleDay),
+        dayHandlers.places({
+          ...samplePlaces,
+          guessed: [{ project: "shop-key", sessions: 12 }],
+        }),
+      );
+      await openAt("/p/shop-key/timeline");
+      const dialog = await openFolders();
+
+      expect(await within(dialog).findByText(/추정/)).toBeDefined();
+      const rows = within(dialog)
+        .getAllByRole("listitem")
+        .map(({ textContent }) => textContent);
+      expect(rows).toContainEqual(
+        expect.stringMatching(/^sample-shop.*세션 12/),
+      );
+      expect(
+        within(dialog).getByText(/세션 3 · 행동 40 · 마지막 2026-11-20/),
+      ).toBeDefined();
+    });
+  });
+
+  describe("짐작한 세션도 뺀 세션도 없는 경우", () => {
+    test("폴더만 보인다", async () => {
+      let answered = 0;
+      server.use(
+        dayHandlers.places({
+          ...samplePlaces,
+          guessed: [],
+          unknown: { sessions: 0, actions: 0, lastDay: null },
+        }),
+      );
+      server.events.on("response:mocked", ({ request }) => {
+        if (request.url.endsWith("/api/session-places")) answered += 1;
+      });
+      await openAt(SHOP);
+      const dialog = await openFolders();
+      await waitFor(() => {
+        expect(answered).toBe(1);
+      });
+
+      expect(within(dialog).getByText("/sample/session-log")).toBeDefined();
+      expect(within(dialog).queryByText(/추정|세션 \d/)).toBeNull();
+    });
+  });
+
+  describe("그 수를 받지 못한 경우", () => {
+    test("폴더는 그대로 두고 까닭을 보이고, 다시 시도하면 수가 보인다", async () => {
+      server.use(
+        http.get(
+          "/api/session-places",
+          () => HttpResponse.json({ error: "unreadable" }, { status: 500 }),
+          { once: true },
+        ),
+        dayHandlers.places(samplePlaces),
+      );
+      await openAt(SHOP);
+      const dialog = await openFolders();
+      const retry = await within(dialog).findByRole("button", {
+        name: "다시 시도",
+      });
+      expect(within(dialog).getByText("/sample/session-log")).toBeDefined();
+      await userEvent.click(retry);
+
+      expect(await within(dialog).findByText(/세션 3 · 행동 40/)).toBeDefined();
     });
   });
 });
