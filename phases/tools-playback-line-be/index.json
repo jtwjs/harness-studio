@@ -36,21 +36,23 @@
     {
       "step": 5,
       "name": "day-extras",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 91c990c"
+      "summary": "테스트 512ba86 · 91c990c · 도는 작업과 규칙 위반을 하루에 싣고, 위반이 난 작업을 어긋났다고 한다"
     },
     {
       "step": 6,
       "name": "activity",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 4dcc192 · 30일의 행동 수와 막은 수를 내고, 기록 없음과 집계 중을 0과 가른다"
     },
     {
       "step": 7,
       "name": "work-stages",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 499b542"
     },
     {
       "step": 8,

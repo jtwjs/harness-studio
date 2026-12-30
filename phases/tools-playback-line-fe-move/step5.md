@@ -8,7 +8,7 @@
 - docs/plans/playback-first-2026-12-29/PRD.md: 「수용 조건」의 AC-187 · 「상황별 동작」의 「글자를 치는 칸에 초점이 있다」 · 「글자 키를 껐다」
 - .claude/design/DESIGN.md: 「타임라인」의 「네모」 가운데 고름과 초점 · 키보드
 - docs/plans/playback-first-2026-12-29/ARCHITECTURE.md: 「상태 관리 규약」의 「타임라인의 키는」으로 시작하는 줄
-- apps/playback/web/src/pages/timeline/ui/moving-lanes/ · apps/playback/web/src/pages/timeline/ui/action-block/ · apps/playback/web/src/pages/timeline/ui/block-mark/ · apps/playback/web/src/pages/timeline/ui/key-guide/ · apps/playback/web/src/widgets/app-shell/model/use-detail-focus.ts
+- apps/playback/web/src/pages/timeline/ui/moving-board/ · apps/playback/web/src/pages/timeline/ui/action-block/ · apps/playback/web/src/pages/timeline/ui/block-mark/ · apps/playback/web/src/pages/timeline/ui/key-guide/ · apps/playback/web/src/widgets/app-shell/model/use-detail-focus.ts
 - apps/playback/web/src/pages/timeline/ui/stage-board/의 네모를 Tab으로 찾는 테스트(검증 세션이 고친다)
 - .claude/rules/typescript.md · .claude/rules/secrets.md · .claude/rules/every-change.md · .claude/rules/code-smells.md. 첫 파일을 쓰기 전에 읽는다
 - .claude/rules/fsd.md · .claude/rules/frontend.md · .claude/rules/bundle.md. 첫 파일을 쓰기 전에 읽는다
@@ -22,11 +22,12 @@
 
 ## 작업
 
-- `apps/playback/web/src/pages/timeline/model/board-keys.ts`: `moveBy(key, { actions, workKey, current })`가 다음에 고를 부른 번호나 `null`을 낸다. 왼쪽 · 오른쪽은 같은 작업의 앞뒤 행동, 위 · 아래는 앞뒤 막힘이다. 「모든 작업」이면 지금 행동의 작업 안에서 옮긴다. 순수 함수다
-- 타임라인 바닥 전체가 초점 자리 하나다. 네모와 표시는 Tab에서 뺀다. 화살표로 옮긴 행동은 바닥의 초점 표시만 옮기고 상세 칸은 Enter로 연다. 상세 칸이 열려 있으면 화살표가 고른 행동도 바꾼다
-- 화면 밖의 행동으로 가면 그 때가 보이게 옮긴다. 낭독기는 지금 행동의 이름(도구 · 대상 · 때 · 단계 · 막힘)을 읽는다(`aria-activedescendant`)
+- `apps/playback/web/src/pages/timeline/model/board-keys.ts`: `moveBy(key, { actions, current }): string | null`이 다음에 갈 부른 번호를 낸다. `actions`는 하루의 답에 온 차례 그대로이고 `current`는 지금 행동의 부른 번호다. 왼쪽 · 오른쪽은 지금 행동과 같은 작업의 앞뒤 행동, 위 · 아래는 같은 작업의 앞뒤 막힌 행동이다. 갈 곳이 없거나 다른 키면 `null`이다. 순수 함수다
+- 지금 행동은 마지막에 화살표로 간 행동이나 고른 행동이다. 상세 칸을 닫아도 남는다. 둘 다 없거나 고른 작업이 바뀌면, 고른 작업에서 보는 때에 가장 가까운 행동이다
+- 타임라인 바닥 전체가 초점 자리 하나다. 이름은 지금의 「행동의 타임라인 …」 그대로이고 `role="group"`이다. 네모와 표시는 Tab에서 뺀다. 마우스로는 그대로 누른다. 화살표로 옮긴 행동은 바닥의 초점 표시만 옮기고 상세 칸은 Enter로 연다. 상세 칸이 열려 있으면 화살표가 고른 행동도 바꾼다
+- 화면 밖의 행동으로 가면 그 때가 보이게 옮긴다. 화면 안이면 옮기지 않는다. Alt · Ctrl · Meta와 같이 누른 키는 받지 않는다. 낭독기는 지금 행동의 이름(도구 · 대상 · 때 · 돈 시간 · 단계 · 막힘)을 읽는다(`aria-activedescendant`). 단계의 말은 칸의 이름, 막힘의 말은 막힘 표시의 이름과 같다
 - 글자를 치는 칸에 초점이 있으면 먹지 않는다. 날짜 띠와 작은 지도의 화살표는 그 자리가 받는다. 상세 칸을 닫으면 초점이 바닥으로 돌아온다
-- 키 조작 안내를 지금 키로 고친다. 글자 키는 이 화면에 없어 끄는 스위치를 두지 않는다
+- 키 조작 안내를 지금 키로 고친다: 「앞뒤 행동으로 옮기기」 · 「앞뒤 막힘으로 옮기기」 · 「상세 열기」를 더한다. 글자 키는 이 화면에 없어 끄는 스위치를 두지 않는다
 - 멈춤: .claude/rules/frontend.md: 남이 쓴 글(사용자 입력 · 외부 응답 · 로그)을 거르지 않고 HTML로 넣는다. .claude/rules/design.md: 없음
 - 예상 냄새: `repeated_switches`: 키와 움직임을 표 하나로 잇는다
 
