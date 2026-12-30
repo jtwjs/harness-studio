@@ -4,7 +4,12 @@ import { assignRows } from "../lib/lane-rows.ts";
 import { blockTopY, type LaneStack, stackLanes } from "../lib/lane-stack.ts";
 import { type ActionSpan, spanActions } from "./action-spans.ts";
 import type { OpenedView } from "./opened-view.ts";
-import { laneOf, STAGE_LANES, type StageLane } from "./stage-lanes.ts";
+import {
+  type LaneCounts,
+  laneOf,
+  STAGE_LANES,
+  type StageLane,
+} from "./stage-lanes.ts";
 
 const STAGE_MIN_ROWS = 2;
 
@@ -20,12 +25,19 @@ export type DayBoard = {
   stack: LaneStack;
 };
 
-/** 보는 때와 확대에 따라 바뀌지 않는 하루의 자리다. */
-export const layDay = ({
-  actions,
-  hasStageRecord,
-  measured,
-}: DayResponse): DayBoard => {
+const minRowsOf = (lane: StageLane, { stages }: LaneCounts) => {
+  const count = stages[lane];
+
+  return lane !== "unknown" && count && count.actions + count.violations > 0
+    ? STAGE_MIN_ROWS
+    : 1;
+};
+
+/** 보는 때와 확대에 따라 바뀌지 않는 하루의 자리다. 줄 머리에 셀 것이 없는 단계는 얇다. */
+export const layDay = (
+  { actions, hasStageRecord, measured }: DayResponse,
+  counts: LaneCounts,
+): DayBoard => {
   const spans = spanActions(actions, Date.parse(measured.readAt));
   const placed = actions.flatMap((action, index) => {
     const span = spans[index];
@@ -45,10 +57,8 @@ export const layDay = ({
     ),
   );
   const stack = stackLanes(
-    laneRows.map(({ rowCount }, index) =>
-      hasStageRecord && STAGE_LANES[index] !== "unknown"
-        ? Math.max(STAGE_MIN_ROWS, rowCount)
-        : rowCount,
+    STAGE_LANES.map((lane, index) =>
+      Math.max(minRowsOf(lane, counts), laneRows[index]?.rowCount ?? 0),
     ),
   );
 

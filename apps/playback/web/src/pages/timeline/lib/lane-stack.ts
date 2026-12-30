@@ -16,7 +16,7 @@ export type LaneStack = {
 export const stackLanes = (rowCounts: number[]): LaneStack => {
   let topY = INSTRUCTION_LANE_Y;
   const lanes = rowCounts.map((rowCount): LanePlace => {
-    const lane = { topY, heightY: Math.max(1, rowCount) * ROW_Y + LANE_REST_Y };
+    const lane = { topY, heightY: rowCount * ROW_Y + LANE_REST_Y };
     topY += lane.heightY;
 
     return lane;

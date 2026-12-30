@@ -77,8 +77,9 @@ export const StageBoard = ({
 
   const { width, measure } = useElementWidth();
   const { width: mapWidth, measure: measureMap } = useElementWidth();
-  const board = layDay(day);
   const { workKey } = opened;
+  const counts = countLanes(day, workKey);
+  const board = layDay(day, counts);
   const nextDays = workDays?.nextDays ?? [];
   const itemOf = (call: string | null) =>
     board.actions.find(({ action }) => action.call === call);
@@ -204,7 +205,7 @@ export const StageBoard = ({
         </>
       }
       stack={board.stack}
-      counts={countLanes(day, workKey)}
+      counts={counts}
       frame={frame}
       map={map}
       floorLabel={
