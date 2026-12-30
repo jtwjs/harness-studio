@@ -37,7 +37,8 @@
       "step": 5,
       "name": "board-keys",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 30c08ff"
     },
     {
       "step": 6,
