@@ -1,0 +1,184 @@
+import type { DayAction, DayWork } from "../contract.ts";
+
+type Call = {
+  call: string;
+  session: string;
+  branch: string | null;
+  delegated: DayAction["delegated"];
+  atMs: number;
+};
+
+type Work = Omit<DayWork, "drifted" | "unreadAgentFiles">;
+type WorkName = Pick<Work, "key" | "name" | "nameFrom" | "kind">;
+type Day = { fromMs: number; toMs: number };
+
+/** 브랜치 없이 연 폴더의 줄에는 깃이 이 글자를 준다. */
+const NO_BRANCH = "HEAD";
+const PHASE_BREAK = "--";
+
+const branchOf = ({ branch }: Call) => (branch === NO_BRANCH ? null : branch);
+
+const parentBranchOf = (branch: string) => {
+  const at = branch.indexOf(PHASE_BREAK);
+
+  return at === -1 ? null : branch.slice(0, at);
+};
+
+/** 맡긴 행동을 따라 끝까지 올라간다. 기록이 서로를 가리키면 한 바퀴에서 멈춘다. */
+const createRootOf = (calls: Call[]) => {
+  const callById = new Map(calls.map((call) => [call.call, call]));
+  const climb = (call: Call, passed: Set<string>): Call => {
+    const by = call.delegated?.by ?? null;
+    const parent = by === null ? undefined : callById.get(by);
+    if (parent === undefined || passed.has(parent.call)) return call;
+
+    return climb(parent, new Set([...passed, parent.call]));
+  };
+
+  return (call: Call) => climb(call, new Set([call.call]));
+};
+
+/** 가까운 앞의 트랙을 쓰고, 앞이 없으면 가장 이른 뒤의 것을 쓴다. */
+const spreadTracks = (calls: Call[], trackOfCall: Map<string, string>) => {
+  let nearest = calls
+    .map(({ call }) => trackOfCall.get(call))
+    .find((track) => track !== undefined);
+
+  return calls.flatMap(({ call }) => {
+    nearest = trackOfCall.get(call) ?? nearest;
+
+    return nearest === undefined ? [] : [[call, nearest] as const];
+  });
+};
+
+const fillTracks = (calls: Call[], trackOfCall: Map<string, string>) => {
+  const bySessionAndBranch = Map.groupBy(calls, (call) =>
+    JSON.stringify([call.session, branchOf(call)]),
+  );
+
+  return new Map(
+    [...bySessionAndBranch.values()].flatMap((same) =>
+      spreadTracks(same, trackOfCall),
+    ),
+  );
+};
+
+/** 브랜치마다 처음 나온 트랙이다. 트랙을 모르는 브랜치는 `null`이다. */
+const trackByBranch = (calls: Call[], tracks: Map<string, string>) =>
+  new Map(
+    [...Map.groupBy(calls, branchOf)].map(([branch, same]) => [
+      branch,
+      same
+        .map(({ call }) => tracks.get(call))
+        .find((track) => track !== undefined) ?? null,
+    ]),
+  );
+
+const trackWork = (track: string, titles: Map<string, string>): WorkName => {
+  const title = titles.get(track);
+
+  return {
+    key: `t:${track}`,
+    name: title ?? track,
+    nameFrom: title === undefined ? "track" : "title",
+    kind: "work",
+  };
+};
+
+const branchWork = (branch: string): WorkName => ({
+  key: `b:${branch}`,
+  name: branch,
+  nameFrom: "branch",
+  kind: "work",
+});
+
+const sessionWork = (session: string, branch: string | null): WorkName => ({
+  key: `s:${session}`,
+  name: branch ?? session,
+  nameFrom: "session",
+  kind: "session",
+});
+
+const createWorkNameOf = ({
+  calls,
+  trackOfCall,
+  titles,
+  baseBranches,
+}: {
+  calls: Call[];
+  trackOfCall: Map<string, string>;
+  titles: Map<string, string>;
+  baseBranches: string[];
+}) => {
+  const tracks = fillTracks(calls, trackOfCall);
+  const branchTracks = trackByBranch(calls, tracks);
+
+  const workOfBranch = (branch: string): WorkName => {
+    const parent = parentBranchOf(branch);
+    const joinsParent =
+      parent !== null &&
+      branchTracks.has(parent) &&
+      !baseBranches.includes(parent);
+    if (!joinsParent) return branchWork(branch);
+
+    const track = branchTracks.get(parent) ?? null;
+
+    return track === null ? branchWork(parent) : trackWork(track, titles);
+  };
+
+  return (call: Call): WorkName => {
+    const track = tracks.get(call.call);
+    if (track !== undefined) return trackWork(track, titles);
+
+    const branch = branchOf(call);
+    if (branch === null || baseBranches.includes(branch)) {
+      return sessionWork(call.session, branch);
+    }
+
+    return workOfBranch(branch);
+  };
+};
+
+/**
+ * 한 프로젝트의 행동만 받는다. `calls`는 때의 차례이고 부른 번호가 겹치지 않는다.
+ * 앞뒤 날로 이어지는지는 받은 행동 안에서만 안다. 읽지 않은 파일의 행동은 모른다.
+ */
+export const groupWorks = ({
+  day,
+  ...records
+}: {
+  calls: Call[];
+  /** 트랙을 아는 부른 번호만 있다. */
+  trackOfCall: Map<string, string>;
+  /** 트랙에서 이름으로 간다. */
+  titles: Map<string, string>;
+  baseBranches: string[];
+  /** 끝은 들지 않는다. */
+  day: Day;
+}): { workOf: Map<string, string>; works: Work[] } => {
+  const rootOf = createRootOf(records.calls);
+  const workNameOf = createWorkNameOf(records);
+  const placed = records.calls.map((call) => ({
+    call: call.call,
+    atMs: call.atMs,
+    work: workNameOf(rootOf(call)),
+  }));
+  const byWork = Map.groupBy(placed, ({ work }) => work.key);
+  const inDay = placed.filter(
+    ({ atMs }) => atMs >= day.fromMs && atMs < day.toMs,
+  );
+  const dayKeys = new Set(inDay.map(({ work }) => work.key));
+
+  return {
+    workOf: new Map(placed.map(({ call, work }) => [call, work.key])),
+    works: [...dayKeys].flatMap((key) => {
+      const own = byWork.get(key) ?? [];
+
+      return own.slice(0, 1).map(({ work }) => ({
+        ...work,
+        continuesBefore: own.some(({ atMs }) => atMs < day.fromMs),
+        continuesAfter: own.some(({ atMs }) => atMs >= day.toMs),
+      }));
+    }),
+  };
+};
