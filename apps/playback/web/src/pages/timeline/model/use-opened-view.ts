@@ -9,6 +9,7 @@ import type { TimelineSearch } from "./timeline-search.ts";
 export const useOpenedView = (day: DayResponse, search: TimelineSearch) => {
   const { work, action, at } = search;
   const [kept, setKept] = useState(() => ({
+    day,
     work,
     action,
     at,
@@ -20,11 +21,13 @@ export const useOpenedView = (day: DayResponse, search: TimelineSearch) => {
     kept.work === work &&
     kept.action === action &&
     kept.at === at &&
-    (workKey === null || day.works.some(({ key }) => key === workKey));
+    (kept.day === day ||
+      workKey === null ||
+      day.works.some(({ key }) => key === workKey));
   if (isKept) return kept.view;
 
   const view = openedView(day, search);
-  setKept({ work, action, at, view });
+  setKept({ day, work, action, at, view });
 
   return view;
 };
