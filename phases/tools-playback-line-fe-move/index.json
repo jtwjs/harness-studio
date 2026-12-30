@@ -30,7 +30,8 @@
       "step": 4,
       "name": "mini-map",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 6bb169d"
     },
     {
       "step": 5,
