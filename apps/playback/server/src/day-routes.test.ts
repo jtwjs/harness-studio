@@ -29,6 +29,7 @@ import {
   writeRecords,
 } from "../fixtures/records.ts";
 import type {
+  ActivityResponse,
   ApiError,
   DayResponse,
   ProjectsResponse,
@@ -551,6 +552,157 @@ describe("하루 경로", () => {
   describe("모르는 프로젝트인 경우", () => {
     test("없다고 답한다", async () => {
       expect(await ask<ApiError>(`/api/projects/nowhere/days/${DAY}`)).toEqual({
+        status: 404,
+        body: { error: "not-found" },
+      });
+    });
+  });
+});
+
+describe("날마다의 수 경로", () => {
+  const TODAY = "2026-12-20";
+  const activityPath = (project: string, day = TODAY) =>
+    `/api/projects/${project}/activity/${day}`;
+  const indexed = async () => {
+    const { handle, readAhead } = playbackWith();
+    await readAhead();
+
+    return handle;
+  };
+  const activityOf = async (
+    project: string,
+    handler: ReturnType<typeof handlerWith>,
+  ) => (await ask<ActivityResponse>(activityPath(project), handler)).body;
+  const actionsOn = ({ days }: ActivityResponse, day: string) =>
+    days.find((counted) => counted.day === day)?.actions;
+
+  test("그 프로젝트의 30일을 내고, 기록이 시작되기 전의 날과 0번인 날을 가른다", async () => {
+    const { project, firstDay, days } = await activityOf(
+      "sample-shop",
+      await indexed(),
+    );
+
+    expect({ project, firstDay }).toEqual({
+      project: "sample-shop",
+      firstDay: "2026-12-15",
+    });
+    expect(days).toHaveLength(30);
+    expect(days.slice(-7)).toEqual([
+      {
+        day: "2026-12-14",
+        actions: { none: "no-record" },
+        blocks: { none: "no-record" },
+      },
+      {
+        day: "2026-12-15",
+        actions: { value: 2 },
+        blocks: { none: "no-record" },
+      },
+      {
+        day: "2026-12-16",
+        actions: { value: 0 },
+        blocks: { none: "no-record" },
+      },
+      {
+        day: "2026-12-17",
+        actions: { value: 2 },
+        blocks: { none: "no-record" },
+      },
+      {
+        day: "2026-12-18",
+        actions: { value: 9 },
+        blocks: { none: "no-record" },
+      },
+      { day: DAY, actions: { value: 70 }, blocks: { value: 3 } },
+      { day: TODAY, actions: { value: 0 }, blocks: { value: 0 } },
+    ]);
+  });
+
+  test("하루의 답과 같은 수를 낸다", async () => {
+    const handler = await indexed();
+
+    for (const project of ["sample-shop", "sample-notes"]) {
+      const { actions } = await dayOf(
+        `/api/projects/${project}/days/${DAY}`,
+        handler,
+      );
+      const counted = (await activityOf(project, handler)).days.find(
+        ({ day }) => day === DAY,
+      );
+
+      expect(counted).toEqual({
+        day: DAY,
+        actions: { value: actions.length },
+        blocks: { value: actions.flatMap(({ blocks }) => blocks).length },
+      });
+    }
+  });
+
+  describe("다른 프로젝트의 가장 이른 세션 파일을 지우고 서버를 다시 켠 경우", () => {
+    test("그 구간이 0번에서 기록 없음으로 바뀐다", async () => {
+      const records = dayRecords(NOW, join(dir, "repos"));
+      write({
+        ...records,
+        sessions: [
+          ...records.sessions,
+          {
+            project: "sample-notes",
+            session: "early-0001",
+            lines: [
+              toolUse({
+                sessionId: "early-0001",
+                cwd: join(dir, "repos", "sample-notes"),
+                timestamp: new Date(2026, 11, 10, 9).toISOString(),
+                call: "toolu_early",
+              }),
+            ],
+          },
+        ],
+      });
+      const before = await indexed();
+
+      expect(
+        actionsOn(await activityOf("sample-notes", before), "2026-12-10"),
+      ).toEqual({ value: 1 });
+      expect(
+        actionsOn(await activityOf("sample-shop", before), "2026-12-10"),
+      ).toEqual({ value: 0 });
+
+      rmSync(sessionFile("sample-notes", "early-0001"));
+      const after = await indexed();
+
+      for (const project of ["sample-notes", "sample-shop"]) {
+        expect(
+          actionsOn(await activityOf(project, after), "2026-12-10"),
+        ).toEqual({ none: "no-record" });
+      }
+    });
+  });
+
+  describe("전체 색인을 만들기 전인 경우", () => {
+    test("하루를 열어 일부만 읽었어도 0이 아니라 집계 중이라고 한다", async () => {
+      const handler = handlerWith();
+      await dayOf(SHOP_DAY, handler);
+      const { firstDay, days } = await activityOf("sample-shop", handler);
+
+      expect(firstDay).toBeNull();
+      expect(days.at(-2)).toEqual({
+        day: DAY,
+        actions: { none: "counting" },
+        blocks: { none: "counting" },
+      });
+    });
+  });
+
+  describe("날의 꼴이 틀리거나 모르는 프로젝트인 경우", () => {
+    test("저마다 잘못된 요청과 없다고 답한다", async () => {
+      for (const day of ["2026-13-01", "2026-02-30", "yesterday"]) {
+        expect(await ask<ApiError>(activityPath("sample-shop", day))).toEqual({
+          status: 400,
+          body: { error: "bad-request" },
+        });
+      }
+      expect(await ask<ApiError>(activityPath("nobody"))).toEqual({
         status: 404,
         body: { error: "not-found" },
       });
