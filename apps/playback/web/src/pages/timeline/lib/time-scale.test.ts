@@ -45,6 +45,20 @@ describe("하루의 시간 축", () => {
     });
   });
 
+  describe("많이 좁혀 접은 폭이 5분의 폭보다 넓어지는 경우", () => {
+    test("접은 틈을 5분의 폭까지만 그린다", () => {
+      const scale = createTimeScale({
+        spans: [span(0, 2), span(8, 10)],
+        foldAfterMs: minutes(5),
+        minuteX: 1,
+        foldX: 40,
+      });
+
+      expect(scale.toX(minutes(8))).toBeCloseTo(7);
+      expect(scale.widthX).toBeCloseTo(9);
+    });
+  });
+
   describe("긴 네모가 다른 네모의 틈을 덮은 경우", () => {
     test("접지 않는다", () => {
       expect(scaleOf([span(0, 20), span(1, 2), span(19, 21)]).folds).toEqual(
