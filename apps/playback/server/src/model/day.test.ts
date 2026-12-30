@@ -1,0 +1,557 @@
+import { describe, expect, test } from "bun:test";
+import type { HookLine } from "../sources/hook-log.ts";
+import type { Deny } from "../sources/rule-log.ts";
+import type { SessionEvent } from "../sources/session-log.ts";
+import { buildDay } from "./day.ts";
+
+type Input = Parameters<typeof buildDay>[0];
+type File = Input["files"][number];
+type CallEvent = Extract<SessionEvent, { kind: "call" }>;
+
+const DAY = "2026-12-01";
+const DAY_MS = new Date(2026, 11, 1).getTime();
+const NEXT_DAY_MS = new Date(2026, 11, 2).getTime();
+/** 고른 날의 0시부터 센 분이다. */
+const at = (minute: number) => DAY_MS + minute * 60_000;
+const iso = (minute: number) => new Date(at(minute)).toISOString();
+
+const call = (
+  id: string,
+  minute: number,
+  over: Partial<Omit<CallEvent, "call" | "atMs">> = {},
+): CallEvent => ({
+  kind: "call",
+  call: id,
+  message: `msg-${id}`,
+  tool: "Edit",
+  atMs: at(minute),
+  targetName: null,
+  branch: "feature/a",
+  folder: "/work/sample-repo",
+  ...over,
+});
+const result = (
+  id: string,
+  minute: number,
+  over: { failed?: boolean; userDecided?: boolean } = {},
+): SessionEvent => ({
+  kind: "result",
+  call: id,
+  failed: false,
+  userDecided: false,
+  atMs: at(minute),
+  ...over,
+});
+const typed = (minute: number): SessionEvent => ({
+  kind: "user",
+  atMs: at(minute),
+  branch: "feature/a",
+  folder: "/work/sample-repo",
+});
+const denied = (id: string, minute: number) => [
+  call(id, minute),
+  result(id, minute, { failed: true }),
+];
+
+const file = (
+  events: SessionEvent[] | null,
+  over: Partial<Omit<File, "events">> = {},
+): File => ({
+  session: "sess-1",
+  agent: "sess-1",
+  delegated: null,
+  events,
+  ...over,
+});
+const helper = (
+  agent: string,
+  by: string | null,
+  events: SessionEvent[] | null,
+) => file(events, { agent, delegated: { by } });
+
+const deny = (id: string, over: Partial<Deny> = {}): Deny => ({
+  t: iso(0),
+  atMs: at(0),
+  repo: "sample-repo",
+  session: "sess-1",
+  rule: "sample-guard/pattern-a",
+  tool: "Edit",
+  call: id,
+  branch: "feature/a",
+  dir: "sample-repo",
+  hook: "sample-guard",
+  origin: null,
+  harness: "0.0.0",
+  ...over,
+});
+const hookLine = (
+  id: string,
+  minute: number,
+  over: Partial<HookLine> = {},
+): HookLine => ({
+  at: iso(minute),
+  atMs: at(minute),
+  repo: "sample-repo",
+  hook: "sample-guard",
+  outcome: "passed",
+  word: "pass",
+  session: "sess-1",
+  test: false,
+  call: id,
+  branch: "feature/a",
+  stage: null,
+  stageBy: null,
+  mainRepo: "sample-repo",
+  track: null,
+  ...over,
+});
+
+const build = (files: File[], over: Partial<Input> = {}) =>
+  buildDay({
+    project: "sample-repo",
+    day: DAY,
+    files,
+    denies: [],
+    hookLines: [],
+    titles: new Map(),
+    baseBranches: ["main"],
+    ...over,
+  });
+
+const callsOf = (files: File[]) => build(files).actions.map(({ call }) => call);
+const blocksOf = (files: File[], over: Partial<Input>) =>
+  build(files, over).actions.flatMap(({ call, blocks }) =>
+    blocks.map(({ hook, again }) => [call, hook, again]),
+  );
+
+describe("고른 하루", () => {
+  describe("본 에이전트와 맡긴 에이전트가 같이 일한 경우", () => {
+    const day = build(
+      [
+        file([
+          call("a", 1, { tool: "Read", targetName: "a.ts" }),
+          result("a", 2),
+          call("ask", 3, { tool: "Agent" }),
+          result("ask", 9),
+          call("late", 10),
+        ]),
+        helper("helper-1", "ask", [
+          call("h-1", 4),
+          result("h-1", 5, { failed: true }),
+        ]),
+      ],
+      {
+        denies: [deny("h-1")],
+        hookLines: [
+          hookLine("a", 1, {
+            track: "sample",
+            stage: "구현",
+            stageBy: "script",
+          }),
+        ],
+        titles: new Map([["sample", "만든 이름"]]),
+      },
+    );
+
+    test("모든 행동을 부른 때의 차례로, 화면이 쓸 값과 같이 낸다", () => {
+      const common = {
+        work: "t:sample",
+        failed: false,
+        waitedForUser: false,
+        targetName: null,
+        stage: "implement" as const,
+        blocks: [],
+        nextCall: null,
+      };
+
+      expect(day.actions).toEqual([
+        {
+          ...common,
+          call: "a",
+          agent: "sess-1",
+          delegated: null,
+          message: "msg-a",
+          startedAt: iso(1),
+          endedAt: iso(2),
+          tool: "Read",
+          targetName: "a.ts",
+          stageSource: "record",
+        },
+        {
+          ...common,
+          call: "ask",
+          agent: "sess-1",
+          delegated: null,
+          message: "msg-ask",
+          startedAt: iso(3),
+          endedAt: iso(9),
+          tool: "Agent",
+          stageSource: "carried",
+        },
+        {
+          ...common,
+          call: "h-1",
+          agent: "helper-1",
+          delegated: { by: "ask" },
+          message: "msg-h-1",
+          startedAt: iso(4),
+          endedAt: iso(5),
+          failed: true,
+          tool: "Edit",
+          stageSource: "delegated",
+          blocks: [{ hook: "sample-guard", again: false }],
+        },
+        {
+          ...common,
+          call: "late",
+          agent: "sess-1",
+          delegated: null,
+          message: "msg-late",
+          startedAt: iso(10),
+          endedAt: null,
+          tool: "Edit",
+          stageSource: "carried",
+        },
+      ]);
+    });
+
+    test("작업의 이름과 그날의 값을 낸다", () => {
+      expect({ ...day, actions: [] }).toEqual({
+        actions: [],
+        project: "sample-repo",
+        day: DAY,
+        hasStageRecord: true,
+        works: [
+          {
+            key: "t:sample",
+            name: "만든 이름",
+            nameFrom: "title",
+            kind: "work",
+            continuesBefore: false,
+            continuesAfter: false,
+            drifted: false,
+            unreadAgentFiles: 0,
+          },
+        ],
+        instructions: [],
+        unreadAgentFiles: 0,
+      });
+    });
+  });
+
+  describe("이어 연 세션의 파일에 앞 세션의 줄이 때까지 그대로 복사된 경우", () => {
+    const main = { branch: "main" };
+    const first = file([typed(0), call("a", 1, main)]);
+    const resumed = file([typed(0), call("a", 1, main), call("b", 6, main)], {
+      session: "sess-2",
+      agent: "sess-2",
+    });
+
+    test("더 늦게까지 이어진 파일의 것 하나만 세고, 지시도 한 번만 낸다", () => {
+      for (const files of [
+        [first, resumed],
+        [resumed, first],
+      ]) {
+        const day = build(files);
+
+        expect(
+          day.actions.map(({ call, agent, work }) => [call, agent, work]),
+        ).toEqual([
+          ["a", "sess-2", "s:sess-2"],
+          ["b", "sess-2", "s:sess-2"],
+        ]);
+        expect(day.works).toHaveLength(1);
+        expect(day.instructions).toEqual([{ work: "s:sess-2", at: iso(0) }]);
+      }
+    });
+  });
+
+  describe("맡긴 에이전트의 파일에 본 에이전트의 행동이 복사된 경우", () => {
+    test("맡긴 에이전트가 더 늦게까지 일했어도 본 에이전트의 것으로 센다", () => {
+      const { actions } = build([
+        helper("helper-1", "ask", [call("a", 1), call("h", 9)]),
+        file([call("a", 1), call("ask", 2, { tool: "Agent" })]),
+      ]);
+
+      expect(actions.map(({ call, agent }) => [call, agent])).toEqual([
+        ["a", "sess-1"],
+        ["ask", "sess-1"],
+        ["h", "helper-1"],
+      ]);
+    });
+  });
+
+  describe("자정을 넘겨 일한 경우", () => {
+    const lastMinute = (NEXT_DAY_MS - DAY_MS) / 60_000;
+    const files = [
+      file([
+        call("before", -1),
+        call("first", 0),
+        call("last", lastMinute - 1),
+        call("after", lastMinute),
+      ]),
+    ];
+
+    test("그날 부른 행동만 내고, 앞뒤로 이어진다고 알린다", () => {
+      expect(callsOf(files)).toEqual(["first", "last"]);
+      expect(build(files).works).toMatchObject([
+        { continuesBefore: true, continuesAfter: true },
+      ]);
+    });
+
+    test("단계는 앞날의 행동에서 잇고, 단계 기록이 있는지는 그날의 줄로만 본다", () => {
+      const day = build(files, {
+        hookLines: [hookLine("before", -1, { stage: "리뷰" })],
+      });
+
+      expect(day.actions[0]).toMatchObject({
+        stage: "review",
+        stageSource: "carried",
+      });
+      expect(day.hasStageRecord).toBe(false);
+    });
+  });
+
+  describe("단계가 「모름」이라고 적힌 줄만 있는 날인 경우", () => {
+    test("단계 기록이 있는 날로 본다", () => {
+      const day = build([file([call("a", 1)])], {
+        hookLines: [hookLine("a", 1, { stage: "모름" })],
+      });
+
+      expect(day.hasStageRecord).toBe(true);
+    });
+
+    test("이 프로젝트의 행동이 아닌 줄이면 없는 날로 본다", () => {
+      const day = build([file([call("a", 1)])], {
+        hookLines: [hookLine("elsewhere", 1, { stage: "구현" })],
+      });
+
+      expect(day.hasStageRecord).toBe(false);
+    });
+  });
+
+  describe("사용자를 기다린 행동인 경우", () => {
+    test("사용자가 정한 행동과 묻는 도구의 행동을 표시한다", () => {
+      const { actions } = build([
+        file([
+          call("allowed", 1),
+          result("allowed", 2, { userDecided: true }),
+          call("question", 3, { tool: "AskUserQuestion" }),
+          result("question", 4),
+          call("asking", 5, { tool: "AskUserQuestion" }),
+          call("plain", 6),
+        ]),
+      ]);
+
+      expect(
+        actions.map(({ call, waitedForUser }) => [call, waitedForUser]),
+      ).toEqual([
+        ["allowed", true],
+        ["question", true],
+        ["asking", true],
+        ["plain", false],
+      ]);
+    });
+  });
+
+  describe("사용자의 지시가 있는 경우", () => {
+    test("그 뒤 처음 한 행동의 작업에 붙이고, 뒤가 없으면 앞의 작업에 붙인다", () => {
+      const { instructions } = build([
+        file([
+          typed(-5),
+          typed(1),
+          call("a", 2),
+          typed(3),
+          call("b", 4, { branch: "feature/b" }),
+          typed(5),
+        ]),
+        helper("helper-1", "a", [typed(2), call("h", 3)]),
+      ]);
+
+      expect(instructions).toEqual([
+        { work: "b:feature/a", at: iso(1) },
+        { work: "b:feature/b", at: iso(3) },
+        { work: "b:feature/b", at: iso(5) },
+      ]);
+    });
+  });
+});
+
+describe("훅에 막힌 행동", () => {
+  const one = [file([...denied("a", 1), call("b", 2)])];
+
+  describe("거절 줄이 있거나, 거절 줄 없이 훅 기록에만 막음이 있는 경우", () => {
+    test("거절 줄의 훅을 쓰고, 없을 때만 훅 기록의 훅을 쓴다", () => {
+      const line = hookLine("a", 1, {
+        hook: "other-guard",
+        outcome: "blocked",
+      });
+
+      expect(blocksOf(one, { denies: [deny("a")], hookLines: [line] })).toEqual(
+        [["a", "sample-guard", false]],
+      );
+      expect(blocksOf(one, { hookLines: [line] })).toEqual([
+        ["a", "other-guard", false],
+      ]);
+    });
+  });
+
+  describe("프로젝트가 만든 훅이 막은 경우", () => {
+    test("막음으로 넣지 않는다", () => {
+      expect(
+        blocksOf(one, { denies: [deny("a", { origin: "project" })] }),
+      ).toEqual([]);
+    });
+  });
+
+  describe("한 행동을 훅 둘이 막고 한 훅이 두 번 적힌 경우", () => {
+    test("훅마다 하나씩 낸다", () => {
+      expect(
+        blocksOf(one, {
+          denies: [
+            deny("a"),
+            deny("a", { rule: "sample-guard/pattern-b" }),
+            deny("a", { hook: "other-guard", rule: "other-guard" }),
+          ],
+        }),
+      ).toEqual([
+        ["a", "sample-guard", false],
+        ["a", "other-guard", false],
+      ]);
+    });
+  });
+
+  describe("같은 메시지에서 둘이 막히고, 다른 에이전트도 막힌 뒤, 새 메시지의 첫 행동이 또 막힌 경우", () => {
+    const day = build(
+      [
+        file([
+          call("a", 1, { message: "together" }),
+          call("a-2", 1, { message: "together" }),
+          result("a", 2, { failed: true }),
+          result("a-2", 2, { failed: true }),
+          ...denied("b", 4),
+          call("c", 5),
+          result("c", 6),
+        ]),
+        helper("helper-1", "a", denied("h", 3)),
+      ],
+      { denies: ["a", "a-2", "h", "b"].map((id) => deny(id)) },
+    );
+
+    test("또 막힘은 하나다", () => {
+      expect(
+        day.actions.flatMap(({ call, blocks }) =>
+          blocks.some(({ again }) => again) ? [call] : [],
+        ),
+      ).toEqual(["b"]);
+      expect(day.works.map(({ drifted }) => drifted)).toEqual([true]);
+    });
+
+    test("막힌 행동마다 같은 에이전트가 새 메시지에서 처음 부른 행동을 가리킨다", () => {
+      expect(day.actions.map(({ call, nextCall }) => [call, nextCall])).toEqual(
+        [
+          ["a", "b"],
+          ["a-2", "b"],
+          ["h", null],
+          ["b", "c"],
+          ["c", null],
+        ],
+      );
+    });
+  });
+
+  describe("막힌 뒤 사용자가 지시하고 그다음 행동이 막힌 경우", () => {
+    test("규칙 화면의 장면처럼 다음 행동을 비우고 또 막힘으로 보지 않는다", () => {
+      const { actions } = build(
+        [file([...denied("a", 1), typed(2), ...denied("b", 3)])],
+        { denies: [deny("a"), deny("b")] },
+      );
+
+      expect(
+        actions.map(({ call, nextCall, blocks }) => [call, nextCall, blocks]),
+      ).toEqual([
+        ["a", null, [{ hook: "sample-guard", again: false }]],
+        ["b", null, [{ hook: "sample-guard", again: false }]],
+      ]);
+    });
+  });
+
+  describe("다음 행동이 다른 훅에 막혔거나, 한 번 통과한 뒤에 막힌 경우", () => {
+    test("또 막힘이 아니고 작업이 어긋나지 않았다", () => {
+      const files = [
+        file([
+          ...denied("a", 1),
+          ...denied("b", 2),
+          call("c", 3),
+          ...denied("d", 4),
+        ]),
+      ];
+      const denies = [
+        deny("a"),
+        deny("b", { hook: "other-guard", rule: "other-guard" }),
+        deny("d"),
+      ];
+
+      expect(blocksOf(files, { denies }).map(([, , again]) => again)).toEqual([
+        false,
+        false,
+        false,
+      ]);
+      expect(build(files, { denies }).works[0]?.drifted).toBe(false);
+    });
+  });
+
+  describe("전날 막히고 고른 날의 첫 행동이 또 막힌 경우", () => {
+    test("또 막힘으로 본다", () => {
+      expect(
+        blocksOf([file([...denied("a", -1), ...denied("b", 1)])], {
+          denies: [deny("a"), deny("b")],
+        }),
+      ).toEqual([["b", "sample-guard", true]]);
+    });
+  });
+});
+
+describe("읽지 못한 에이전트 기록", () => {
+  describe("맡긴 에이전트 둘 가운데 하나를 읽지 못한 경우", () => {
+    test("읽은 행동은 내고, 못 읽은 수를 그날과 맡긴 작업에 적는다", () => {
+      const day = build([
+        file([
+          call("a", 1, { branch: "feature/other" }),
+          call("ask", 2, { tool: "Agent" }),
+        ]),
+        helper("helper-1", "ask", [call("h", 3)]),
+        helper("helper-2", "ask", null),
+      ]);
+
+      expect(day.actions).toHaveLength(3);
+      expect(day.unreadAgentFiles).toBe(1);
+      expect(
+        day.works.map(({ key, unreadAgentFiles }) => [key, unreadAgentFiles]),
+      ).toEqual([
+        ["b:feature/other", 0],
+        ["b:feature/a", 1],
+      ]);
+    });
+  });
+
+  describe("맡긴 행동을 모르거나, 그날 일하지 않은 세션의 것인 경우", () => {
+    test("그날 일한 세션의 것만 그 세션의 첫 작업에 적는다", () => {
+      const day = build([
+        file([call("a", 1), call("b", 2, { branch: "feature/b" })]),
+        helper("helper-1", null, null),
+        file([call("old", -9)], { session: "sess-2", agent: "sess-2" }),
+        file(null, {
+          session: "sess-2",
+          agent: "helper-2",
+          delegated: { by: "old" },
+        }),
+      ]);
+
+      expect(day.unreadAgentFiles).toBe(1);
+      expect(day.works.map(({ unreadAgentFiles }) => unreadAgentFiles)).toEqual(
+        [1, 0],
+      );
+    });
+  });
+});
