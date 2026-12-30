@@ -1907,6 +1907,77 @@ describe("고른 작업의 할 일과 이유", () => {
   });
 });
 
+describe("규칙 위반의 수", () => {
+  const at = sampleDay.measured.readAt;
+  const violations: DayResponse["violations"] = [
+    { work: "work-list", stage: "implement", at, rule: "sample-rule" },
+    { work: "work-list", stage: "implement", at, rule: "other-rule" },
+    { work: "work-cart", stage: "plan", at, rule: "sample-rule" },
+    { work: null, stage: "plan", at, rule: "sample-rule" },
+  ];
+  const serveViolations = (over: Partial<DayResponse> = {}) =>
+    server.use(
+      dayHandlers.day("sample-shop", LAST_DAY, {
+        ...sampleDay,
+        violations,
+        ...over,
+      }),
+    );
+  const lanes = async () => laneTexts(await findBoard()).join(" ");
+
+  test("고른 작업의 수를 그날의 수와 함께 보이고, 막음에는 더하지 않는다", async () => {
+    serveViolations();
+    await openAt(`${SHOP}?work=work-list`);
+    await findFloor();
+    expect(groupText("규칙 위반")).toContain("2/4");
+    expect(groupText("훅 막음")).toContain("2/2");
+    expect(await lanes()).toMatch(/구현행동6막힘2·위반2( |$)/);
+    expect(await lanes()).not.toMatch(/계획행동2위반/);
+
+    await pickWork(/^shop-cart-total/);
+    await waitFor(() => {
+      expect(groupText("규칙 위반")).toContain("1/4");
+    });
+    expect(await lanes()).toMatch(/계획행동0위반1( |$)/);
+    expect(await lanes()).not.toMatch(/구현행동6[^ ]*위반/);
+
+    await pickWork(/^모든 작업/);
+    await waitFor(() => {
+      expect(groupText("규칙 위반")).toMatch(/(?<!\/)4$/);
+    });
+    expect(await lanes()).toMatch(/계획행동2위반2( |$)/);
+  });
+
+  test("작업을 모르는 위반이 있을 때만 올리면 그 수를 보인다", async () => {
+    serveViolations();
+    await openAt(SHOP);
+    await findFloor();
+    await userEvent.hover(screen.getByRole("group", { name: "규칙 위반" }));
+    expect((await screen.findByRole("tooltip")).textContent).toContain(
+      "작업을 모르는 위반 1",
+    );
+    cleanup();
+
+    serveViolations({ violations: violations.slice(0, 3) });
+    await openAt(SHOP);
+    await findFloor();
+    await userEvent.hover(screen.getByRole("group", { name: "규칙 위반" }));
+    await act(() => new Promise<void>((done) => setTimeout(done, 400)));
+    expect(screen.queryByText(/작업을 모르는 위반/)).toBeNull();
+  });
+
+  describe("단계 기록이 없는 날인 경우", () => {
+    test("단계 칸에는 쓰지 않고 위에만 보인다", async () => {
+      serveViolations({ hasStageRecord: false });
+      await openAt(`${SHOP}?work=all`);
+      await findFloor();
+
+      expect(groupText("규칙 위반")).toContain("4");
+      expect(await lanes()).not.toContain("위반");
+    });
+  });
+});
+
 describe("커밋과 PR의 표시", () => {
   type Made = (typeof sampleDay.actions)[number]["made"];
   const LIST_ALL = `${SHOP}?work=work-list&${centeredAt("list-12")}&span=1800000`;
@@ -1975,6 +2046,18 @@ describe("커밋과 PR의 표시", () => {
 
     expect(await findDetail()).toBeDefined();
     expect(searchValue("action")).toBe("list-10");
+  });
+
+  test("작업의 때에 맞추면 마지막 행동의 표시까지 바닥 안에 든다", async () => {
+    serveMade({ "list-15": ["merge"] });
+    await openAt(`${SHOP}?work=work-list`);
+    await findFloor();
+    await press("이 작업의 때에 맞춤");
+    const mark = await screen.findByRole("button", {
+      name: `머지 · ${endOf("list-15")} · 추정`,
+    });
+
+    expect(Number.parseFloat(mark.style.left) + 24).toBeLessThanOrEqual(1000);
   });
 
   describe("같은 자리에 표시가 여럿인 경우", () => {
