@@ -16,11 +16,12 @@
 
 ## 작업
 
-- `apps/playback/server/src/model/activity.ts`: `buildActivity({ project, lastDay, calls, firstCallMs, denies, hookLines, isCounting })`: `Omit<ActivityResponse, "measured">`. 순수 함수다
+- `apps/playback/server/src/model/activity.ts`: `buildActivity({ project, lastDay, calls, firstCallMs, denies, hookLines, isCounting })`: `Omit<ActivityResponse, "measured">`. 순수 함수다. `calls`는 이 프로젝트의 `{ call, atMs }[]`(부른 번호가 겹치지 않는다), `firstCallMs`는 모든 프로젝트의 가장 이른 행동의 때이고 하나도 없으면 `null`, `isCounting`은 전체 색인이 끝나지 않았다는 것이다
+- 모든 프로젝트의 가장 이른 때는 행동을 다 꺼내지 않고 색인에 물어 얻는다
 - 경로 `GET /api/projects/<프로젝트>/activity/<YYYY-MM-DD>`. 그 날로 끝나는 30일을 이른 날부터 낸다. 날의 꼴이 틀리면 `bad-request`, 프로젝트가 없으면 `not-found`다
 - 행동은 부른 번호마다 한 번 센다. 하루의 답과 같은 날을 부르면 `actions`의 길이와 같아야 한다. 막은 수는 하루의 `blocks`를 더한 것과 같은 함수로 센다
-- 가장 오래된 세션 기록의 첫 행동(모든 프로젝트)보다 앞의 날은 행동이 `no-record`다. 거절 기록의 첫 줄보다 앞의 날은 막은 수가 `no-record`다. 그 뒤로 행동이 없는 날은 0이다. 전체 색인이 끝나지 않았으면 두 수가 모두 `counting`이다
-- `firstDay`는 이 프로젝트의 첫 행동의 날이다. 화면이 앞으로 더 갈 수 있는지를 이것으로 안다
+- 가장 오래된 세션 기록의 첫 행동(모든 프로젝트)보다 앞의 날은 행동이 `no-record`다. 거절 기록의 첫 줄보다 앞의 날은 막은 수가 `no-record`다. 그 뒤로 행동이 없는 날은 0이다. 첫 행동이나 첫 줄이 있는 날은 센다. 전체 색인이 끝나지 않았으면 어느 날이든 두 수가 모두 `counting`이다. 그때는 색인이 끝나기를 기다리지 않고 바로 답한다
+- `firstDay`는 이 프로젝트의 첫 행동의 날이다. 행동이 없거나 `counting`이면 `null`이다. 화면이 앞으로 더 갈 수 있는지를 이것으로 안다
 - 멈춤: 없음. 서버의 장부가 없다
 - 예상 냄새: `data_clumps`: 날의 처음과 끝은 `dayRangeOf`의 값을 쓴다
 
