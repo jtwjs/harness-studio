@@ -35,14 +35,16 @@
     {
       "step": 5,
       "name": "project-rail",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "프로젝트를 고르는 옆 메뉴와 화면 머리를 만든다. 기준 3beede4, 구현 4814776. 두 판정 모두 0"
     },
     {
       "step": 6,
       "name": "timeline-page",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "주소로 여는 타임라인 화면의 틀을 만든다. 테스트 83e1a05, 구현 b87c63a. 두 판정 모두 0"
     },
     {
       "step": 7,
@@ -59,6 +61,12 @@
     {
       "step": 9,
       "name": "action-detail",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 10,
+      "name": "session-places",
       "status": "pending",
       "tdd": true
     }
