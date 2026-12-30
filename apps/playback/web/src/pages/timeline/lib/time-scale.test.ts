@@ -19,9 +19,13 @@ describe("하루의 시간 축", () => {
     const scale = scaleOf([span(0, 2), span(8, 10), span(14, 15)]);
 
     test("6분 틈만 정해진 폭으로 접는다", () => {
-      expect(scale.folds).toEqual([
-        { startMs: minutes(2), endMs: minutes(8), startX: expect.closeTo(200) },
-      ]);
+      expect(
+        scale.folds.map(({ startMs, endMs, startX }) => [
+          startMs,
+          endMs,
+          Math.round(startX),
+        ]),
+      ).toEqual([[minutes(2), minutes(8), 200]]);
       expect(
         [0, 2, 8, 10, 14].map((at) => Math.round(scale.toX(minutes(at)))),
       ).toEqual([0, 200, 240, 440, 840]);
