@@ -22,7 +22,8 @@
       "step": 3,
       "name": "rule-model",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 ccd7193"
     },
     {
       "step": 4,
