@@ -115,7 +115,7 @@
       "x": 0,
       "y": 210,
       "w": 1520,
-      "h": 3191,
+      "h": 4108,
       "title": "전체 · 섞은 느낌",
       "page": "wire"
     },
@@ -129,39 +129,23 @@
     },
     "Head-wire-pick.dc.html": {
       "x": 0,
-      "y": 3541,
+      "y": 4458,
       "w": 2400,
       "h": 130,
       "title": "고른 것 · 하네스와 프로젝트에서 먼저 열리는 보기",
       "page": "wire"
     },
-    "Flow-first.dc.html": {
+    "Day-view.dc.html": {
       "x": 0,
-      "y": 3751,
-      "w": 1520,
-      "h": 3775,
-      "title": "후보 · 흐름별",
-      "page": "wire"
-    },
-    "Head-wire-band.dc.html": {
-      "x": 0,
-      "y": 7666,
-      "w": 2400,
-      "h": 130,
-      "title": "고를 것 · 카드의 띠",
-      "page": "wire"
-    },
-    "Card-pick.dc.html": {
-      "x": 0,
-      "y": 7876,
-      "w": 1744,
-      "h": 1828,
-      "title": "프로젝트 카드 · 띠의 두 값",
+      "y": 4668,
+      "w": 3000,
+      "h": 2134,
+      "title": "프로젝트 · 작업별 · 하루",
       "page": "wire"
     },
     "Head-wire-work.dc.html": {
       "x": 0,
-      "y": 9844,
+      "y": 6942,
       "w": 2400,
       "h": 130,
       "title": "고른 것 · 작업 한 건",
@@ -169,15 +153,15 @@
     },
     "Work-one.dc.html": {
       "x": 0,
-      "y": 10054,
+      "y": 7152,
       "w": 3000,
-      "h": 2386,
+      "h": 2978,
       "title": "작업 한 건 · 시작부터 끝까지",
       "page": "wire"
     },
     "Head-wire-miss.dc.html": {
       "x": 0,
-      "y": 12580,
+      "y": 10270,
       "w": 2400,
       "h": 130,
       "title": "고른 것 · 실수",
@@ -185,7 +169,7 @@
     },
     "Miss-view.dc.html": {
       "x": 0,
-      "y": 12790,
+      "y": 10480,
       "w": 3000,
       "h": 2134,
       "title": "실수 · 막는 장치를 만든 뒤 멈췄나",
@@ -193,7 +177,7 @@
     },
     "Head-wire-stage.dc.html": {
       "x": 0,
-      "y": 15064,
+      "y": 12754,
       "w": 2400,
       "h": 130,
       "title": "뒤에 만들 것 · 단계별",
@@ -201,15 +185,15 @@
     },
     "Stage-rate.dc.html": {
       "x": 0,
-      "y": 15274,
+      "y": 12964,
       "w": 1520,
-      "h": 4375,
+      "h": 6689,
       "title": "프로젝트 · 단계별 · 어긋난 작업의 비율",
       "page": "wire"
     },
     "Head-wire-redo.dc.html": {
       "x": 0,
-      "y": 19789,
+      "y": 19793,
       "w": 2400,
       "h": 130,
       "title": "고른 뒤 다시 그릴 것",
@@ -217,7 +201,7 @@
     },
     "Stage-detail.dc.html": {
       "x": 0,
-      "y": 19999,
+      "y": 20003,
       "w": 1520,
       "h": 1815,
       "title": "단계별 · 상세 칸 열림",
@@ -225,7 +209,7 @@
     },
     "Menu-wide.dc.html": {
       "x": 1600,
-      "y": 19999,
+      "y": 20003,
       "w": 1520,
       "h": 2795,
       "title": "옆 메뉴 · 넓히고 줄이기",
@@ -233,7 +217,7 @@
     },
     "Head-wire-later.dc.html": {
       "x": 0,
-      "y": 22934,
+      "y": 22938,
       "w": 2400,
       "h": 130,
       "title": "새 방향에 아직 안 맞춘 것",
@@ -241,7 +225,7 @@
     },
     "Wire-compare.dc.html": {
       "x": 0,
-      "y": 23144,
+      "y": 23148,
       "w": 1520,
       "h": 2165,
       "title": "후보 견주기 · 프로젝트 비교",
@@ -249,7 +233,7 @@
     },
     "Wire-radar.dc.html": {
       "x": 1600,
-      "y": 23144,
+      "y": 23148,
       "w": 1480,
       "h": 3075,
       "title": "후보 견주기 · 거미줄 그래프",
@@ -257,7 +241,7 @@
     },
     "Wire-gate.dc.html": {
       "x": 3160,
-      "y": 23144,
+      "y": 23148,
       "w": 1924,
       "h": 1800,
       "title": "후보 견주기 · 게이트",
@@ -265,7 +249,7 @@
     },
     "Wire-origin.dc.html": {
       "x": 5164,
-      "y": 23144,
+      "y": 23148,
       "w": 1600,
       "h": 975,
       "title": "후보 견주기 · 규칙은 어디서 왔나",
@@ -273,7 +257,7 @@
     },
     "Wire-version.dc.html": {
       "x": 6844,
-      "y": 23144,
+      "y": 23148,
       "w": 1122,
       "h": 1010,
       "title": "후보 견주기 · 하네스 버전이 바뀐 때",
@@ -281,7 +265,7 @@
     },
     "Wire-mono.dc.html": {
       "x": 8046,
-      "y": 23144,
+      "y": 23148,
       "w": 1520,
       "h": 1715,
       "title": "후보 견주기 · 앱이 여럿인 레포",
@@ -420,7 +404,7 @@
       "y": 0,
       "w": 2400,
       "h": 130,
-      "title": "2026-12-30 · 전체 · 카드의 띠 · 실수 · 작업 한 건의 앞 그림",
+      "title": "2026-12-30 · 전체 · 카드의 띠 · 작업별 · 실수 · 작업 한 건의 앞 그림",
       "page": "past"
     },
     "Home-dash.dc.html": {
@@ -439,8 +423,32 @@
       "title": "12-30 · 카드의 띠 · 두 꼴",
       "page": "past"
     },
-    "Miss-pick.dc.html": {
+    "Card-pick.dc.html": {
       "x": 3200,
+      "y": 210,
+      "w": 1744,
+      "h": 1828,
+      "title": "12-30 · 프로젝트 카드 · 띠의 두 값",
+      "page": "past"
+    },
+    "Card-third.dc.html": {
+      "x": 5024,
+      "y": 210,
+      "w": 1520,
+      "h": 1060,
+      "title": "12-30 · 프로젝트 카드 · 셋째 꼴",
+      "page": "past"
+    },
+    "Flow-first.dc.html": {
+      "x": 6624,
+      "y": 210,
+      "w": 1520,
+      "h": 3775,
+      "title": "12-30 · 후보 · 흐름별",
+      "page": "past"
+    },
+    "Miss-pick.dc.html": {
+      "x": 8224,
       "y": 210,
       "w": 3000,
       "h": 2146,
@@ -448,7 +456,7 @@
       "page": "past"
     },
     "Work-pick.dc.html": {
-      "x": 6280,
+      "x": 11304,
       "y": 210,
       "w": 3000,
       "h": 2968,
@@ -814,9 +822,7 @@
     "Dash-mix.dc.html",
     "Device-view.dc.html",
     "Head-wire-pick.dc.html",
-    "Flow-first.dc.html",
-    "Head-wire-band.dc.html",
-    "Card-pick.dc.html",
+    "Day-view.dc.html",
     "Head-wire-work.dc.html",
     "Work-one.dc.html",
     "Head-wire-miss.dc.html",
@@ -852,6 +858,9 @@
     "Head-past-new.dc.html",
     "Home-dash.dc.html",
     "Band-pick.dc.html",
+    "Card-pick.dc.html",
+    "Card-third.dc.html",
+    "Flow-first.dc.html",
     "Miss-pick.dc.html",
     "Work-pick.dc.html",
     "Head-past-0.dc.html",
