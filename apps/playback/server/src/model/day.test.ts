@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { HookLine } from "../sources/hook-log.ts";
-import type { Deny } from "../sources/rule-log.ts";
+import type { Deny, Judgment } from "../sources/rule-log.ts";
 import type { SessionEvent } from "../sources/session-log.ts";
 import { buildDay } from "./day.ts";
 
@@ -118,6 +118,8 @@ const build = (files: File[], over: Partial<Input> = {}) =>
     hookLines: [],
     titles: new Map(),
     baseBranches: ["main"],
+    judgments: [],
+    now: new Date(2026, 11, 20),
     ...over,
   });
 
@@ -542,6 +544,187 @@ describe("훅에 막힌 행동", () => {
           denies: [deny("a"), deny("b")],
         }),
       ).toEqual([["b", "sample-guard", true]]);
+    });
+  });
+});
+
+describe("도는 작업", () => {
+  const runningOf = (files: File[], minute: number) =>
+    build(files, { now: new Date(at(minute)) }).works.map(
+      ({ key, running }) => [key, running],
+    );
+  const work = (id: string, minute: number, branch: string) => [
+    call(id, minute, { branch }),
+    result(id, minute + 1),
+  ];
+
+  describe("두 작업 가운데 하나만 마지막 행동 뒤 10분이 안 지난 경우", () => {
+    test("그 작업만 돈다", () => {
+      const files = [
+        file([...work("a", 1, "feature/a"), ...work("b", 20, "feature/b")]),
+      ];
+
+      expect(runningOf(files, 25)).toEqual([
+        ["b:feature/a", false],
+        ["b:feature/b", true],
+      ]);
+      expect(runningOf(files, 40)).toEqual([
+        ["b:feature/a", false],
+        ["b:feature/b", false],
+      ]);
+    });
+  });
+
+  describe("부른 지 오래됐지만 결과가 방금 온 경우", () => {
+    test("돈다", () => {
+      const files = [file([call("a", 1), result("a", 30)])];
+
+      expect(runningOf(files, 35)).toEqual([["b:feature/a", true]]);
+    });
+  });
+
+  describe("고른 날 뒤에도 이어서 일하고 있는 경우", () => {
+    test("돈다", () => {
+      const files = [file([call("a", 1), call("next", 2 * 24 * 60)])];
+
+      expect(runningOf(files, 2 * 24 * 60 + 5)).toEqual([
+        ["b:feature/a", true],
+      ]);
+    });
+  });
+
+  describe("방금까지 일했지만 머지한 행동이 있는 경우", () => {
+    test("돌지 않는다", () => {
+      const files = [
+        file([
+          call("merge", 1, { tool: "Bash", tried: ["merge"] }),
+          result("merge", 2),
+          call("after", 3),
+        ]),
+      ];
+
+      expect(runningOf(files, 5)).toEqual([["b:feature/a", false]]);
+    });
+  });
+});
+
+describe("규칙 위반", () => {
+  const judged = (
+    minute: number,
+    over: Partial<Omit<Judgment, "atMs" | "t">> = {},
+  ): Judgment => ({
+    t: iso(minute),
+    atMs: at(minute),
+    repo: "sample-repo",
+    session: "sess-1",
+    stage: "구현",
+    rule: "sample-rule",
+    result: "어김",
+    call: `judge-${minute}`,
+    nth: 1,
+    branch: "feature/a",
+    ...over,
+  });
+  const violationsOf = (judgments: Judgment[], files: File[], over = {}) =>
+    build(files, { judgments, ...over }).violations.map(
+      ({ work, stage, at: time, rule }) => [work, stage, time, rule],
+    );
+  const files = [file([call("a", 1), call("b", 2, { branch: "feature/b" })])];
+
+  describe("그날의 어김 둘과, 어김이 아닌 판정과 다른 날의 어김이 섞인 경우", () => {
+    const judgments = [
+      judged(9, { rule: "later-rule", stage: "계획" }),
+      judged(5),
+      judged(6, { result: "지킴" }),
+      judged(6, { result: "해당없음" }),
+      judged(6, { result: "모름" }),
+      judged(-5),
+      judged(24 * 60),
+    ];
+
+    test("그날의 어김만 때의 차례로, 브랜치의 작업에 붙여 낸다", () => {
+      expect(violationsOf(judgments, files)).toEqual([
+        ["b:feature/a", "implement", iso(5), "sample-rule"],
+        ["b:feature/a", "plan", iso(9), "later-rule"],
+      ]);
+    });
+
+    test("그 작업만 어긋났다고 하고, 훅 막음에는 더하지 않는다", () => {
+      const { works, actions } = build(files, { judgments });
+
+      expect(works.map(({ key, drifted }) => [key, drifted])).toEqual([
+        ["b:feature/a", true],
+        ["b:feature/b", false],
+      ]);
+      expect(actions.flatMap(({ blocks }) => blocks)).toEqual([]);
+    });
+  });
+
+  describe("한 번 부른 판정에서 같은 규칙의 어김이 두 자리에 난 경우", () => {
+    test("하나로 내고, 뒤의 판정에서 지켰어도 남긴다", () => {
+      const twice = [
+        judged(5, { call: "same" }),
+        judged(5, { call: "same" }),
+        judged(8, { result: "지킴" }),
+      ];
+
+      expect(violationsOf(twice, files)).toHaveLength(1);
+    });
+  });
+
+  describe("트랙을 아는 브랜치와 그 브랜치에서 갈라진 브랜치의 판정인 경우", () => {
+    test("트랙의 작업에 붙인다", () => {
+      const over = {
+        hookLines: [hookLine("a", 1, { track: "sample-track" })],
+      };
+
+      expect(
+        violationsOf(
+          [judged(5), judged(6, { branch: "feature/a--part" })],
+          files,
+          over,
+        ).map(([work]) => work),
+      ).toEqual(["t:sample-track", "t:sample-track"]);
+    });
+  });
+
+  describe("브랜치가 없거나 기준 브랜치인 경우", () => {
+    test("그 세션이 판정 앞에 마지막으로 한 행동의 작업에 붙인다", () => {
+      const judgments = [
+        judged(1.5, { branch: null }),
+        judged(5, { branch: "main" }),
+        judged(6, { branch: null, session: null }),
+        judged(0.5, { branch: null }),
+      ];
+
+      expect(violationsOf(judgments, files).map(([work]) => work)).toEqual([
+        null,
+        "b:feature/a",
+        "b:feature/b",
+        null,
+      ]);
+    });
+  });
+
+  describe("이름이 비슷할 뿐인 브랜치이거나, 작업이 그날에 없는 경우", () => {
+    test("작업을 비워 낸다", () => {
+      const other = [
+        file([
+          call("old", -30, { branch: "feature/old" }),
+          call("a", 1),
+          call("b", 2, { branch: "feature/b" }),
+        ]),
+      ];
+
+      expect(
+        violationsOf(
+          [
+            judged(5, { branch: "feature/a2" }),
+            judged(6, { branch: "feature/old" }),
+          ],
+          other,
+        ).map(([work]) => work),
+      ).toEqual([null, null]);
     });
   });
 });

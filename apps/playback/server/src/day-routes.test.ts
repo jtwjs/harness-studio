@@ -21,6 +21,7 @@ import { dayRecords, recordedDay } from "../fixtures/day-records.ts";
 import {
   denyLine,
   hookLine,
+  judgeLine,
   type RecordDirs,
   type Records,
   toolUse,
@@ -338,6 +339,80 @@ describe("하루 경로", () => {
         { work: "t:cart-total", startedAt: at(36, 24), made: ["commit"] },
         { work: "t:cart-total", startedAt: at(39, 56), made: ["pr"] },
       ]);
+    });
+  });
+
+  describe("판정에서 위반이 난 경우", () => {
+    test("그날의 위반을 작업과 같이 내고 훅 막음의 수는 그대로다", async () => {
+      const { violations, actions } = await dayOf(SHOP_DAY);
+      const at = (hour: number, minute: number) =>
+        new Date(2026, 11, 19, hour, minute).toISOString();
+
+      expect(
+        violations.map(({ work, stage, at: time, rule }) => [
+          work,
+          stage,
+          new Date(time).toISOString(),
+          rule,
+        ]),
+      ).toEqual([
+        ["t:cart-total", "implement", at(0, 18), "sample-day-rule"],
+        ["t:cart-total", "implement", at(0, 18), "sample-day-name-rule"],
+        [null, "plan", at(1, 20), "sample-day-rule"],
+      ]);
+      expect(actions.flatMap(({ blocks }) => blocks)).toHaveLength(3);
+    });
+
+    test("적힌 레포 이름보다 세션의 프로젝트를 따르고, 세션이 없을 때만 이름을 본다", async () => {
+      const records = dayRecords(NOW, join(dir, "repos"));
+      const judged = (rule: string, session: string | undefined) =>
+        judgeLine({
+          t: `${DAY}T03:00:00`,
+          repo: "sample-shop",
+          branch: "feature/no-such-work",
+          call: `judge-${rule}`,
+          rule,
+          session,
+        });
+      write({
+        ...records,
+        ruleLog: [
+          judged("in-notes", "day-0005"),
+          judged("in-shop", "day-0004"),
+          judged("no-session", undefined),
+          judged("unknown-session", "nobody"),
+        ],
+      });
+      const rulesOf = async (project: string) =>
+        (await dayOf(`/api/projects/${project}/days/${DAY}`)).violations.map(
+          ({ rule }) => rule,
+        );
+
+      expect(await rulesOf("sample-shop")).toEqual(["in-shop", "no-session"]);
+      expect(await rulesOf("sample-notes")).toEqual(["in-notes"]);
+    });
+  });
+
+  describe("방금까지 일한 작업이 있는 경우", () => {
+    test("그 작업이 돈다고 낸다", async () => {
+      appendFileSync(
+        sessionFile("sample-shop", "day-0004"),
+        `${toolUse({
+          sessionId: "day-0004",
+          cwd: join(dir, "repos", "sample-shop"),
+          gitBranch: "feature/now",
+          call: "toolu_now",
+          timestamp: new Date(NOW.getTime() - 60_000).toISOString(),
+        })}\n`,
+      );
+      const today = await dayOf("/api/projects/sample-shop/days/2026-12-20");
+
+      expect(today.works.map(({ key, running }) => [key, running])).toEqual([
+        ["b:feature/now", true],
+      ]);
+      expect(
+        (await dayOf(SHOP_DAY)).works.filter(({ running }) => running),
+      ).toEqual([]);
     });
   });
 
