@@ -1259,6 +1259,35 @@ describe("타임라인의 키", () => {
     });
   });
 
+  describe("지금 행동을 두고 보는 때를 멀리 옮긴 경우", () => {
+    test("Enter를 누르면 그 행동의 상세를 열고 그 때를 보인다", async () => {
+      const halfMs = 30_000;
+      await openAt(
+        `${SHOP}?work=all&${centeredAt("list-07")}&span=${halfMs * 2}`,
+      );
+      await focusFloor();
+      await userEvent.keyboard("{ArrowRight}");
+      await expectCurrent("list-ask");
+      const askedMs = Number(centeredAt("list-ask").slice(3));
+      const map = await screen.findByRole("slider", { name: "보는 때" });
+      act(() => map.focus());
+      await userEvent.keyboard("{ArrowRight>8/}");
+      await waitFor(() => {
+        expect(Number(searchValue("at")) - askedMs).toBeGreaterThan(halfMs);
+      });
+
+      await focusFloor();
+      await expectCurrent("list-ask");
+      await userEvent.keyboard("{Enter}");
+      await waitFor(() => {
+        expect(searchValue("action")).toBe("list-ask");
+      });
+      expect(Math.abs(Number(searchValue("at")) - askedMs)).toBeLessThanOrEqual(
+        halfMs,
+      );
+    });
+  });
+
   test("타임라인은 초점 자리 하나이고, 지금 행동의 단계와 막힘까지 읽는다", async () => {
     await openAt(`${SHOP}?work=all&${centeredAt("list-09")}`);
     const floor = await focusFloor();
