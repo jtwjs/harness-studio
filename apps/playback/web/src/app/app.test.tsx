@@ -1737,6 +1737,20 @@ describe("고른 작업의 할 일과 이유", () => {
       dayHandlers.workStages("sample-shop", "work-cart", sampleStages),
     );
   const findPanel = () => screen.findByRole("region", { name: "할 일과 이유" });
+  /** 작업의 마지막 행동이 앞날의 끝과 같은 때에 시작하도록 옮긴 하루다. */
+  const dayBefore = () => {
+    const lastMs = Number(centeredAt("cart-08").slice(3));
+    const shiftMs = Date.parse(dayOne?.endedAt ?? "") - lastMs;
+    const shifted: unknown = JSON.parse(
+      JSON.stringify(sampleDay),
+      (_key, value: unknown) =>
+        typeof value === "string" && /^\d{4}-\d{2}-\d{2}T/.test(value)
+          ? new Date(Date.parse(value) + shiftMs).toISOString()
+          : value,
+    );
+
+    return { ...(shifted as typeof sampleDay), day: DAY_BEFORE };
+  };
   const queryPanel = () =>
     screen.queryByRole("region", { name: "할 일과 이유" });
 
@@ -1861,14 +1875,9 @@ describe("고른 작업의 할 일과 이유", () => {
       ).toMatch(/^\d{2}:\d{2} – \d{2}:\d{2}$/);
     });
 
-    test("앞뒤로 이어진 때를 보이고, 누르면 할 일과 이유를 연 채로 그 날의 그 작업을 연다", async () => {
+    test("앞뒤로 이어진 때를 보이고, 누르면 할 일과 이유를 연 채로 그 날의 그 작업을 그때로 연다", async () => {
       serveStages();
-      server.use(
-        dayHandlers.day("sample-shop", DAY_BEFORE, {
-          ...sampleDay,
-          day: DAY_BEFORE,
-        }),
-      );
+      server.use(dayHandlers.day("sample-shop", DAY_BEFORE, dayBefore()));
       await openAt(`${CART}&${centeredAt("cart-08")}`);
       expect(
         await within(await findFloor()).findByRole("button", {
@@ -1892,6 +1901,7 @@ describe("고른 작업의 할 일과 이유", () => {
       ).toBeDefined();
       expect(searchValue("day")).toBe(DAY_BEFORE);
       expect(searchValue("work")).toBe("work-cart");
+      expect(searchValue("at")).toBe(String(Date.parse(dayOne?.endedAt ?? "")));
       expect(await findPanel()).toBeDefined();
     });
   });
