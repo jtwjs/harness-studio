@@ -14,7 +14,7 @@
       "step": 2,
       "name": "words-and-queries",
       "status": "pending",
-      "tdd": false
+      "tdd": true
     },
     {
       "step": 3,

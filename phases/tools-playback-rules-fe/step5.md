@@ -4,7 +4,8 @@
 
 - CLAUDE.md
 - 아래 설계문서는 적힌 칸만 읽는다. 제목을 grep으로 찾아 그 칸의 줄만 열고, 파일을 통째로 열지 않는다. 모자라면 필요한 칸 이름을 하나 더 찾아 연다
-- docs/plans/playback-first-2026-12-29/PRD.md: 「수용 조건」의 AC-127 · AC-128
+- docs/plans/playback-first-2026-12-29/PRD.md: 「수용 조건」의 AC-127 · AC-128 · AC-157
+- docs/plans/playback-first-2026-12-29/ARCHITECTURE.md: 「상태 관리 규약」의 「읽는 중」 띠 줄
 - .claude/rules/frontend.md: 「주소에 담을 상태」 · 「캐시할 것과 안 할 것」 · 「긴 목록」 · 「한 화면에서 요청 여러 개」 · 「로딩 · 빈 결과 · 오류」 · 「사용자 입력 출력」 · 「레이아웃」 행. 값은 여기 베끼지 않는다. 첫 파일을 쓰기 전에 읽는다
 - .claude/rules/design.md: 「화면을 넘는 동작」. 첫 파일을 쓰기 전에 읽는다
 - .claude/design/DESIGN.md · .claude/design/design-system-map.md: 부품 이름 표
@@ -24,17 +25,18 @@
 
 ## 의도
 
-- 채우는 수용 조건: AC-127 · AC-128의 화면 쪽. 실제 서버를 붙인 확인은 붙임 phase가 한다
+- 채우는 수용 조건: AC-127 · AC-128의 화면 쪽과 AC-157. 실제 서버를 붙인 확인은 붙임 phase가 한다
 
 ## 작업
 
 - `apps/playback/web/src/pages/rules/ui/status-notices/`: 띠에 쓸 글을 상태 응답에서 고른다: 읽는 중 · 세션 기록 없음 · 깨진 줄 · 못 읽은 파일 · 훅 기록 폴더 없음. 고르는 계산은 `apps/playback/web/src/pages/rules/model/`에 둔다
+- 「읽는 중」 띠는 목록을 처음 받는 동안에만 그린다. 상태의 `reading`만 보고 그리지 않는다. 목록이 온 뒤에는 상태의 마지막 답이 `reading: true`여도, 창으로 돌아와 둘을 다시 불러도 띠가 없다
 - 규칙 기록 폴더를 못 쓰면 본문 가운데 `Message`로 무엇을 · 왜 · 어떻게와 환경 변수의 이름을 보인다. 폴더의 상태마다 까닭과 할 일이 다르다
 - 서버에 닿지 못하면 본문 가운데 한 번만 말한다. 상태와 목록이 둘 다 실패해도 같은 글이 두 번 나오지 않는다
 - `apps/playback/web/src/pages/rules/ui/list-notes/`: 목록 아래의 줄. 목록에 넣지 않은 훅의 수와 「이름 보기」 · 못 찾은 레포 · 가리지 못한 줄 · 추세 그림의 설명
 - 옆 칸의 읽은 폴더와 덧붙는 글을 상태 응답에서 만든다
 - 상태와 목록은 서로 기대지 않는다. 나란히 부른다. 목록의 `useSuspenseQuery`가 멈춘 동안에도 상태 요청이 나가게, 상태는 목록의 경계 밖에서 읽는다. 한 컴포넌트에서 `useSuspenseQuery` 둘을 이어 부르지 않는다. 이으면 앞 요청이 끝나야 다음 요청이 나간다
-- 테스트: AC-127 · AC-128. 읽는 중 띠가 목록이 온 뒤 사라지는 것은 붙임 phase에서 눈으로 본다
+- 테스트: AC-127 · AC-128 · AC-157. AC-157은 상태가 끝까지 `reading: true`로 답하게 두고 본다
 - 멈춤: `.claude/rules/frontend.md`: 남이 쓴 글(사용자 입력 · 외부 응답 · 로그)을 거르지 않고 HTML로 넣는다. `.claude/rules/design.md`: 없음
 - 예상 냄새: `long_function`: 띠마다 조건과 글을 짝으로 둔 목록에서 고른다
 

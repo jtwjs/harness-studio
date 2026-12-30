@@ -4,7 +4,7 @@
 
 - CLAUDE.md
 - 아래 설계문서는 적힌 칸만 읽는다. 제목을 grep으로 찾아 그 칸의 줄만 열고, 파일을 통째로 열지 않는다. 모자라면 필요한 칸 이름을 하나 더 찾아 연다
-- docs/plans/playback-first-2026-12-29/PRD.md: 「수용 조건」의 AC-2 · AC-40 · AC-51 · AC-71 · AC-72 · AC-135 · AC-143
+- docs/plans/playback-first-2026-12-29/PRD.md: 「수용 조건」의 AC-2 · AC-40 · AC-51 · AC-71 · AC-72 · AC-135 · AC-143 · AC-160
 - docs/plans/playback-first-2026-12-29/ARCHITECTURE.md: 「상태 관리 규약」
 - .claude/rules/frontend.md: 「주소에 담을 상태」 · 「캐시할 것과 안 할 것」 · 「긴 목록」 · 「한 화면에서 요청 여러 개」 · 「로딩 · 빈 결과 · 오류」 · 「사용자 입력 출력」 · 「레이아웃」 행. 값은 여기 베끼지 않는다. 첫 파일을 쓰기 전에 읽는다
 - .claude/rules/design.md: 「화면을 넘는 동작」. 첫 파일을 쓰기 전에 읽는다
@@ -27,18 +27,19 @@
 
 ## 의도
 
-- 채우는 수용 조건: AC-2 · AC-40 · AC-51 · AC-71 · AC-72 · AC-135와 AC-143의 빌드 쪽
+- 채우는 수용 조건: AC-2 · AC-40 · AC-51 · AC-71 · AC-72 · AC-135 · AC-160과 AC-143의 빌드 쪽
 
 ## 작업
 
-- `apps/playback/web/src/routes/`: `__root.tsx` · `rules.tsx`, 그리고 `/`와 모르는 주소를 `/rules`로 보내는 것. `app.tsx`의 `/parts` 갈래는 그대로 라우터보다 먼저 본다
-- `apps/playback/web/src/pages/rules/model/rules-search.ts`: 주소의 스키마. `row`(종류와 id) · `scene` · `kind` · `status` · `sort`. 값은 서버의 열쇠이고 낱말이 아니다. 꼴이 틀린 값은 `.catch()`로 뺀다. 칩 · 차례 · 묶기는 replace, 규칙을 여는 것은 push다
+- 시작 조건: 사용자의 부품 확인 답
+- `apps/playback/web/src/routes/`: step 1이 만든 `__root.tsx`를 채우고 `rules.tsx`를 더한다. 그리고 `/`와 모르는 주소를 `/rules`로 보내는 것. `app.tsx`의 `/parts` 갈래는 그대로 라우터보다 먼저 본다
+- `apps/playback/web/src/pages/rules/model/rules-search.ts`: 주소의 스키마. `row`(종류와 id) · `scene` · `kind` · `status` · `sort`. 값은 서버의 열쇠이고 낱말이 아니다. 꼴이 틀린 값은 `.catch()`로 뺀다. 칩 · 차례 · 묶기 · 장면을 펼치고 접는 것은 replace다. 규칙을 눌러 여는 것만 push다. 그래서 뒤로 가기는 앞의 규칙으로 돌아가고, 처음 연 규칙이면 상세가 닫힌다. 키로 옮기는 것은 step 8이 정한다
 - `apps/playback/web/src/shared/ui/async-boundary/`: `AsyncBoundary`(`pendingFallback` · `rejectedFallback({ error, reset })`)
 - `apps/playback/web/src/pages/rules/ui/rule-list/`: 칩 · 상태 메뉴 · 「상태로 묶기」 · 기준 시각 · 표. `useSuspenseQuery`로 읽는다. 다시 받다 실패하면 앞의 값이 남고 `error`가 같이 온다. 그때 「오래된 값」을 보인다
 - 열 너비는 부품 페이지의 `RULE_LAYOUTS` 값이다. 규칙 화면이 갖고 부품 페이지가 그것을 쓰게 옮기지 않는다(층이 같다). `entities/rule/config/`로 내려 둘이 같이 쓴다. 좁은 창의 「세션 내 재발」 열은 차례 화살표까지 든 너비로 재서 정하고, 넓힌 만큼 최소 너비도 넓힌다
 - `TableRow`와 `RowButton`의 `isSelected`에 같은 값을 준다
 - 기록에 없는 `row`면 그 값을 빼고 목록을 보이고, 화면 위 띠에 알린다. 목록을 받기 전에는 없다고 말하지 않는다
-- 테스트: AC마다 하나. 앞 step의 단위 테스트가 본 계산(차례 · 비율 · 날의 값)을 다시 단언하지 않고, 그 결과가 화면의 자리와 주소에 이어졌는지만 본다. AC-40은 낱말 하나를 바꿔 넣고 화면의 낱말과 주소의 열쇠를 같이 본다. AC-51은 바뀐 주소로 새로 렌더한다. 고른 줄의 `aria-current`도 본다. `app.test.tsx`의 첫 화면 단언은 검증 세션이 「규칙」으로 고친다
+- 테스트: AC마다 하나. 앞 step의 단위 테스트가 본 계산(차례 · 비율 · 날의 값)을 다시 단언하지 않고, 그 결과가 화면의 자리와 주소에 이어졌는지만 본다. AC-40은 낱말 하나를 바꿔 넣고 화면의 낱말과 주소의 열쇠를 같이 본다. AC-51은 바뀐 주소로 새로 렌더한다. AC-160은 까닭의 글이 보이는 것과, 콘솔의 어느 함수에도 받은 값이 넘어가지 않은 것을 둘 다 단언한다. 받은 값에는 다른 데 없는 글자를 넣어 찾는다. 고른 줄의 `aria-current`도 본다. `app.test.tsx`의 첫 화면 단언은 검증 세션이 「규칙」으로 고친다
 - 멈춤: `.claude/rules/frontend.md`: 남이 쓴 글(사용자 입력 · 외부 응답 · 로그)을 거르지 않고 HTML로 넣는다. `.claude/rules/design.md`: 없음
 - 예상 냄새: `duplicated_source_of_truth`: 고른 규칙과 차례를 `useState`에 다시 담지 않는다. `large_class`: 칩 줄과 표를 나눈다
 

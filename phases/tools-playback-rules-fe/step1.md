@@ -28,10 +28,11 @@
 - 서버 `package.json`에 `exports`로 `./contract`만 연다. 화면은 `workspace:*`로 받고, `apps/playback/web/src/shared/api/contract.ts`가 타입만 다시 내보낸다(`export type`). 다른 곳은 서버 패키지를 import 하지 않는다
 - 린트: `src/routes`를 `app` 위의 층으로 더한다. 서버 패키지는 `shared/api`에서 타입으로만 받게 막는다. 블록을 더할 때 앞 블록의 `no-restricted-imports` 패턴을 다시 넣는다. 일부러 어긴 코드 셋(화면에서 서버 import · `shared/api`에서 값 import · `pages`에서 `routes` import)으로 막히는지 보고 지운다. 결과를 끝 메시지에 적는다
 - `vite.config.ts`: 라우터 플러그인을 `react()` 앞에 둔다. `/api`를 `http://127.0.0.1:4310`으로 넘긴다. 값을 글자로만 줘야 Host가 서버의 주소로 바뀌고 서버의 출처 검사를 지난다
-- `src/routeTree.gen.ts`는 생성물이다. prettier와 린트에서 빼고, 커밋한다
+- `apps/playback/web/src/routes/__root.tsx`를 가장 작게 만든다: 옵션 없는 `createRootRoute()`를 `Route`로 내보낸다. 뿌리 파일이 없으면 라우터 플러그인이 라우트 나무를 못 만든다. 화면을 잇는 것은 step 4가 한다. 이 step에서 `app.tsx`는 바꾸지 않아 첫 화면이 그대로다
+- `src/routeTree.gen.ts`는 생성물이다. prettier와 린트에서 빼고, 커밋한다. 이 step의 `build`가 만든 것을 그대로 커밋하고, 라우트 파일을 더하는 step 4에서 다시 만들어 커밋한다
 - `shared/api`의 QueryClient: 재시도를 끈다. 서버가 같은 컴퓨터에 있고 화면마다 재시도 단추가 있다
-- 창으로 돌아온 때를 `focusManager.setEventListener`로 받는다. 기본값은 탭이 가려졌다 보일 때(`visibilitychange`)만 본다. 창 둘을 나란히 두고 오가는 때도 알게 `focus`를 더한다. 다시 받는 동안 보이던 목록을 지우거나 펼친 장면을 접지 않는다
-- 테스트 준비(검증 세션이 넘기기 전에 커밋): `shared/msw/server.ts`, 설정 파일의 `listen` · `resetHandlers` · `close`, 렌더 헬퍼에 라우터를 더한 것
+- 창으로 돌아온 때를 `focusManager.setEventListener`로 받는다. 기본값은 탭이 가려졌다 보일 때(`visibilitychange`)만 본다. 창 둘을 나란히 두고 오가는 때도 알게 `focus`를 더한다. 다시 받는 동안 보이던 목록을 지우거나 펼친 장면을 접지 않고, 보던 자리(스크롤)도 그대로 둔다. 목록과 펼친 장면이 남는 것은 step 7의 테스트(AC-159)가 보고, 스크롤은 붙임 phase가 브라우저에서 본다
+- 테스트 준비(검증 세션이 넘기기 전에 커밋): `apps/playback/web/src/shared/msw/server.ts`와, `apps/playback/web/src/shared/test/setup.ts`의 `listen` · `resetHandlers` · `close`, `vite.config.ts`의 `setupFiles`. 렌더 헬퍼에 라우터를 더하는 것은 라우터가 들어온 뒤 step 4의 테스트 커밋에서 한다
 - 테스트를 먼저 쓰지 않는 까닭: 설정과 의존성만 바꾼다. 흐름은 뒤 step의 통합 테스트가 본다
 - 멈춤: 없음
 - 예상 냄새: 없음: 설정만 바꾼다

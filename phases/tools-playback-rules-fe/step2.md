@@ -4,6 +4,7 @@
 
 - CLAUDE.md
 - 아래 설계문서는 적힌 칸만 읽는다. 제목을 grep으로 찾아 그 칸의 줄만 열고, 파일을 통째로 열지 않는다. 모자라면 필요한 칸 이름을 하나 더 찾아 연다
+- docs/plans/playback-first-2026-12-29/PRD.md: 「수용 조건」의 AC-161
 - docs/plans/playback-first-2026-12-29/ARCHITECTURE.md: 「화면이 부르는 경로」의 첫째 PR 줄 · 「상태 관리 규약」
 - .claude/rules/frontend.md: 「주소에 담을 상태」 · 「캐시할 것과 안 할 것」 · 「긴 목록」 · 「한 화면에서 요청 여러 개」 · 「로딩 · 빈 결과 · 오류」 · 「사용자 입력 출력」 · 「레이아웃」 행. 값은 여기 베끼지 않는다. 첫 파일을 쓰기 전에 읽는다
 - .claude/rules/design.md: 「화면을 넘는 동작」. 첫 파일을 쓰기 전에 읽는다
@@ -20,18 +21,19 @@
 
 ## 의도
 
-- 채우는 수용 조건: 없음. AC-40이 바꿔 볼 낱말 파일과, 뒤 step이 부를 요청을 만든다
+- 채우는 수용 조건: AC-161. AC-40이 바꿔 볼 낱말 파일과, 뒤 step이 부를 요청도 만든다
 
 ## 작업
 
 - `apps/playback/web/src/entities/rule/config/status-words.ts`: 상태 · 까닭 · `next` · `after` · 수 없음의 열쇠에 화면의 낱말을 잇는다. `satisfies Record<<열쇠 타입>, …>`로 빠진 열쇠를 타입 검사가 잡는다. 표시의 종류(`StatusKind`)도 여기서 잇는다. 상태색은 지금 값 그대로다
 - `apps/playback/web/src/shared/api/request.ts`: `requestJson(path, schema)`. 실패는 `RequestError` 하나로 던지고 종류는 셋이다: 답이 없음 · 서버가 준 오류(`ApiErrorKey`) · 답의 꼴이 다름
-- `apps/playback/web/src/shared/api/`의 스키마: 응답 넷을 zod로 검사한다. `satisfies z.ZodType<계약 타입>`으로 계약과 어긋나면 타입 검사가 잡는다. 옛 서버가 떠 있는 채 화면만 새것일 때 그리다가 죽지 않게 한다. 꼴이 다르면 화면은 서버와 화면의 판이 다르다는 까닭과 할 일을 말한다. 글자는 검증 세션이 넘기기 전에 브리프의 전이표에 적는다. 콘솔에는 틀린 칸의 이름만 내고 받은 값은 내지 않는다
+- `apps/playback/web/src/shared/api/`의 스키마: 응답 넷을 zod로 검사한다. 스키마가 내는 타입과 계약 타입이 두 방향으로 다 맞는지 타입 검사가 보게 한다. `satisfies z.ZodType<계약 타입>` 한 방향만 보면, 스키마의 허용 값이 계약보다 적어도 통과하고 정상 답을 거절한다. 옛 서버가 떠 있는 채 화면만 새것일 때 그리다가 죽지 않게 한다. 꼴이 다르면 화면은 서버와 화면의 판이 다르다는 까닭과 할 일을 말한다. 글자는 브리프 「전이표: 규칙 판단 화면」의 표 아래 「까닭은 셋으로 가른다」 줄에 있다. 콘솔에는 틀린 칸의 이름만 내고 받은 값은 내지 않는다
 - `apps/playback/web/src/entities/rule/api/rule-queries.ts`: `all` → `lists` → `list()` → `detail(kind, id)` → `source(call)`, 따로 `status()`. 주소에 넣는 id는 `encodeURIComponent`를 거친다
 - `source`는 `gcTime: 0`이다. 화면은 이것만 `useQuery`로 읽는다. `useSuspenseQuery`는 `gcTime`을 1,000ms 아래로 못 내려, 접은 뒤에도 글이 남는다. 규칙 `fail-boundary`의 예외로 지휘가 받았고 범위는 이 요청 하나다. 이 까닭을 코드 주석 한 줄로 남긴다
-- `status`는 목록을 처음 받는 동안에만 2초마다 다시 묻는다
+- `source`는 창으로 돌아온 때와 다시 이어진 때에 스스로 다시 부르지 않는다. 글은 사용자가 펼친 때만 읽는다
+- `status`는 목록을 처음 받는 동안에만 2초마다 다시 묻는다. 목록이 오면 마지막 답이 `reading: true`여도 멈춘다
 - MSW 핸들러 `apps/playback/web/src/entities/rule/api/rule.msw.ts`는 검증 세션이 넘기기 전에 쓴다
-- 테스트를 먼저 쓰지 않는 까닭: 선언과 그대로 넘기는 요청이다(testing.md §0). 실패의 갈래는 화면의 통합 테스트가 본다
+- 테스트: AC-161. 계약의 열쇠 타입마다 `Record<열쇠, true>`로 값을 빠짐없이 적고(빠지면 타입 검사가 잡는다), 그 값이 든 답을 `requestJson`으로 받아 모두 통과하는지 본다. 낱말 파일과 쿼리 팩토리는 선언이라 테스트하지 않는다(testing.md §0). 실패의 갈래는 화면의 통합 테스트가 본다: 꼴이 다른 답은 step 4의 AC-160과 step 7의 AC-158, 답이 없음은 AC-158
 - 멈춤: 없음
 - 예상 냄새: `duplicated_code`: 응답마다 fetch를 다시 쓰지 않는다. `shotgun_surgery`: 낱말을 두 파일에 두지 않는다
 
