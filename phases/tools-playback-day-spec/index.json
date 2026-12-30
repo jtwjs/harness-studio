@@ -7,8 +7,9 @@
     {
       "step": 1,
       "name": "clean-comments",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "되풀이 주석 13줄을 지우고 5줄을 줄였다. 넘긴 커밋 a5bad2a, 구현 9ce38c9. 테스트 무변경과 통과 판정 둘 다 0. 남긴 줄은 까닭이나 뜻을 말한다"
     },
     {
       "step": 2,
