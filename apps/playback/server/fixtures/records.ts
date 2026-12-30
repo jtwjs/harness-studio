@@ -67,7 +67,18 @@ export type HookLine = {
   detail: string;
   session?: string;
   extra?: string[];
-};
+} & Partial<Record<HookContextCell, string>>;
+/** 줄에 놓이는 차례다. */
+const HOOK_CONTEXT_CELLS = [
+  "call",
+  "origin",
+  "branch",
+  "stage",
+  "stageBy",
+  "mainRepo",
+  "track",
+] as const;
+type HookContextCell = (typeof HOOK_CONTEXT_CELLS)[number];
 
 type SessionLine = {
   sessionId: string;
@@ -87,8 +98,27 @@ export type ToolResult = SessionLine & {
   content?: string | { type: "text"; text: string }[];
 };
 export type UserText = SessionLine & {
+  gitBranch?: string;
   content: string | { type: "text"; text: string }[];
   isMeta?: boolean;
+};
+export type TrackLine = {
+  t: string;
+  at: "트랙";
+  repo: string;
+  track: string;
+  title: string;
+};
+export type StageLine = {
+  t: string;
+  at: "단계";
+  repo: string;
+  track?: string;
+  branch?: string;
+  stage: string;
+  stage_by: string;
+  do: string;
+  why: string;
 };
 
 export type Records = {
@@ -98,20 +128,29 @@ export type Records = {
     project: string;
     session: string;
     lines: string[];
-    subagents?: { agent: string; lines: string[] }[];
+    subagents?: {
+      agent: string;
+      /** 이 에이전트를 맡긴 호출의 번호다. */
+      toolUseId?: string;
+      lines: string[];
+    }[];
   }[];
   repos: { repo: string; ruleFiles: { name: string; text: string }[] }[];
+  workLog?: string[];
 };
 export type RecordDirs = {
   ruleLog: string;
   hookLog: string;
   sessions: string;
   repos: string;
+  /** 폴더가 아니라 파일의 경로다. `Records`에 `workLog`가 없으면 파일도 없다. */
+  workLog: string;
 };
 
 const SAMPLE_REPO = "sample-repo";
 const SAMPLE_SESSION = "sess-0001";
 const SAMPLE_BRANCH = "feature/sample";
+const SAMPLE_TRACK = "sample-track";
 const SAMPLE_CALL = "toolu_sample_0001";
 const SAMPLE_MONTH = "2026-12";
 
@@ -195,13 +234,19 @@ export const hookLine = (over: Partial<HookLine> = {}) => {
     ...over,
   };
   const { at, repo, hook, word, ms, detail, session } = line;
+  const context = HOOK_CONTEXT_CELLS.map((cell) => over[cell]);
+  if (context.some((cell) => cell !== undefined)) {
+    return [at, repo, hook, word, ms, detail, session, ...context, ...extra]
+      .map((cell) => cell ?? "")
+      .join("\t");
+  }
 
   return [at, repo, hook, word, ms, detail, session, ...extra]
     .filter((cell) => cell !== undefined)
     .join("\t");
 };
 
-export const toolUse = (over: Partial<ToolUse> = {}) => {
+const toolUseLine = (over: Partial<ToolUse>) => {
   const { message, call, tool, input, ...line } = {
     ...sessionDefaults,
     gitBranch: SAMPLE_BRANCH,
@@ -213,15 +258,25 @@ export const toolUse = (over: Partial<ToolUse> = {}) => {
     ...over,
   };
 
-  return JSON.stringify({
-    type: "assistant",
+  return {
     ...line,
     message: {
       id: message,
       content: [{ type: "tool_use", id: call, name: tool, input }],
     },
-  });
+  };
 };
+
+export const toolUse = (over: Partial<ToolUse> = {}) =>
+  JSON.stringify({ type: "assistant", ...toolUseLine(over) });
+
+/** 세션 기록에는 같은 호출이 시각 없는 요청 사본으로 한 번 더 실린다. */
+export const copiedToolUse = (over: Partial<ToolUse> = {}) =>
+  JSON.stringify({
+    type: "user",
+    ...toolUseLine(over),
+    timestamp: undefined,
+  });
 
 export const toolResult = (over: Partial<ToolResult> = {}) => {
   const { call, failed, content, ...line } = {
@@ -254,6 +309,30 @@ export const userText = (over: Partial<UserText> = {}) => {
 
   return JSON.stringify({ type: "user", ...line, message: { content } });
 };
+
+export const trackLine = (over: Partial<TrackLine> = {}) =>
+  JSON.stringify({
+    t: "2026-12-01T10:00:00+09:00",
+    at: "트랙",
+    repo: SAMPLE_REPO,
+    track: SAMPLE_TRACK,
+    title: "만든 이름",
+    ...over,
+  });
+
+export const stageLine = (over: Partial<StageLine> = {}) =>
+  JSON.stringify({
+    t: "2026-12-01T10:00:00+09:00",
+    at: "단계",
+    repo: SAMPLE_REPO,
+    track: SAMPLE_TRACK,
+    branch: SAMPLE_BRANCH,
+    stage: "구현",
+    stage_by: "script",
+    do: "만든 할 일",
+    why: "만든 이유",
+    ...over,
+  });
 
 export const ruleFile = (
   lines: { id: string; strength: "must" | "recommended" }[],
@@ -293,6 +372,7 @@ export const writeRecords = (dir: string, records: Records): RecordDirs => {
     hookLog: join(dir, "hook-log"),
     sessions: join(dir, "sessions"),
     repos: join(dir, "repos"),
+    workLog: join(dir, "work-log.jsonl"),
   };
 
   writeByMonth(dirs.ruleLog, "jsonl", records.ruleLog);
@@ -302,11 +382,19 @@ export const writeRecords = (dir: string, records: Records): RecordDirs => {
   for (const { project, session, lines, subagents = [] } of records.sessions) {
     const path = join(dirs.sessions, project, session);
     writeText(`${path}.jsonl`, joinLines(lines));
-    for (const { agent, lines: agentLines } of subagents) {
-      writeText(
-        join(path, "subagents", `agent-${agent}.jsonl`),
-        joinLines(agentLines),
-      );
+    for (const { agent, toolUseId, lines: agentLines } of subagents) {
+      const agentPath = join(path, "subagents", `agent-${agent}`);
+      writeText(`${agentPath}.jsonl`, joinLines(agentLines));
+      if (toolUseId !== undefined) {
+        writeText(
+          `${agentPath}.meta.json`,
+          JSON.stringify({
+            agentType: "sample",
+            description: "sample",
+            toolUseId,
+          }),
+        );
+      }
     }
   }
 
@@ -317,18 +405,20 @@ export const writeRecords = (dir: string, records: Records): RecordDirs => {
     }
   }
 
+  if (records.workLog) writeText(dirs.workLog, joinLines(records.workLog));
+
   return dirs;
 };
 
 const MINUTE_MS = 60_000;
 const DAY_MS = 24 * 60 * MINUTE_MS;
 
-const localSeconds = (date: Date) =>
+export const localSeconds = (date: Date) =>
   new Date(date.getTime() - date.getTimezoneOffset() * MINUTE_MS)
     .toISOString()
     .slice(0, 19);
 
-const localSecondsWithOffset = (date: Date) => {
+export const localSecondsWithOffset = (date: Date) => {
   const offset = -date.getTimezoneOffset();
   const pad = (value: number) => String(value).padStart(2, "0");
   const hours = pad(Math.floor(Math.abs(offset) / 60));
