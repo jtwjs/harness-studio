@@ -7,6 +7,7 @@ import type {
   DayResponse,
   ProjectsResponse,
   SessionPlacesResponse,
+  WorkStagesResponse,
 } from "@/shared/api";
 
 const PROJECT = "sample-shop";
@@ -331,6 +332,47 @@ export const sampleActivity: ActivityResponse = {
   measured: sampleProjects.measured,
 };
 
+/** 장바구니 작업이 사흘에 걸쳤다. */
+export const sampleStages: WorkStagesResponse = {
+  project: PROJECT,
+  work: CART,
+  days: [
+    {
+      day: "2026-11-30",
+      startedAt: "2026-11-30T07:10:00.000Z",
+      endedAt: "2026-11-30T09:40:00.000Z",
+    },
+    { day: DAY, startedAt: at("0:20"), endedAt: at("30:40") },
+    {
+      day: "2026-12-02",
+      startedAt: "2026-12-02T01:10:00.000Z",
+      endedAt: "2026-12-02T01:40:00.000Z",
+    },
+  ],
+  starts: [
+    {
+      stage: "design",
+      at: "2026-11-30T07:10:00.000Z",
+      todo: "합계를 어디서 셀지 정한다",
+      why: "두 화면의 합계가 달랐다",
+    },
+    {
+      stage: "implement",
+      at: "2026-11-30T08:20:00.000Z",
+      todo: "할 일 없음",
+      why: "이유 없음",
+    },
+    {
+      stage: "design",
+      at: at("1:00"),
+      todo: "합계를 서버에서 센다",
+      why: "화면마다 따로 세면 어긋난다",
+    },
+    { stage: "review", at: at("26:00"), todo: "가림", why: "끝을 본다" },
+  ],
+  measured: sampleDay.measured,
+};
+
 export const dayHandlers = {
   projects: (response: ProjectsResponse) =>
     http.get("/api/projects", () => HttpResponse.json(response)),
@@ -343,6 +385,11 @@ export const dayHandlers = {
   activity: (project: string, lastDay: string, response: ActivityResponse) =>
     http.get(
       `/api/projects/${encodeURIComponent(project)}/activity/${lastDay}`,
+      () => HttpResponse.json(response),
+    ),
+  workStages: (project: string, work: string, response: WorkStagesResponse) =>
+    http.get(
+      `/api/projects/${encodeURIComponent(project)}/works/${encodeURIComponent(work)}/stages`,
       () => HttpResponse.json(response),
     ),
 };

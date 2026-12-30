@@ -6,6 +6,7 @@ import {
   type DayResponse,
   type ProjectsResponse,
   type SessionPlacesResponse,
+  type WorkStagesResponse,
 } from "@/shared/api";
 import { server } from "@/shared/msw/server.ts";
 import { dayQueries } from "./day-queries.ts";
@@ -189,5 +190,37 @@ describe("계약이 정한 값이 하나도 빠짐없이 든 하루", () => {
         await client.fetchQuery(dayQueries.activity(PROJECT, DAY)),
       ).toEqual(ACTIVITY);
     });
+  });
+});
+
+describe("고른 작업의 단계", () => {
+  const STAGES: WorkStagesResponse = {
+    project: PROJECT,
+    work: "b:feature/sample",
+    days: [{ day: DAY, startedAt: AT, endedAt: AT }],
+    starts: JUDGED_STAGES.map((stage) => ({
+      stage,
+      at: AT,
+      todo: "할 일",
+      why: "이유",
+    })),
+    measured: MEASURED,
+  };
+
+  test("이름에 빗금이 든 작업도 부르고, 모든 단계를 받아들인다", async () => {
+    server.use(dayHandlers.workStages(PROJECT, STAGES.work, STAGES));
+
+    expect(
+      await createQueryClient().fetchQuery(
+        dayQueries.workStages(PROJECT, STAGES.work),
+      ),
+    ).toEqual(STAGES);
+  });
+
+  test("프로젝트의 것을 무효로 할 때 같이 걸린다", () => {
+    const { queryKey } = dayQueries.workStages(PROJECT, STAGES.work);
+    const prefix = dayQueries.project(PROJECT);
+
+    expect(queryKey.slice(0, prefix.length)).toEqual([...prefix]);
   });
 });

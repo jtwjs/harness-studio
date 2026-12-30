@@ -15,8 +15,9 @@ import {
   sampleDay,
   samplePlaces,
   sampleProjects,
+  sampleStages,
 } from "@/entities/day/api/day.msw.ts";
-import { formatClock, formatClockSeconds } from "@/entities/day";
+import { formatClock, formatClockSeconds, formatMoment } from "@/entities/day";
 import { ruleHandlers } from "@/entities/rule/api/rule.msw.ts";
 import type {
   ActivityResponse,
@@ -206,6 +207,19 @@ const serveActivity = (over: Partial<ActivityResponse> = {}) =>
         })),
       }),
   );
+/** 하루에 끝났고 단계를 적은 줄이 없는 작업이다. */
+const serveNoStages = () =>
+  http.get<{ project: string; work: string }>(
+    "/api/projects/:project/works/:work/stages",
+    ({ params: { project, work } }) =>
+      HttpResponse.json({
+        ...sampleStages,
+        project,
+        work,
+        days: sampleStages.days.slice(1, 2),
+        starts: [],
+      }),
+  );
 const searchValue = (name: string) =>
   new URLSearchParams(window.location.search).get(name);
 
@@ -240,6 +254,7 @@ beforeEach(() => {
     serveEmptyDay("sample-shop", DAY_BEFORE),
     serveEmptyDay("sample-notes", "2026-11-28"),
     serveActivity(),
+    serveNoStages(),
     ruleHandlers.source("list-08", firstSource),
     ruleHandlers.source("list-09", againSource),
   );
@@ -1707,6 +1722,178 @@ describe("기록이 바뀌었다는 알림", () => {
       expect(document.getElementById("action-cart-08")).not.toBeNull();
     });
     expect(screen.queryByText("도는 중")).toBeNull();
+  });
+});
+
+describe("고른 작업의 할 일과 이유", () => {
+  const CART = `${SHOP}?work=work-cart`;
+  const OPEN = "할 일과 이유 보기";
+  const CLOSE = "할 일과 이유 닫기";
+  const moment = (at: string | undefined) => formatMoment(Date.parse(at ?? ""));
+  const [dayOne, dayTwo, dayThree] = sampleStages.days;
+  const [design, implement, designAgain, review] = sampleStages.starts;
+  const serveStages = () =>
+    server.use(
+      dayHandlers.workStages("sample-shop", "work-cart", sampleStages),
+    );
+  const findPanel = () => screen.findByRole("region", { name: "할 일과 이유" });
+  const queryPanel = () =>
+    screen.queryByRole("region", { name: "할 일과 이유" });
+
+  test("누르면 단계마다 시작한 때와 가장 늦은 할 일과 이유를 보이고, 다시 누르면 닫는다", async () => {
+    serveStages();
+    await openAt(CART);
+    const button = await screen.findByRole("button", { name: OPEN });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(queryPanel()).toBeNull();
+    await userEvent.click(button);
+
+    expect(
+      within(await findPanel())
+        .getAllByRole("listitem")
+        .map(plainText),
+    ).toEqual(
+      [
+        `설계 처음 ${moment(design?.at)} 다시 ${moment(designAgain?.at)} 할 일 합계를 서버에서 센다 이유 화면마다 따로 세면 어긋난다`,
+        `구현 ${moment(implement?.at)} 할 일 할 일 없음 이유 이유 없음`,
+        `리뷰 ${moment(review?.at)} 할 일 가림 이유 끝을 본다`,
+      ].map((text) => text.replaceAll(/\s/g, "")),
+    );
+    const close = screen.getByRole("button", { name: CLOSE });
+    expect(close.getAttribute("aria-expanded")).toBe("true");
+    await userEvent.click(close);
+    expect(queryPanel()).toBeNull();
+  });
+
+  test.each([
+    ["할 일 없음", /적지 않고 넘어갔다/],
+    ["이유 없음", /적지 않고 넘어갔다/],
+    ["가림", /비밀값 꼴이라 적지 않았다/],
+  ])("%s에 올리면 뜻을 보인다", async (word, meaning) => {
+    serveStages();
+    await openAt(CART);
+    await press(OPEN);
+    await userEvent.hover(within(await findPanel()).getByText(word));
+
+    expect((await screen.findByRole("tooltip")).textContent).toMatch(meaning);
+  });
+
+  describe("모든 작업을 고른 경우", () => {
+    test("단추를 두지 않고 부르지도 않는다", async () => {
+      let asked = 0;
+      server.use(
+        http.get("/api/projects/:project/works/:work/stages", () => {
+          asked += 1;
+
+          return HttpResponse.json(sampleStages);
+        }),
+      );
+      await openAt(`${SHOP}?work=all`);
+      await findFloor();
+      await act(() => new Promise<void>((done) => setTimeout(done, 50)));
+
+      expect(screen.queryByRole("button", { name: OPEN })).toBeNull();
+      expect(asked).toBe(0);
+    });
+  });
+
+  describe("단계를 적은 줄이 없는 작업으로 바꾼 경우", () => {
+    test("단추와 칸이 없어지고, 돌아오면 열린 채로 보인다", async () => {
+      serveStages();
+      await openAt(CART);
+      await press(OPEN);
+      await findPanel();
+      await pickWork(/^목록에 거르기 더하기/);
+      await waitFor(() => {
+        expect(queryPanel()).toBeNull();
+      });
+      expect(
+        screen.queryByRole("button", { name: /^할 일과 이유/ }),
+      ).toBeNull();
+
+      await pickWork(/^shop-cart-total/);
+      expect(await findPanel()).toBeDefined();
+    });
+  });
+
+  describe("받지 못한 경우", () => {
+    test("까닭을 보이고 바닥은 그대로 두고, 다시 시도하면 단추가 보인다", async () => {
+      serveStages();
+      server.use(
+        http.get(
+          "/api/projects/sample-shop/works/work-cart/stages",
+          () => HttpResponse.json({ error: "unreadable" }, { status: 500 }),
+          { once: true },
+        ),
+      );
+      await openAt(CART);
+      expect(
+        await screen.findByText(/할 일과 이유를 받지 못했다/),
+      ).toBeDefined();
+      expect(await findFloor()).toBeDefined();
+      expect(screen.queryByRole("button", { name: /에서 이어짐$/ })).toBeNull();
+      await press("다시 시도");
+
+      expect(await screen.findByRole("button", { name: OPEN })).toBeDefined();
+      expect(screen.queryByText(/할 일과 이유를 받지 못했다/)).toBeNull();
+    });
+  });
+
+  describe("여러 날에 걸친 작업인 경우", () => {
+    test("작업의 때에 날짜를 쓰고, 날짜 띠에서 그 작업의 날이라고 알린다", async () => {
+      serveStages();
+      await openAt(CART);
+
+      await waitFor(() => {
+        expect(
+          screen.getByRole("button", { name: "이 작업의 때에 맞춤" })
+            .textContent,
+        ).toBe(`${moment(dayOne?.startedAt)} – ${moment(dayThree?.endedAt)}`);
+      });
+      expect(await stripText()).toMatch(/ · 고른 작업의 날$/);
+
+      await pickWork(/^목록에 거르기 더하기/);
+      await waitFor(async () => {
+        expect(await stripText()).not.toMatch(/고른 작업의 날/);
+      });
+      expect(
+        screen.getByRole("button", { name: "이 작업의 때에 맞춤" }).textContent,
+      ).toMatch(/^\d{2}:\d{2} – \d{2}:\d{2}$/);
+    });
+
+    test("앞뒤로 이어진 때를 보이고, 누르면 할 일과 이유를 연 채로 그 날의 그 작업을 연다", async () => {
+      serveStages();
+      server.use(
+        dayHandlers.day("sample-shop", DAY_BEFORE, {
+          ...sampleDay,
+          day: DAY_BEFORE,
+        }),
+      );
+      await openAt(`${CART}&${centeredAt("cart-08")}`);
+      expect(
+        await within(await findFloor()).findByRole("button", {
+          name: `${moment(dayThree?.startedAt)} 에 이어짐`,
+        }),
+      ).toBeDefined();
+      cleanup();
+
+      await openAt(`${CART}&${centeredAt("cart-help-01")}`);
+      await press(OPEN);
+      await userEvent.click(
+        await within(await findFloor()).findByRole("button", {
+          name: `${moment(dayOne?.endedAt)} 에서 이어짐`,
+        }),
+      );
+
+      expect(
+        await within(await findFloor()).findByRole("button", {
+          name: `${moment(dayTwo?.startedAt)} 에 이어짐`,
+        }),
+      ).toBeDefined();
+      expect(searchValue("day")).toBe(DAY_BEFORE);
+      expect(searchValue("work")).toBe("work-cart");
+      expect(await findPanel()).toBeDefined();
+    });
   });
 });
 
