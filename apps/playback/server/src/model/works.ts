@@ -24,10 +24,15 @@ const parentBranchOf = (branch: string) => {
   return at === -1 ? null : branch.slice(0, at);
 };
 
-/** 맡긴 행동을 따라 끝까지 올라간다. 기록이 서로를 가리키면 한 바퀴에서 멈춘다. */
-const createRootOf = (calls: Call[]) => {
+/**
+ * 맡긴 행동을 따라 끝까지 올라간다. 기록이 서로를 가리키면 한 바퀴에서 멈춘다.
+ * 맡긴 행동을 못 찾으면 거기까지 올라간 행동을 내고, 그 행동의 `delegated`는 `null`이 아니다.
+ */
+export const createRootOf = <Linked extends Pick<Call, "call" | "delegated">>(
+  calls: Linked[],
+): ((call: Linked) => Linked) => {
   const callById = new Map(calls.map((call) => [call.call, call]));
-  const climb = (call: Call, passed: Set<string>): Call => {
+  const climb = (call: Linked, passed: Set<string>): Linked => {
     const by = call.delegated?.by ?? null;
     const parent = by === null ? undefined : callById.get(by);
     if (parent === undefined || passed.has(parent.call)) return call;
@@ -35,7 +40,7 @@ const createRootOf = (calls: Call[]) => {
     return climb(parent, new Set([...passed, parent.call]));
   };
 
-  return (call: Call) => climb(call, new Set([call.call]));
+  return (call) => climb(call, new Set([call.call]));
 };
 
 /** 가까운 앞의 트랙을 쓰고, 앞이 없으면 가장 이른 뒤의 것을 쓴다. */
