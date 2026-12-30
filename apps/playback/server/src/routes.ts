@@ -13,6 +13,7 @@ import type {
   SceneSourceResponse,
   SessionPlacesResponse,
   StatusResponse,
+  WorkStagesResponse,
 } from "./contract.ts";
 import { createDayReader, isDay } from "./day-routes.ts";
 import {
@@ -73,13 +74,15 @@ type Body =
   | SessionPlacesResponse
   | DayResponse
   | ActivityResponse
+  | WorkStagesResponse
   | ApiError;
 
 type Unmeasured =
   | Omit<ProjectsResponse, "measured">
   | Omit<SessionPlacesResponse, "measured">
   | Omit<DayResponse, "measured">
-  | Omit<ActivityResponse, "measured">;
+  | Omit<ActivityResponse, "measured">
+  | Omit<WorkStagesResponse, "measured">;
 
 type Route = {
   /** 서버 로그에 쓰는 경로의 꼴이다. */
@@ -545,6 +548,11 @@ const answerActivity = async (
       )
     : refuse("bad-request");
 
+const answerWorkStages = (context: Context, project: string, work: string) =>
+  answerMeasured(context, (logs) =>
+    context.days.readWorkStages(logs, project, work),
+  );
+
 const ROUTES: Route[] = [
   { shape: "/api/status", path: /^\/api\/status$/, answer: answerStatus },
   { shape: "/api/rules", path: /^\/api\/rules$/, answer: answerRules },
@@ -587,6 +595,11 @@ const ROUTES: Route[] = [
     shape: "/api/projects/:project/activity/:day",
     path: /^\/api\/projects\/([^/]+)\/activity\/([^/]+)$/,
     answer: answerActivity,
+  },
+  {
+    shape: "/api/projects/:project/works/:work/stages",
+    path: /^\/api\/projects\/([^/]+)\/works\/([^/]+)\/stages$/,
+    answer: answerWorkStages,
   },
 ];
 

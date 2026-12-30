@@ -392,6 +392,21 @@ export const createIndexQueries = (db: Database) => {
      )
      GROUP BY call ORDER BY atMs, call`,
   );
+  const branchPairs = db.query<
+    { file: string; branch: string },
+    { paths: string }
+  >(
+    `SELECT DISTINCT files.path AS file, events.branch
+     FROM json_each($paths) JOIN files ON files.path = value
+       JOIN events ON events.file = files.id
+     WHERE events.kind = 'call' AND events.branch IS NOT NULL`,
+  );
+  const callFiles = db.query<{ path: string }, { calls: string }>(
+    `SELECT path FROM files WHERE id IN (
+       SELECT events.file FROM json_each($calls) CROSS JOIN events
+       WHERE events.kind = 'call' AND events.call = value
+     )`,
+  );
   /** 파일마다 색인의 첫 줄만 본다. */
   const firstCall = db.query<{ atMs: number | null }, []>(
     `SELECT MIN((
@@ -471,6 +486,10 @@ export const createIndexQueries = (db: Database) => {
       stampOf(path) === null ? null : factsFrom(factsBefore(path, Infinity)),
     callTimesOf: (paths: string[]) =>
       callTimes.all({ paths: JSON.stringify(paths) }),
+    branchesOf: (paths: string[]) =>
+      branchPairs.all({ paths: JSON.stringify(paths) }),
+    filesWith: (calls: string[]) =>
+      callFiles.all({ calls: JSON.stringify(calls) }).map(({ path }) => path),
     firstCallMs: () => firstCall.get()?.atMs ?? null,
     fileOf: (call: string) => callFile.get({ call })?.path ?? null,
     close: () => db.close(),

@@ -11,6 +11,20 @@ type Call = {
 type Work = Omit<DayWork, "drifted" | "unreadAgentFiles" | "running">;
 type WorkName = Pick<Work, "key" | "name" | "nameFrom" | "kind">;
 type Day = { fromMs: number; toMs: number };
+type WorkRecords = {
+  calls: Call[];
+  /** 트랙을 아는 부른 번호만 있다. */
+  trackOfCall: Map<string, string>;
+  /** 트랙에서 이름으로 간다. */
+  titles: Map<string, string>;
+  baseBranches: string[];
+};
+export type PlacedWorks = {
+  workOf: Map<string, string>;
+  /** 행동이 아닌 기록의 작업이다. 그날에 없는 작업일 수 있고, 브랜치로 알 수 없으면 `null`이다. */
+  workOfBranch: (branch: string | null) => string | null;
+};
+type WorkKey = { kind: "track" | "branch" | "session"; name: string };
 
 /** 브랜치 없이 연 폴더의 줄에는 깃이 이 글자를 준다. */
 const NO_BRANCH = "HEAD";
@@ -80,6 +94,49 @@ const trackByBranch = (calls: Call[], tracks: Map<string, string>) =>
     ]),
   );
 
+const KEY_KINDS = new Map<string, WorkKey["kind"]>([
+  ["t", "track"],
+  ["b", "branch"],
+  ["s", "session"],
+]);
+
+/** `DayWork`의 `key`가 아닌 글자면 `null`이다. */
+export const readWorkKey = (key: string): WorkKey | null => {
+  const [mark = "", ...rest] = key.split(":");
+  const kind = KEY_KINDS.get(mark);
+
+  return kind === undefined ? null : { kind, name: rest.join(":") };
+};
+
+/**
+ * `own`의 작업을 정할 때 같이 볼 브랜치다. 앞 이름의 브랜치와 거기서 갈라진 브랜치가 든다.
+ * 기준 브랜치의 작업은 세션마다 정해져 뺀다.
+ */
+export const findRelatedBranches = ({
+  own,
+  known,
+  baseBranches,
+}: {
+  own: string[];
+  known: string[];
+  baseBranches: string[];
+}): string[] => {
+  const isJoinable = (branch: string | null) =>
+    branch !== null && branch !== NO_BRANCH && !baseBranches.includes(branch);
+  const seeds = new Set<string | null>(own.filter(isJoinable));
+  const parents = new Set(
+    [...seeds].map((seed) => seed && parentBranchOf(seed)),
+  );
+
+  return known.filter(
+    (branch) =>
+      isJoinable(branch) &&
+      (seeds.has(branch) ||
+        seeds.has(parentBranchOf(branch)) ||
+        parents.has(branch)),
+  );
+};
+
 const trackWork = (track: string, titles: Map<string, string>): WorkName => {
   const title = titles.get(track);
 
@@ -110,12 +167,7 @@ const createWorkNames = ({
   trackOfCall,
   titles,
   baseBranches,
-}: {
-  calls: Call[];
-  trackOfCall: Map<string, string>;
-  titles: Map<string, string>;
-  baseBranches: string[];
-}) => {
+}: WorkRecords) => {
   const tracks = fillTracks(calls, trackOfCall);
   const branchTracks = trackByBranch(calls, tracks);
 
@@ -160,28 +212,7 @@ const createWorkNames = ({
   };
 };
 
-/**
- * 한 프로젝트의 행동만 받는다. `calls`는 때의 차례이고 부른 번호가 겹치지 않는다.
- * 앞뒤 날로 이어지는지는 받은 행동 안에서만 안다. 읽지 않은 파일의 행동은 모른다.
- */
-export const groupWorks = ({
-  day,
-  ...records
-}: {
-  calls: Call[];
-  /** 트랙을 아는 부른 번호만 있다. */
-  trackOfCall: Map<string, string>;
-  /** 트랙에서 이름으로 간다. */
-  titles: Map<string, string>;
-  baseBranches: string[];
-  /** 끝은 들지 않는다. */
-  day: Day;
-}): {
-  workOf: Map<string, string>;
-  /** 행동이 아닌 기록의 작업이다. 그날에 없는 작업일 수 있고, 브랜치로 알 수 없으면 `null`이다. */
-  workOfBranch: (branch: string | null) => string | null;
-  works: Work[];
-} => {
+const placeCalls = (records: WorkRecords) => {
   const rootOf = createRootOf(records.calls);
   const { workOfCall, workOfLine } = createWorkNames(records);
   const placed = records.calls.map((call) => ({
@@ -189,6 +220,38 @@ export const groupWorks = ({
     atMs: call.atMs,
     work: workOfCall(rootOf(call)),
   }));
+  const works: PlacedWorks = {
+    workOf: new Map(placed.map(({ call, work }) => [call, work.key])),
+    workOfBranch: (branch) => workOfLine({ branch })?.key ?? null,
+  };
+
+  return { placed, ...works };
+};
+
+/** 날을 가르지 않고 작업만 정한다. 받는 값은 `groupWorks`와 같다. */
+export const placeWorks = (
+  records: Omit<WorkRecords, "titles">,
+): PlacedWorks => {
+  const { workOf, workOfBranch } = placeCalls({
+    ...records,
+    titles: new Map(),
+  });
+
+  return { workOf, workOfBranch };
+};
+
+/**
+ * 한 프로젝트의 행동만 받는다. `calls`는 때의 차례이고 부른 번호가 겹치지 않는다.
+ * 앞뒤 날로 이어지는지는 받은 행동 안에서만 안다. 읽지 않은 파일의 행동은 모른다.
+ */
+export const groupWorks = ({
+  day,
+  ...records
+}: WorkRecords & {
+  /** 끝은 들지 않는다. */
+  day: Day;
+}): PlacedWorks & { works: Work[] } => {
+  const { placed, workOf, workOfBranch } = placeCalls(records);
   const byWork = Map.groupBy(placed, ({ work }) => work.key);
   const inDay = placed.filter(
     ({ atMs }) => atMs >= day.fromMs && atMs < day.toMs,
@@ -196,8 +259,8 @@ export const groupWorks = ({
   const dayKeys = new Set(inDay.map(({ work }) => work.key));
 
   return {
-    workOf: new Map(placed.map(({ call, work }) => [call, work.key])),
-    workOfBranch: (branch) => workOfLine({ branch })?.key ?? null,
+    workOf,
+    workOfBranch,
     works: [...dayKeys].flatMap((key) => {
       const own = byWork.get(key) ?? [];
 

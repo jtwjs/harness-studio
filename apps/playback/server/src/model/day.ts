@@ -98,6 +98,23 @@ const ownCalls = (files: ReadFile[]): OwnedCall[] => {
   );
 };
 
+/** `calls`는 겹친 부른 번호를 하나로 줄인 것이고 때의 차례다. */
+export const gatherCalls = (files: AgentFile[], hookLines: HookLine[]) => {
+  const readFiles = orderFiles(files);
+  const calls = ownCalls(readFiles);
+  const known = new Set(calls.map(({ call }) => call));
+  const ownLines = hookLines.filter(
+    ({ call }) => call !== null && known.has(call),
+  );
+  const trackOfCall = new Map(
+    ownLines.flatMap(({ call, track }) =>
+      call === null || track === null ? [] : [[call, track] as const],
+    ),
+  );
+
+  return { readFiles, calls, ownLines, trackOfCall };
+};
+
 const resultsByCall = (files: ReadFile[]): Map<string, ResultEvent> =>
   firstBy(
     files.flatMap(({ events }) =>
@@ -324,19 +341,11 @@ export const buildDay = ({
   now: Date;
 }): Omit<DayResponse, "measured"> => {
   const range = dayRangeOf(day);
-  const readFiles = orderFiles(files);
-  const calls = ownCalls(readFiles);
+  const { readFiles, calls, ownLines, trackOfCall } = gatherCalls(
+    files,
+    hookLines,
+  );
   const results = resultsByCall(readFiles);
-
-  const known = new Set(calls.map(({ call }) => call));
-  const ownLines = hookLines.filter(
-    ({ call }) => call !== null && known.has(call),
-  );
-  const trackOfCall = new Map(
-    ownLines.flatMap(({ call, track }) =>
-      call === null || track === null ? [] : [[call, track] as const],
-    ),
-  );
 
   const { workOf, workOfBranch, works } = groupWorks({
     calls,
