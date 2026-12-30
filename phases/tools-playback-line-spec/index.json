@@ -14,9 +14,9 @@
     {
       "step": 2,
       "name": "line-records",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 48bf48c"
+      "summary": "테스트 964d61b · 만든 기록에 커밋 · PR · 위반 · 여러 날의 단계를 더했다"
     }
   ]
 }
