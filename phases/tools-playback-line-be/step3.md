@@ -18,7 +18,7 @@
 
 ## 작업
 
-- `apps/playback/server/src/sources/session-index.ts`: `openSessionIndex({ config, repoRoots })`가 색인을 연다. 저장소는 `bun:sqlite`이고 파일은 자료 폴더의 `session-index.sqlite`다. 폴더는 0700, 파일과 곁에 생기는 파일은 0600이다
+- `apps/playback/server/src/sources/session-index.ts`: `openSessionIndex({ config, repoRoots })`가 색인을 연다. 저장소는 `bun:sqlite`이고 파일은 자료 폴더의 `session-index.sqlite`다. 폴더는 0700, 파일과 곁에 생기는 파일은 0600이다. 이미 있는 폴더의 권한은 바꾸지 않는다
 - 내는 것:
 
 ```ts
@@ -28,11 +28,10 @@ type SessionIndex = {
   /** 목록에 없는 파일을 색인에서 뺀 뒤 남은 파일을 모두 맞춘다. */
   refreshAll: (files: string[]) => Promise<void>;
   eventsOf: (file: string) => SessionEvents | null;
-  factsOf: (
-    file: string,
-  ) => { startFolder: string | null; briefFile: string | null } | null;
+  factsOf: (file: string) => FirstFacts | null;
   /** 겹친 부른 번호는 가장 이른 때 하나다. */
   callTimesOf: (files: string[]) => { call: string; atMs: number }[];
+  /** 여러 파일에 있으면 가장 이른 때의 파일이다. */
   fileOf: (call: string) => string | null;
   state: () => StatusResponse["index"];
   close: () => void;
@@ -41,8 +40,11 @@ type SessionIndex = {
 
 - 파일마다 경로 · 크기 · 고친 때 · 추리는 코드의 판 · 다 읽은 마지막 줄의 끝 자리 · 그 자리 바로 앞 바이트의 지문 · 깨진 줄의 수를 적는다. 행동 · 결과 · 지시는 줄마다 하나이고 파일과 때로 찾게 한다
 - 커졌고 지문이 같으면 끝 자리부터 이어 읽는다. 지문이 다르거나 작아졌거나 코드의 판이 다르면 그 파일의 줄을 지우고 처음부터 읽는다. 줄바꿈이 없는 마지막 줄은 끝 자리에 넣지 않는다. 읽을 수 있는 꼴이면 값은 내되, 다음에 다시 읽어도 한 번만 센다
+- 크기와 고친 때가 같은 파일은 읽지 않는다. 크기는 같고 고친 때만 다르면 처음부터 읽는다
+- `eventsOf`와 `factsOf`는 같은 파일을 `readSession`과 `readFirstFacts`로 읽은 값과 같다. 이어 읽어도 같다(같은 호출이 붙은 줄에 다시 있어도 한 번이고, 사람의 첫 글이 뒤에 붙으면 지시문 이름이 그때 생긴다). 맞춘 적이 없는 파일은 `null`이다
+- `state()`: `refreshAll`이 한 번 끝나기 전에는 `building`이다. `totalFiles`는 넘겨받은 파일의 수이고 `readFiles`는 그 가운데 맞춰 본 수다(못 읽은 파일도 센다). 한 번 끝난 뒤에는 다시 맞추는 동안에도 `ready`다
 - 파일 하나를 고치는 것은 트랜잭션 하나다. 읽다 실패한 파일은 앞의 값을 버리고 `null`이다
-- 색인 파일이 깨졌거나 표의 꼴이 다르면 지우고 다시 만든다. 자료 폴더가 레포나 기록 폴더 안이거나 쓸 수 없으면 같은 코드로 `:memory:`에 두고 `problem`에 까닭을 준다. 서버는 켜 둔다
+- 색인 파일이 깨졌거나 표의 꼴이 다르면 지우고 다시 만든다. 다른 서버가 쓰는 중이라 잠긴 것은 깨진 것이 아니니 지우지 않고 기다린다. 자료 폴더가 레포나 기록 폴더 안이거나 쓸 수 없으면 같은 코드로 `:memory:`에 두고 `problem`에 까닭을 준다. 서버는 켜 둔다
 - 담는 것은 이 PR이 쓰는 값뿐이다: `SessionEvents`의 칸, 시작 폴더, 지시문 파일 이름. 명령 원문 · 도구 결과 · 지시 글 · 답 글은 어느 칸에도 두지 않는다(R-8). 할 일과 이유, 단계도 두지 않는다
 - `readSession`이 줄에서 값을 추리는 코드를 색인도 쓴다. 자리부터 읽는 길을 `readLines`에 더한다
 - `bun:sqlite`의 쓰는 법은 Context7의 `/oven-sh/bun`에서 먼저 본다. `strict`를 켠다
