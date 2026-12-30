@@ -21,9 +21,13 @@
 
 ## 작업
 
-- `entities/day/model/use-change-events.ts`: 타임라인이 열려 있는 동안 `/api/events` 하나를 듣는다. 받은 값은 스키마로 검증한다. 연 프로젝트가 들었으면 그 프로젝트의 하루 · 날마다의 수 · 작업의 단계를 무효로 한다. 도는 요청이 있으면 끝난 뒤 한 번만 더 부른다. 다시 이어지면 한 번 무효로 한다
+- `entities/day/model/use-change-events.ts`: 타임라인이 열려 있는 동안 `/api/events` 하나를 듣는다. 받은 값은 스키마로 검증한다. 연 프로젝트가 들었으면 그 프로젝트의 하루 · 날마다의 수 · 작업의 단계를 무효로 한다. 도는 요청이 있으면 끝난 뒤 한 번만 더 부른다. 다시 이어지면 한 번 무효로 한다. 처음 이어진 때는 하지 않는다. 처음 받는 중일 때 온 알림도 버리지 않고, 받은 뒤 한 번 더 부른다
+- `new EventSource("/api/events")`와 `addEventListener`(`open` · `change` · `error`)를 쓴다. 테스트의 가짜(`shared/test/event-source.ts`)가 그 꼴이다. 끊기면 브라우저가 스스로 다시 잇는다. 서버가 오류로 답해 닫힌 채 끝났으면(`readyState`가 `CLOSED`) 1초 뒤 새로 연다. 타임라인을 떠나면 닫는다. 꼴이 틀린 값은 버린다
 - 도는 작업의 마지막 네모 끝에 세로 점선과 「도는 중」을 둔다. 지금 때는 답의 `measured.readAt`이다
-- 화면이 하루의 끝에 있으면 새 행동을 따라간다. 옮겼거나 네모를 골랐으면 멈추고 「새 행동 N개」 단추를 바닥 오른쪽에 둔다. 누르면 끝으로 간다. 따라갈지 가르는 것은 `apps/playback/web/src/pages/timeline/model/follow-end.ts`의 순수 함수다
+- 화면이 하루의 끝에 있으면 새 행동을 따라간다. 옮겼거나 네모를 골랐으면 멈추고 「새 행동 N개」 단추를 바닥 오른쪽에 둔다. 누르면 끝으로 간다. 따라갈지 가르는 것은 `apps/playback/web/src/pages/timeline/model/follow-end.ts`의 순수 함수 `followEnd({ starts, seenMs, view, hasSelected }): { follows: boolean; newCount: number }`다
+  - `starts`는 고른 작업(「모든 작업」이면 모두)의 행동이 시작한 때들, `seenMs`는 앞에 본 마지막 행동의 때, `view`는 보이는 처음과 끝(`{ startMs, endMs }`)이다
+  - 「화면이 하루의 끝에 있다」는 `seenMs`가 보인다는 뜻이다. 새 행동이 있고 끝에 있고 고른 행동이 없으면 `follows`가 `true`다. 따라갈 때와 마지막 행동이 이미 보일 때의 `newCount`는 0이다
+  - 마지막 행동이 보이거나 끝으로 갔으면 그 때를 본 것으로 친다. 고른 작업을 바꾸면 그 작업의 마지막 때부터 다시 센다. 끄는 중에는 옮기지 않는다
 - 알림으로 다시 받는 동안에는 「받는 중」을 보이지 않는다. 보던 때 · 고른 행동 · 굴린 자리는 그대로다. 다시 받기가 실패하면 있던 「오래된 값」의 줄을 쓴다
 - 멈춤: .claude/rules/frontend.md: 남이 쓴 글(사용자 입력 · 외부 응답 · 로그)을 거르지 않고 HTML로 넣는다. .claude/rules/design.md: 없음
 - 예상 냄새: `mutable_data`: 새 행동의 수는 앞에 본 마지막 때와 지금 답에서 센다
