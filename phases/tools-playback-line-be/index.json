@@ -29,8 +29,9 @@
     {
       "step": 4,
       "name": "readers-on-index",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 e1bbe0f · 하루 · 목록 · [장치]가 메모리 대신 색인에서 읽는다"
     },
     {
       "step": 5,
