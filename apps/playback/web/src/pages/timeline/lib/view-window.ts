@@ -23,8 +23,9 @@ export type Viewport = {
   lengthMs: (view: TimelineView) => number;
   zoomIn: (view: TimelineView) => TimelineView;
   zoomOut: (view: TimelineView) => TimelineView;
+  /** `edgeX`의 폭을 양옆에 남긴다. */
   fitDay: () => TimelineView;
-  /** `sides`의 폭을 양옆에 남긴다. */
+  /** `sides`와 `edgeX` 가운데 넓은 폭을 양옆에 남긴다. */
   fitRange: (range: TimeSpan) => TimelineView;
   /** `dx`는 손이 오른쪽으로 옮긴 거리다. */
   panBy: (view: TimelineView, dx: number) => TimelineView;
@@ -49,6 +50,7 @@ interface ViewportOptions {
   /** 바닥의 폭이다. 0보다 크다. */
   viewX: number;
   sides?: ViewSides;
+  edgeX?: number;
 }
 
 const clamp = (value: number, min: number, max: number) =>
@@ -66,6 +68,7 @@ export const createViewport = ({
   foldX,
   viewX,
   sides = NO_SIDES,
+  edgeX = 0,
 }: ViewportOptions): Viewport => {
   const scaleOf = ({ minuteX }: Pick<TimelineView, "minuteX">) =>
     createTimeScale({ spans, foldAfterMs, foldX, minuteX });
@@ -113,9 +116,13 @@ export const createViewport = ({
     };
   };
 
-  const dayView = fit(day, NO_SIDES);
+  const rangeSides = {
+    beforeX: Math.max(sides.beforeX, edgeX),
+    afterX: Math.max(sides.afterX, edgeX),
+  };
+  const dayView = fit(day, { beforeX: edgeX, afterX: edgeX });
   const dayLengthMs = lengthMs(dayView);
-  const longestMs = lengthMs(fit(day, sides));
+  const longestMs = lengthMs(fit(day, rangeSides));
   const stepsMs = [
     ...LENGTH_STEPS_MS.filter((step) => step < dayLengthMs),
     dayLengthMs,
@@ -152,7 +159,7 @@ export const createViewport = ({
         stepsMs.find((step) => step > lengthMs(view) + SAME_LENGTH_MS),
       ),
     fitDay: () => dayView,
-    fitRange: (range) => fit(range, sides),
+    fitRange: (range) => fit(range, rangeSides),
     panBy: (view, dx) => {
       const { toX, toMs } = scaleOf(view);
 

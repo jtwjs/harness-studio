@@ -1,5 +1,6 @@
 import {
   FIRST_LENGTH_MS,
+  FIT_EDGE_X,
   FOLD_X,
   FULL_FLOOR_X,
   IDLE_LIMIT_MS,
@@ -44,6 +45,7 @@ export const frameBoard = ({
     foldX: FOLD_X,
     viewX,
     sides,
+    edgeX: FIT_EDGE_X,
   });
 
   return { viewport, view: viewport.openAt(centerMs, lengthMs), viewX };
@@ -76,6 +78,17 @@ export const visibleSpan = ({
   return {
     startMs: wholeSecond(toMs(centerX - viewX / 2)),
     endMs: wholeSecond(toMs(centerX + viewX / 2)),
+  };
+};
+
+/** 보이는 처음과 끝에서 하루를 벗어난 때를 뺀 것이다. */
+export const visibleInDay = (frame: BoardFrame): TimeSpan => {
+  const { startMs, endMs } = visibleSpan(frame);
+  const day = frame.viewport.scaleOf(frame.view);
+
+  return {
+    startMs: Math.max(startMs, day.startMs),
+    endMs: Math.min(endMs, day.endMs),
   };
 };
 

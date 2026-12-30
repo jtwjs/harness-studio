@@ -17,7 +17,7 @@ import {
 } from "./board-marks";
 import { type BoardSeam, placeSeams } from "./board-seams.ts";
 import { openWindow } from "./board-window.ts";
-import { type BoardFrame, visibleSpan } from "./board-frame.ts";
+import { type BoardFrame, visibleInDay } from "./board-frame.ts";
 import type { DayBoard } from "./day-board.ts";
 import { listWorks } from "./day-works.ts";
 import type { NextDay } from "./work-days.ts";
@@ -49,7 +49,7 @@ export type RunningEnd = {
 };
 
 export type BoardScene = {
-  /** 보이는 처음과 끝이다. */
+  /** 보이는 처음과 끝이고 하루를 벗어나지 않는다. */
   startMs: number;
   endMs: number;
   /** 보이는 때에 접은 틈이 걸친다. */
@@ -127,7 +127,7 @@ export const placeScene = ({
   const seams = pickedSpan ? placeSeams(nextDays, pickedSpan, window) : [];
 
   return {
-    ...visibleSpan(frame),
+    ...visibleInDay(frame),
     hasFoldInView: folds.some(({ x, widthX }) => window.isVisible(x, widthX)),
     ticks: placeTicks({
       scale,

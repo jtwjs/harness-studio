@@ -57,6 +57,7 @@
 | `DayStrip`(날짜 띠) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/day-strip/` |
 | `MiniMap`(작은 지도) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/mini-map/` |
 | `MadeMark` · `MadeSign`(커밋 · PR 표시) | `Parts-light` · `Parts-dark` | `pages/timeline/ui/made-mark/` · `pages/timeline/ui/made-sign/` |
+| `DeviceCounts`(위의 줄의 장치 표시와 수) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/device-counts/` |
 | `DaySeam`(이어짐 칸) | `Parts-light` · `Parts-dark` | `pages/timeline/ui/day-seam/` |
 
 ### 새 부품
@@ -67,7 +68,6 @@
 | --- | --- | --- | --- |
 | 화면 머리의 기간 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 작은 탭 | | `Parts-light` · `Parts-dark` | 아직 없음 |
-| 장치 표시와 수 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 종류 고르기 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 시간 막대 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음. `TrendBars`를 대신한다 |
 | 바닥선 아래 눈금 | | `Parts-light` · `Parts-dark` | 아직 없음 |

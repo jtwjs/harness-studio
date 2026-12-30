@@ -44,3 +44,12 @@ export const countInstructions = (
   workKey === null
     ? instructions.length
     : instructions.filter(({ work }) => work === workKey).length;
+
+/** `workKey`가 `null`이면 작업을 모르는 위반까지 센다. */
+export const countViolations = (
+  violations: DayResponse["violations"],
+  workKey: string | null,
+): number =>
+  workKey === null
+    ? violations.length
+    : violations.filter(({ work }) => work === workKey).length;

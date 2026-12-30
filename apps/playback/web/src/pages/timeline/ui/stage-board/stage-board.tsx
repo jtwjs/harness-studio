@@ -33,7 +33,7 @@ import { ActionLines } from "../action-lines";
 import { BlockMark } from "../block-mark";
 import { BoardLegend } from "../board-legend";
 import { DaySeam } from "../day-seam";
-import { HookBlocks } from "../hook-blocks";
+import { DeviceCounts } from "../device-counts";
 import { MadeMark } from "../made-mark";
 import { MarkLines } from "../mark-lines";
 import { MapPicture } from "../mini-map";
@@ -174,7 +174,7 @@ export const StageBoard = ({
 
   return (
     <MovingBoard
-      blocks={<HookBlocks actions={day.actions} workKey={workKey} />}
+      deviceCounts={<DeviceCounts day={day} workKey={workKey} />}
       controls={
         frame &&
         scene && (

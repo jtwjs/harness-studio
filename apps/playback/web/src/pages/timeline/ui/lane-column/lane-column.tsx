@@ -52,11 +52,7 @@ export const LaneColumn = ({
             {count && (
               <LaneCount>{`행동 ${withCommas(count.actions)}`}</LaneCount>
             )}
-            {count && count.blocks > 0 && (
-              <span className="basis-full pl-4.5 text-label whitespace-nowrap text-ink-body">
-                {`막힘 ${withCommas(count.blocks)}`}
-              </span>
-            )}
+            {count && <DeviceLine {...count} />}
             {count === null && (
               <span className="basis-full pl-4.5 text-label whitespace-nowrap text-ink-mute">
                 단계 기록 없음
@@ -97,6 +93,23 @@ const LaneCount = ({ children }: { children: string }) => (
     {children}
   </span>
 );
+
+const DeviceLine = ({
+  blocks,
+  violations,
+}: {
+  blocks: number;
+  violations: number;
+}) =>
+  blocks + violations > 0 && (
+    <span className="flex basis-full flex-col pl-4.5 text-label whitespace-nowrap text-ink-body wide:block">
+      {blocks > 0 && <span>{`막힘 ${withCommas(blocks)}`}</span>}
+      {blocks > 0 && violations > 0 && (
+        <span className="hidden wide:inline"> · </span>
+      )}
+      {violations > 0 && <span>{`위반 ${withCommas(violations)}`}</span>}
+    </span>
+  );
 
 const FlagIcon = () => (
   <svg aria-hidden width={10} height={12} className="shrink-0 fill-ink">

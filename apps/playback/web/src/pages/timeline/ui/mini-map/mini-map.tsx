@@ -11,7 +11,7 @@ import { formatClock } from "@/entities/day";
 import { cn } from "@/shared/lib/cn";
 
 import { layMapWindow } from "../../lib/map-layout";
-import { type BoardFrame, visibleSpan } from "../../model/board-frame";
+import { type BoardFrame, visibleInDay } from "../../model/board-frame";
 
 /** 화살표 하나에 바닥의 폭을 이만큼 옮긴다. */
 const KEY_STEP = 1 / 4;
@@ -113,7 +113,7 @@ const MapWindow = ({
   handlers,
   children,
 }: MapWindowProps) => {
-  const { startMs, endMs } = visibleSpan(frame);
+  const { startMs, endMs } = visibleInDay(frame);
   const { x, widthX } = layMapWindow({
     map: map.viewport.scaleOf(map.view),
     floor: frame.viewport.scaleOf(frame.view),

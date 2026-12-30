@@ -22,7 +22,7 @@ import { MapPlace, MiniMap } from "../mini-map";
 import { StageLanes } from "../stage-lanes";
 
 interface MovingBoardProps {
-  blocks: ReactNode;
+  deviceCounts: ReactNode;
   controls: ReactNode;
   /** 바닥의 바로 위에 둔다. */
   panel: ReactNode;
@@ -58,7 +58,7 @@ interface MovingBoardProps {
 }
 
 export const MovingBoard = ({
-  blocks,
+  deviceCounts,
   controls,
   panel,
   notes,
@@ -127,7 +127,7 @@ export const MovingBoard = ({
 
   return (
     <DayRows
-      blocks={blocks}
+      deviceCounts={deviceCounts}
       controls={controls}
       panel={panel}
       footer={
