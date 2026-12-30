@@ -28,6 +28,7 @@ import type {
   ApiError,
   DayResponse,
   ProjectsResponse,
+  SessionPlacesResponse,
   StatusResponse,
 } from "./contract.ts";
 import { createPlayback } from "./routes.ts";
@@ -162,6 +163,108 @@ describe("프로젝트 목록 경로", () => {
   describe("임시 폴더에서 시작한 세션만 있는 경우", () => {
     test("프로젝트를 내지 않는다", async () => {
       expect(await projectsOf(handlerWith({ tempRoots: [dir] }))).toEqual([]);
+    });
+  });
+});
+
+describe("지워진 폴더에서 시작한 세션이 있는 경우", () => {
+  const sessionIn = (
+    session: string,
+    folder: string,
+    { at, calls }: { at: Date; calls: string[] },
+  ) => ({
+    project: session,
+    session,
+    lines: [
+      userText({ sessionId: session, cwd: folder }),
+      ...calls.map((call) =>
+        toolUse({
+          sessionId: session,
+          cwd: folder,
+          timestamp: at.toISOString(),
+          call,
+          message: `msg_${call}`,
+        }),
+      ),
+    ],
+  });
+  const placesOf = async (handler = handlerWith()) =>
+    (await ask<SessionPlacesResponse>("/api/session-places", handler)).body;
+  const GUESSED_CALLS = ["call-guess-1", "call-guess-2"];
+
+  beforeEach(() => {
+    const records = dayRecords(NOW, join(dir, "repos"));
+    write({
+      ...records,
+      sessions: [
+        ...records.sessions,
+        sessionIn("gone-guess", join(dir, "old", "sample-shop-cart"), {
+          at: new Date(2026, 11, 19, 20),
+          calls: GUESSED_CALLS,
+        }),
+        sessionIn("gone-lost-1", join(dir, "old", "cart"), {
+          at: new Date(2026, 11, 10, 9),
+          calls: ["call-lost-1", "call-lost-2"],
+        }),
+        sessionIn("gone-lost-2", join(dir, "old", "cart"), {
+          at: new Date(2026, 11, 11, 9),
+          calls: ["call-lost-2", "call-lost-3"],
+        }),
+      ],
+    });
+  });
+
+  test("이름으로 짐작한 세션의 행동은 그 프로젝트의 하루에 든다", async () => {
+    const calls = (await dayOf(SHOP_DAY)).actions.map(({ call }) => call);
+
+    expect(GUESSED_CALLS.filter((call) => calls.includes(call))).toEqual(
+      GUESSED_CALLS,
+    );
+  });
+
+  test("어느 프로젝트인지 모르는 세션을 프로젝트로 내지 않는다", async () => {
+    expect((await projectsOf()).map(({ key }) => key)).toEqual([
+      "sample-notes",
+      "sample-shop",
+    ]);
+  });
+
+  test("짐작한 세션의 수를 프로젝트마다 내고, 모르는 세션의 수 · 행동의 수 · 마지막 날을 낸다", async () => {
+    const { guessed, unknown } = await placesOf();
+
+    expect(guessed).toEqual([{ project: "sample-shop", sessions: 1 }]);
+    expect(unknown).toEqual({
+      sessions: 2,
+      actions: 3,
+      lastDay: "2026-12-11",
+    });
+  });
+
+  test("폴더의 경로를 싣지 않는다", async () => {
+    expect(JSON.stringify(await placesOf())).not.toContain("cart");
+  });
+
+  describe("시험 세션뿐인 경우", () => {
+    test("모르는 세션을 0으로 내고 마지막 날을 비운다", async () => {
+      const places = await placesOf(handlerWith({ tempRoots: [dir] }));
+
+      expect(places.guessed).toEqual([]);
+      expect(places.unknown).toEqual({
+        sessions: 0,
+        actions: 0,
+        lastDay: null,
+      });
+    });
+  });
+
+  describe("세션 기록 폴더를 읽지 못하는 경우", () => {
+    test("0이 아니라 읽지 못했다고 답한다", async () => {
+      expect(
+        await ask<ApiError>(
+          "/api/session-places",
+          handlerWith({ sessionLogDir: join(dir, "missing") }),
+        ),
+      ).toEqual({ status: 500, body: { error: "unreadable" } });
     });
   });
 });

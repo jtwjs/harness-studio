@@ -6,10 +6,12 @@ type Placed = Parameters<typeof placeSessions>[0][number];
 const SHOP = "/work/sample-shop";
 const OTHER_SHOP = "/other/sample-shop";
 const NOTES = "/work/notes";
+const HOME = "/home/sample-shop";
 
 const started = (session: string, over: Partial<Placed> = {}): Placed => ({
   session,
   folder: SHOP,
+  folderExists: true,
   clone: SHOP,
   mainRepos: [],
   test: false,
@@ -80,72 +82,128 @@ describe("프로젝트의 이름 짓기", () => {
 });
 
 describe("세션을 프로젝트에 놓기", () => {
+  const goneIn = (folder: string, over: Partial<Placed> = {}) =>
+    started("sess-gone", { folder, folderExists: false, clone: null, ...over });
+  const others = [
+    started("sess-0001"),
+    started("sess-0002", { folder: NOTES, clone: NOTES }),
+  ];
+  const placeOf = (session: Placed, rest = others) =>
+    placeSessions([...rest, session], HOME).get("sess-gone");
+
   describe("본 클론을 찾은 경우", () => {
     test("훅 기록의 이름이 달라도 찾은 본 클론에 놓는다", () => {
-      const placed = placeSessions([
-        started("sess-0001", { folder: "/work/cart", mainRepos: ["notes"] }),
-        started("sess-0002", { folder: NOTES, clone: NOTES }),
-      ]);
+      const placed = placeSessions(
+        [
+          started("sess-0001", { folder: "/work/cart", mainRepos: ["notes"] }),
+          started("sess-0002", { folder: NOTES, clone: NOTES }),
+        ],
+        HOME,
+      );
 
       expect(placed).toEqual(
         new Map([
-          ["sess-0001", SHOP],
-          ["sess-0002", NOTES],
+          ["sess-0001", { project: SHOP, guessed: false }],
+          ["sess-0002", { project: NOTES, guessed: false }],
         ]),
       );
     });
   });
 
-  describe("지워진 워크트리라 본 클론을 못 찾은 경우", () => {
-    const gone = started("sess-gone", {
-      folder: "/work/sample-shop-cart",
-      clone: null,
-      mainRepos: ["sample-shop"],
+  describe("폴더가 남아 있는데 본 클론이 없는 경우", () => {
+    test("이름이 본 클론과 비슷해도 그 폴더를 따로 둔다", () => {
+      const folder = "/work/sample-shop-memo";
+
+      expect(placeOf(goneIn(folder, { folderExists: true }))).toEqual({
+        project: folder,
+        guessed: false,
+      });
+    });
+  });
+
+  describe("폴더가 지워진 경우", () => {
+    test("훅 기록에 적힌 이름의 본 클론이 하나면 폴더 이름보다 그것을 먼저 쓴다", () => {
+      expect(
+        placeOf(goneIn("/work/sample-shop-cart", { mainRepos: ["notes"] })),
+      ).toEqual({ project: NOTES, guessed: false });
     });
 
-    test("훅 기록에 적힌 이름의 본 클론이 하나면 거기에 놓는다", () => {
-      const placed = placeSessions([
-        started("sess-0001"),
-        started("sess-0002"),
-        gone,
-      ]);
-
-      expect(placed.get("sess-gone")).toBe(SHOP);
+    test.each([
+      [
+        "맨 끝 이름이 본 클론 이름과 줄표로 시작한다",
+        "/home/sample-shop/old/sample-shop-cart",
+      ],
+      ["맨 끝 이름이 본 클론 이름과 같다", "/home/sample-shop/old/sample-shop"],
+      [
+        "윗폴더의 이름이 본 클론 이름과 같다",
+        "/home/sample-shop/trees/sample-shop/cart",
+      ],
+      [
+        "윗폴더의 이름이 본 클론 이름과 줄표로 시작한다",
+        "/home/sample-shop/old/sample-shop-cart/web",
+      ],
+    ])("%s: 그 본 클론으로 짐작한다", (_, folder) => {
+      expect(placeOf(goneIn(folder))).toEqual({ project: SHOP, guessed: true });
     });
 
-    test("그 이름의 본 클론이 둘이거나 없으면 그 폴더를 따로 둔다", () => {
-      const both = placeSessions([
-        started("sess-0001"),
-        started("sess-0002", { folder: OTHER_SHOP, clone: OTHER_SHOP }),
-        gone,
-      ]);
-
-      expect(both.get("sess-gone")).toBe("/work/sample-shop-cart");
-      expect(placeSessions([gone]).get("sess-gone")).toBe(
-        "/work/sample-shop-cart",
-      );
-    });
-
-    test("훅 기록에 이름이 둘 적혔거나 하나도 없으면 그 폴더를 따로 둔다", () => {
-      const others = [
-        started("sess-0001"),
-        started("sess-0002", { folder: NOTES, clone: NOTES }),
+    test("맞는 본 클론이 둘이면 이름이 긴 것을 쓴다", () => {
+      const tools = "/work/sample-shop-tools";
+      const rest = [
+        ...others,
+        started("sess-0003", { folder: tools, clone: tools }),
       ];
 
-      for (const mainRepos of [["sample-shop", "notes"], []]) {
-        const placed = placeSessions([...others, { ...gone, mainRepos }]);
+      expect(
+        placeOf(goneIn("/home/sample-shop/old/sample-shop-tools-cart"), rest),
+      ).toEqual({
+        project: tools,
+        guessed: true,
+      });
+    });
 
-        expect(placed.get("sess-gone")).toBe("/work/sample-shop-cart");
-      }
+    test("맞는 이름이 경로에 둘이면 끝에 가까운 것을 쓴다", () => {
+      expect(
+        placeOf(goneIn("/home/sample-shop/trees/sample-shop/notes-cart")),
+      ).toEqual({
+        project: NOTES,
+        guessed: true,
+      });
+    });
+
+    test.each([
+      ["이름의 가운데에만 있다", "/home/sample-shop/old/my-sample-shop"],
+      ["줄표 없이 이어진다", "/home/sample-shop/old/sample-shopping"],
+      ["홈 폴더의 이름만 본 클론과 같다", "/home/sample-shop/old/cart"],
+    ])("%s: 놓을 프로젝트를 모른다", (_, folder) => {
+      expect(placeOf(goneIn(folder))).toBeNull();
+    });
+
+    test("이름이 같은 본 클론이 둘이면 놓을 프로젝트를 모른다", () => {
+      const rest = [
+        ...others,
+        started("sess-0003", { folder: OTHER_SHOP, clone: OTHER_SHOP }),
+      ];
+
+      expect(
+        placeOf(
+          goneIn("/home/sample-shop/old/sample-shop-cart", {
+            mainRepos: ["sample-shop"],
+          }),
+          rest,
+        ),
+      ).toBeNull();
     });
   });
 
   describe("임시 폴더에서 시작한 시험 세션인 경우", () => {
-    test("어느 프로젝트에도 놓지 않는다", () => {
-      const placed = placeSessions([
-        started("sess-0001"),
-        started("sess-test", { folder: "/tmp/sample", test: true }),
-      ]);
+    test("어느 프로젝트에도 놓지 않고, 모르는 세션으로도 두지 않는다", () => {
+      const placed = placeSessions(
+        [
+          started("sess-0001"),
+          started("sess-test", { folder: "/tmp/sample", test: true }),
+        ],
+        HOME,
+      );
 
       expect([...placed.keys()]).toEqual(["sess-0001"]);
     });
