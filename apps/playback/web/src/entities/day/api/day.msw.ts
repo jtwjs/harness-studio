@@ -1,6 +1,7 @@
 import { http, HttpResponse } from "msw/http";
 
 import type {
+  ActionSourceResponse,
   ActivityResponse,
   Count,
   DayAction,
@@ -391,5 +392,9 @@ export const dayHandlers = {
     http.get(
       `/api/projects/${encodeURIComponent(project)}/works/${encodeURIComponent(work)}/stages`,
       () => HttpResponse.json(response),
+    ),
+  actionSource: (response: ActionSourceResponse) =>
+    http.get(`/api/actions/${encodeURIComponent(response.call)}/source`, () =>
+      HttpResponse.json(response),
     ),
 };

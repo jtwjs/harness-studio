@@ -24,6 +24,7 @@ import type {
   DayResponse,
   SceneSourceResponse,
   StatusResponse,
+  WorkStagesResponse,
 } from "@/shared/api";
 import { server } from "@/shared/msw/server.ts";
 import { FakeEventSource } from "@/shared/test/event-source.ts";
@@ -255,6 +256,11 @@ beforeEach(() => {
     serveEmptyDay("sample-notes", "2026-11-28"),
     serveActivity(),
     serveNoStages(),
+    http.get<{ call: string }>(
+      "/api/actions/:call/source",
+      ({ params: { call } }) =>
+        HttpResponse.json({ call, action: command("sample run") }),
+    ),
     ruleHandlers.source("list-08", firstSource),
     ruleHandlers.source("list-09", againSource),
   );
@@ -1238,6 +1244,211 @@ describe("고른 행동의 상세", () => {
           .getByRole("button", { name: "명령 접기" })
           .getAttribute("aria-expanded"),
       ).toBe("true");
+    });
+  });
+
+  describe("장치가 보인 글이 긴 경우", () => {
+    test("글을 접어 두고, 누르면 펼치고 다시 누르면 접는다", async () => {
+      server.use(
+        ruleHandlers.source("list-09", {
+          ...againSource,
+          said: piece("모두 고르는 말은 쓸 수 없다\n".repeat(12)),
+        }),
+      );
+      const detail = await openDetail("list-09");
+      const toggle = await within(detail).findByRole("button", {
+        name: "글 펼치기",
+      });
+      expect(toggle.getAttribute("aria-expanded")).toBe("false");
+      await userEvent.click(toggle);
+
+      const close = within(detail).getByRole("button", { name: "글 접기" });
+      expect(close.getAttribute("aria-expanded")).toBe("true");
+      await userEvent.click(close);
+      expect(
+        within(detail).getByRole("button", { name: "글 펼치기" }),
+      ).toBeDefined();
+    });
+
+    test("짧으면 단추를 두지 않는다", async () => {
+      const detail = await openDetail("list-09");
+      await within(detail).findByText("모두 고르는 말은 쓸 수 없다");
+
+      expect(within(detail).queryByRole("button", { name: /^글 / })).toBeNull();
+    });
+  });
+
+  describe("막히지 않은 행동인 경우", () => {
+    const serveSource = (onAsk: (call: string) => void) =>
+      http.get<{ call: string }>(
+        "/api/actions/:call/source",
+        ({ params: { call } }) => {
+          onAsk(call);
+
+          return HttpResponse.json({
+            call,
+            action: command("sample test --watch"),
+          });
+        },
+      );
+
+    test("상세를 열 때마다 원문을 받아 한 일로 보이고, 올린 때에는 받지 않는다", async () => {
+      const asked: string[] = [];
+      server.use(serveSource((call) => asked.push(call)));
+      await openAt(`${SHOP}?work=all&${centeredAt("list-07")}`);
+      const block = await within(await findFloor()).findByRole("button", {
+        name: /^고치기 filter\.ts/,
+      });
+      await userEvent.hover(block);
+      await screen.findByRole("tooltip");
+      expect(asked).toEqual([]);
+      expect(document.body.textContent).not.toContain("sample test --watch");
+
+      await userEvent.click(block);
+      const detail = await findDetail();
+      expect(
+        within(detail).getByRole("heading", { name: "한 일" }),
+      ).toBeDefined();
+      expect(
+        await within(detail).findByText("sample test --watch"),
+      ).toBeDefined();
+      expect(asked).toEqual(["list-07"]);
+
+      await press("닫기");
+      await waitFor(() => {
+        expect(document.body.textContent).not.toContain("sample test --watch");
+      });
+      await userEvent.click(block);
+      await within(await findDetail()).findByText("sample test --watch");
+      expect(asked).toEqual(["list-07", "list-07"]);
+    });
+
+    test("원문을 받지 못하면 까닭을 보이고, 다시 시도하면 보인다", async () => {
+      server.use(
+        http.get(
+          "/api/actions/list-07/source",
+          () => HttpResponse.json({ error: "unreadable" }, { status: 500 }),
+          { once: true },
+        ),
+      );
+      const detail = await openDetail("list-07");
+      expect(
+        await within(detail).findByText("원문을 받지 못했다"),
+      ).toBeDefined();
+      expect(plainText(detail)).toContain("서버가기록을읽지못했다");
+      expect(plainText(detail)).toContain("돈시간9초");
+      await userEvent.click(
+        within(detail).getByRole("button", { name: "다시 시도" }),
+      );
+
+      expect(await within(detail).findByText("sample run")).toBeDefined();
+      expect(within(detail).queryByText("원문을 받지 못했다")).toBeNull();
+    });
+
+    test("막힌 행동에는 한 일을 두지 않는다", async () => {
+      const detail = await openDetail("list-08");
+      await within(detail).findByText("바꾼 파일을 하나씩 고른다");
+
+      expect(
+        within(detail).queryByRole("heading", { name: "한 일" }),
+      ).toBeNull();
+    });
+  });
+
+  describe("단계를 적은 줄이 있는 작업인 경우", () => {
+    const NO_OTHER = "이행동까지다른단계를적은기록이없다.";
+    const startOf = (
+      stage: WorkStagesResponse["starts"][number]["stage"],
+      startMs: number,
+    ) => ({
+      stage,
+      at: new Date(startMs).toISOString(),
+      todo: "할 일 없음",
+      why: "이유 없음",
+    });
+    const listMs = (call: string) => Number(centeredAt(call).slice(3));
+    const serveStarts = (starts: WorkStagesResponse["starts"]) =>
+      server.use(
+        dayHandlers.workStages("sample-shop", "work-list", {
+          ...sampleStages,
+          work: "work-list",
+          starts,
+        }),
+      );
+
+    test("그 단계를 시작했다고 적은 때를 보이고, 사이에 다른 단계가 없으면 그렇다고 쓴다", async () => {
+      serveStarts([
+        startOf("implement", listMs("list-06") - 60_000),
+        startOf("implement", listMs("list-06")),
+        startOf("review", listMs("list-11")),
+      ]);
+      const detail = await openDetail("list-07");
+
+      await waitFor(() => {
+        expect(plainText(detail)).toContain(
+          `${formatClock(listMs("list-06"))}에구현을시작했다고적었다.${NO_OTHER}`,
+        );
+      });
+    });
+
+    test("사이에 다른 단계를 적었으면 시작한 때만 쓴다", async () => {
+      serveStarts([
+        startOf("implement", listMs("list-06")),
+        startOf("design", listMs("list-06") + 1000),
+      ]);
+      const detail = await openDetail("list-07");
+
+      await waitFor(() => {
+        expect(plainText(detail)).toContain("에구현을시작했다고적었다.");
+      });
+      expect(plainText(detail)).not.toContain(NO_OTHER);
+    });
+
+    test("앞날에 적은 줄이면 날짜도 쓴다", async () => {
+      const yesterday = listMs("list-06") - 24 * 60 * 60_000;
+      serveStarts([startOf("review", yesterday)]);
+      const detail = await openDetail("list-11");
+
+      await waitFor(() => {
+        expect(plainText(detail)).toContain(
+          `${formatMoment(yesterday).replaceAll(" ", "")}에리뷰를시작했다고적었다.`,
+        );
+      });
+    });
+
+    test("그 단계의 줄이 행동 뒤에만 있으면 근거를 짓지 않는다", async () => {
+      serveStarts([
+        startOf("design", listMs("list-01")),
+        startOf("implement", listMs("list-07") + 1000),
+      ]);
+      const detail = await openDetail("list-07");
+      await within(detail).findByText("sample run");
+      await act(() => new Promise<void>((done) => setTimeout(done, 100)));
+
+      expect(plainText(detail)).not.toContain("시작했다고적었다");
+      expect(plainText(detail)).not.toContain(NO_OTHER);
+    });
+
+    test("줄을 받지 못하면 알리고, 다시 시도하면 근거가 보인다", async () => {
+      serveStarts([startOf("implement", listMs("list-06"))]);
+      server.use(
+        http.get(
+          "/api/projects/sample-shop/works/work-list/stages",
+          () => HttpResponse.json({ error: "unreadable" }, { status: 500 }),
+          { once: true },
+        ),
+      );
+      const detail = await openDetail("list-07");
+      expect(
+        await within(detail).findByText("단계를 적은 기록을 받지 못했다"),
+      ).toBeDefined();
+      await userEvent.click(
+        within(detail).getByRole("button", { name: "다시 시도" }),
+      );
+
+      await waitFor(() => {
+        expect(plainText(detail)).toContain("에구현을시작했다고적었다.");
+      });
     });
   });
 
