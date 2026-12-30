@@ -43,9 +43,9 @@
     {
       "step": 6,
       "name": "running-work",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 b39fa25",
+      "summary": "테스트 b39fa25 · 기록이 바뀌면 하루를 다시 받고 끝을 따라간다",
       "error_message": "tests_pass 1회(983c22d): 주소의 작업이 그날에 없으면 useOpenedView가 끝없이 다시 고른다"
     },
     {
