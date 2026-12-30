@@ -4,7 +4,7 @@ import type { ReactElement, ReactNode } from "react";
 import { createQueryClient } from "@/shared/api";
 
 export const render = (ui: ReactElement) => {
-  const client = createQueryClient({ retry: false });
+  const client = createQueryClient();
   const Providers = ({ children }: { children: ReactNode }) => (
     <QueryClientProvider client={client}>{children}</QueryClientProvider>
   );
