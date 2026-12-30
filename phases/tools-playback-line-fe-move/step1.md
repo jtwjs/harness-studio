@@ -20,8 +20,8 @@
 ## 작업
 
 - `entities/day`의 `dayQueries.activity(project, lastDay)`: `["days", "activity", project, lastDay]`. msw 처리기는 30일 가운데 0인 날 · 기록 없는 날 · 막은 수만 없는 날이 든 답을 준다
-- `entities/day/model/activity-level.ts`: `activityLevel(count, counts)`: `"none" | "counting" | 0 | 1 | 2 | 3 | 4`. 1에서 4는 보이는 30일에서 0이 아닌 날들의 사분위다. 순수 함수다
-- `activityWords(day)`: 풍선과 낭독기가 읽는 글이다. `12-29 · 행동 412 · 훅 막음 9`, 기록이 없으면 `12-01 · 기록 없음`, 막은 수만 없으면 `12-10 · 행동 30 · 훅 막음 기록 없음`, 세는 중이면 `집계 중`
+- `entities/day/model/activity-level.ts`: `activityLevel(count: Count, counts: Count[])`: `"none" | "counting" | 0 | 1 | 2 | 3 | 4`. 1에서 4는 보이는 30일에서 0이 아닌 날들의 사분위다. 순수 함수다. 수가 없는 날은 `counting`이면 `"counting"`이고 나머지는 `"none"`이다
+- `entities/day/model/activity-words.ts`: `activityWords(day)`: 풍선과 낭독기가 읽는 글이다. `12-29 · 행동 412 · 훅 막음 9`, 기록이 없으면 `12-01 · 기록 없음`, 막은 수만 없으면 `12-10 · 행동 30 · 훅 막음 기록 없음`, 세는 중이면 `12-29 · 집계 중`
 - 멈춤: .claude/rules/frontend.md: 남이 쓴 글(사용자 입력 · 외부 응답 · 로그)을 거르지 않고 HTML로 넣는다. .claude/rules/design.md: 없음
 - 예상 냄새: `primitive_obsession`: 수가 없는 까닭은 계약의 값을 그대로 쓴다
 

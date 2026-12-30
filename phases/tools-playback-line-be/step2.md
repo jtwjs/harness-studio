@@ -19,7 +19,7 @@
 - `apps/playback/server/src/sources/made-by-command.ts`: `madeByCommand(command: string): MadeKey[]`. 순수 함수다. 셸 글에서 명령의 자리에 온 `git … commit`과 `gh pr create` · `gh pr merge`만 찾는다. 따옴표 안과 여러 줄 입력(heredoc)의 글은 보지 않는다. `git -C <폴더> commit` · `cd … && git commit` · 환경 변수를 앞에 둔 꼴을 알아본다. `git commit-tree` · `--dry-run` · `--help`는 아니다. 셸을 다 풀지 않는다는 한계를 파일 머리에 적는다
 - `SessionEvent`의 `call`에 `tried: MadeKey[]`를, `result`에 `recorded: MadeKey[]`를 더한다. `recorded`는 `toolUseResult.gitOperation`에서 온다: `commit`이 있으면 `commit`, `pr.action`이 `created`면 `pr`, `merged`면 `merge`다. 가린 샘플: `{"gitOperation":{"pr":{"action":"created","number":7,"url":"https://example.com/pr/7"}}}`
 - `DayAction.made`: 결과가 실패가 아닌 행동에서 `tried`와 `recorded`를 합친 것이다. 결과가 아직 없으면 빈 목록이다. 실제 기록에서 커밋 명령 700여 개 가운데 `gitOperation.commit`이 있는 것은 둘뿐이라 명령을 같이 본다
-- `readFirstFacts(file)`: 있던 `readStartFolder`에 지시문 파일 이름을 더한다. 사람이 친 첫 글에서 처음 나온 `.md` 경로의 이름만 뽑고 글은 돌려주지 않는다. 없으면 `null`이다
+- `readFirstFacts(file): Promise<{ startFolder: string | null; briefName: string | null }>`: 있던 `readStartFolder`를 바꿔 지시문 파일 이름을 더한다. 부르던 자리도 바꾸고 옛 함수는 남기지 않는다. 사람이 친 첫 글에서 처음 나온 `.md` 경로의 이름만 뽑고 글은 돌려주지 않는다. 없으면 `null`이다
 - 명령의 글은 이 함수 밖으로 나가지 않는다. 값으로도 로그로도 남기지 않는다(R-8)
 - 멈춤: 없음. 서버의 장부가 없다
 - 예상 냄새: `primitive_obsession`: 만든 것의 종류는 계약의 `MadeKey`를 쓴다. `repeated_switches`: 명령과 종류를 잇는 표를 한 곳에 둔다
