@@ -9,7 +9,8 @@ const MAKERS: { words: string[]; made: MadeKey }[] = [
   { words: ["gh", "pr", "create"], made: "pr" },
   { words: ["gh", "pr", "merge"], made: "merge" },
 ];
-const HARMLESS_OPTIONS = new Set(["--dry-run", "--help", "-h"]);
+/** 부른 때에 만들지 않게 하는 옵션이다. `--auto`는 예약만 한다. */
+const NOT_NOW_OPTIONS = new Set(["--dry-run", "--help", "-h", "--auto"]);
 /** 하위 명령의 앞에 올 수 있고, 값을 다음 낱말로 받는 옵션이다. */
 const OPTIONS_WITH_VALUE = new Set([
   "-C",
@@ -67,7 +68,7 @@ const withoutOptions = (words: string[]) =>
   );
 
 const madeByWords = (words: string[]): MadeKey[] => {
-  if (words.some((word) => HARMLESS_OPTIONS.has(word))) return [];
+  if (words.some((word) => NOT_NOW_OPTIONS.has(word))) return [];
 
   const named = withoutOptions(withoutLeading(words));
 
