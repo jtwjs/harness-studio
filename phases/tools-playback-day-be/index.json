@@ -43,7 +43,8 @@
       "step": 6,
       "name": "works",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 878748f"
     },
     {
       "step": 7,
