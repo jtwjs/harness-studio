@@ -29,9 +29,9 @@
     {
       "step": 4,
       "name": "mini-map",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 6bb169d"
+      "summary": "테스트 6bb169d · 바닥의 아래 줄에 하루의 지도를 두고 창으로 보는 때를 옮긴다"
     },
     {
       "step": 5,
