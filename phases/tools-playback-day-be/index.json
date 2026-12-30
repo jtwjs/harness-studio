@@ -49,15 +49,16 @@
     {
       "step": 7,
       "name": "action-stages",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 e447662"
+      "summary": "행동마다 단계와 그것을 안 방법을 정한다. 테스트 e447662, 구현 326729b. 두 판정 모두 0"
     },
     {
       "step": 8,
       "name": "day-model",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 3f3f0f0"
     },
     {
       "step": 9,
