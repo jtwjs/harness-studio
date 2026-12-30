@@ -10,6 +10,7 @@ import type {
   RuleDetailResponse,
   RulesResponse,
   SceneSourceResponse,
+  SessionPlacesResponse,
   StatusResponse,
 } from "./contract.ts";
 import { createDayReader, isDay } from "./day-routes.ts";
@@ -63,6 +64,7 @@ type Body =
   | RuleDetailResponse
   | SceneSourceResponse
   | ProjectsResponse
+  | SessionPlacesResponse
   | DayResponse
   | ApiError;
 
@@ -480,6 +482,14 @@ const answerProjects = async ({ config, days, now }: Context) => {
   return json({ projects, measured: measuredOf(logs, now()) });
 };
 
+const answerPlaces = async ({ config, days, now }: Context) => {
+  const logs = await readLogs(config);
+  const places = await days.readPlaces(logs);
+  if (typeof places === "string") return refuse(places);
+
+  return json({ ...places, measured: measuredOf(logs, now()) });
+};
+
 const answerDay = async (
   { config, days, now }: Context,
   project: string,
@@ -521,6 +531,11 @@ const ROUTES: Route[] = [
     shape: "/api/projects",
     path: /^\/api\/projects$/,
     answer: answerProjects,
+  },
+  {
+    shape: "/api/session-places",
+    path: /^\/api\/session-places$/,
+    answer: answerPlaces,
   },
   {
     shape: "/api/projects/:project/days/:day",

@@ -94,7 +94,7 @@ export const isInside = (path: string, root: string) => {
 
 const MISSING_CODES = new Set(["ENOENT", "ENOTDIR"]);
 
-const isMissing = (error: unknown) =>
+export const isMissing = (error: unknown) =>
   error instanceof Error &&
   "code" in error &&
   typeof error.code === "string" &&
