@@ -2,6 +2,7 @@ import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
 import tailwindcss from "@tailwindcss/vite";
+import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
 import type { Plugin } from "vite";
 import { defineConfig } from "vitest/config";
@@ -30,11 +31,22 @@ const fontLicenses = (): Plugin => ({
 });
 
 export default defineConfig({
-  plugins: [react(), tailwindcss(), fontLicenses()],
+  // 라우터 플러그인이 react() 뒤에 있으면 오류 없이 라우트가 안 만들어진다.
+  plugins: [
+    tanstackRouter({ target: "react" }),
+    react(),
+    tailwindcss(),
+    fontLicenses(),
+  ],
   build: { license: { fileName: "licenses/packages.md" } },
   resolve: {
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
-  server: { port: 5310, strictPort: true },
+  server: {
+    port: 5310,
+    strictPort: true,
+    // 글자로만 줘야 Host가 서버의 주소로 바뀌어 서버의 출처 검사를 지난다.
+    proxy: { "/api": "http://127.0.0.1:4310" },
+  },
   test: { environment: "jsdom", setupFiles: ["./src/shared/test/setup.ts"] },
 });

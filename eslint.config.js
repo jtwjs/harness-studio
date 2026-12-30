@@ -12,7 +12,7 @@ const WEB_TSCONFIGS = "apps/*/web/tsconfig.json";
 const SLICED_LAYERS = ["pages", "widgets", "features", "entities"];
 const LAYERS = ["app", ...SLICED_LAYERS, "shared"];
 
-const layerElements = LAYERS.map((layer) =>
+const elementOf = (layer) =>
   SLICED_LAYERS.includes(layer)
     ? {
         type: layer,
@@ -25,26 +25,48 @@ const layerElements = LAYERS.map((layer) =>
         pattern: `${WEB_SRC}/${layer}`,
         partialMatch: false,
         capture: ["webApp"],
-      },
-);
+      };
 
-const importLowerLayers = LAYERS.slice(0, -1).map((layer, index) => ({
-  from: { element: { type: layer } },
+const SAME_WEB_APP = { webApp: "{{ from.element.captured.webApp }}" };
+
+const importLayers = (from, lowerLayers) => ({
+  from: { element: { type: from } },
   allow: {
-    to: LAYERS.slice(index + 1).map((lowerLayer) => ({
+    to: lowerLayers.map((lowerLayer) => ({
       element: {
         type: lowerLayer,
-        captured: { webApp: "{{ from.element.captured.webApp }}" },
+        captured: SAME_WEB_APP,
         ...(SLICED_LAYERS.includes(lowerLayer) && {
           fileInternalPath: "index.ts",
         }),
       },
     })),
   },
-}));
+});
+
+const layerPolicies = [
+  // app은 생성물을 거쳐 routes를 부른다. routes가 app을 부르면 순환이다.
+  importLayers("routes", LAYERS.slice(1)),
+  ...LAYERS.slice(0, -1).map((layer, index) =>
+    importLayers(layer, LAYERS.slice(index + 1)),
+  ),
+  {
+    from: { element: { type: "app" } },
+    allow: {
+      to: { file: { categories: "route-tree", captured: SAME_WEB_APP } },
+    },
+  },
+  {
+    from: { element: { type: "shared", fileInternalPath: "api/contract.ts" } },
+    allow: {
+      to: { file: { categories: "server-contract", captured: SAME_WEB_APP } },
+      dependency: { kind: "type" },
+    },
+  },
+];
 
 export default defineConfig(
-  globalIgnores(["**/dist/"]),
+  globalIgnores(["**/dist/", "**/*.gen.ts"]),
   js.configs.recommended,
   {
     files: ["**/*.{ts,tsx}"],
@@ -69,7 +91,19 @@ export default defineConfig(
         createTypeScriptImportResolver({ project: WEB_TSCONFIGS }),
       ],
       "import/resolver": { typescript: { project: WEB_TSCONFIGS } },
-      "boundaries/elements": layerElements,
+      "boundaries/elements": ["routes", ...LAYERS].map(elementOf),
+      "boundaries/files": [
+        {
+          category: "route-tree",
+          pattern: `${WEB_SRC}/routeTree.gen.ts`,
+          capture: ["webApp"],
+        },
+        {
+          category: "server-contract",
+          pattern: "apps/*/server/src/contract.ts",
+          capture: ["webApp"],
+        },
+      ],
     },
     rules: {
       "boundaries/dependencies": [
@@ -77,7 +111,7 @@ export default defineConfig(
         {
           default: "disallow",
           checkUnknownLocals: true,
-          policies: importLowerLayers,
+          policies: layerPolicies,
         },
       ],
       "import-x/no-cycle": "error",

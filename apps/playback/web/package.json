@@ -11,8 +11,10 @@
   "dependencies": {
     "@fontsource-variable/geist": "^6.0.1",
     "@fontsource-variable/geist-mono": "^6.0.1",
+    "@suspensive/react": "^3.21.4",
     "@tailwindcss/vite": "^4.3.5",
     "@tanstack/react-query": "^5.109.0",
+    "@tanstack/react-router": "^1.172.1",
     "class-variance-authority": "^0.7.1",
     "clsx": "^2.1.1",
     "lucide-react": "^1.96.0",
@@ -21,9 +23,12 @@
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "tailwind-merge": "^3.7.3",
-    "tailwindcss": "^4.3.5"
+    "tailwindcss": "^4.3.5",
+    "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@harness-studio/playback-server": "workspace:*",
+    "@tanstack/router-plugin": "^1.170.3",
     "@testing-library/dom": "^10.4.0",
     "@testing-library/react": "^16.3.3",
     "@testing-library/user-event": "^14.6.15",
