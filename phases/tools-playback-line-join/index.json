@@ -30,6 +30,12 @@
       "name": "no-rule-lines",
       "status": "completed",
       "summary": "테스트 65f02c9. 볼 규칙이 없다고 스크립트가 적은 줄을 판정에도 깨진 줄에도 세지 않는다"
+    },
+    {
+      "step": 5,
+      "name": "keep-selected-and-next-day",
+      "status": "pending",
+      "summary": "테스트 a92deaf"
     }
   ]
 }
