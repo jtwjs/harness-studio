@@ -7,5 +7,8 @@ export const FIRST_LENGTH_MS = 5 * 60_000;
 /** 접은 틈 하나의 폭이다. */
 export const FOLD_X = 12;
 
+/** 작은 지도에서 접은 틈 하나의 폭이다. */
+export const MAP_FOLD_X = 4;
+
 /** 1440 창의 바닥 폭이다. 이보다 좁으면 1분의 폭을 지키고 처음 길이를 줄인다. */
 export const FULL_FLOOR_X = 1230;

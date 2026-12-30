@@ -24,7 +24,8 @@ export type BoardBlock = {
   labelText: string;
   isNarrow: boolean;
   isSelected: boolean;
-  isVisible: boolean;
+  /** 바닥에 초점이 있을 때 초점 테를 두른다. */
+  isCurrent: boolean;
   x: number;
   widthX: number;
   /** 돈 시간의 폭이다. */
@@ -56,17 +57,24 @@ const withHits = <Block extends Omit<BoardBlock, "hit">>(blocks: Block[]) =>
     }));
   });
 
+export type BlockChoice = {
+  selectedCall: string | undefined;
+  /** 화면에서 멀어도 놓는다. 낭독기가 바닥에서 이 네모를 찾는다. */
+  currentCall: string | undefined;
+};
+
 export const placeBlocks = (
   actions: BoardAction[],
   works: DayResponse["works"],
   window: BoardWindow,
-  selectedCall: string | undefined,
+  { selectedCall, currentCall }: BlockChoice,
 ): BoardBlock[] => {
   const workNames = new Map(works.map(({ key, name }) => [key, name]));
   const near = actions.flatMap((item) => {
     const { action, span, lane } = item;
     const box = boxOf(item, window);
-    if (!window.isNear(box.x, box.widthX)) return [];
+    const isCurrent = action.call === currentCall;
+    if (!isCurrent && !window.isNear(box.x, box.widthX)) return [];
 
     const isDim = window.workKey !== null && action.work !== window.workKey;
     const runX =
@@ -94,7 +102,7 @@ export const placeBlocks = (
         labelText,
         isNarrow: box.widthX < NARROW_X,
         isSelected: action.call === selectedCall,
-        isVisible: window.isVisible(box.x, box.widthX),
+        isCurrent,
         runX,
       },
     ];

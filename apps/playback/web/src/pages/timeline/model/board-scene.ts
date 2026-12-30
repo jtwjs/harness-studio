@@ -3,6 +3,7 @@ import type { DayResponse } from "@/shared/api";
 
 import { placeTicks, type TimeTick } from "../lib/time-ticks.ts";
 import {
+  type BlockChoice,
   type BoardBlock,
   type BoardLink,
   placeBlocks,
@@ -14,13 +15,12 @@ import {
   placeBoardMarks,
 } from "./board-marks";
 import { openWindow } from "./board-window.ts";
-import type { BoardFrame } from "./board-frame.ts";
+import { type BoardFrame, visibleSpan } from "./board-frame.ts";
 import type { DayBoard } from "./day-board.ts";
+import { listWorks } from "./day-works.ts";
 
 const FLAG_TEXT_X = 48;
-
-/** 주소에 담으며 생긴 밀리초의 오차로 앞의 분을 쓰지 않게 한다. */
-const wholeSecond = (ms: number) => Math.round(ms / 1000) * 1000;
+const RUNNING_TEXT_X = 56;
 
 export type BoardFold = {
   startMs: number;
@@ -33,6 +33,13 @@ export type BoardFlag = {
   x: number;
   isDim: boolean;
   /** 다음 깃발과 가까우면 글을 뺀다. */
+  hasText: boolean;
+};
+/** 도는 작업의 마지막 네모 끝이다. */
+export type RunningEnd = {
+  workKey: string;
+  x: number;
+  /** 다음 것과 가까우면 글을 뺀다. */
   hasText: boolean;
 };
 
@@ -49,6 +56,7 @@ export type BoardScene = {
   links: BoardLink[];
   marks: BoardMark[];
   markLinks: BoardMarkLink[];
+  runningEnds: RunningEnd[];
 };
 
 interface SceneOptions {
@@ -56,16 +64,17 @@ interface SceneOptions {
   board: DayBoard;
   frame: BoardFrame;
   workKey: string | null;
-  selectedCall: string | undefined;
+  choice: BlockChoice;
 }
 
 export const placeScene = ({
   day,
   board,
-  frame: { viewport, view, viewX },
+  frame,
   workKey,
-  selectedCall,
+  choice,
 }: SceneOptions): BoardScene => {
+  const { viewport, view, viewX } = frame;
   const scale = viewport.scaleOf(view);
   const window = openWindow({
     scale,
@@ -76,7 +85,7 @@ export const placeScene = ({
   const { marks, links: markLinks } = placeBoardMarks(
     board.actions,
     window,
-    selectedCall,
+    choice.selectedCall,
   );
   const flags = day.instructions
     .map(({ work, at }, index) => ({
@@ -84,6 +93,14 @@ export const placeScene = ({
       x: window.toX(Date.parse(at)),
       isDim: workKey !== null && work !== workKey,
     }))
+    .toSorted((one, other) => one.x - other.x);
+
+  const runningEnds = listWorks(day.works, board.actions)
+    .flatMap(({ key, span, isRunning }) =>
+      isRunning && span && (workKey === null || key === workKey)
+        ? [{ workKey: key, x: window.toX(span.endMs) }]
+        : [],
+    )
     .toSorted((one, other) => one.x - other.x);
 
   const folds = scale.folds.map(({ startMs, endMs }) => {
@@ -98,8 +115,7 @@ export const placeScene = ({
   });
 
   return {
-    startMs: wholeSecond(scale.toMs(window.leftX)),
-    endMs: wholeSecond(scale.toMs(window.leftX + viewX)),
+    ...visibleSpan(frame),
     hasFoldInView: folds.some(({ x, widthX }) => window.isVisible(x, widthX)),
     ticks: placeTicks({
       scale,
@@ -114,9 +130,16 @@ export const placeScene = ({
         hasText: (flags[index + 1]?.x ?? Infinity) - flag.x >= FLAG_TEXT_X,
       }))
       .filter(({ x }) => window.isNear(x, FLAG_TEXT_X)),
-    blocks: placeBlocks(board.actions, day.works, window, selectedCall),
+    blocks: placeBlocks(board.actions, day.works, window, choice),
     links: placeLinks(board.actions, day.instructions, window),
     marks,
     markLinks,
+    runningEnds: runningEnds
+      .map((end, index) => ({
+        ...end,
+        hasText:
+          (runningEnds[index + 1]?.x ?? Infinity) - end.x >= RUNNING_TEXT_X,
+      }))
+      .filter(({ x }) => window.isNear(x, RUNNING_TEXT_X)),
   };
 };

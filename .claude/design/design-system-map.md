@@ -54,6 +54,8 @@
 | `LaneColumn`(단계 칸) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/lane-column/` |
 | `WorkPicker` · `ZoomControl`(작업 고르기와 확대) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/work-picker/` · `pages/timeline/ui/zoom-control/` |
 | `ActionDetail` · `BlockChain`(상세 칸과 막힘의 이어짐) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/action-detail/` · `pages/timeline/ui/block-chain/` |
+| `DayStrip`(날짜 띠) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/day-strip/` |
+| `MiniMap`(작은 지도) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/mini-map/` |
 
 ### 새 부품
 
@@ -77,8 +79,6 @@
 | 스크롤 막대 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 고른 막대의 기둥 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 횟수를 견주는 가로 막대 | | `Parts-light` · `Parts-dark` | 아직 없음 |
-| 날짜 띠 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
-| 작은 지도 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 커밋 · PR 표시와 이어짐 칸 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 거미줄과 표 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 

@@ -7,6 +7,8 @@ import { IconButton } from "@/shared/ui/icon-button";
 import { NoticeBand } from "@/shared/ui/notice-band";
 import { AppShell } from "@/widgets/app-shell";
 
+import { useClosedNotice } from "../../model/closed-notice";
+import { buildingWords, problemWords } from "../../model/index-words";
 import type { Project } from "../../model/latest-project";
 import { readFolders } from "../../model/read-folders";
 import { useTimelineAddress } from "../../model/use-timeline-address";
@@ -18,6 +20,8 @@ const MISSING_WORDS = {
   work: "작업을",
   action: "행동을",
 };
+
+const INDEX_POLL_MS = 2000;
 
 interface TimelineShellProps {
   /** 아직 받지 못했으면 `null`이다. */
@@ -41,7 +45,15 @@ export const TimelineShell = ({
 }: TimelineShellProps) => {
   const [isGuideOpen, setIsGuideOpen] = useState(false);
   const { missing, hrefOf, openProject, dismissMissing } = useTimelineAddress();
-  const status = useQuery(ruleQueries.status());
+  const status = useQuery({
+    ...ruleQueries.status(),
+    refetchInterval: ({ state }) =>
+      state.data?.index.state === "building" && INDEX_POLL_MS,
+  });
+  const { isProblemClosed, onProblemClose } = useClosedNotice();
+  const building = status.data && buildingWords(status.data.index);
+  const problem =
+    status.data && !isProblemClosed && problemWords(status.data.index);
 
   const notices = [
     ...missing.map((value) => ({
@@ -63,6 +75,28 @@ export const TimelineShell = ({
       : []),
     ...(status.isError && current !== null
       ? [{ id: "folders", text: "읽은 폴더를 받지 못했다" }]
+      : []),
+    ...(building
+      ? [
+          {
+            id: "index-building",
+            // 화면 낭독기가 수가 바뀔 때마다 다시 읽지 않게 한다.
+            text: <span aria-live="off">{building}</span>,
+          },
+        ]
+      : []),
+    ...(problem
+      ? [
+          {
+            id: "index-problem",
+            text: problem,
+            action: (
+              <IconButton label="알림 닫기" onClick={onProblemClose}>
+                <X />
+              </IconButton>
+            ),
+          },
+        ]
       : []),
   ];
 

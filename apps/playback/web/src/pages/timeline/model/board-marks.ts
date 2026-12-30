@@ -23,7 +23,6 @@ export type BoardMark = {
   isPaired: boolean;
   isDim: boolean;
   isSelected: boolean;
-  isVisible: boolean;
   x: number;
   y: number;
   blockTopY: number;
@@ -102,7 +101,6 @@ export const placeBoardMarks = (
       isPaired: paired,
       isDim: first.isDim,
       isSelected: inGroup.some(({ item }) => item.action.call === selectedCall),
-      isVisible: window.isVisible(x, MARK_X),
       x,
       y: first.item.topY - MARK_ABOVE_Y - level * MARK_LEVEL_Y,
       blockTopY: first.item.topY,

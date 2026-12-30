@@ -1,4 +1,4 @@
-import type { DayAction, StageSource } from "@/shared/api";
+import type { DayAction, NoCountKey, StageSource } from "@/shared/api";
 
 export const STAGE_WORDS = {
   design: "설계",
@@ -18,6 +18,12 @@ export const STAGE_SOURCE_WORDS = {
   carried: "앞 행동에서 이은 단계",
   none: null,
 } as const satisfies Record<StageSource, string | null>;
+
+export const NO_COUNT_WORDS = {
+  "no-record": "기록 없음",
+  counting: "집계 중",
+  unreadable: "수신 실패",
+} as const satisfies Record<NoCountKey, string>;
 
 export const TOOL_WORDS = {
   edit: "고치기",

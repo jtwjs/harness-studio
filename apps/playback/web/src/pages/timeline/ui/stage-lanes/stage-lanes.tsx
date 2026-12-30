@@ -27,7 +27,7 @@ export const StageLanes = ({
   <section
     aria-label="타임라인"
     aria-busy={isLoading}
-    className="-mx-4 -mb-3 flex min-h-80 flex-1 basis-0 flex-col border-t border-line bg-surface wide:-mx-6"
+    className="col-span-full -mx-4 -mb-3 flex min-h-80 flex-1 basis-0 flex-col border-t border-line bg-surface contain-size wide:-mx-6"
   >
     <div className="flex h-7 shrink-0 border-b border-line">
       <div className="flex w-28 shrink-0 items-center border-r border-line px-2 text-label font-medium text-ink-body wide:w-38 wide:px-4">

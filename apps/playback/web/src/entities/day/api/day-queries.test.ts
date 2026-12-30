@@ -1,5 +1,7 @@
 import { describe, expect, test } from "vitest";
 import {
+  type ActivityResponse,
+  type Count,
   createQueryClient,
   type DayResponse,
   type ProjectsResponse,
@@ -46,6 +48,11 @@ const MADE = every<Action["made"][number]>({
 const JUDGED_STAGES = every<DayResponse["violations"][number]["stage"]>({
   plan: true,
   implement: true,
+});
+const NO_COUNTS = every<Extract<Count, { none: string }>["none"]>({
+  "no-record": true,
+  counting: true,
+  unreadable: true,
 });
 const WORK_KINDS = every<Work["kind"]>({ work: true, session: true });
 
@@ -148,13 +155,28 @@ const PLACES: SessionPlacesResponse = {
   measured: MEASURED,
 };
 
+const ACTIVITY: ActivityResponse = {
+  project: PROJECT,
+  firstDay: DAY,
+  days: [
+    { day: DAY, actions: { value: 412 }, blocks: { value: 0 } },
+    ...NO_COUNTS.map((none) => ({
+      day: DAY,
+      actions: { none },
+      blocks: { none },
+    })),
+  ],
+  measured: MEASURED,
+};
+
 describe("계약이 정한 값이 하나도 빠짐없이 든 하루", () => {
-  describe("화면이 프로젝트와 하루와 세션을 놓은 자리의 답을 받은 경우", () => {
+  describe("화면이 프로젝트와 하루와 날마다의 수와 세션을 놓은 자리의 답을 받은 경우", () => {
     test("모든 값을 받아들인다", async () => {
       server.use(
         dayHandlers.projects(PROJECTS),
         dayHandlers.day(PROJECT, DAY, SAMPLE_DAY),
         dayHandlers.places(PLACES),
+        dayHandlers.activity(PROJECT, DAY, ACTIVITY),
       );
       const client = createQueryClient();
 
@@ -163,6 +185,9 @@ describe("계약이 정한 값이 하나도 빠짐없이 든 하루", () => {
         SAMPLE_DAY,
       );
       expect(await client.fetchQuery(dayQueries.places())).toEqual(PLACES);
+      expect(
+        await client.fetchQuery(dayQueries.activity(PROJECT, DAY)),
+      ).toEqual(ACTIVITY);
     });
   });
 });

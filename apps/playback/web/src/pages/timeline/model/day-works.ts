@@ -10,6 +10,7 @@ export type DayWork = {
   span: TimeSpan | null;
   isDrifted: boolean;
   isSession: boolean;
+  isRunning: boolean;
 };
 
 const spanOf = (actions: BoardAction[]): TimeSpan | null =>
@@ -26,11 +27,12 @@ export const listWorks = (
 ): DayWork[] => {
   const actionsOf = Map.groupBy(actions, ({ action }) => action.work);
 
-  return works.map(({ key, name, drifted, kind }) => ({
+  return works.map(({ key, name, drifted, kind, running }) => ({
     key,
     name,
     span: spanOf(actionsOf.get(key) ?? []),
     isDrifted: drifted,
     isSession: kind === "session",
+    isRunning: running,
   }));
 };

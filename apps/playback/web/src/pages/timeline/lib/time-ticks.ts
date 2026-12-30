@@ -25,6 +25,10 @@ interface TickRange {
   minuteX: number;
   fromX: number;
   toX: number;
+  /** 이웃한 두 때의 가장 좁은 사이다. */
+  gapX?: number;
+  /** 접은 틈의 가운데에서 이보다 가까우면 두지 않는다. */
+  foldGapX?: number;
 }
 
 /** `x`는 눈금자의 자리다. 접은 틈의 안과 그 이름표 곁에는 두지 않는다. */
@@ -33,11 +37,12 @@ export const placeTicks = ({
   minuteX,
   fromX,
   toX,
+  gapX = TICK_GAP_X,
+  foldGapX = FOLD_LABEL_X,
 }: TickRange): TimeTick[] => {
   const { stepMs, boldMs } =
-    TICK_STEPS.find(
-      (step) => (step.stepMs / MINUTE_MS) * minuteX >= TICK_GAP_X,
-    ) ?? WIDEST_STEP;
+    TICK_STEPS.find((step) => (step.stepMs / MINUTE_MS) * minuteX >= gapX) ??
+    WIDEST_STEP;
   const fromMs = scale.toMs(fromX);
   const zoneMs = new Date(fromMs).getTimezoneOffset() * MINUTE_MS;
   const firstStep = Math.ceil((fromMs - zoneMs) / stepMs);
@@ -51,11 +56,9 @@ export const placeTicks = ({
     const localMs = step * stepMs;
     const atMs = localMs + zoneMs;
     const x = scale.toX(atMs);
-    const isNearFold = foldXs.some(
-      (foldX) => Math.abs(foldX - x) < FOLD_LABEL_X,
-    );
+    const isNearFold = foldXs.some((foldX) => Math.abs(foldX - x) < foldGapX);
     const last = ticks.at(-1);
-    if (isNearFold || (last && x - last.x < TICK_GAP_X)) continue;
+    if (isNearFold || (last && x - last.x < gapX)) continue;
 
     ticks.push({ atMs, x, isBold: localMs % boldMs === 0 });
   }

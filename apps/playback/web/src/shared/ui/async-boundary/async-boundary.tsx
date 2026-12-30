@@ -1,4 +1,7 @@
-import { ErrorBoundary } from "@suspensive/react";
+import {
+  ErrorBoundary,
+  useErrorBoundaryFallbackProps,
+} from "@suspensive/react";
 import { QueryErrorResetBoundary } from "@tanstack/react-query";
 import { type ReactNode, Suspense } from "react";
 
@@ -17,10 +20,17 @@ export const AsyncBoundary = ({
     {({ reset: resetQueries }) => (
       <ErrorBoundary
         onReset={resetQueries}
-        fallback={({ error, reset }) => rejectedFallback({ error, reset })}
+        fallback={<Rejected fallback={rejectedFallback} />}
       >
         <Suspense fallback={pendingFallback}>{children}</Suspense>
       </ErrorBoundary>
     )}
   </QueryErrorResetBoundary>
 );
+
+interface RejectedProps {
+  fallback: AsyncBoundaryProps["rejectedFallback"];
+}
+
+const Rejected = ({ fallback }: RejectedProps) =>
+  fallback(useErrorBoundaryFallbackProps());

@@ -45,7 +45,7 @@ export const ZoomControl = ({
         onValueChange={([next = level]) =>
           onViewChange(viewport.atLevel(view, next))
         }
-        className="group relative flex h-6 w-19 cursor-pointer touch-none items-center"
+        className="group relative flex h-6 w-19 cursor-pointer touch-none items-center @one-row:hidden @named-counts:flex"
       >
         <Slider.Track className="h-0.5 w-full bg-line-control" />
         <Slider.Thumb

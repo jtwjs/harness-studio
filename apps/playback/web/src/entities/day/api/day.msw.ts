@@ -1,6 +1,8 @@
 import { http, HttpResponse } from "msw/http";
 
 import type {
+  ActivityResponse,
+  Count,
   DayAction,
   DayResponse,
   ProjectsResponse,
@@ -285,6 +287,50 @@ export const samplePlaces: SessionPlacesResponse = {
   measured: sampleProjects.measured,
 };
 
+const NO_RECORD: Count = { none: "no-record" };
+const counted = (value: number): Count => ({ value });
+
+const FIRST_COUNTED_DAY = "2026-11-05";
+const DAY_COUNTS: [day: string, actions: Count, blocks: Count][] = [
+  ["2026-11-02", NO_RECORD, NO_RECORD],
+  ["2026-11-03", NO_RECORD, NO_RECORD],
+  ["2026-11-04", NO_RECORD, NO_RECORD],
+  [FIRST_COUNTED_DAY, counted(30), NO_RECORD],
+  ["2026-11-06", counted(84), NO_RECORD],
+  ["2026-11-07", counted(0), NO_RECORD],
+  ["2026-11-08", counted(0), counted(0)],
+  ["2026-11-09", counted(126), counted(2)],
+  ["2026-11-10", counted(212), counted(5)],
+  ["2026-11-11", counted(98), counted(0)],
+  ["2026-11-12", counted(305), counted(7)],
+  ["2026-11-13", counted(174), counted(3)],
+  ["2026-11-14", counted(0), counted(0)],
+  ["2026-11-15", counted(22), counted(0)],
+  ["2026-11-16", counted(260), counted(4)],
+  ["2026-11-17", counted(341), counted(11)],
+  ["2026-11-18", counted(188), counted(1)],
+  ["2026-11-19", counted(145), counted(2)],
+  ["2026-11-20", counted(412), counted(9)],
+  ["2026-11-21", counted(0), counted(0)],
+  ["2026-11-22", counted(0), counted(0)],
+  ["2026-11-23", counted(230), counted(6)],
+  ["2026-11-24", counted(67), counted(0)],
+  ["2026-11-25", counted(318), counted(8)],
+  ["2026-11-26", counted(156), counted(2)],
+  ["2026-11-27", counted(279), counted(5)],
+  ["2026-11-28", counted(41), counted(0)],
+  ["2026-11-29", counted(0), counted(0)],
+  ["2026-11-30", counted(203), counted(3)],
+  [DAY, counted(sampleDay.actions.length), counted(2)],
+];
+
+export const sampleActivity: ActivityResponse = {
+  project: PROJECT,
+  firstDay: FIRST_COUNTED_DAY,
+  days: DAY_COUNTS.map(([day, actions, blocks]) => ({ day, actions, blocks })),
+  measured: sampleProjects.measured,
+};
+
 export const dayHandlers = {
   projects: (response: ProjectsResponse) =>
     http.get("/api/projects", () => HttpResponse.json(response)),
@@ -293,5 +339,10 @@ export const dayHandlers = {
   day: (project: string, day: string, response: DayResponse) =>
     http.get(`/api/projects/${encodeURIComponent(project)}/days/${day}`, () =>
       HttpResponse.json(response),
+    ),
+  activity: (project: string, lastDay: string, response: ActivityResponse) =>
+    http.get(
+      `/api/projects/${encodeURIComponent(project)}/activity/${lastDay}`,
+      () => HttpResponse.json(response),
     ),
 };

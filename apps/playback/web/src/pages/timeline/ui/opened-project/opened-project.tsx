@@ -1,6 +1,7 @@
+import { useChangeEvents } from "@/entities/day";
 import type { DayAction } from "@/shared/api";
 
-import { blockId } from "../../lib/block-id";
+import { FLOOR_ID } from "../../lib/block-id";
 import type { Project } from "../../model/latest-project";
 import type { TimelineSearch } from "../../model/timeline-search";
 import { useSelectedAction } from "../../model/use-selected-action";
@@ -27,6 +28,7 @@ export const OpenedProject = ({
   isStale,
 }: OpenedProjectProps) => {
   const { replaceView } = useTimelineAddress();
+  const { isRefreshing } = useChangeEvents(project.key);
   const selected = useSelectedAction({
     project: project.key,
     day: search.day ?? project.lastDay ?? today,
@@ -55,7 +57,7 @@ export const OpenedProject = ({
         selected
           ? {
               id: selected.action.call,
-              ownerId: blockId(selected.action.call),
+              ownerId: FLOOR_ID,
               content: (
                 <ActionDetail
                   day={selected.day}
@@ -69,7 +71,12 @@ export const OpenedProject = ({
           : undefined
       }
     >
-      <ProjectDay project={project} today={today} search={search} />
+      <ProjectDay
+        project={project}
+        today={today}
+        search={search}
+        isRefreshing={isRefreshing}
+      />
     </TimelineShell>
   );
 };
