@@ -1,22 +1,31 @@
+import { useState } from "react";
+
+import { formatClock } from "@/entities/day";
 import type { DayResponse } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { useElementWidth } from "@/shared/model/element-width";
 
 import { STAGE_TONES, UNRECORDED_TONE } from "../../config/stage-tones";
+import type { LaneStack } from "../../lib/lane-stack";
+import type { TimelineView } from "../../lib/view-window";
+import { frameBoard } from "../../model/board-frame";
 import {
   type BoardFlag,
   type BoardFold,
+  type BoardScene,
   placeScene,
 } from "../../model/board-scene";
-import { layDay } from "../../model/day-board";
+import { layDay, nearestTopY } from "../../model/day-board";
 import { openedView } from "../../model/opened-view";
 import { countLanes, STAGE_LANES } from "../../model/stage-lanes";
 import { ALL_WORKS, type TimelineSearch } from "../../model/timeline-search";
+import { useOpenedScroll } from "../../model/use-opened-scroll";
 import { ActionBlock } from "../action-block";
 import { ActionLines } from "../action-lines";
 import { BlockMark } from "../block-mark";
+import { BoardHead } from "../board-head";
 import { MarkLines } from "../mark-lines";
-import { StageLanes } from "../stage-lanes";
+import { MovingLanes } from "../moving-lanes";
 import { TimeRuler } from "../time-ruler";
 
 interface StageBoardProps {
@@ -26,94 +35,167 @@ interface StageBoardProps {
 }
 
 export const StageBoard = ({ day, search, onViewChange }: StageBoardProps) => {
+  /** 끌어 옮긴 때다. 주소가 `fromAt`에서 바뀌면 주소를 따른다. */
+  const [dragged, setDragged] = useState<{
+    centerMs: number;
+    fromAt: number | undefined;
+  } | null>(null);
   const { width, measure } = useElementWidth();
-
   const board = layDay(day);
-  const { stack } = board;
   const opened = openedView(day, search);
-  const scene =
+  const { workKey } = opened;
+  const scrollerRef = useOpenedScroll({
+    workKey,
+    topY: nearestTopY(board, opened),
+  });
+
+  const frame =
     width === null
       ? null
-      : placeScene({
-          day,
+      : frameBoard({
           board,
-          opened,
           viewX: width,
-          selectedCall: search.action,
+          centerMs:
+            dragged && dragged.fromAt === search.at
+              ? dragged.centerMs
+              : opened.centerMs,
+          lengthMs: search.span,
         });
+  const scene =
+    frame &&
+    placeScene({ day, board, frame, workKey, selectedCall: search.action });
 
+  const addressOf = (view: TimelineView, work = workKey) => ({
+    work: work ?? ALL_WORKS,
+    at: Math.round(view.centerMs),
+    span: frame ? Math.round(frame.viewport.lengthMs(view)) : undefined,
+  });
+  const showView = (view: TimelineView) => {
+    setDragged(null);
+    onViewChange(addressOf(view));
+  };
+  const redraw = (centerMs: number) =>
+    setDragged({ centerMs, fromAt: search.at });
+  const settle = (centerMs: number) => {
+    if (!frame) return;
+
+    redraw(centerMs);
+    onViewChange(addressOf({ ...frame.view, centerMs }));
+  };
   const selectAction = (call: string) =>
-    scene &&
-    onViewChange({
-      work: opened.workKey ?? ALL_WORKS,
-      action: call,
-      at: scene.centerMs,
-      span: scene.lengthMs,
-    });
+    frame && onViewChange({ ...addressOf(frame.view), action: call });
 
   return (
-    <StageLanes
-      stack={stack}
-      counts={countLanes(day, opened.workKey)}
-      ruler={scene && <TimeRuler ticks={scene.ticks} folds={scene.folds} />}
-    >
-      <div ref={measure} className="absolute inset-0 overflow-clip">
-        {scene?.ticks.map(({ atMs, x }) => (
-          <div
-            key={atMs}
-            className="absolute inset-y-0 border-l border-line"
-            style={{ left: x }}
+    <>
+      <div className="flex h-8 items-center gap-4">
+        {frame && scene && (
+          <BoardHead
+            day={day}
+            board={board}
+            frame={frame}
+            workKey={workKey}
+            hasFoldInView={scene.hasFoldInView}
+            onWorkPick={(work) => onViewChange(addressOf(frame.view, work))}
+            onViewChange={showView}
           />
-        ))}
-        {scene?.folds.map((fold) => (
-          <Fold key={fold.startMs} fold={fold} />
-        ))}
-        {STAGE_LANES.map((lane, index) => (
-          <div
-            key={lane}
-            className="absolute inset-x-0 flex items-center border-t border-line px-3"
-            style={{
-              top: stack.lanes[index]?.topY,
-              height: stack.lanes[index]?.heightY,
-            }}
-          >
-            {!day.hasStageRecord && lane !== "unknown" && (
-              <div className="h-2 flex-1 bg-base-none" />
-            )}
-          </div>
-        ))}
-        {scene && (
-          <>
-            {scene.flags.map((flag) => (
-              <Flag key={flag.id} flag={flag} />
-            ))}
-            <ActionLines links={scene.links} />
-            {scene.blocks.map((block) => (
-              <ActionBlock
-                key={block.call}
-                block={block}
-                tone={
-                  day.hasStageRecord ? STAGE_TONES[block.lane] : UNRECORDED_TONE
-                }
-                onSelect={selectAction}
-              />
-            ))}
-            <MarkLines marks={scene.marks} links={scene.markLinks} />
-            {scene.marks.map((mark) => (
-              <BlockMark key={mark.id} mark={mark} onSelect={selectAction} />
-            ))}
-          </>
         )}
       </div>
-    </StageLanes>
+      <MovingLanes
+        stack={board.stack}
+        counts={countLanes(day, workKey)}
+        frame={frame}
+        floorLabel={
+          scene
+            ? `행동의 타임라인 ${formatClock(scene.startMs)}부터 ${formatClock(scene.endMs)}까지`
+            : "행동의 타임라인"
+        }
+        scrollerRef={scrollerRef}
+        measureRef={measure}
+        ruler={scene && <TimeRuler ticks={scene.ticks} folds={scene.folds} />}
+        backdrop={
+          <LaneFloors stack={board.stack} hasStageRecord={day.hasStageRecord} />
+        }
+        onRedraw={redraw}
+        onSettle={settle}
+      >
+        {scene && (
+          <SceneLayer
+            scene={scene}
+            hasStageRecord={day.hasStageRecord}
+            onSelect={selectAction}
+          />
+        )}
+      </MovingLanes>
+    </>
   );
 };
+
+const LaneFloors = ({
+  stack,
+  hasStageRecord,
+}: {
+  stack: LaneStack;
+  hasStageRecord: boolean;
+}) =>
+  STAGE_LANES.map((lane, index) => (
+    <div
+      key={lane}
+      className="absolute inset-x-0 flex items-center border-t border-line px-3"
+      style={{
+        top: stack.lanes[index]?.topY,
+        height: stack.lanes[index]?.heightY,
+      }}
+    >
+      {!hasStageRecord && lane !== "unknown" && (
+        <div className="h-2 flex-1 bg-base-none" />
+      )}
+    </div>
+  ));
+
+const SceneLayer = ({
+  scene,
+  hasStageRecord,
+  onSelect,
+}: {
+  scene: BoardScene;
+  hasStageRecord: boolean;
+  onSelect: (call: string) => void;
+}) => (
+  <>
+    {scene.ticks.map(({ atMs, x }) => (
+      <div
+        key={atMs}
+        className="absolute inset-y-0 border-l border-line"
+        style={{ left: x }}
+      />
+    ))}
+    {scene.folds.map((fold) => (
+      <Fold key={fold.startMs} fold={fold} />
+    ))}
+    {scene.flags.map((flag) => (
+      <Flag key={flag.id} flag={flag} />
+    ))}
+    <ActionLines links={scene.links} />
+    {scene.blocks.map((block) => (
+      <ActionBlock
+        key={block.call}
+        block={block}
+        tone={hasStageRecord ? STAGE_TONES[block.lane] : UNRECORDED_TONE}
+        onSelect={onSelect}
+      />
+    ))}
+    <MarkLines marks={scene.marks} links={scene.markLinks} />
+    {scene.marks.map((mark) => (
+      <BlockMark key={mark.id} mark={mark} onSelect={onSelect} />
+    ))}
+  </>
+);
 
 const Fold = ({ fold: { length, x, widthX } }: { fold: BoardFold }) => (
   <div
     role="img"
     aria-label={`접은 틈 ${length}`}
-    className="absolute inset-y-0 bg-surface fold-hatch"
+    className="absolute inset-y-0 fold-hatch"
     style={{ left: x, width: widthX }}
   />
 );

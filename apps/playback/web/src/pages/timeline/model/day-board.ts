@@ -3,6 +3,7 @@ import type { DayAction, DayResponse } from "@/shared/api";
 import { assignRows } from "../lib/lane-rows.ts";
 import { blockTopY, type LaneStack, stackLanes } from "../lib/lane-stack.ts";
 import { type ActionSpan, spanActions } from "./action-spans.ts";
+import type { OpenedView } from "./opened-view.ts";
 import { laneOf, STAGE_LANES, type StageLane } from "./stage-lanes.ts";
 
 const STAGE_MIN_ROWS = 2;
@@ -63,4 +64,20 @@ export const layDay = ({
         : [];
     }),
   };
+};
+
+/** 고른 작업에서 `centerMs`에 가장 가까운 행동의 줄이다. 그런 행동이 없으면 `null`이다. */
+export const nearestTopY = (
+  { actions }: DayBoard,
+  { workKey, centerMs }: OpenedView,
+): number | null => {
+  const [nearest] = actions
+    .filter(({ action }) => workKey === null || action.work === workKey)
+    .map(({ span, topY }) => ({
+      topY,
+      awayMs: Math.abs(span.startMs - centerMs),
+    }))
+    .toSorted((one, other) => one.awayMs - other.awayMs);
+
+  return nearest?.topY ?? null;
 };

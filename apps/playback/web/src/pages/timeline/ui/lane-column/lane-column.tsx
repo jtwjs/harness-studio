@@ -23,10 +23,12 @@ export const LaneColumn = ({
 }: LaneColumnProps) => (
   <ul className="w-28 shrink-0 border-r border-line wide:w-38">
     <li className={LANE} style={{ height: instruction.heightY }}>
-      <FlagIcon />
-      <LaneName>지시</LaneName>
-      {counts && <LaneCount>{`${counts.instructions}번`}</LaneCount>}
-      {isLoading && <Skeleton width={28} />}
+      <div className={LANE_HEAD}>
+        <FlagIcon />
+        <LaneName>지시</LaneName>
+        {counts && <LaneCount>{`${counts.instructions}번`}</LaneCount>}
+        {isLoading && <Skeleton width={28} />}
+      </div>
     </li>
     {STAGE_LANES.map((lane, index) => {
       const count = counts?.stages[lane];
@@ -37,37 +39,39 @@ export const LaneColumn = ({
           className={cn(LANE, "border-t border-line")}
           style={{ height: lanes[index]?.heightY }}
         >
-          <span
-            className={cn(
-              "size-2.5 shrink-0 rounded-xs border",
-              count === null
-                ? "border-base-none bg-base-none"
-                : STAGE_TONES[lane].dot,
+          <div className={LANE_HEAD}>
+            <span
+              className={cn(
+                "size-2.5 shrink-0 rounded-xs border",
+                count === null
+                  ? "border-base-none bg-base-none"
+                  : STAGE_TONES[lane].dot,
+              )}
+            />
+            <LaneName isMuted={count === null}>{STAGE_WORDS[lane]}</LaneName>
+            {count && (
+              <LaneCount>{`행동 ${withCommas(count.actions)}`}</LaneCount>
             )}
-          />
-          <LaneName isMuted={count === null}>{STAGE_WORDS[lane]}</LaneName>
-          {count && (
-            <LaneCount>{`행동 ${withCommas(count.actions)}`}</LaneCount>
-          )}
-          {count && count.blocks > 0 && (
-            <span className="basis-full pl-4.5 text-label whitespace-nowrap text-ink-body">
-              {`막힘 ${withCommas(count.blocks)}`}
-            </span>
-          )}
-          {count === null && (
-            <span className="basis-full pl-4.5 text-label whitespace-nowrap text-ink-mute">
-              단계 기록 없음
-            </span>
-          )}
-          {isLoading && <Skeleton width={28} />}
+            {count && count.blocks > 0 && (
+              <span className="basis-full pl-4.5 text-label whitespace-nowrap text-ink-body">
+                {`막힘 ${withCommas(count.blocks)}`}
+              </span>
+            )}
+            {count === null && (
+              <span className="basis-full pl-4.5 text-label whitespace-nowrap text-ink-mute">
+                단계 기록 없음
+              </span>
+            )}
+            {isLoading && <Skeleton width={28} />}
+          </div>
         </li>
       );
     })}
   </ul>
 );
 
-const LANE =
-  "flex flex-wrap content-center items-center gap-x-2 px-3 wide:pl-4";
+const LANE = "flex items-center px-3 wide:pl-4";
+const LANE_HEAD = "sticky inset-y-2 flex w-full flex-wrap items-center gap-x-2";
 
 const withCommas = (count: number) => count.toLocaleString("ko-KR");
 

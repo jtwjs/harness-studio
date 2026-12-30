@@ -58,6 +58,7 @@ export const ProjectDay = ({
         pendingFallback={
           <>
             <div className="h-6" />
+            <div className="h-8" />
             <StageLanes isLoading />
           </>
         }

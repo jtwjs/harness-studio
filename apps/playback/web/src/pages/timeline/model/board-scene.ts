@@ -1,9 +1,7 @@
 import { formatLength } from "@/entities/day";
 import type { DayResponse } from "@/shared/api";
 
-import { FOLD_X, IDLE_LIMIT_MS } from "../config/timeline.ts";
 import { placeTicks, type TimeTick } from "../lib/time-ticks.ts";
-import { createViewport } from "../lib/view-window.ts";
 import {
   type BoardBlock,
   type BoardLink,
@@ -16,10 +14,13 @@ import {
   placeBoardMarks,
 } from "./board-marks";
 import { openWindow } from "./board-window.ts";
+import type { BoardFrame } from "./board-frame.ts";
 import type { DayBoard } from "./day-board.ts";
-import type { OpenedView } from "./opened-view.ts";
 
 const FLAG_TEXT_X = 48;
+
+/** 주소에 담으며 생긴 밀리초의 오차로 앞의 분을 쓰지 않게 한다. */
+const wholeSecond = (ms: number) => Math.round(ms / 1000) * 1000;
 
 export type BoardFold = {
   startMs: number;
@@ -36,8 +37,11 @@ export type BoardFlag = {
 };
 
 export type BoardScene = {
-  centerMs: number;
-  lengthMs: number;
+  /** 보이는 처음과 끝이다. */
+  startMs: number;
+  endMs: number;
+  /** 보이는 때에 접은 틈이 걸친다. */
+  hasFoldInView: boolean;
   ticks: TimeTick[];
   folds: BoardFold[];
   flags: BoardFlag[];
@@ -50,32 +54,24 @@ export type BoardScene = {
 interface SceneOptions {
   day: DayResponse;
   board: DayBoard;
-  opened: OpenedView;
-  /** 바닥의 폭이다. 0보다 크다. */
-  viewX: number;
+  frame: BoardFrame;
+  workKey: string | null;
   selectedCall: string | undefined;
 }
 
 export const placeScene = ({
   day,
   board,
-  opened,
-  viewX,
+  frame: { viewport, view, viewX },
+  workKey,
   selectedCall,
 }: SceneOptions): BoardScene => {
-  const viewport = createViewport({
-    spans: board.actions.map(({ span }) => span),
-    foldAfterMs: IDLE_LIMIT_MS,
-    foldX: FOLD_X,
-    viewX,
-  });
-  const view = viewport.openAt(opened.centerMs, opened.lengthMs);
   const scale = viewport.scaleOf(view);
   const window = openWindow({
     scale,
     centerMs: view.centerMs,
     viewX,
-    workKey: opened.workKey,
+    workKey,
   });
   const { marks, links: markLinks } = placeBoardMarks(
     board.actions,
@@ -86,37 +82,38 @@ export const placeScene = ({
     .map(({ work, at }, index) => ({
       id: `${work} ${at} ${index}`,
       x: window.toX(Date.parse(at)),
-      isDim: opened.workKey !== null && work !== opened.workKey,
+      isDim: workKey !== null && work !== workKey,
     }))
     .toSorted((one, other) => one.x - other.x);
 
+  const folds = scale.folds.map(({ startMs, endMs }) => {
+    const x = window.toX(startMs);
+
+    return {
+      startMs,
+      length: formatLength(endMs - startMs),
+      x,
+      widthX: window.toX(endMs) - x,
+    };
+  });
+
   return {
-    centerMs: Math.round(view.centerMs),
-    lengthMs: Math.round(viewport.lengthMs(view)),
+    startMs: wholeSecond(scale.toMs(window.leftX)),
+    endMs: wholeSecond(scale.toMs(window.leftX + viewX)),
+    hasFoldInView: folds.some(({ x, widthX }) => window.isVisible(x, widthX)),
     ticks: placeTicks({
       scale,
       minuteX: view.minuteX,
-      fromX: window.leftX,
-      toX: window.leftX + viewX,
+      fromX: window.leftX - viewX,
+      toX: window.leftX + 2 * viewX,
     }).map((tick) => ({ ...tick, x: tick.x - window.leftX })),
-    folds: scale.folds
-      .map(({ startMs, endMs }) => {
-        const x = window.toX(startMs);
-
-        return {
-          startMs,
-          length: formatLength(endMs - startMs),
-          x,
-          widthX: window.toX(endMs) - x,
-        };
-      })
-      .filter(({ x, widthX }) => window.isVisible(x, widthX)),
+    folds: folds.filter(({ x, widthX }) => window.isNear(x, widthX)),
     flags: flags
       .map((flag, index) => ({
         ...flag,
         hasText: (flags[index + 1]?.x ?? Infinity) - flag.x >= FLAG_TEXT_X,
       }))
-      .filter(({ x }) => window.isVisible(x, FLAG_TEXT_X)),
+      .filter(({ x }) => window.isNear(x, FLAG_TEXT_X)),
     blocks: placeBlocks(board.actions, day.works, window, selectedCall),
     links: placeLinks(board.actions, day.instructions, window),
     marks,
