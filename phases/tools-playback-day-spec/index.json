@@ -21,16 +21,17 @@
     {
       "step": 3,
       "name": "day-records",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "넘긴 커밋 983e56c, 구현 6ea4cad",
+      "summary": "하루의 만든 기록을 더했다. 넘긴 커밋 983e56c와 d6bdfba, 구현 6ea4cad와 8cc81d6. 두 판정 모두 0",
       "error_message": "요청 사본의 꼴이 실제와 다르다. step 글이 틀렸다(테스트 무변경과 통과 판정은 둘 다 0). 글을 고쳐 다시 넘긴다"
     },
     {
       "step": 4,
       "name": "status-records-contract",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "상태의 답에 기록 정본의 판 번호 칸을 굳혔다. 테스트 d6bdfba, 구현 3bb1ab3. 두 판정 모두 0. 전체 테스트도 종료 0"
     }
   ]
 }
