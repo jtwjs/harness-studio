@@ -21,15 +21,16 @@
     {
       "step": 3,
       "name": "work-log",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 2a3c703"
+      "summary": "작업 기록에서 트랙의 이름과 단계의 할 일 · 이유를 읽는다. 테스트 2a3c703, 구현 4b60427. 두 판정 모두 0"
     },
     {
       "step": 4,
       "name": "projects",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 4ea0096"
     },
     {
       "step": 5,
