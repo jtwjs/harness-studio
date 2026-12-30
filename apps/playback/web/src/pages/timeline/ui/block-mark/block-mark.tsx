@@ -33,10 +33,10 @@ export const BlockMark = ({ mark, onSelect }: BlockMarkProps) => {
         type="button"
         aria-label={words}
         aria-current={isSelected || undefined}
-        tabIndex={mark.isVisible ? undefined : -1}
+        tabIndex={-1}
         onClick={() => onSelect(call)}
         className={cn(
-          "absolute h-6 cursor-pointer rounded-full -outline-offset-2 focus-visible:-outline-offset-2",
+          "absolute h-6 cursor-pointer rounded-full -outline-offset-2",
           isSelected
             ? "outline-2 outline-accent-ink"
             : "hover:outline-1 hover:outline-ink",

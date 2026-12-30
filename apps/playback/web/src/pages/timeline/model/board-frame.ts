@@ -74,3 +74,17 @@ export const visibleSpan = ({
     endMs: wholeSecond(toMs(centerX + viewX / 2)),
   };
 };
+
+/** 네모의 왼쪽 끝이 오른쪽 가장자리에 이보다 가까우면 보이지 않는 것으로 친다. */
+const EDGE_X = 24;
+
+/** 그 때에 시작한 네모의 왼쪽 끝이 화면 안이다. */
+export const isInFrame = (
+  { viewport, view, viewX }: BoardFrame,
+  startMs: number,
+): boolean => {
+  const { toX } = viewport.scaleOf(view);
+  const x = toX(startMs) - toX(view.centerMs) + viewX / 2;
+
+  return x >= 0 && x <= viewX - EDGE_X;
+};

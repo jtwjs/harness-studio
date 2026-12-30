@@ -1,6 +1,6 @@
 import type { DayAction } from "@/shared/api";
 
-import { blockId } from "../../lib/block-id";
+import { FLOOR_ID } from "../../lib/block-id";
 import type { Project } from "../../model/latest-project";
 import type { TimelineSearch } from "../../model/timeline-search";
 import { useSelectedAction } from "../../model/use-selected-action";
@@ -55,7 +55,7 @@ export const OpenedProject = ({
         selected
           ? {
               id: selected.action.call,
-              ownerId: blockId(selected.action.call),
+              ownerId: FLOOR_ID,
               content: (
                 <ActionDetail
                   day={selected.day}

@@ -66,18 +66,15 @@ export const layDay = ({
   };
 };
 
-/** 고른 작업에서 `centerMs`에 가장 가까운 행동의 줄이다. 그런 행동이 없으면 `null`이다. */
-export const nearestTopY = (
+/** 고른 작업에서 `centerMs`에 가장 가까운 행동이다. 그런 행동이 없으면 `null`이다. */
+export const nearestAction = (
   { actions }: DayBoard,
   { workKey, centerMs }: OpenedView,
-): number | null => {
+): BoardAction | null => {
+  const awayMs = ({ span }: BoardAction) => Math.abs(span.startMs - centerMs);
   const [nearest] = actions
     .filter(({ action }) => workKey === null || action.work === workKey)
-    .map(({ span, topY }) => ({
-      topY,
-      awayMs: Math.abs(span.startMs - centerMs),
-    }))
-    .toSorted((one, other) => one.awayMs - other.awayMs);
+    .toSorted((one, other) => awayMs(one) - awayMs(other));
 
-  return nearest?.topY ?? null;
+  return nearest ?? null;
 };

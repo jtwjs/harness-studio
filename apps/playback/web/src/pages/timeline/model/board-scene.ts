@@ -3,6 +3,7 @@ import type { DayResponse } from "@/shared/api";
 
 import { placeTicks, type TimeTick } from "../lib/time-ticks.ts";
 import {
+  type BlockChoice,
   type BoardBlock,
   type BoardLink,
   placeBlocks,
@@ -53,7 +54,7 @@ interface SceneOptions {
   board: DayBoard;
   frame: BoardFrame;
   workKey: string | null;
-  selectedCall: string | undefined;
+  choice: BlockChoice;
 }
 
 export const placeScene = ({
@@ -61,7 +62,7 @@ export const placeScene = ({
   board,
   frame,
   workKey,
-  selectedCall,
+  choice,
 }: SceneOptions): BoardScene => {
   const { viewport, view, viewX } = frame;
   const scale = viewport.scaleOf(view);
@@ -74,7 +75,7 @@ export const placeScene = ({
   const { marks, links: markLinks } = placeBoardMarks(
     board.actions,
     window,
-    selectedCall,
+    choice.selectedCall,
   );
   const flags = day.instructions
     .map(({ work, at }, index) => ({
@@ -111,7 +112,7 @@ export const placeScene = ({
         hasText: (flags[index + 1]?.x ?? Infinity) - flag.x >= FLAG_TEXT_X,
       }))
       .filter(({ x }) => window.isNear(x, FLAG_TEXT_X)),
-    blocks: placeBlocks(board.actions, day.works, window, selectedCall),
+    blocks: placeBlocks(board.actions, day.works, window, choice),
     links: placeLinks(board.actions, day.instructions, window),
     marks,
     markLinks,

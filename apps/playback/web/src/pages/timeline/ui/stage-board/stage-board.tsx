@@ -8,19 +8,21 @@ import { useElementWidth } from "@/shared/model/element-width";
 import { STAGE_TONES, UNRECORDED_TONE } from "../../config/stage-tones";
 import type { LaneStack } from "../../lib/lane-stack";
 import type { TimelineView } from "../../lib/view-window";
-import { frameBoard, frameMap } from "../../model/board-frame";
+import { frameBoard, frameMap, isInFrame } from "../../model/board-frame";
 import {
   type BoardFlag,
   type BoardFold,
   type BoardScene,
   placeScene,
 } from "../../model/board-scene";
-import { layDay, nearestTopY } from "../../model/day-board";
+import { layDay, nearestAction } from "../../model/day-board";
+import { moveBy } from "../../model/board-keys";
 import { listWorks } from "../../model/day-works";
 import { openedView } from "../../model/opened-view";
 import { placeMap } from "../../model/map-scene";
 import { countLanes, STAGE_LANES } from "../../model/stage-lanes";
 import { ALL_WORKS, type TimelineSearch } from "../../model/timeline-search";
+import { useCurrentAction } from "../../model/use-current-action";
 import { useKeptLength } from "../../model/use-kept-length";
 import { useOpenedScroll } from "../../model/use-opened-scroll";
 import { ActionBlock } from "../action-block";
@@ -61,13 +63,18 @@ export const StageBoard = ({
   const board = layDay(day);
   const opened = openedView(day, search);
   const { workKey } = opened;
-  const selected = board.actions.find(
-    ({ action }) => action.call === search.action,
-  );
+  const itemOf = (call: string | null) =>
+    board.actions.find(({ action }) => action.call === call);
+
+  const { heldCall, holdAction } = useCurrentAction({
+    selectedCall: search.action,
+    workKey,
+  });
+  const held = itemOf(heldCall);
   const scrollerRef = useOpenedScroll({
     workKey,
-    topY: nearestTopY(board, opened),
-    selected: selected && { call: selected.action.call, topY: selected.topY },
+    topY: nearestAction(board, opened)?.topY ?? null,
+    held: held && { call: held.action.call, topY: held.topY },
   });
 
   const lengthMs = useKeptLength({
@@ -88,9 +95,19 @@ export const StageBoard = ({
               : opened.centerMs,
           lengthMs,
         });
+  const current =
+    held ??
+    (frame && nearestAction(board, { workKey, centerMs: frame.view.centerMs }));
+  const currentCall = current?.action.call;
   const scene =
     frame &&
-    placeScene({ day, board, frame, workKey, selectedCall: search.action });
+    placeScene({
+      day,
+      board,
+      frame,
+      workKey,
+      choice: { selectedCall: search.action, currentCall },
+    });
 
   const map = mapWidth === null ? null : frameMap(board, mapWidth);
 
@@ -105,14 +122,32 @@ export const StageBoard = ({
   };
   const redraw = (centerMs: number) =>
     setDragged({ centerMs, fromAt: search.at });
-  const settle = (centerMs: number) => {
+  const settle = (centerMs: number, action = search.action) => {
     if (!frame) return;
 
     redraw(centerMs);
-    onViewChange(addressOf({ ...frame.view, centerMs }));
+    onViewChange({ ...addressOf({ ...frame.view, centerMs }), action });
   };
   const selectAction = (call: string) =>
     frame && onViewChange({ ...addressOf(frame.view), action: call });
+  const moveCurrent = (key: string) => {
+    if (!frame || currentCall === undefined) return;
+
+    const next = itemOf(
+      moveBy(key, { actions: day.actions, current: currentCall }),
+    );
+    if (!next) return;
+
+    const { call } = next.action;
+    const { startMs } = next.span;
+    const isDetailOpen = search.action !== undefined;
+    holdAction(call);
+    if (!isInFrame(frame, startMs)) {
+      settle(startMs, isDetailOpen ? call : undefined);
+    } else if (isDetailOpen) {
+      selectAction(call);
+    }
+  };
 
   return (
     <MovingBoard
@@ -150,6 +185,7 @@ export const StageBoard = ({
           ? `행동의 타임라인 ${formatClock(scene.startMs)}부터 ${formatClock(scene.endMs)}까지`
           : "행동의 타임라인"
       }
+      currentCall={currentCall}
       scrollerRef={scrollerRef}
       measureRef={measure}
       measureMapRef={measureMap}
@@ -166,7 +202,9 @@ export const StageBoard = ({
         <LaneFloors stack={board.stack} hasStageRecord={day.hasStageRecord} />
       }
       onRedraw={redraw}
-      onSettle={settle}
+      onSettle={(centerMs) => settle(centerMs)}
+      onMoveKey={moveCurrent}
+      onOpenKey={() => currentCall !== undefined && selectAction(currentCall)}
     >
       {scene && (
         <SceneLayer

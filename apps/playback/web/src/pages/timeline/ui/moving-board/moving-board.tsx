@@ -1,10 +1,18 @@
-import type { ReactNode, Ref } from "react";
+import {
+  type KeyboardEvent,
+  type MouseEvent,
+  type ReactNode,
+  type Ref,
+  useState,
+} from "react";
 
 import { formatClock } from "@/entities/day";
 import { cn } from "@/shared/lib/cn";
 
+import { blockId, FLOOR_ID } from "../../lib/block-id";
 import type { LaneStack } from "../../lib/lane-stack";
 import type { BoardFrame } from "../../model/board-frame";
+import { isMoveKey } from "../../model/board-keys";
 import type { LaneCounts } from "../../model/stage-lanes";
 import { useBoardDrag } from "../../model/use-board-drag";
 import { DayRows } from "../day-frame";
@@ -23,6 +31,8 @@ interface MovingBoardProps {
   /** 작은 지도의 폭을 재기 전이면 `null`이다. */
   map: BoardFrame | null;
   floorLabel: string;
+  /** 바닥에 초점이 있을 때 읽을 행동이다. */
+  currentCall: string | undefined;
   scrollerRef: Ref<HTMLDivElement>;
   /** 폭을 잴 자리에 붙인다. */
   measureRef: Ref<HTMLDivElement>;
@@ -36,6 +46,10 @@ interface MovingBoardProps {
   mapPicture: ReactNode;
   onRedraw: (centerMs: number) => void;
   onSettle: (centerMs: number) => void;
+  /** 화살표를 눌렀다. */
+  onMoveKey: (key: string) => void;
+  /** Enter를 눌렀다. */
+  onOpenKey: () => void;
 }
 
 export const MovingBoard = ({
@@ -47,6 +61,7 @@ export const MovingBoard = ({
   frame,
   map,
   floorLabel,
+  currentCall,
   scrollerRef,
   measureRef,
   measureMapRef,
@@ -56,7 +71,11 @@ export const MovingBoard = ({
   mapPicture,
   onRedraw,
   onSettle,
+  onMoveKey,
+  onOpenKey,
 }: MovingBoardProps) => {
+  /** 키로 다루는 중이면 지금 행동에 초점 테를 보인다. */
+  const [isKeyed, setIsKeyed] = useState(false);
   const { floorRef, centerMs, shiftX, floorHandlers, windowHandlers } =
     useBoardDrag({
       frame,
@@ -66,6 +85,24 @@ export const MovingBoard = ({
     });
   const isMoving = centerMs !== null;
   const shifted = { transform: `translateX(${shiftX}px)` };
+
+  const pressKey = (event: KeyboardEvent) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+
+    const isMove = isMoveKey(event.key);
+    if (!isMove && event.key !== "Enter") return;
+
+    event.preventDefault();
+    setIsKeyed(true);
+    if (isMove) onMoveKey(event.key);
+    else onOpenKey();
+  };
+  // 누른 네모가 초점을 가져가면 바닥이 초점 자리 하나로 남지 못한다.
+  const keepFocus = (event: MouseEvent<HTMLElement>) => {
+    event.preventDefault();
+    event.currentTarget.focus({ preventScroll: true });
+    setIsKeyed(false);
+  };
 
   return (
     <DayRows
@@ -105,13 +142,25 @@ export const MovingBoard = ({
       >
         <div
           ref={floorRef}
+          id={FLOOR_ID}
           role="group"
+          tabIndex={0}
           aria-label={floorLabel}
+          aria-activedescendant={
+            currentCall === undefined ? undefined : blockId(currentCall)
+          }
+          data-keyed={isKeyed || undefined}
           className={cn(
-            "absolute inset-0 touch-pan-y overflow-clip select-none",
+            "absolute inset-0 touch-pan-y overflow-clip outline-none select-none",
             isMoving ? "cursor-grabbing **:cursor-grabbing" : "cursor-grab",
           )}
           {...floorHandlers}
+          onMouseDown={keepFocus}
+          onFocus={({ currentTarget }) =>
+            setIsKeyed(currentTarget.matches(":focus-visible"))
+          }
+          onBlur={() => setIsKeyed(false)}
+          onKeyDown={pressKey}
         >
           {backdrop}
           <div ref={measureRef} className="absolute inset-0" style={shifted}>

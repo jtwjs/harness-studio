@@ -1,3 +1,4 @@
+import { STAGE_WORDS } from "@/entities/day";
 import { cn } from "@/shared/lib/cn";
 import { Tooltip } from "@/shared/ui/tooltip";
 
@@ -16,8 +17,8 @@ interface ActionBlockProps {
 }
 
 export const ActionBlock = ({ block, tone, onSelect }: ActionBlockProps) => {
-  const { call, words, dimWork, hit, isSelected, isVisible } = block;
-  const { title, clock, run } = words;
+  const { call, lane, words, dimWork, hit, isSelected } = block;
+  const { title, clock, run, blocks } = words;
 
   return (
     <Tooltip
@@ -40,11 +41,13 @@ export const ActionBlock = ({ block, tone, onSelect }: ActionBlockProps) => {
           title,
           clock,
           run,
+          STAGE_WORDS[lane],
+          ...blocks,
         ].join(", ")}
         aria-current={isSelected || undefined}
-        tabIndex={isVisible ? undefined : -1}
+        tabIndex={-1}
         onClick={() => onSelect(call)}
-        className="group absolute cursor-pointer outline-none"
+        className="group absolute cursor-pointer"
         style={{
           left: hit.x,
           top: block.topY - ROW_INSET_Y,
@@ -59,7 +62,7 @@ export const ActionBlock = ({ block, tone, onSelect }: ActionBlockProps) => {
 };
 
 const BlockFace = ({ block, tone }: { block: BoardBlock; tone: StageTone }) => {
-  const { x, widthX, runX, hit, isNarrow, isSelected } = block;
+  const { x, widthX, runX, hit, isNarrow, isSelected, isCurrent } = block;
   const isDim = block.dimWork !== null;
   const runColor = isDim ? tone.dimRun : tone.run;
   const softColor = isDim ? tone.dimSoft : tone.soft;
@@ -68,11 +71,13 @@ const BlockFace = ({ block, tone }: { block: BoardBlock; tone: StageTone }) => {
   return (
     <span
       className={cn(
-        "absolute overflow-hidden rounded-sm group-focus-visible:outline-2 group-focus-visible:outline-offset-2 group-focus-visible:outline-accent-ink",
+        "absolute overflow-hidden rounded-sm",
         isNarrow ? narrowColor : softColor,
         isSelected
           ? "outline-2 outline-offset-2 outline-accent-ink"
           : "group-hover:outline-1 group-hover:outline-offset-1 group-hover:outline-ink",
+        isCurrent &&
+          "in-data-keyed:outline-2 in-data-keyed:outline-offset-2 in-data-keyed:outline-accent-ink",
       )}
       style={{
         left: x - hit.x,

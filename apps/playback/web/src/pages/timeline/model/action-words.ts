@@ -3,7 +3,13 @@ import type { DayAction } from "@/shared/api";
 
 import type { ActionSpan } from "./action-spans";
 
-export type ActionWords = { title: string; clock: string; run: string };
+export type ActionWords = {
+  title: string;
+  clock: string;
+  run: string;
+  /** 막은 훅마다 하나다. */
+  blocks: string[];
+};
 
 const runWords = (
   { waitedForUser }: DayAction,
@@ -25,6 +31,14 @@ export const actionWords = (
     .join(" "),
   clock: formatClock(span.startMs),
   run: runWords(action, span),
+  blocks: [...Map.groupBy(action.blocks, ({ hook }) => hook)].map(
+    ([hook, blocks]) =>
+      markWords({
+        hook,
+        isAgain: blocks.some(({ again }) => again),
+        count: blocks.length,
+      }),
+  ),
 });
 
 /** 이름이 빈 글자면 어느 훅인지 모르는 것이다. */
