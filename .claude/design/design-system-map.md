@@ -85,6 +85,6 @@
 
 | 코드 이름 | 고칠 것 | 캔버스 보드 |
 | --- | --- | --- |
-| `Button` · `LinkButton` · `IconButton` | 테두리 `line-control`, 초점 `accent-ink`, 글 단추의 밑줄 | `Parts-light` · `Parts-dark` |
+| `Button` · `LinkButton` · `IconButton` | 테두리 `line-control`, 초점 `accent-ink` | `Parts-light` · `Parts-dark` |
 | `Table` · `TableRow` · `GroupRow` | 줄 높이, 줄 안의 그래프의 바닥선(`base-row`), 여는 꺾쇠, 올린 줄의 밑줄, 초점과 고른 줄의 선 | `Parts-light` · `Parts-dark` |
 | `Dialog` | 도움말과 「읽은 폴더」의 머리 · 닫기 | `Parts-light` · `Parts-dark` |
