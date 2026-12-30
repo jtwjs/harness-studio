@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { Scene } from "../contract.ts";
+import type { NextKey, Scene } from "../contract.ts";
 import type { Deny } from "../sources/rule-log.ts";
 import type { SessionEvent, SessionEvents } from "../sources/session-log.ts";
 import type { SessionFacts } from "./rows.ts";
@@ -48,7 +48,7 @@ const session = (events: SessionEvent[], lastMinutesAgo = 60) => ({
   brokenLines: 0,
 });
 
-const build = (input: {
+const buildAll = (input: {
   denies?: Deny[];
   /** 다른 줄에 든 거절 줄이다. */
   others?: Deny[];
@@ -86,6 +86,7 @@ const build = (input: {
     now: NOW,
   });
 };
+const build = (input: Parameters<typeof buildAll>[0]) => buildAll(input).scenes;
 
 const BLOCKED = [call("blocked", "msg-1"), result("blocked", true)];
 
@@ -519,6 +520,59 @@ describe("막힌 장면 만들기", () => {
         "first",
       ]);
     });
+  });
+});
+
+describe("직후 결과마다의 수", () => {
+  describe("한 메시지에서 같이 막힌 두 장면의 결과가 서로 다른 경우", () => {
+    const typedBetween = [
+      call("before-typed", "msg-1"),
+      call("after-typed", "msg-1"),
+      result("before-typed", true),
+      typed,
+      result("after-typed", true),
+    ];
+    const succeeded = [call("next", "msg-2"), result("next")];
+    const cases: {
+      when: string;
+      newer: "before-typed" | "after-typed";
+      events: SessionEvents;
+      next: NextKey;
+    }[] = [
+      {
+        when: "더 새 장면이 진행 중인 경우",
+        newer: "after-typed",
+        events: session(typedBetween, 1),
+        next: "user-interrupted",
+      },
+      {
+        when: "더 새 장면이 성공인 경우",
+        newer: "after-typed",
+        events: session([...typedBetween, ...succeeded]),
+        next: "success",
+      },
+      {
+        when: "더 새 장면이 사용자 개입인 경우",
+        newer: "before-typed",
+        events: session([...typedBetween, ...succeeded]),
+        next: "user-interrupted",
+      },
+    ];
+
+    for (const { when, newer, events, next } of cases) {
+      describe(when, () => {
+        test(`${next} 하나로 센다`, () => {
+          const { nextCounts } = buildAll({
+            denies: ["before-typed", "after-typed"].map((id) =>
+              deny({ call: id, atMs: id === newer ? 2 : 1 }),
+            ),
+            events,
+          });
+
+          expect(nextCounts).toEqual([{ next, blocked: 1 }]);
+        });
+      });
+    }
   });
 });
 
