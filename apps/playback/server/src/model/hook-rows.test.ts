@@ -5,7 +5,6 @@ import type { HookLine, HookOutcome } from "../sources/hook-log.ts";
 import type { Deny } from "../sources/rule-log.ts";
 import { context } from "../test/bdd.ts";
 import { blockedByRepo, buildHookRows, createHookOf } from "./hook-rows.ts";
-import type { SessionFacts } from "./rows.ts";
 
 const NO_RECORD = { none: "no-record" } as const;
 const AT = "2026-12-01T10:00:00+09:00";
@@ -58,19 +57,18 @@ const hookLines = (
 
 const TWO_SESSIONS = factsOf({ "sess-0001": {}, "sess-0002": {} });
 
-const build = (input: {
-  denies?: Deny[];
-  hookLines?: HookLine[];
-  sessions?: SessionFacts;
-  results?: Parameters<typeof buildHookRows>[0]["results"];
-  hasRuleLog?: boolean;
-}) => {
+const EVERY_TIME = { fromMs: -Infinity, toMs: Infinity };
+
+const build = (input: Partial<Parameters<typeof buildHookRows>[0]>) => {
   const { rows, ...rest } = buildHookRows({
     denies: [],
     hookLines: [],
     results: [],
     sessions: TWO_SESSIONS,
-    hasRuleLog: true,
+    firstBlockMs: AT_MS,
+    projectOf: () => "sample-repo",
+    scope: { project: null, range: EVERY_TIME },
+    drifts: [],
     ...input,
   });
 
@@ -147,11 +145,11 @@ describe("훅의 줄 만들기", () => {
     });
   });
 
-  context("규칙 기록에서 읽은 줄이 하나도 없는 경우", () => {
+  context("막음의 기록이 하나도 없는 경우", () => {
     it("막은 횟수를 기록 없음으로 내고 한 번도 안 걸렸다고 하지 않는다", () => {
       const { rows } = build({
         hookLines: hookLines(3, "passed"),
-        hasRuleLog: false,
+        firstBlockMs: null,
       });
 
       expect(rowOf(rows, "sample-guard")).toMatchObject({
@@ -575,6 +573,163 @@ describe("훅의 줄 만들기", () => {
         });
       });
     }
+  });
+});
+
+describe("고른 기간과 프로젝트의 훅의 줄", () => {
+  const dayMs = (day: number) => new Date(2026, 11, day, 10).getTime();
+  const rangeOf = (from: number, to: number) => ({
+    fromMs: new Date(2026, 11, from).getTime(),
+    toMs: new Date(2026, 11, to).getTime(),
+  });
+  const PROJECTS = new Map([
+    ["sess-shop", "shop"],
+    ["sess-notes", "notes"],
+  ]);
+  const projectOf = (session: string | null) =>
+    PROJECTS.get(session ?? "") ?? null;
+  const sessions = factsOf({ "sess-shop": {}, "sess-notes": {} });
+  const denyOn = (day: number, session: string | null, hook = "sample-guard") =>
+    deny({ atMs: dayMs(day), session, hook, rule: hook });
+  const ranOn = (day: number, session: string, hook = "sample-guard") =>
+    hookLines(1, "passed", { atMs: dayMs(day), session, hook });
+  const records = {
+    denies: [
+      denyOn(2, "sess-shop"),
+      denyOn(5, "sess-notes"),
+      denyOn(6, "sess-shop"),
+      denyOn(6, "sess-shop"),
+      denyOn(6, null),
+      denyOn(2, "sess-notes", "notes-guard"),
+    ],
+    hookLines: [
+      ...ranOn(2, "sess-shop"),
+      ...ranOn(5, "sess-notes"),
+      ...ranOn(6, "sess-shop"),
+      ...ranOn(2, "sess-notes", "notes-guard"),
+    ],
+    sessions,
+    projectOf,
+    firstBlockMs: dayMs(2),
+  };
+  const iso = (day: number) => new Date(dayMs(day)).toISOString();
+
+  context("모든 프로젝트의 4일부터 7일까지를 고른 경우", () => {
+    const { rows, noProjectBlocks } = build({
+      ...records,
+      scope: { project: null, range: rangeOf(4, 8) },
+      drifts: [
+        {
+          hook: "sample-guard",
+          drifted: new Set(["b:a"]),
+          seen: new Set(["b:a", "b:b"]),
+        },
+        { hook: "sample-guard", drifted: new Set(), seen: new Set(["b:a"]) },
+      ],
+    });
+
+    it("프로젝트를 아는 기간 안의 막음만 세고, 막은 때와 프로젝트를 낸다", () => {
+      expect(rowOf(rows, "sample-guard")).toMatchObject({
+        blocked: { value: 3 },
+        againInSession: { value: 1 },
+        sessions: { value: 2 },
+        ran: { value: 2 },
+        blockedAt: [iso(5), iso(6), iso(6)],
+        byProject: [
+          { project: "shop", blocked: 2 },
+          { project: "notes", blocked: 1 },
+        ],
+        blockedEver: { value: 4 },
+      });
+    });
+
+    it("프로젝트를 모르는 막음은 따로 센다", () => {
+      expect(noProjectBlocks).toBe(1);
+    });
+
+    it("어긋난 작업과 살핀 작업은 프로젝트마다의 수를 더한다", () => {
+      expect(rowOf(rows, "sample-guard")).toMatchObject({
+        group: "drifted",
+        drifted: { part: 1, whole: 3 },
+      });
+    });
+
+    it("기간에 막음이 없는 훅도 줄이 있고, 수는 0이다", () => {
+      expect(rowOf(rows, "notes-guard")).toMatchObject({
+        group: "no-block",
+        drifted: { part: 0, whole: 0 },
+        blocked: { value: 0 },
+        ran: { value: 0 },
+        blockedAt: [],
+        byProject: [],
+        blockedEver: { value: 1 },
+      });
+    });
+  });
+
+  context("프로젝트 하나를 고른 경우", () => {
+    const { rows, noProjectBlocks } = build({
+      ...records,
+      scope: { project: "shop", range: EVERY_TIME },
+    });
+
+    it("그 프로젝트의 것만 세고, 거기서 돈 적이 없는 훅의 줄은 없다", () => {
+      expect(rows.map(({ id }) => id)).toEqual(["sample-guard"]);
+      expect(rows[0]).toMatchObject({
+        group: "not-drifted",
+        blocked: { value: 3 },
+        ran: { value: 2 },
+        byProject: [{ project: "shop", blocked: 3 }],
+        blockedEver: { value: 3 },
+      });
+    });
+
+    it("프로젝트를 모르는 막음을 알리지 않는다", () => {
+      expect(noProjectBlocks).toBe(0);
+    });
+  });
+
+  context("고른 기간이 모두 기록 앞인 경우", () => {
+    it("0이 아니라 기록 없음이다", () => {
+      const { rows } = build({
+        ...records,
+        scope: { project: null, range: rangeOf(0, 1) },
+      });
+
+      expect(rowOf(rows, "sample-guard")).toMatchObject({
+        drifted: NO_RECORD,
+        blocked: NO_RECORD,
+        againInSession: NO_RECORD,
+        sessions: NO_RECORD,
+        ran: NO_RECORD,
+        blockedRate: NO_RECORD,
+        blockedAt: [],
+        blockedEver: { value: 4 },
+      });
+    });
+  });
+
+  context("안내 글로 훅을 가른 막음이 섞인 경우", () => {
+    it("막은 횟수에 넣고, 몇 번인지 따로 낸다", () => {
+      const { rows } = build({
+        denies: [denyOn(6, "sess-shop", "text-guard")],
+        results: [
+          {
+            session: "sess-shop",
+            call: "by-text",
+            atMs: dayMs(6),
+            blockedBy: { via: "text", hook: "text-guard" },
+          },
+        ],
+        sessions,
+        projectOf,
+      });
+
+      expect(rowOf(rows, "text-guard")).toMatchObject({
+        blocked: { value: 2 },
+        guessed: 1,
+      });
+    });
   });
 });
 

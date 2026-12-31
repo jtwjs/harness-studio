@@ -29,7 +29,8 @@ const row = (over: Partial<RuleRow>): RuleRow => ({
 });
 
 describe("목록의 처음 차례", () => {
-  it("상태의 차례로 놓고 같은 상태에서는 막은 횟수가 큰 것부터 놓는다", () => {
+  it("훅은 어긋난 작업, 막은 횟수, 이름의 차례이고 어느 훅인지 모르는 줄이 그 아래다", () => {
+    const drifted = (part: number) => ({ drifted: { part, whole: 9 } });
     const rows = [
       row({
         kind: "hook-unknown",
@@ -38,37 +39,29 @@ describe("목록의 처음 차례", () => {
         blocked: { value: 99 },
       }),
       row({ kind: "hook-outside", id: "", status: null }),
-      row({ id: "watching", status: "watching" }),
-      row({ id: "no-count", blocked: { none: "no-record" } }),
-      row({ id: "few-b", blocked: { value: 1 } }),
-      row({ id: "few-a", blocked: { value: 1 } }),
-      row({ id: "many", blocked: { value: 10 } }),
-      row({ id: "none", status: "no-record" }),
-      row({ id: "unhit", status: "never-hit" }),
-      row({ id: "unseen", status: "nothing-to-see" }),
-      row({ id: "across", status: "again-across-sessions" }),
-      row({ id: "within", status: "again-in-session" }),
+      row({ id: "no-count", ...drifted(0), blocked: { none: "no-record" } }),
+      row({ id: "few-b", ...drifted(0), blocked: { value: 1 } }),
+      row({ id: "few-a", ...drifted(0), blocked: { value: 1 } }),
+      row({ id: "many-blocks", ...drifted(0), blocked: { value: 10 } }),
+      row({ id: "one-work", ...drifted(1), blocked: { value: 2 } }),
+      row({ id: "two-works", ...drifted(2), blocked: { value: 2 } }),
     ];
     const before = [...rows];
 
     expect(orderRows(rows).map(({ kind, id }) => id || kind)).toEqual([
-      "within",
-      "across",
-      "many",
+      "two-works",
+      "one-work",
+      "many-blocks",
       "few-a",
       "few-b",
       "no-count",
-      "unhit",
-      "unseen",
-      "none",
-      "watching",
       "hook-outside",
       "hook-unknown",
     ]);
     expect(rows).toEqual(before);
   });
 
-  it("같은 상태의 글 규칙은 훅 뒤에 두고 어김이 많은 것부터 놓는다", () => {
+  it("글 규칙은 모든 훅 줄의 뒤에 두고 상태의 차례, 어김이 많은 차례로 놓는다", () => {
     const rule = (id: string, violated: number) =>
       row({
         kind: "rule",
@@ -88,11 +81,19 @@ describe("목록의 처음 차례", () => {
       rule("few-b", 2),
       rule("few-a", 2),
       rule("many", 10),
-      row({ id: "z-hook", status: "watching" }),
+      row({
+        kind: "rule",
+        id: "z-kept",
+        status: "never-hit",
+        blocked: { none: "no-record" },
+        judgments: { violated: 0, kept: 1, notApplicable: 0, unknown: 0 },
+      }),
+      row({ kind: "hook-unknown", id: "", status: null }),
     ];
 
-    expect(orderRows(rows).map(({ id }) => id)).toEqual([
-      "z-hook",
+    expect(orderRows(rows).map(({ kind, id }) => id || kind)).toEqual([
+      "hook-unknown",
+      "z-kept",
       "many",
       "few-a",
       "few-b",

@@ -26,6 +26,7 @@ import {
   judgeLine,
   type RecordDirs,
   type Records,
+  toolResult,
   toolUse,
   trackLine,
   userText,
@@ -698,6 +699,47 @@ describe("날마다의 수 경로", () => {
       });
     },
   );
+
+  context("부른 번호가 없는 거절 줄과 결과에만 남은 막힘이 있는 경우", () => {
+    it("거절 줄과 이은 막힘은 세고, 결과로만 아는 막힘은 세지 않는다", async () => {
+      const at = new Date(2026, 11, 19, 9);
+      const line = {
+        sessionId: "day-0001",
+        cwd: join(dir, "repos", "sample-shop"),
+        timestamp: at.toISOString(),
+      };
+      const blocked = (call: string, content: string) => [
+        toolUse({ ...line, call, message: `msg_${call}` }),
+        toolResult({ ...line, call, content }),
+      ];
+      appendFileSync(
+        sessionFile("sample-shop", "day-0001"),
+        [
+          ...blocked("linked", "[sample-name-guard] 막음: 예시"),
+          ...blocked(
+            "result-only",
+            "PreToolUse:Bash hook error: [/home/user/.claude/hooks/own-guard.sh]: 예시",
+          ),
+        ]
+          .map((text) => `${text}\n`)
+          .join(""),
+      );
+      appendFileSync(
+        join(dirs.ruleLog, "2026-12.jsonl"),
+        `${denyLine({
+          t: at.toISOString(),
+          repo: "sample-shop",
+          session: "day-0001",
+          call: undefined,
+          hook: "sample-name-guard",
+          rule: "sample-name-guard/pattern-a",
+        })}\n`,
+      );
+      const { days } = await activityOf("sample-shop", await indexed());
+
+      expect(days.find(({ day }) => day === DAY)?.blocks).toEqual({ value: 4 });
+    });
+  });
 
   context("전체 색인을 만들기 전인 경우", () => {
     it("하루를 열어 일부만 읽었어도 0이 아니라 집계 중이라고 한다", async () => {

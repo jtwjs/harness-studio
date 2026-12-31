@@ -19,7 +19,6 @@
 ## 작업
 
 - 장면은 `HookBlockRecord`마다 하나다. 거절 줄이 없는 막힘도 장면이 되고 막은 패턴은 빈 글자다. 다음 차례는 「같은 훅」의 열쇠로 가른다. 훅 둘이 같이 막은 행동에서 하나에만 또 막히면 그 훅은 `blocked-again`, 다른 훅은 `blocked-other`다
-- `NEXT_ORDER`를 `NextKey`를 적은 차례로 고친다. 또 막힘이 먼저다
 - `Scene`의 `project` · `work` · `targetName` · `guessed`를 채운다. 명령의 원문과 안내 글은 답에 넣지 않는다. 셸 명령이면 `targetName`은 `null`이다
 - 훅의 `byProject`에 막음과 어긋난 작업을 프로젝트마다 준다. 막음이 0이어도 그 훅이 돈 프로젝트는 준다. 막음이 많은 것부터다. 이제 쓰지 않는 `blockedByRepo`는 지운다
 - `GET /api/rules/hook-outside`와 `hook-unknown`의 상세를 고른 기간으로 낸다. 둘 다 `patterns` · `nextCounts` · `byProject`가 `null`이다

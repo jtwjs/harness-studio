@@ -190,6 +190,22 @@ describe("훅마다의 어긋난 작업과 살핀 작업", () => {
     });
   });
 
+  context("한 세션이 브랜치 둘을 차례로 거친 경우", () => {
+    it("훅이 돈 때의 브랜치의 작업만 살핀 작업이다", () => {
+      const drift = driftOf({
+        files: [
+          mainFile([
+            ...passed("first", december(2, 0), { branch: "feature/a" }),
+            ...passed("second", december(2, 5), { branch: "feature/b" }),
+          ]),
+        ],
+        hookLines: [lineOf("second", "late-hook", "passed")],
+      });
+
+      expect(drift["late-hook"]?.seen).toEqual(["b:feature/b"]);
+    });
+  });
+
   context("기준 브랜치의 세션에서 또 막힌 경우", () => {
     it("작업이 아니라서 어느 쪽에도 들지 않는다", () => {
       const drift = driftOf({
