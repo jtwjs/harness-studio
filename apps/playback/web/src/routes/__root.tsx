@@ -1,6 +1,5 @@
-import { createRootRoute, Outlet } from "@tanstack/react-router";
+import { createRootRoute, Navigate, Outlet } from "@tanstack/react-router";
 
-import { TimelinePage } from "@/pages/timeline";
 import { ClosedNoticeProvider } from "@/widgets/app-shell";
 
 const RootRoute = () => (
@@ -11,5 +10,5 @@ const RootRoute = () => (
 
 export const Route = createRootRoute({
   component: RootRoute,
-  notFoundComponent: () => <TimelinePage project={null} search={{}} />,
+  notFoundComponent: () => <Navigate to="/" replace />,
 });

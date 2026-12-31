@@ -2,6 +2,10 @@
   "name": "@harness-studio/playback-web",
   "private": true,
   "type": "module",
+  "sideEffects": [
+    "**/*.css",
+    "./src/app/main.tsx"
+  ],
   "scripts": {
     "dev": "vite",
     "typecheck": "tsc",
