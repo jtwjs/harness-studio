@@ -344,7 +344,7 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
       ).toBeDefined();
       expect(screen.getByText(/서버를 다시 켠/)).toBeDefined();
       const written = spies
-        .flatMap(({ mock }) => mock.calls.flat())
+        .flatMap(({ mock }): unknown[] => mock.calls.flat())
         .map((value) =>
           value instanceof Error
             ? `${value.message} ${JSON.stringify(value)} ${String(value.cause)}`
