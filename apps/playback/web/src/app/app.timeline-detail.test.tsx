@@ -513,6 +513,7 @@ describe("고른 행동의 상세", () => {
       );
       const detail = await openDetail(call);
       await within(detail).findByText(text);
+      await act(() => delay(50));
       const daysBefore = days;
       const askedBefore = [...asked];
       act(() => {
