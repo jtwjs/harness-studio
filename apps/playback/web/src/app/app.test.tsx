@@ -875,6 +875,124 @@ describe("「다시 시도」를 키로 누른 뒤의 초점", () => {
   });
 });
 
+describe("알림에 있는 「다시 시도」를 키로 누른 뒤의 초점", () => {
+  const retryByKey = async () => {
+    const retry = await screen.findByRole("button", { name: "다시 시도" });
+    act(() => retry.focus());
+    await userEvent.keyboard("{Enter}");
+  };
+  const holdFailure = (path: string) => {
+    const { promise: released, resolve: release } =
+      Promise.withResolvers<void>();
+    server.use(
+      http.get(path, async () => {
+        await released;
+
+        return HttpResponse.json({ error: "unreadable" }, { status: 500 });
+      }),
+    );
+
+    return release;
+  };
+  const returnToWindow = () =>
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+
+  describe("읽은 폴더의 상태를 받은 경우", () => {
+    test("본문으로 간다", async () => {
+      server.use(ruleHandlers.failedStatus());
+      await openAt(SHOP);
+      await screen.findByText(/^읽은 폴더를 받지 못했다/);
+      server.use(ruleHandlers.status(status));
+      await retryByKey();
+      await screen.findByRole("button", { name: "읽은 폴더 3개" });
+
+      await waitFor(() => {
+        expect(document.activeElement).toBe(screen.getByRole("main"));
+      });
+    });
+  });
+
+  describe("읽은 폴더의 상태를 또 받지 못한 경우", () => {
+    test("「다시 시도」에 있다", async () => {
+      server.use(ruleHandlers.failedStatus());
+      await openAt(SHOP);
+      await screen.findByText(/^읽은 폴더를 받지 못했다/);
+      const release = holdFailure("/api/status");
+      await retryByKey();
+      await waitFor(() => {
+        expect(screen.queryByText(/^읽은 폴더를 받지 못했다/)).toBeNull();
+      });
+      release();
+
+      await waitFor(() => {
+        expect(document.activeElement).toBe(
+          screen.getByRole("button", { name: "다시 시도" }),
+        );
+      });
+    });
+  });
+
+  describe("프로젝트 목록을 다시 받은 경우", () => {
+    test("본문으로 간다", async () => {
+      await openAt(SHOP);
+      await findFloor();
+      server.use(dayHandlers.failedProjects());
+      returnToWindow();
+      await screen.findByText(/앞의 목록이다$/);
+      server.use(dayHandlers.projects(sampleProjects));
+      await retryByKey();
+      await waitFor(() => {
+        expect(screen.queryByText(/앞의 목록이다$/)).toBeNull();
+      });
+
+      await waitFor(() => {
+        expect(document.activeElement).toBe(screen.getByRole("main"));
+      });
+    });
+  });
+
+  describe("하루를 다시 받다 실패한 줄인 경우", () => {
+    const openStaleDay = async () => {
+      await openAt(SHOP);
+      await findFloor();
+      server.use(dayHandlers.failedDay("sample-shop", LAST_DAY));
+      returnToWindow();
+      await screen.findByText(/^마지막 \d/);
+    };
+
+    test("받으면 타임라인으로 간다", async () => {
+      await openStaleDay();
+      server.use(dayHandlers.day("sample-shop", LAST_DAY, sampleDay));
+      await retryByKey();
+      await waitFor(() => {
+        expect(screen.queryByText(/^마지막 \d/)).toBeNull();
+      });
+
+      await waitFor(() => {
+        expect(document.activeElement).toBe(
+          screen.getByRole("region", { name: "타임라인" }),
+        );
+      });
+    });
+
+    test("또 실패하면 「다시 시도」에 있다", async () => {
+      await openStaleDay();
+      const release = holdFailure(`/api/projects/sample-shop/days/${LAST_DAY}`);
+      await retryByKey();
+      await screen.findByText("받는 중");
+      release();
+
+      await waitFor(() => {
+        expect(document.activeElement).toBe(
+          screen.getByRole("button", { name: "다시 시도" }),
+        );
+      });
+    });
+  });
+});
+
 describe("작업 셋이 겹친 하루의 타임라인", () => {
   const HOURS_LATER_MS = 3 * 60 * 60_000;
   const later = (time: string) =>
