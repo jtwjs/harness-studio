@@ -2,13 +2,16 @@
   "project": "harness-studio",
   "phase": "works-be",
   "docs": "docs/plans/playback-first-2026-12-29",
-  "after": ["works-spec"],
+  "after": [
+    "works-spec"
+  ],
   "steps": [
     {
       "step": 1,
       "name": "share-range",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 c859f7a"
     },
     {
       "step": 2,
