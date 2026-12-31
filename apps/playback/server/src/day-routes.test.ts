@@ -857,6 +857,141 @@ describe("작업의 단계 경로", () => {
   });
 });
 
+describe("세션 파일을 고친 때가 그 세션이 일한 때와 다른 경우", () => {
+  const TODAY = "2026-12-20";
+  const at = (day: number, hour: number) => new Date(2026, 11, day, hour);
+  const worked = (session: string, call: string, when: Date, branch: string) =>
+    toolUse({
+      sessionId: session,
+      cwd: join(dir, "repos", "sample-shop"),
+      call,
+      message: `msg_${call}`,
+      timestamp: when.toISOString(),
+      gitBranch: branch,
+    });
+  const touch = (path: string, when: Date) => {
+    utimesSync(path, when, when);
+  };
+  const writeSessions = (sessions: Records["sessions"]) => {
+    rmSync(dirs.sessions, { recursive: true });
+    write({
+      ruleLog: [],
+      hookLog: [],
+      repos: [{ repo: "sample-shop", ruleFiles: [] }],
+      sessions,
+    });
+  };
+  const lastDayOf = async (handler: ReturnType<typeof handlerWith>) =>
+    (await projectsOf(handler)).find(({ key }) => key === "sample-shop")
+      ?.lastDay;
+
+  describe("앞 이름의 브랜치에서 일한 세션이 전날 끝난 경우", () => {
+    test("갈라진 브랜치의 오늘 행동을 앞 이름의 작업에 넣고, 그 작업의 단계를 낸다", async () => {
+      writeSessions([
+        {
+          project: "p",
+          session: "parent",
+          lines: [worked("parent", "toolu_parent", at(19, 10), "feature/cart")],
+        },
+        {
+          project: "p",
+          session: "phase",
+          lines: [
+            worked("phase", "toolu_phase", at(20, 10), "feature/cart--api"),
+          ],
+        },
+      ]);
+      touch(sessionFile("p", "parent"), at(19, 10));
+      touch(sessionFile("p", "phase"), at(20, 10));
+      const { handle, readAhead } = playbackWith();
+      await readAhead();
+
+      const { works, actions } = await dayOf(
+        `/api/projects/sample-shop/days/${TODAY}`,
+        handle,
+      );
+      const { status, body } = await ask<WorkStagesResponse>(
+        `/api/projects/sample-shop/works/${encodeURIComponent(works[0]?.key ?? "")}/stages`,
+        handle,
+      );
+
+      expect(
+        works.map(({ key, continuesBefore }) => [key, continuesBefore]),
+      ).toEqual([["b:feature/cart", true]]);
+      expect(actions.map(({ call, work }) => [call, work])).toEqual([
+        ["toolu_phase", "b:feature/cart"],
+      ]);
+      expect(status).toBe(200);
+      expect(body.days.map(({ day }) => day)).toEqual([DAY, TODAY]);
+    });
+  });
+
+  describe("어제 일한 세션에 오늘 글만 붙은 경우", () => {
+    test("마지막으로 일한 날은 다른 세션이 오늘 일한 날이다", async () => {
+      writeSessions([
+        {
+          project: "p",
+          session: "worker",
+          lines: [worked("worker", "toolu_worker", at(20, 10), "feature/cart")],
+        },
+        {
+          project: "p",
+          session: "talker",
+          lines: [
+            worked("talker", "toolu_talker", at(19, 10), "feature/label"),
+            userText({
+              sessionId: "talker",
+              cwd: join(dir, "repos", "sample-shop"),
+              timestamp: at(20, 11).toISOString(),
+            }),
+          ],
+        },
+      ]);
+      touch(sessionFile("p", "worker"), at(20, 10));
+      touch(sessionFile("p", "talker"), at(20, 11));
+
+      expect(await lastDayOf(handlerWith())).toBe(TODAY);
+    });
+  });
+
+  describe("맡긴 에이전트만 자정을 넘겨 일한 경우", () => {
+    test("자정 뒤의 행동이 그날에 나오고, 마지막으로 일한 날도 그날이다", async () => {
+      writeSessions([
+        {
+          project: "p",
+          session: "owner",
+          lines: [worked("owner", "toolu_owner", at(19, 23), "feature/cart")],
+          subagents: [
+            {
+              agent: "night",
+              toolUseId: "toolu_owner",
+              lines: [
+                worked("owner", "toolu_night", at(20, 1), "feature/cart"),
+              ],
+            },
+          ],
+        },
+      ]);
+      touch(sessionFile("p", "owner"), at(19, 23));
+      touch(
+        join(dirs.sessions, "p", "owner", "subagents", "agent-night.jsonl"),
+        at(20, 1),
+      );
+      const handler = handlerWith();
+
+      const { actions } = await dayOf(
+        `/api/projects/sample-shop/days/${TODAY}`,
+        handler,
+      );
+
+      expect(actions.map(({ call, work }) => [call, work])).toEqual([
+        ["toolu_night", "b:feature/cart"],
+      ]);
+      expect(await lastDayOf(handler)).toBe(TODAY);
+    });
+  });
+});
+
 describe("막히지 않은 행동의 원문 경로", () => {
   const CALL = "toolu_own_text";
   const COMMAND = "echo own-secret-1";
