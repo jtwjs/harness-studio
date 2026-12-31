@@ -67,12 +67,48 @@ describe("하루의 행동을 잇는 선", () => {
     });
   });
 
+  describe("한 메시지에서 셋을 같이 부른 경우", () => {
+    const together = { message: "msg-together" };
+
+    test("앞의 행동에서 셋으로 갈라지고, 셋끼리는 잇지 않고, 마지막 것만 다음으로 간다", () => {
+      expect(
+        linksOf([
+          action("before", 1),
+          action("one", 2, together),
+          action("two", 2, together),
+          action("three", 2, together),
+          action("after", 3),
+        ]),
+      ).toEqual([
+        ["before", "one"],
+        ["before", "two"],
+        ["before", "three"],
+        ["three", "after"],
+      ]);
+    });
+
+    test("맡긴 에이전트가 처음에 같이 불렀으면 맡긴 행동에서 갈라진다", () => {
+      const own = { ...helper("agent-1", "ask"), ...together };
+
+      expect(
+        linksOf([
+          action("ask", 1),
+          action("one", 2, own),
+          action("two", 2, own),
+        ]),
+      ).toEqual([
+        ["ask", "one"],
+        ["ask", "two"],
+      ]);
+    });
+  });
+
   describe("에이전트 둘을 나란히 맡긴 경우", () => {
     test("맡긴 행동마다 그 에이전트의 첫 행동에 잇고, 맡긴 에이전트의 선은 지시로 끊지 않는다", () => {
       const links = linksOf(
         [
-          action("ask-1", 1),
-          action("ask-2", 1),
+          action("ask-1", 1, { message: "msg-ask" }),
+          action("ask-2", 1, { message: "msg-ask" }),
           action("two-1", 2, helper("agent-2", "ask-2")),
           action("one-1", 3, helper("agent-1", "ask-1")),
           action("two-2", 5, helper("agent-2", "ask-2")),
@@ -81,7 +117,6 @@ describe("하루의 행동을 잇는 선", () => {
       );
 
       expect(links.sort()).toEqual([
-        ["ask-1", "ask-2"],
         ["ask-1", "one-1"],
         ["ask-2", "two-1"],
         ["two-1", "two-2"],
@@ -105,7 +140,7 @@ describe("하루의 행동을 잇는 선", () => {
 describe("지시에서 행동으로 잇는 선", () => {
   const ask = (minute: number, work = "work-1") => ({ work, at: at(minute) });
 
-  test("그 뒤 같은 작업의 첫 행동에 하나만 잇는다", () => {
+  test("그 뒤 같은 작업의 첫 행동에 잇고, 다음 메시지의 행동에는 잇지 않는다", () => {
     expect(
       linkInstructions({
         actions: [
@@ -117,6 +152,24 @@ describe("지시에서 행동으로 잇는 선", () => {
         instructions: [ask(2)],
       }),
     ).toEqual([{ at: at(2), to: "first" }]);
+  });
+
+  test("첫 행동과 한 메시지에서 같이 부른 행동 모두에 잇는다", () => {
+    const together = { message: "msg-together" };
+
+    expect(
+      linkInstructions({
+        actions: [
+          action("one", 3, together),
+          action("two", 3, together),
+          action("later", 4),
+        ],
+        instructions: [ask(2)],
+      }),
+    ).toEqual([
+      { at: at(2), to: "one" },
+      { at: at(2), to: "two" },
+    ]);
   });
 
   test("맡긴 에이전트의 행동에는 잇지 않는다", () => {

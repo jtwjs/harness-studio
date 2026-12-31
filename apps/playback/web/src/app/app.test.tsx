@@ -185,6 +185,7 @@ const pressStripAt = async (index: number) =>
   });
 const isDisabled = (name: string) =>
   screen.getByRole<HTMLButtonElement>("button", { name }).disabled;
+const FLOOR_X = 1000;
 const searchValue = (name: string) =>
   new URLSearchParams(window.location.search).get(name);
 
@@ -203,7 +204,9 @@ beforeEach(() => {
         ) => void,
       ) {}
       observe(target: Element) {
-        this.onResize([{ target, contentRect: { width: 1000, height: 600 } }]);
+        this.onResize([
+          { target, contentRect: { width: FLOOR_X, height: 600 } },
+        ]);
       }
       unobserve() {}
       disconnect() {}
@@ -1866,6 +1869,8 @@ describe("기록이 바뀌었다는 알림", () => {
     },
   };
   const AT_END = `${SHOP}?work=work-cart&${centeredAt("cart-08")}`;
+  /** 「도는 중」과 그 앞의 점선까지의 폭이다. */
+  const RUNNING_TEXT_X = 56;
 
   /** 부를 때마다 `answer`를 부르고 세는 서버다. */
   const serveCounted = () => {
@@ -2220,6 +2225,15 @@ describe("기록이 바뀌었다는 알림", () => {
         expect(live.days).toBe(2);
       });
     });
+  });
+
+  test("도는 작업을 처음 열면 도는 중이라는 글까지 화면에 든다", async () => {
+    await openLive(`${SHOP}?work=work-cart`);
+    const text = await within(await findFloor()).findByText("도는 중");
+
+    expect(Number.parseFloat(text.style.left)).toBeLessThanOrEqual(
+      FLOOR_X - RUNNING_TEXT_X,
+    );
   });
 
   test("도는 작업의 마지막 네모 뒤에만 도는 중이라고 쓴다", async () => {
