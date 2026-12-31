@@ -1,6 +1,19 @@
 ---
 paths: ["apps/playback/web/src/**"]
 checked: 2026-12-29
+enforced:
+  - id: dep-down-only
+    by: 'eslint `boundaries/dependencies` @ `apps/playback/web/**/*.ts*`'
+    text: '위에서 아래로만 import 한다: `app → pages → widgets → features → entities → shared`. 거꾸로면 위를 고칠 때 아래가 깨진다 (냄새 `inverted_dependency`)'
+  - id: dep-no-sibling-slice
+    by: 'eslint `boundaries/dependencies` @ `apps/playback/web/**/*.ts*`'
+    text: '같은 레이어의 다른 슬라이스를 import 하지 않고 아래로 내린다. entity끼리는 한 방향일 때만 `entities/{제공}/@x/{소비}.ts`로 연다 (냄새 `insider_trading`)'
+  - id: dep-no-cycle
+    by: 'eslint `import-x/no-cycle` @ `apps/playback/web/**/*.ts*`'
+    text: '순환 import를 만들지 않는다. 만들면 순서에 따라 값이 비어 온다 (냄새 `cyclic_dependency`)'
+  - id: dep-public-api
+    by: 'eslint `no-restricted-imports` "@/entities/*/**" @ `apps/playback/web/**/*.ts*`'
+    text: '슬라이스 밖에서는 `index.ts`만 import 한다. 안 그러면 안을 고칠 때 밖이 깨진다 (냄새 `insider_trading`)'
 ---
 
 # FSD 레이어 규칙
@@ -9,10 +22,6 @@ checked: 2026-12-29
 
 ## 1. 방향
 
-- **[dep-down-only]** 위에서 아래로만 import 한다: `app → pages → widgets → features → entities → shared`. 거꾸로면 위를 고칠 때 아래가 깨진다 (냄새 `inverted_dependency`) (장치: eslint `boundaries/dependencies` @ `apps/playback/web/**/*.ts*`)
-- **[dep-no-sibling-slice]** 같은 레이어의 다른 슬라이스를 import 하지 않고 아래로 내린다. entity끼리는 한 방향일 때만 `entities/{제공}/@x/{소비}.ts`로 연다 (냄새 `insider_trading`) (장치: eslint `boundaries/dependencies` @ `apps/playback/web/**/*.ts*`)
-- **[dep-no-cycle]** 순환 import를 만들지 않는다. 만들면 순서에 따라 값이 비어 온다 (냄새 `cyclic_dependency`) (장치: eslint `import-x/no-cycle` @ `apps/playback/web/**/*.ts*`)
-- **[dep-public-api]** 슬라이스 밖에서는 `index.ts`만 import 한다. 안 그러면 안을 고칠 때 밖이 깨진다 (냄새 `insider_trading`) (장치: eslint `no-restricted-imports` "@/entities/*/**" @ `apps/playback/web/**/*.ts*`)
 - **[dep-alias-outside]** 슬라이스 밖은 `@/` 별칭, 안은 상대 경로다. 상대 경로로 나가면 경계 검사를 피한다 (장치: eslint `local/relative-import` @ `apps/playback/web/**/*.ts*`)
 - **[dep-named-exports]** `export default` · `export *`를 쓰지 않는다(예외: Storybook이 요구하는 `*.stories.tsx` · `.storybook/`). 쓰면 안쪽 이름이 저절로 공개된다 (장치: eslint `no-restricted-syntax` "ExportDefaultDeclaration" @ `apps/playback/web/**/*.ts*` · eslint `no-restricted-syntax` "ExportAllDeclaration" @ `apps/playback/web/**/*.ts*`)
 - **[dep-no-test-data]** 본문 코드에서 픽스처 · MSW 핸들러를 import 하지 않는다. 예외는 `app/main.tsx`가 개발 환경일 때만(`import.meta.env.DEV`) 하는 동적 import 하나다. 그 밖에서 하면 가짜 데이터가 운영에 나간다 (장치: eslint `no-restricted-imports` "fixtures" @ `apps/playback/web/**/*.ts*`)

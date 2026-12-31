@@ -12,7 +12,7 @@ checked: 2026-12-29
 | 자리 | 도구 | 무엇을 | 파일 |
 |---|---|---|---|
 | `entities`의 `model/` 계산 · `lib/` 함수(`shared` · 슬라이스) | Vitest 단위, 목 0개 | 규칙 · 파생 계산 · 범용 함수. 쓸지는 `testing.md` §0 | 대상 옆 `*.test.ts` |
-| 재사용 컴포넌트(장부 「스토리 대상 자리」, 미정이면 `shared/ui` · `src/entities/<이름>/ui` · 디자인 시스템 패키지) 가운데 `story-two-states`에 걸리는 것 | Storybook 스토리. play는 상호작용에만 | 상태별 모양(빈 · 로딩 · 에러). 긴 텍스트는 그 스토리 안에서 같이 본다. 부품별 Vitest는 쓰지 않는다 | 컴포넌트 폴더 안 `*.stories.tsx` |
+| 재사용 컴포넌트(`shared/ui` · `src/entities/<이름>/ui` · 디자인 시스템 패키지) 가운데 `story-two-states`에 걸리는 것 | Storybook 스토리. play는 상호작용에만 | 상태별 모양(빈 · 로딩 · 에러). 긴 텍스트는 그 스토리 안에서 같이 본다. 부품별 Vitest는 쓰지 않는다 | 컴포넌트 폴더 안 `*.stories.tsx` |
 | `features` · `widgets` 흐름 | Vitest + Testing Library + MSW, 통합 | 완료 기준에 든 흐름. 예: 목록 · 필터 · 빈 화면 · 에러 · 재시도 · 콜백으로 올리는 이동 | 대상 옆 `*.test.tsx` |
 | `pages` 핵심 여정 | Playwright E2E(POM), 적게. 방식은 `e2e.md` | 회귀 비용이 큰 흐름만 | `e2e/specs/*.spec.ts` |
 
@@ -35,3 +35,9 @@ checked: 2026-12-29
 
 - **[story-two-states]** 스토리는 상태가 둘 이상인 재사용 컴포넌트에만 쓴다. 상태는 화면에 다르게 보이는 경우(빈 · 로딩 · 에러 · 선택됨 · 꺼짐)다. 크기 · 색 변형과 글 길이는 세지 않는다. 상태가 하나면 스토리도 부품 테스트도 쓰지 않고 쓰는 화면의 통합 테스트가 맡는다
 - **[story-fixed-data]** 스토리 데이터는 고정값이다. 렌더 중 시각이 들어가면 화면이 매번 달라진다
+
+## 이 레포 현황
+
+| 자리 | 이 레포 지금 | 새 코드는 |
+|---|---|---|
+| 재사용 컴포넌트의 상태별 모양 | Storybook 없음. 부품 페이지 `apps/playback/web/src/pages/parts`가 대신한다 | 부품 페이지에 상태를 더한다. Storybook을 들이지 않는다 |

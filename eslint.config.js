@@ -1,3 +1,5 @@
+import { existsSync } from "node:fs";
+
 import js from "@eslint/js";
 import { defineConfig, globalIgnores } from "eslint/config";
 import { createTypeScriptImportResolver } from "eslint-import-resolver-typescript";
@@ -78,6 +80,19 @@ const testLayerPolicies = [
     },
   })),
 ];
+
+const colocatedTest = {
+  create: (context) => ({
+    Program: (node) => {
+      const target = context.filename.replace(/\.test\.tsx?$/, "");
+      if (existsSync(`${target}.ts`) || existsSync(`${target}.tsx`)) return;
+      context.report({
+        node,
+        message: "테스트는 검증 대상과 같은 폴더에 같은 이름으로 둔다",
+      });
+    },
+  }),
+};
 
 export default defineConfig(
   globalIgnores(["**/dist/", "**/*.gen.ts"]),
@@ -169,6 +184,26 @@ export default defineConfig(
             },
           ],
         },
+      ],
+    },
+  },
+  {
+    files: ["**/*.test.{ts,tsx}"],
+    plugins: { local: { rules: { "colocated-test": colocatedTest } } },
+    rules: { "local/colocated-test": "error" },
+  },
+  {
+    files: ["**/*.{test,spec}.{ts,tsx}"],
+    rules: {
+      "no-restricted-syntax": [
+        "error",
+        ...[
+          "CallExpression > Literal.arguments[value=/^(Given|When|Then):/]",
+          "CallExpression > TemplateLiteral.arguments > TemplateElement:first-child[value.raw=/^(Given|When|Then):/]",
+        ].map((selector) => ({
+          selector,
+          message: "이름에 Given: · When: · Then: 접두를 붙이지 않는다",
+        })),
       ],
     },
   },

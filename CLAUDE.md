@@ -10,7 +10,7 @@
 
 - **테스트 선행**: `tdd.enabled`가 `true`이면, `tdd.include` 범위의 구현 파일에 짝 테스트가 없을 때 `tdd-guard`가 차단한다. `false`(기본값)이면 훅은 막지 않는다.
   무엇을 테스트하고 무엇을 안 하는지는 → [testing.md](.claude/rules/testing.md) §0
-- **생성물(계약 생성 타입 · 계약 스냅샷 등)은 손으로 고치지 않고 재생성으로만** 고친다. 직접 수정 금지: 지금은 없다. 생기면 여기에 적는다
+- **생성물(계약 생성 타입 · 계약 스냅샷 등)은 손으로 고치지 않고 재생성으로만** 고친다. 직접 수정 금지: `apps/playback/web/src/routeTree.gen.ts`(라우터 플러그인이 만든다). 새로 생기면 여기에 더한다
 - **훅 끄기 금지** (`HUSKY=0` · `core.hooksPath` 바꾸기 등). `--no-verify`는 deny가 막는다
 - **PR은 `claude-harness:pr-write` 스킬로 만든다.** `gh pr create`를 직접 부르지 않는다 (Risk Score·라벨·base가 여기서 붙는다)
 
