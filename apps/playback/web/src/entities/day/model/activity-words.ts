@@ -1,5 +1,5 @@
 import type { ActivityResponse, Count } from "@/shared/api";
-import { NO_COUNT_WORDS } from "../config/day-words.ts";
+import { DEVICE_WORDS, NO_COUNT_WORDS } from "../config/day-words.ts";
 
 const countWord = (count: Count): string =>
   "none" in count ? NO_COUNT_WORDS[count.none] : String(count.value);
@@ -9,7 +9,10 @@ const countsWords = (actions: Count, blocks: Count): string[] => {
     return [countWord(actions)];
   }
 
-  return [`행동 ${countWord(actions)}`, `훅 막음 ${countWord(blocks)}`];
+  return [
+    `행동 ${countWord(actions)}`,
+    `${DEVICE_WORDS.hook} ${countWord(blocks)}`,
+  ];
 };
 
 export const activityWords = ({

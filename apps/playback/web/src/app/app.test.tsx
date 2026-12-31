@@ -4004,12 +4004,14 @@ describe("[작업]의 표", () => {
       }
     });
 
-    test("고르면 상세에 전체 이름이 있다", async () => {
-      const [, name = ""] = LONG_NAMES;
-      const table = await openLong();
-      await userEvent.click(table.getByRole("button", { name }));
+    describe("그중 하나를 고른 경우", () => {
+      test("상세에 전체 이름이 있다", async () => {
+        const [, name = ""] = LONG_NAMES;
+        const table = await openLong();
+        await userEvent.click(table.getByRole("button", { name }));
 
-      expect(await screen.findByRole("heading", { name })).toBeDefined();
+        expect(await screen.findByRole("heading", { name })).toBeDefined();
+      });
     });
   });
 

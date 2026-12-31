@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 
+import { DEVICE_WORDS, UNKNOWN_WORK_WORD } from "@/entities/day";
 import type { DayResponse } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { Tooltip } from "@/shared/ui/tooltip";
@@ -25,7 +26,7 @@ export const DeviceCounts = ({
   return (
     <div className="flex shrink-0 items-center gap-3">
       <DeviceCount
-        name="훅 막음"
+        name={DEVICE_WORDS.hook}
         sign={
           <circle cx={8} cy={8} r={6} className="fill-device-hook stroke-ink" />
         }
@@ -33,8 +34,10 @@ export const DeviceCounts = ({
         inWork={workKey === null ? null : countDay(actions, workKey).blocks}
       />
       <DeviceCount
-        name="규칙 위반"
-        note={unknownWork > 0 ? `작업을 모르는 위반 ${unknownWork}` : undefined}
+        name={DEVICE_WORDS.rule}
+        note={
+          unknownWork > 0 ? `${UNKNOWN_WORK_WORD} ${unknownWork}` : undefined
+        }
         sign={
           <path
             d="M8 1.5L14.5 13H1.5Z"

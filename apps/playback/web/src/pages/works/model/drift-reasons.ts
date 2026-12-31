@@ -1,3 +1,5 @@
+import { DEVICE_WORDS } from "@/entities/day";
+import { AGAIN_WORD } from "@/entities/rule";
 import type { PeriodWork } from "@/shared/api";
 
 import type { Device } from "../config/devices.ts";
@@ -12,9 +14,9 @@ export const driftReasons = ({
   violations,
 }: Pick<PeriodWork, "runs" | "violations">): DriftReason[] => [
   ...(runs.some(({ blocks }) => blocks.some(({ again }) => again))
-    ? [{ device: "hook" as const, words: "또 막힘" }]
+    ? [{ device: "hook" as const, words: AGAIN_WORD }]
     : []),
   ...(violations.length > 0
-    ? [{ device: "rule" as const, words: "규칙 위반" }]
+    ? [{ device: "rule" as const, words: DEVICE_WORDS.rule }]
     : []),
 ];

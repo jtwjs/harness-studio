@@ -27,6 +27,4 @@ export const ALL_WORKS = "all";
 /** 바닥의 DOM id다. 상세 칸을 닫을 때 초점이 돌아갈 자리를 찾는다. */
 export const FLOOR_ID = "timeline-floor";
 
-export const AGAIN_WORD = "또 막힘";
-
 export const FOLDED_LINES = 3;

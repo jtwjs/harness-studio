@@ -1,14 +1,16 @@
 import {
+  DEVICE_WORDS,
   dayAt,
   formatClock,
   formatMoment,
   type PeriodSlot,
   shortDay,
+  UNKNOWN_WORK_WORD,
 } from "@/entities/day";
 import type { PeriodDays } from "@/shared/api";
 import { formatCount } from "@/shared/lib/format-count";
 
-import { DEVICE_WORDS, DEVICES, NO_RECORD } from "../config/devices.ts";
+import { DEVICES, NO_RECORD } from "../config/devices.ts";
 import { hasNoRecord, type PeriodBar } from "./period-bars.ts";
 
 export const SLOT_WORDS: Record<PeriodDays, string> = {
@@ -29,7 +31,7 @@ export const rangeWords = (
 };
 
 export const unknownWorkWords = (count: number): string =>
-  `작업을 모르는 위반 ${formatCount(count)}`;
+  `${UNKNOWN_WORK_WORD} ${formatCount(count)}`;
 
 export const barWords = (bar: PeriodBar, days: PeriodDays): string => {
   const range = rangeWords(bar, days);

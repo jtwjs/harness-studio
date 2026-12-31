@@ -1,8 +1,7 @@
 import { formatClock, formatLength, toolWordOf } from "@/entities/day";
-import { hookWord } from "@/entities/rule";
+import { AGAIN_WORD, BLOCKED_WORD, hookWord } from "@/entities/rule";
 import type { DayAction } from "@/shared/api";
 
-import { AGAIN_WORD } from "../config/timeline.ts";
 import type { ActionSpan } from "./action-spans";
 
 export type ActionWords = {
@@ -55,6 +54,6 @@ export const markWords = ({
 }): string =>
   [
     hookWord(hook),
-    isAgain ? AGAIN_WORD : "막힘",
+    isAgain ? AGAIN_WORD : BLOCKED_WORD,
     ...(count > 1 ? [`${count}번`] : []),
   ].join(" ");

@@ -25,6 +25,13 @@ export const NO_COUNT_WORDS = {
   unreadable: "수신 실패",
 } as const satisfies Record<NoCountKey, string>;
 
+export const DEVICE_WORDS = {
+  hook: "훅 막음",
+  rule: "규칙 위반",
+} as const;
+
+export const UNKNOWN_WORK_WORD = "작업을 모르는 위반";
+
 export const TOOL_WORDS = {
   edit: "고치기",
   command: "명령",

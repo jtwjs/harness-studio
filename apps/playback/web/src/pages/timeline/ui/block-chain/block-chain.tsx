@@ -3,7 +3,13 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import { formatClockSeconds } from "@/entities/day";
-import { hookWord, ruleQueries } from "@/entities/rule";
+import {
+  AGAIN_WORD,
+  BLOCKED_WORD,
+  hookWord,
+  NEXT_WORDS,
+  ruleQueries,
+} from "@/entities/rule";
 import type { DayAction, DayResponse } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { AsyncBoundary } from "@/shared/ui/async-boundary";
@@ -30,9 +36,9 @@ import { SourceAction } from "../source-action";
 import { SourceBoundary } from "../source-boundary";
 
 const STEP_WORDS = {
-  blocked: "막힘",
-  "blocked-again": "또 막힘",
-  "blocked-other": "다른 훅에 막힘",
+  blocked: BLOCKED_WORD,
+  "blocked-again": AGAIN_WORD,
+  "blocked-other": NEXT_WORDS["blocked-other"].word,
   passed: "통과",
   failed: "실패",
   running: "결과 없음",
