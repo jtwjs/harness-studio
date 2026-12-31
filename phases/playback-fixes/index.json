@@ -7,14 +7,16 @@
     {
       "step": 1,
       "name": "test-cleanup",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 dce8fb5. 앱 테스트 133개를 두 번 돌려 모두 통과했고 session-index 17개도 통과했다. 바로 쓴 http.get은 0곳이다"
     },
     {
       "step": 2,
       "name": "words-to-model",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 117e2a2"
     },
     {
       "step": 3,
