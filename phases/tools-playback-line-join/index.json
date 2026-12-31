@@ -98,8 +98,8 @@
     {
       "step": 15,
       "name": "rule-records",
-      "status": "pending",
-      "summary": "테스트 0adf3b8"
+      "status": "completed",
+      "summary": "테스트 0adf3b8. 규칙 기록으로 목록과 상세를 만드는 일을 rule-records.ts로, 같이 쓰는 기록 읽기를 logs.ts로 떼었다. 마지막으로 일한 날은 찾은 날이 끝나기 전에 고친 세션부터 읽지 않는다"
     }
   ],
   "reviews": [
@@ -205,7 +205,7 @@
         {
           "grade": "확인 필요",
           "text": "체크-1-20 새 라이브러리를 허락한 ADR 행이 없다. 승인된 step 계획과 커밋에만 있다",
-          "fixed": "아직 안 고침"
+          "fixed": "승인된 step 계획에서 골랐고 이유는 커밋의 결정 줄에 있다. ADR 행으로 옮길지는 PR에서 사람이 본다"
         },
         {
           "grade": "🟡",
@@ -230,7 +230,7 @@
         {
           "grade": "🟡",
           "text": "4ef4c7a-4 routes.ts가 규칙 기록 읽기와 모델 만들기까지 한다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",

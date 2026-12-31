@@ -131,19 +131,20 @@ flowchart LR
 
 서버:
 
-| 하는 일                              | 자리                                      |
-| ------------------------------------ | ----------------------------------------- |
-| 요청을 받고 켤 때 색인을 미리 만든다 | `routes.ts`                               |
-| 읽을 파일을 고르고 프로젝트를 찾는다 | `day-routes.ts`                           |
-| 하루의 답을 만든다                   | `model/day.ts`의 `buildDay`               |
-| 작업을 정한다                        | `model/works.ts`의 `groupWorks`           |
-| 단계를 정한다                        | `model/action-stages.ts`의 `stageActions` |
-| 작업 하나의 단계와 할 일을 모은다    | `model/work-stages.ts`                    |
-| 커밋과 PR을 명령에서 알아낸다        | `sources/made-by-command.ts`              |
-| 색인을 원본에 맞춘다                 | `sources/session-index.ts`                |
-| 색인을 열고, 못 쓰면 다시 만든다     | `sources/session-index-store.ts`          |
-| 바뀐 파일을 찾아 프로젝트에 잇는다   | `sources/record-watch.ts`                 |
-| 행동 하나의 원문을 읽는다            | `action-source.ts`                        |
+| 하는 일                                    | 자리                                      |
+| ------------------------------------------ | ----------------------------------------- |
+| 요청을 받고 켤 때 색인을 미리 만든다       | `routes.ts`                               |
+| 읽을 파일을 고르고 프로젝트를 찾는다       | `day-routes.ts`                           |
+| 규칙 · 훅 기록과 세션 파일의 목록을 읽는다 | `logs.ts`                                 |
+| 하루의 답을 만든다                         | `model/day.ts`의 `buildDay`               |
+| 작업을 정한다                              | `model/works.ts`의 `groupWorks`           |
+| 단계를 정한다                              | `model/action-stages.ts`의 `stageActions` |
+| 작업 하나의 단계와 할 일을 모은다          | `model/work-stages.ts`                    |
+| 커밋과 PR을 명령에서 알아낸다              | `sources/made-by-command.ts`              |
+| 색인을 원본에 맞춘다                       | `sources/session-index.ts`                |
+| 색인을 열고, 못 쓰면 다시 만든다           | `sources/session-index-store.ts`          |
+| 바뀐 파일을 찾아 프로젝트에 잇는다         | `sources/record-watch.ts`                 |
+| 행동 하나의 원문을 읽는다                  | `action-source.ts`                        |
 
 화면:
 
