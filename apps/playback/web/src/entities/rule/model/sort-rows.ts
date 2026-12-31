@@ -46,7 +46,6 @@ const compare = (a: SortValue, b: SortValue, sign: 1 | -1) => {
   return a < b ? -sign : sign;
 };
 
-/** 값이 없는 줄은 방향과 상관없이 뒤에, 「훅 모름」은 맨 뒤에 놓는다. */
 export const sortRows = (
   rows: RuleRow[],
   { column, direction }: SortOrder,
