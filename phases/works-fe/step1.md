@@ -25,7 +25,7 @@
   - `movePeriod(lastDay, days, step)`: 그 길이만큼 앞이나 뒤로 간 마지막 날
   - `periodSlots(lastDay, days)`: 막대 하나의 처음과 끝. 하루는 30분, 7일은 한 시간, 30일은 하루다. 날의 처음은 `new Date(...)`의 이 컴퓨터 시간대로 낸다
   - `countInSlots(slots, times)`: 칸마다의 수
-- `day.msw.ts`와 짝 테스트 `period.test.ts`는 검증 세션이 먼저 커밋한다
+- `period.msw.ts`와 짝 테스트 `period.test.ts`는 검증 세션이 먼저 커밋한다
 - 고정할 규칙(CLAUDE.md 🔴 CRITICAL): 「**생성물(계약 생성 타입 · 계약 스냅샷 등)은 손으로 고치지 않고 재생성으로만** 고친다」 · 「**훅 끄기 금지** (`HUSKY=0` · `core.hooksPath` 바꾸기 등)」 · 「**공개 레포다.** 사람 이름 · 회사 식별자 · 개인 기록 원문 · 비밀값 · 참고한 자료의 이름을 커밋(커밋되는 파일과 메시지)과 PR에 넣지 않는다」
 - 멈춤: .claude/rules/frontend.md: 「남이 쓴 글(사용자 입력 · 외부 응답 · 로그)을 거르지 않고 HTML로 넣는다」
 - 예상 냄새: primitive_obsession: 날수는 `PeriodDays`로만 받는다
