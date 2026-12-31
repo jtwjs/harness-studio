@@ -3750,6 +3750,24 @@ describe("[작업]의 막히거나 위반한 때", () => {
     });
   });
 
+  describe("기록을 읽은 때가 12시 10분인 경우", () => {
+    test("아직 오지 않은 칸으로는 가지 않는다", async () => {
+      server.use(
+        periodHandlers.period({
+          ...samplePeriod,
+          measured: {
+            ...samplePeriod.measured,
+            readAt: localIso("2026-12-01T12:10:00"),
+          },
+        }),
+      );
+      await openAt(WORKS);
+
+      expect(await readAt("{End}")).toMatch(/^12:00 – 12:30 /);
+      expect(await readAt("{ArrowRight}")).toMatch(/^12:00 – 12:30 /);
+    });
+  });
+
   describe("고른 기간이 모두 기록 앞인 경우", () => {
     test("수의 자리에 0이 아니라 「기록 없음」을 보인다", async () => {
       server.use(
@@ -3788,6 +3806,123 @@ describe("[작업]의 막히거나 위반한 때", () => {
       expect(await totals()).toBe("훅막음10규칙위반기록없음");
       expect(await readAt("{Home}")).toBe(
         "00:00 – 00:30 훅 막음 0 규칙 위반 기록 없음",
+      );
+    });
+  });
+});
+
+describe("[작업]의 표", () => {
+  const NAMES = samplePeriod.works.map(({ name }) => name);
+  const [LIST_NAME = "", CART_NAME = "", SEARCH_NAME = ""] = NAMES;
+  const findTable = async () => {
+    const region = await screen.findByRole("region", {
+      name: "작업의 목록",
+      busy: false,
+    });
+
+    return within(region);
+  };
+  const shownWorks = async () =>
+    (await findTable())
+      .queryAllByRole("row")
+      .map(({ textContent }) =>
+        NAMES.find((name) => textContent.includes(name)),
+      )
+      .filter((name) => name !== undefined);
+  const rowOf = async (name: string) => {
+    const row = (await findTable())
+      .getAllByRole("row")
+      .find(({ textContent }) => textContent.includes(name));
+    if (!row) throw new Error(`표에 ${name}이 없다`);
+
+    return row;
+  };
+  const basePlace = async () =>
+    (await findTable()).getByText("기준 브랜치에서 막힘");
+
+  describe("하루인 경우", () => {
+    test("작업 여섯이 시작한 차례로 있고, 어긋난 둘에만 「어긋남」이 있다", async () => {
+      await openAt(WORKS);
+
+      expect(await shownWorks()).toEqual(NAMES);
+      expect(
+        (await findTable())
+          .getAllByRole("row")
+          .filter(({ textContent }) => textContent.includes("어긋남"))
+          .map(({ textContent }) =>
+            NAMES.find((name) => textContent.includes(name)),
+          ),
+      ).toEqual([LIST_NAME, CART_NAME]);
+      expect(plainText(await rowOf(LIST_NAME))).toContain("3");
+      expect(plainText(await rowOf(CART_NAME))).toContain("규칙위반16");
+    });
+  });
+
+  describe("7일인 경우", () => {
+    test("어긋난 둘만 펴져 있고, 나머지 두 묶음은 개수와 막힘 수를 보이며 누르면 펴진다", async () => {
+      await openAt(`${WORKS}?days=7`);
+      expect(await shownWorks()).toEqual([LIST_NAME, CART_NAME]);
+
+      const table = await findTable();
+      const blocked = table.getByRole("button", {
+        name: /^막혔지만 또 막히지 않음/,
+      });
+      const calm = table.getByRole("button", { name: /^막힘 없음/ });
+      expect(plainText(blocked)).toBe("막혔지만또막히지않음3개4");
+      expect(plainText(calm)).toBe("막힘없음1개0");
+      expect(blocked.getAttribute("aria-expanded")).toBe("false");
+
+      await userEvent.click(blocked);
+      expect(await shownWorks()).toHaveLength(5);
+      await userEvent.click(table.getByRole("button", { name: /^막힘 없음/ }));
+      expect((await shownWorks()).toSorted()).toEqual(NAMES.toSorted());
+    });
+
+    test("어긋난 까닭을 네모의 이름으로 읽는다", async () => {
+      await openAt(`${WORKS}?days=7`);
+      const reasonsOf = async (name: string) =>
+        within(await rowOf(name))
+          .getAllByRole("img")
+          .map((mark) => mark.getAttribute("aria-label"))
+          .filter((label) => label === "또 막힘" || label === "규칙 위반");
+
+      expect(await reasonsOf(LIST_NAME)).toEqual(["또 막힘"]);
+      expect(await reasonsOf(CART_NAME)).toEqual(["규칙 위반"]);
+    });
+  });
+
+  test("기준 브랜치의 막힘은 하루와 7일 모두 맨 끝의 한 줄이고 고를 수 없다", async () => {
+    for (const path of [WORKS, `${WORKS}?days=7`]) {
+      cleanup();
+      await openAt(path);
+      const place = await basePlace();
+      const last = (await findTable()).getAllByRole("button").at(-1);
+
+      expect(place.closest("button")).toBeNull();
+      expect(last && last.compareDocumentPosition(place)).toBe(
+        Node.DOCUMENT_POSITION_FOLLOWING,
+      );
+      expect(place.parentElement?.textContent).toContain("2");
+    }
+  });
+
+  describe("줄을 누른 경우", () => {
+    test("지금 주소에 그 작업이 담기고 그 줄이 고른 것이 된다", async () => {
+      await openAt(WORKS);
+      await findTable();
+      const opened = window.history.length;
+      await userEvent.click(
+        (await findTable()).getByRole("button", {
+          name: new RegExp(`^${SEARCH_NAME}`),
+        }),
+      );
+
+      await waitFor(() => {
+        expect(searchValue("work")).toBe("work-search");
+      });
+      expect(window.history.length).toBe(opened);
+      expect((await rowOf(SEARCH_NAME)).getAttribute("aria-selected")).toBe(
+        "true",
       );
     });
   });
