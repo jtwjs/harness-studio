@@ -2,9 +2,11 @@ import { cva } from "class-variance-authority";
 import { Fragment } from "react";
 
 import type { SlotAxis } from "../../model/slot-axis.ts";
-import { type BarCounts, stackBars } from "../../model/stacked-bars.ts";
-
-const NO_COUNTS = { hook: 0, rule: 0 };
+import {
+  type BarCounts,
+  NO_COUNTS,
+  stackBars,
+} from "../../model/stacked-bars.ts";
 
 const floorStyle = cva("", {
   variants: {

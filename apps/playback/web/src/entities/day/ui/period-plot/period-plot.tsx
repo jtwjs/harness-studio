@@ -18,12 +18,23 @@ import {
   slotAxis,
   slotTicks,
 } from "../../model/slot-axis.ts";
-import { type BarCounts, mostStacked } from "../../model/stacked-bars.ts";
+import {
+  type BarCounts,
+  mostStacked,
+  stackedY,
+} from "../../model/stacked-bars.ts";
 import { BarStack } from "../bar-stack";
 
-const PLOT_Y = 72;
-const FLOOR_Y = 70;
 const NO_RECORD_Y = 8;
+const NO_RECORD_WORD_GAP_Y = 16;
+
+interface PlotSize {
+  height: number;
+  /** 막대가 서는 바닥의 y(px)다. */
+  floorY: number;
+  /** 막대가 설 자리의 높이(px)다. */
+  barY: number;
+}
 
 interface PeriodPlotProps<Bar extends PeriodSlot> {
   label: string;
@@ -31,6 +42,9 @@ interface PeriodPlotProps<Bar extends PeriodSlot> {
   days: PeriodDays;
   /** 기록을 읽은 때다. 이 뒤는 아직 오지 않은 때다. */
   readAt: string;
+  size: PlotSize;
+  /** 막대 하나의 위에 적는 글이다. */
+  caption?: { index: number; words: string };
   countsOf: (bar: Bar) => BarCounts;
   /** 막대로 옮겼을 때 읽는 글이다. */
   wordsOf: (bar: Bar) => string;
@@ -43,6 +57,8 @@ export const PeriodPlot = <Bar extends PeriodSlot>({
   bars,
   days,
   readAt,
+  size,
+  caption,
   countsOf,
   wordsOf,
   renderNote,
@@ -56,6 +72,8 @@ export const PeriodPlot = <Bar extends PeriodSlot>({
   const axis = width === null ? null : slotAxis(width, bars.length);
   const isReading = isHovered || isKeyed;
   const bar = bars[index];
+  const counts = bars.map(countsOf);
+  const most = mostStacked(counts);
 
   const pressKey = (event: KeyboardEvent) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -93,7 +111,8 @@ export const PeriodPlot = <Bar extends PeriodSlot>({
         aria-valuemax={lastIndex}
         aria-valuenow={index}
         aria-valuetext={bar && wordsOf(bar)}
-        className="relative h-18 outline-none"
+        className="relative outline-none"
+        style={{ height: size.height }}
         onFocus={({ currentTarget }) =>
           setIsKeyed(currentTarget.matches(":focus-visible"))
         }
@@ -113,11 +132,31 @@ export const PeriodPlot = <Bar extends PeriodSlot>({
             )}
             <Bars
               slots={bars}
-              counts={bars.map(countsOf)}
+              counts={counts}
+              most={most}
+              size={size}
               days={days}
               axis={axis}
               comeCount={comeCount}
             />
+            {caption && (
+              <span
+                aria-hidden
+                className="pointer-events-none absolute -translate-x-1/2 font-mono text-value-small font-semibold text-ink"
+                style={{
+                  left: axis.leftOf(caption.index) + axis.barX / 2,
+                  bottom:
+                    size.height -
+                    size.floorY +
+                    stackedY(counts[caption.index] ?? null, {
+                      height: size.barY,
+                      most,
+                    }),
+                }}
+              >
+                {caption.words}
+              </span>
+            )}
             {bar && (
               <Tooltip side="right" open={isReading} content={renderNote(bar)}>
                 <span
@@ -151,13 +190,24 @@ export const PeriodPlot = <Bar extends PeriodSlot>({
 interface BarsProps {
   slots: PeriodSlot[];
   counts: BarCounts[];
+  /** 가장 많은 칸의 수다. */
+  most: number;
+  size: PlotSize;
   days: PeriodDays;
   axis: SlotAxis;
   /** 이미 온 칸의 수다. */
   comeCount: number;
 }
 
-const Bars = ({ slots, counts, days, axis, comeCount }: BarsProps) => {
+const Bars = ({
+  slots,
+  counts,
+  most,
+  size: { height, floorY, barY },
+  days,
+  axis,
+  comeCount,
+}: BarsProps) => {
   const unrecorded = counts.filter((count) => count === null).length;
   const isAllUnrecorded = unrecorded === counts.length;
 
@@ -165,7 +215,7 @@ const Bars = ({ slots, counts, days, axis, comeCount }: BarsProps) => {
     <svg
       aria-hidden
       width={axis.width}
-      height={PLOT_Y}
+      height={height}
       shapeRendering="crispEdges"
       className="absolute inset-0"
     >
@@ -174,22 +224,22 @@ const Bars = ({ slots, counts, days, axis, comeCount }: BarsProps) => {
         .map(({ index }) => (
           <path
             key={index}
-            d={`M${axis.leftOf(index) + 0.5} 0V${PLOT_Y}`}
+            d={`M${axis.leftOf(index) + 0.5} 0V${height}`}
             className="stroke-line"
           />
         ))}
       <BarStack
         bars={counts}
         axis={axis}
-        floorY={FLOOR_Y}
-        height={FLOOR_Y}
-        most={mostStacked(counts)}
+        floorY={floorY}
+        height={barY}
+        most={most}
         comeCount={comeCount}
         floor="ink"
       />
       {unrecorded > 0 && (
         <rect
-          y={FLOOR_Y - NO_RECORD_Y}
+          y={floorY - NO_RECORD_Y}
           width={
             isAllUnrecorded
               ? axis.width
@@ -201,7 +251,10 @@ const Bars = ({ slots, counts, days, axis, comeCount }: BarsProps) => {
         />
       )}
       {isAllUnrecorded && (
-        <text y={54} className="fill-ink-body text-label">
+        <text
+          y={floorY - NO_RECORD_WORD_GAP_Y}
+          className="fill-ink-body text-label"
+        >
           {NO_COUNT_WORDS["no-record"]}
         </text>
       )}

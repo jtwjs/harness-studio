@@ -12,6 +12,8 @@ import {
   totalOf,
 } from "../../model/period-bars";
 
+const PLOT_SIZE = { height: 72, floorY: 70, barY: 70 };
+
 interface PeriodChartProps {
   bars: PeriodBar[];
   days: PeriodDays;
@@ -47,6 +49,7 @@ export const PeriodChart = ({ bars, days, readAt }: PeriodChartProps) => (
         bars={bars}
         days={days}
         readAt={readAt}
+        size={PLOT_SIZE}
         countsOf={stackCounts}
         wordsOf={(bar) => barWords(bar, days)}
         renderNote={(bar) => <BarNote bar={bar} days={days} />}

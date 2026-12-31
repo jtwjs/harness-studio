@@ -63,6 +63,18 @@ export const blockBars = (
 export const stackBlocks = ({ blocks }: BlockBar): BarCounts =>
   blocks === null ? null : { hook: blocks };
 
+/** 막음이 가장 많은 칸 가운데 가장 앞의 것이다. 막음이 없으면 없다. */
+export const mostBlocked = (bars: BlockBar[]) => {
+  const most = Math.max(0, ...bars.map(({ blocks }) => blocks ?? 0));
+
+  return most === 0
+    ? undefined
+    : {
+        index: bars.findIndex(({ blocks }) => blocks === most),
+        words: formatCount(most),
+      };
+};
+
 export const blockBarWords = (bar: BlockBar, days: PeriodDays): string => {
   const words =
     bar.blocks === null

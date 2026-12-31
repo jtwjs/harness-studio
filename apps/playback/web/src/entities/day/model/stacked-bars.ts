@@ -14,6 +14,8 @@ interface StackSize {
   most: number;
 }
 
+export const NO_COUNTS = { hook: 0, rule: 0 };
+
 /** 칸마다 장치의 높이(px)다. */
 export const stackBars = (
   slots: Record<Device, number>[],
@@ -38,4 +40,11 @@ export const mostStacked = (bars: BarCounts[]): number =>
     ...bars.map((counts) =>
       Object.values(counts ?? {}).reduce((sum, count) => sum + count, 0),
     ),
+  );
+
+/** 한 칸에 쌓은 막대의 전체 높이(px)다. */
+export const stackedY = (counts: BarCounts, size: StackSize): number =>
+  stackBars([{ ...NO_COUNTS, ...counts }], size).reduce(
+    (sum, { hook, rule }) => sum + hook + rule,
+    0,
   );

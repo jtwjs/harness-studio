@@ -9,12 +9,15 @@ import type { PeriodDays } from "@/shared/api";
 import {
   type BlockBar,
   blockBarWords,
+  mostBlocked,
   SLOT_WORDS,
   type SlotMinutes,
   stackBlocks,
 } from "../../model/block-bars";
 
 const TITLE = "훅이 막은 때";
+/** 바닥 위에서 막대가 쓰지 않는 자리에 가장 많은 수를 적는다. */
+const PLOT_SIZE = { height: 102, floorY: 84, barY: 68 };
 
 interface BlockTimesProps {
   days: PeriodDays;
@@ -44,13 +47,15 @@ export const BlockTimes = ({
         bars={received.bars}
         days={days}
         readAt={received.readAt}
+        size={PLOT_SIZE}
+        caption={mostBlocked(received.bars)}
         countsOf={stackBlocks}
         wordsOf={(bar) => blockBarWords(bar, days)}
         renderNote={(bar) => <BarNote bar={bar} days={days} />}
       />
     ) : (
-      <div className="h-23">
-        <div className="h-17.5 rounded-sm bg-line" />
+      <div className="h-30.5">
+        <div className="h-21 rounded-sm bg-line" />
       </div>
     )}
   </div>
