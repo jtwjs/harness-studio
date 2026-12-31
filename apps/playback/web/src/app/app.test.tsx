@@ -3976,29 +3976,41 @@ describe("[작업]의 표", () => {
     });
   });
 
-  test("앞이 같은 긴 이름의 두 작업을 전체 이름으로 가르고, 상세에서 다 보인다", async () => {
+  describe("두 작업의 긴 이름이 앞은 같고 끝만 다른 경우", () => {
     const LONG_NAMES = [
       "feature/order-list-empty-state",
       "feature/order-list-empty-search",
     ];
-    const [, SEARCH = ""] = LONG_NAMES;
-    server.use(
-      periodHandlers.period({
-        ...samplePeriod,
-        works: samplePeriod.works.map((work, index) => ({
-          ...work,
-          name: LONG_NAMES[index] ?? work.name,
-        })),
-      }),
-    );
-    await openAt(WORKS);
-    const table = await findTable();
+    const openLong = async () => {
+      server.use(
+        periodHandlers.period({
+          ...samplePeriod,
+          works: samplePeriod.works.map((work, index) => ({
+            ...work,
+            name: LONG_NAMES[index] ?? work.name,
+          })),
+        }),
+      );
+      await openAt(WORKS);
 
-    for (const name of LONG_NAMES) {
-      expect(table.getByRole("button", { name })).toBeDefined();
-    }
-    await userEvent.click(table.getByRole("button", { name: SEARCH }));
-    expect(await screen.findByRole("heading", { name: SEARCH })).toBeDefined();
+      return findTable();
+    };
+
+    test("줄마다 전체 이름으로 읽힌다", async () => {
+      const table = await openLong();
+
+      for (const name of LONG_NAMES) {
+        expect(table.getByRole("button", { name })).toBeDefined();
+      }
+    });
+
+    test("고르면 상세에 전체 이름이 있다", async () => {
+      const [, name = ""] = LONG_NAMES;
+      const table = await openLong();
+      await userEvent.click(table.getByRole("button", { name }));
+
+      expect(await screen.findByRole("heading", { name })).toBeDefined();
+    });
   });
 
   test("기준 브랜치의 막힘은 하루와 7일 모두 맨 끝의 한 줄이고 고를 수 없다", async () => {
