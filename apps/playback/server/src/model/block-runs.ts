@@ -17,9 +17,8 @@ const lastOf = (links: Links, link: BlockLink, key: string): BlockLink => {
 
 const endOf = (links: Links, { next, isRunning }: BlockLink) => {
   const isBlocked = next.kind === "call" && links.has(next.call);
-  const end = endAfter(next, { isBlocked, isRunning });
 
-  return end === "no-record" ? "running" : end;
+  return endAfter(next, { isBlocked, isRunning });
 };
 
 /** 다음 행동이 없으면 같이 부른 메시지로 같은 끝인지 안다. */

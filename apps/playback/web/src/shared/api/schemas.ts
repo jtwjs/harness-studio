@@ -347,7 +347,7 @@ const blockRun = z.object({
   blocks: z.array(
     z.object({ call: z.string(), at: z.string(), again: z.boolean() }),
   ),
-  end: next.exclude(["blocked-again", "no-record"]),
+  end: next.exclude(["blocked-again"]),
 });
 
 const periodViolation = dayViolation.omit({ work: true });
