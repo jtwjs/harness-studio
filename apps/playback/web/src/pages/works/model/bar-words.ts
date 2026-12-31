@@ -1,12 +1,4 @@
-import {
-  DEVICE_WORDS,
-  dayAt,
-  formatClock,
-  formatMoment,
-  type PeriodSlot,
-  shortDay,
-  UNKNOWN_WORK_WORD,
-} from "@/entities/day";
+import { DEVICE_WORDS, slotWords, UNKNOWN_WORK_WORD } from "@/entities/day";
 import type { PeriodDays } from "@/shared/api";
 import { formatCount } from "@/shared/lib/format-count";
 
@@ -19,22 +11,11 @@ export const SLOT_WORDS: Record<PeriodDays, string> = {
   30: "하루에 막대 하나",
 };
 
-export const rangeWords = (
-  { startMs, endMs }: PeriodSlot,
-  days: PeriodDays,
-): string => {
-  if (days === 30) return shortDay(dayAt(startMs));
-
-  const start = days === 1 ? formatClock(startMs) : formatMoment(startMs);
-
-  return `${start} – ${formatClock(endMs)}`;
-};
-
 export const unknownWorkWords = (count: number): string =>
   `${UNKNOWN_WORK_WORD} ${formatCount(count)}`;
 
 export const barWords = (bar: PeriodBar, days: PeriodDays): string => {
-  const range = rangeWords(bar, days);
+  const range = slotWords(bar, days);
   if (hasNoRecord(bar)) return `${range} ${NO_RECORD}`;
 
   const counts = DEVICES.map((device) => {

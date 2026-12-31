@@ -1,33 +1,52 @@
-import { type KeyboardEvent, type PointerEvent, useState } from "react";
+import {
+  type KeyboardEvent,
+  type PointerEvent,
+  type ReactNode,
+  useState,
+} from "react";
 
 import type { PeriodDays } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { useElementWidth } from "@/shared/model/element-width";
 import { Tooltip } from "@/shared/ui/tooltip";
 
-import { DEVICES, NO_RECORD } from "../../config/devices";
-import { barWords, rangeWords, unknownWorkWords } from "../../model/bar-words";
-import { hasNoRecord, mostOf, type PeriodBar } from "../../model/period-bars";
+import { NO_COUNT_WORDS } from "../../config/day-words.ts";
+import type { PeriodSlot } from "../../model/period.ts";
 import {
   comeSlots,
   type SlotAxis,
   slotAxis,
   slotTicks,
-} from "../../model/slot-axis";
+} from "../../model/slot-axis.ts";
+import { type BarCounts, mostStacked } from "../../model/stacked-bars.ts";
 import { BarStack } from "../bar-stack";
-import { DeviceCount } from "../device-count";
 
 const PLOT_Y = 72;
 const FLOOR_Y = 70;
 const NO_RECORD_Y = 8;
 
-interface PeriodPlotProps {
-  bars: PeriodBar[];
+interface PeriodPlotProps<Bar extends PeriodSlot> {
+  label: string;
+  bars: Bar[];
   days: PeriodDays;
+  /** 기록을 읽은 때다. 이 뒤는 아직 오지 않은 때다. */
   readAt: string;
+  countsOf: (bar: Bar) => BarCounts;
+  /** 막대로 옮겼을 때 읽는 글이다. */
+  wordsOf: (bar: Bar) => string;
+  /** 막대 옆에 뜨는 풍선이다. */
+  renderNote: (bar: Bar) => ReactNode;
 }
 
-export const PeriodPlot = ({ bars, days, readAt }: PeriodPlotProps) => {
+export const PeriodPlot = <Bar extends PeriodSlot>({
+  label,
+  bars,
+  days,
+  readAt,
+  countsOf,
+  wordsOf,
+  renderNote,
+}: PeriodPlotProps<Bar>) => {
   const comeCount = comeSlots(bars, readAt);
   const lastIndex = Math.max(comeCount - 1, 0);
   const [index, setIndex] = useState(lastIndex);
@@ -69,11 +88,11 @@ export const PeriodPlot = ({ bars, days, readAt }: PeriodPlotProps) => {
         ref={measure}
         role="slider"
         tabIndex={0}
-        aria-label="막히거나 위반한 때"
+        aria-label={label}
         aria-valuemin={0}
         aria-valuemax={lastIndex}
         aria-valuenow={index}
-        aria-valuetext={bar && barWords(bar, days)}
+        aria-valuetext={bar && wordsOf(bar)}
         className="relative h-18 outline-none"
         onFocus={({ currentTarget }) =>
           setIsKeyed(currentTarget.matches(":focus-visible"))
@@ -92,13 +111,15 @@ export const PeriodPlot = ({ bars, days, readAt }: PeriodPlotProps) => {
                 style={axis.columnOf(index)}
               />
             )}
-            <Bars bars={bars} days={days} axis={axis} comeCount={comeCount} />
+            <Bars
+              slots={bars}
+              counts={bars.map(countsOf)}
+              days={days}
+              axis={axis}
+              comeCount={comeCount}
+            />
             {bar && (
-              <Tooltip
-                side="right"
-                open={isReading}
-                content={<BarNote bar={bar} days={days} />}
-              >
+              <Tooltip side="right" open={isReading} content={renderNote(bar)}>
                 <span
                   className={cn(
                     "pointer-events-none absolute inset-y-0",
@@ -128,16 +149,17 @@ export const PeriodPlot = ({ bars, days, readAt }: PeriodPlotProps) => {
 };
 
 interface BarsProps {
-  bars: PeriodBar[];
+  slots: PeriodSlot[];
+  counts: BarCounts[];
   days: PeriodDays;
   axis: SlotAxis;
   /** 이미 온 칸의 수다. */
   comeCount: number;
 }
 
-const Bars = ({ bars, days, axis, comeCount }: BarsProps) => {
-  const unrecorded = bars.filter(hasNoRecord).length;
-  const isAllUnrecorded = unrecorded === bars.length;
+const Bars = ({ slots, counts, days, axis, comeCount }: BarsProps) => {
+  const unrecorded = counts.filter((count) => count === null).length;
+  const isAllUnrecorded = unrecorded === counts.length;
 
   return (
     <svg
@@ -147,7 +169,7 @@ const Bars = ({ bars, days, axis, comeCount }: BarsProps) => {
       shapeRendering="crispEdges"
       className="absolute inset-0"
     >
-      {slotTicks(bars, days)
+      {slotTicks(slots, days)
         .slice(1)
         .map(({ index }) => (
           <path
@@ -157,11 +179,11 @@ const Bars = ({ bars, days, axis, comeCount }: BarsProps) => {
           />
         ))}
       <BarStack
-        bars={bars}
+        bars={counts}
         axis={axis}
         floorY={FLOOR_Y}
         height={FLOOR_Y}
-        most={mostOf(bars)}
+        most={mostStacked(counts)}
         comeCount={comeCount}
         floor="ink"
       />
@@ -180,35 +202,9 @@ const Bars = ({ bars, days, axis, comeCount }: BarsProps) => {
       )}
       {isAllUnrecorded && (
         <text y={54} className="fill-ink-body text-label">
-          {NO_RECORD}
+          {NO_COUNT_WORDS["no-record"]}
         </text>
       )}
     </svg>
   );
 };
-
-interface BarNoteProps {
-  bar: PeriodBar;
-  days: PeriodDays;
-}
-
-const BarNote = ({ bar, days }: BarNoteProps) => (
-  <div className="flex min-w-40 flex-col gap-1">
-    <p className="font-mono text-value-small font-semibold text-ink">
-      {rangeWords(bar, days)}
-    </p>
-    {hasNoRecord(bar) ? (
-      <p>{NO_RECORD}</p>
-    ) : (
-      DEVICES.map((device) => (
-        <DeviceCount
-          key={device}
-          device={device}
-          count={bar[device]}
-          className="h-5 *:last:ml-auto"
-        />
-      ))
-    )}
-    {bar.unknownWork > 0 && <p>{unknownWorkWords(bar.unknownWork)}</p>}
-  </div>
-);

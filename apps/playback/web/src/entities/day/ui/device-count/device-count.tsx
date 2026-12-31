@@ -1,9 +1,13 @@
-import { type Device, DEVICE_WORDS, DeviceMark } from "@/entities/day";
 import { cn } from "@/shared/lib/cn";
 import { formatCount } from "@/shared/lib/format-count";
 import { NoValue } from "@/shared/ui/no-value";
 
-import { NO_RECORD } from "../../config/devices";
+import {
+  type Device,
+  DEVICE_WORDS,
+  NO_COUNT_WORDS,
+} from "../../config/day-words.ts";
+import { DeviceMark } from "../device-mark";
 
 interface DeviceCountProps {
   device: Device;
@@ -22,7 +26,7 @@ export const DeviceCount = ({ device, count, className }: DeviceCountProps) => (
     <DeviceMark device={device} />
     <span className="text-ink-body">{DEVICE_WORDS[device]}</span>
     {count === null ? (
-      <NoValue>{NO_RECORD}</NoValue>
+      <NoValue>{NO_COUNT_WORDS["no-record"]}</NoValue>
     ) : (
       <span
         className={cn(

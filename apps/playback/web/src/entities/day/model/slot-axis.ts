@@ -1,10 +1,12 @@
-import { dayAt, formatClock, type PeriodSlot, shortDay } from "@/entities/day";
 import type { PeriodDays } from "@/shared/api";
+import { shortDay } from "./calendar-day.ts";
+import { dayAt, formatClock } from "./format-time.ts";
+import type { PeriodSlot } from "./period.ts";
 
 const GAP_X = 2;
 const LEAST_BAR_X = 2;
 const LEAST_COLUMN_X = 8;
-const SLOTS_IN_TICK: Record<PeriodDays, number> = { 1: 6, 7: 24, 30: 5 };
+const TICKS: Record<PeriodDays, number> = { 1: 8, 7: 7, 30: 6 };
 
 export type SlotAxis = ReturnType<typeof slotAxis>;
 
@@ -58,7 +60,7 @@ export const slotsOfWork = (
 
 export const slotTicks = (slots: PeriodSlot[], days: PeriodDays) =>
   slots.flatMap(({ startMs }, index) =>
-    index % SLOTS_IN_TICK[days] === 0
+    index % (slots.length / TICKS[days]) === 0
       ? [
           {
             index,

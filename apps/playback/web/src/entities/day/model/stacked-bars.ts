@@ -1,8 +1,11 @@
-import type { Device } from "@/entities/day";
+import type { Device } from "../config/day-words.ts";
 
 const COUNT_Y = 3;
 /** 한 번뿐인 것도 이만큼은 보인다. */
 const LEAST_Y = 4;
+
+/** 칸에 쌓는 장치마다의 수다. 기록이 없는 칸이면 `null`이다. */
+export type BarCounts = Partial<Record<Device, number>> | null;
 
 interface StackSize {
   /** 막대가 설 자리의 높이(px)다. */
@@ -27,3 +30,12 @@ export const stackBars = (
     rule: heightOf(rule),
   }));
 };
+
+/** 한 칸에 쌓은 수 가운데 가장 많은 것이다. */
+export const mostStacked = (bars: BarCounts[]): number =>
+  Math.max(
+    0,
+    ...bars.map((counts) =>
+      Object.values(counts ?? {}).reduce((sum, count) => sum + count, 0),
+    ),
+  );

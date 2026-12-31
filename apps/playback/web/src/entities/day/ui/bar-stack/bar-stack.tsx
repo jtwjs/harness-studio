@@ -1,13 +1,10 @@
 import { cva } from "class-variance-authority";
 import { Fragment } from "react";
 
-import {
-  type DeviceBar,
-  hasNoRecord,
-  stackCounts,
-} from "../../model/period-bars";
-import type { SlotAxis } from "../../model/slot-axis";
-import { stackBars } from "../../model/stacked-bars";
+import type { SlotAxis } from "../../model/slot-axis.ts";
+import { type BarCounts, stackBars } from "../../model/stacked-bars.ts";
+
+const NO_COUNTS = { hook: 0, rule: 0 };
 
 const floorStyle = cva("", {
   variants: {
@@ -21,7 +18,7 @@ const floorStyle = cva("", {
 });
 
 interface BarStackProps {
-  bars: DeviceBar[];
+  bars: BarCounts[];
   axis: SlotAxis;
   /** 막대가 서는 바닥의 y(px)다. */
   floorY: number;
@@ -44,7 +41,7 @@ export const BarStack = ({
   comeCount,
   floor,
 }: BarStackProps) => {
-  const unrecorded = bars.filter(hasNoRecord).length;
+  const unrecorded = bars.filter((counts) => counts === null).length;
   const xOf = (count: number) =>
     count === bars.length ? axis.width : axis.leftOf(count);
   const recordedX = xOf(unrecorded);
@@ -52,30 +49,31 @@ export const BarStack = ({
 
   return (
     <>
-      {stackBars(stackCounts(bars), { height, most }).map(
-        ({ hook, rule }, index) => (
-          <Fragment key={index}>
-            {rule > 0 && (
-              <rect
-                x={axis.leftOf(index)}
-                y={floorY - rule}
-                width={axis.barX}
-                height={rule}
-                className="fill-device-rule"
-              />
-            )}
-            {hook > 0 && (
-              <rect
-                x={axis.leftOf(index)}
-                y={floorY - rule - hook}
-                width={axis.barX}
-                height={hook}
-                className="fill-device-hook"
-              />
-            )}
-          </Fragment>
-        ),
-      )}
+      {stackBars(
+        bars.map((counts) => ({ ...NO_COUNTS, ...counts })),
+        { height, most },
+      ).map(({ hook, rule }, index) => (
+        <Fragment key={index}>
+          {rule > 0 && (
+            <rect
+              x={axis.leftOf(index)}
+              y={floorY - rule}
+              width={axis.barX}
+              height={rule}
+              className="fill-device-rule"
+            />
+          )}
+          {hook > 0 && (
+            <rect
+              x={axis.leftOf(index)}
+              y={floorY - rule - hook}
+              width={axis.barX}
+              height={hook}
+              className="fill-device-hook"
+            />
+          )}
+        </Fragment>
+      ))}
       {recordedX < comeX && (
         <path
           d={`M${recordedX} ${floorY + 0.5}H${comeX}`}

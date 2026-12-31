@@ -24,10 +24,21 @@ export {
   type PeriodSlot,
   periodSlots,
   periodWords,
+  slotWords,
 } from "./model/period.ts";
+export {
+  comeSlots,
+  type SlotAxis,
+  slotAxis,
+  slotsOfWork,
+} from "./model/slot-axis.ts";
+export { type BarCounts, mostStacked } from "./model/stacked-bars.ts";
 export { useChangeEvents } from "./model/use-change-events.ts";
 export { useLatestReadDay } from "./model/use-latest-read-day.ts";
 export { useOpenedDay } from "./model/use-opened-day.ts";
 export { type ToolKind, toolKindOf, toolWordOf } from "./model/tool-kind.ts";
+export { BarStack } from "./ui/bar-stack";
+export { DeviceCount } from "./ui/device-count";
 export { DeviceMark } from "./ui/device-mark";
 export { PeriodPicker } from "./ui/period-picker";
+export { PeriodPlot } from "./ui/period-plot";
