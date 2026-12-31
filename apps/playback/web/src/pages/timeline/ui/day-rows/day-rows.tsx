@@ -11,7 +11,6 @@ interface DayRowsProps {
   /** 바닥의 바로 위에 둔다. */
   panel?: ReactNode;
   footer: ReactNode;
-  /** 바닥이다. */
   children: ReactNode;
 }
 

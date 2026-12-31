@@ -4,7 +4,6 @@ export const IDLE_LIMIT_MS = 5 * 60_000;
 /** 주소에 때나 고른 행동만 있고 길이가 없을 때와 모든 작업을 처음 열 때 보이는 길이다. */
 export const DEFAULT_LENGTH_MS = 5 * 60_000;
 
-/** 접은 틈 하나의 폭이다. */
 export const FOLD_X = 12;
 
 /** 작은 지도에서 접은 틈 하나의 폭이다. */

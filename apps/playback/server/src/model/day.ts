@@ -48,7 +48,6 @@ export const dayRangeOf = (day: string): Range => {
 const isIn = ({ fromMs, toMs }: Range, { atMs }: { atMs: number }) =>
   atMs >= fromMs && atMs < toMs;
 
-/** 처음 나온 차례를 지킨다. */
 const firstBy = <Item>(items: Item[], keyOf: (item: Item) => string) =>
   new Map(
     [...Map.groupBy(items, keyOf)].flatMap(([key, [first]]) =>
