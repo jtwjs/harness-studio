@@ -38,6 +38,10 @@ export type SessionIndex = {
   branchesOf: (files: string[]) => { file: string; branch: string }[];
   /** 그 부른 번호가 하나라도 든 모든 파일이다. */
   filesWith: (calls: string[]) => string[];
+  /** 그 부른 번호가 든 파일마다 하나다. `message`는 메시지 번호다. */
+  messagesOf: (
+    calls: string[],
+  ) => { file: string; call: string; message: string }[];
   /** 색인에 든 모든 파일의 훅에 막힌 결과다. 이른 것부터고, 이어 연 세션이 베낀 것도 든다. */
   blockedResults: () => {
     file: string;
@@ -273,6 +277,7 @@ export const openSessionIndex = async (
     callTimesOf: store.callTimesOf,
     branchesOf: store.branchesOf,
     filesWith: store.filesWith,
+    messagesOf: store.messagesOf,
     blockedResults: store.blockedResults,
     firstCallMs: store.firstCallMs,
     fileOf: store.fileOf,

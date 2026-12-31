@@ -1,6 +1,13 @@
-import type { NoCountKey, ReasonKey, RuleRow, StatusKey } from "../contract.ts";
+import type {
+  NoCountKey,
+  ReasonKey,
+  RowKind,
+  RuleRow,
+  StatusKey,
+} from "../contract.ts";
 import type { HookLine } from "../sources/hook-log.ts";
 import type { Deny } from "../sources/rule-log.ts";
+import { isBlockedCall } from "./blocks.ts";
 import { STATUS_ORDER } from "./status-words.ts";
 
 /** 세션 기록을 읽지 못한 세션은 없다. `messageOf`는 부른 번호에서 메시지 번호로 간다. */
@@ -17,7 +24,7 @@ export type RowStatus = Pick<RuleRow, "status" | "reason">;
 
 export const NO_RECORD: { none: NoCountKey } = { none: "no-record" };
 
-/** 훅에서 아직 세지 않는 칸이고, 글 규칙에는 값이 없는 칸이다. */
+/** 글 규칙에는 값이 없는 칸이다. */
 export const NOT_COUNTED = {
   group: null,
   drifted: null,
@@ -36,11 +43,7 @@ export const firstMsOf = (lines: { atMs: number }[]): number | null =>
 export const firstBlockMsOf = (
   denies: Deny[],
   hookLines: HookLine[],
-): number | null =>
-  firstMsOf([
-    ...denies,
-    ...hookLines.filter(({ outcome }) => outcome === "blocked"),
-  ]);
+): number | null => firstMsOf([...denies, ...hookLines.filter(isBlockedCall)]);
 
 export const factOf = ({ session }: SessionLine, sessions: SessionFacts) =>
   session === null ? undefined : sessions.get(session);
@@ -84,11 +87,21 @@ export const watching = (key: ReasonKey, n: number | null): RowStatus => ({
   reason: { key, n },
 });
 
-/** 상태가 없는 줄은 맨 아래이고, 그 가운데 어느 훅인지 모르는 줄이 끝이다. */
+const KIND_ORDER = [
+  "hook",
+  "hook-outside",
+  "hook-unknown",
+  "rule",
+] as const satisfies RowKind[];
+
+const kindRank = ({ kind }: RuleRow) => KIND_ORDER.indexOf(kind);
+
+/** 훅 줄은 상태로 놓지 않는다. */
 const statusRank = ({ kind, status }: RuleRow) =>
-  status === null
-    ? STATUS_ORDER.length + Number(kind === "hook-unknown")
-    : STATUS_ORDER.indexOf(status);
+  kind === "rule" && status !== null ? STATUS_ORDER.indexOf(status) : 0;
+
+const driftedRank = ({ drifted }: RuleRow) =>
+  drifted !== null && "part" in drifted ? drifted.part : -1;
 
 const blockedRank = ({ blocked }: RuleRow) =>
   "value" in blocked ? blocked.value : -1;
@@ -99,7 +112,9 @@ const violatedRank = ({ judgments }: RuleRow) =>
 export const orderRows = (rows: RuleRow[]): RuleRow[] =>
   rows.toSorted(
     (a, b) =>
+      kindRank(a) - kindRank(b) ||
       statusRank(a) - statusRank(b) ||
+      driftedRank(b) - driftedRank(a) ||
       blockedRank(b) - blockedRank(a) ||
       violatedRank(b) - violatedRank(a) ||
       (a.id < b.id ? -1 : 1),

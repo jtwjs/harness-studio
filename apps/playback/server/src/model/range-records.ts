@@ -6,11 +6,12 @@ import {
   type BlockedResult,
   type BlockSources,
   gatherBlocks,
+  type HookBlockRecord,
   hookKeyOf,
 } from "./blocks.ts";
 import { findViolations } from "./day-violations.ts";
 import { onePerVerdict } from "./rule-rows.ts";
-import { findNext, type FoundNext, isRunning } from "./scenes.ts";
+import { findNext, type FollowUp, isRunning } from "./scenes.ts";
 import { RUNNING_WITHIN_MS } from "./status-words.ts";
 import { groupWorks } from "./works.ts";
 
@@ -38,7 +39,7 @@ type OwnedCall = Pick<AgentFile, "session" | "agent" | "delegated"> &
   };
 /** `key`가 같으면 같은 훅이 막은 것이다. */
 type Blocker = { hook: string; key: string };
-type Range = { fromMs: number; toMs: number };
+export type Range = { fromMs: number; toMs: number };
 
 const ASKING_TOOL = "AskUserQuestion";
 
@@ -57,7 +58,7 @@ export const periodRangeOf = (lastDay: string, days: number): Range => {
 
 export const dayRangeOf = (day: string): Range => periodRangeOf(day, 1);
 
-const isIn = ({ fromMs, toMs }: Range, { atMs }: { atMs: number }) =>
+export const isIn = ({ fromMs, toMs }: Range, { atMs }: { atMs: number }) =>
   atMs >= fromMs && atMs < toMs;
 
 const firstBy = <Item>(items: Item[], keyOf: (item: Item) => string) =>
@@ -151,9 +152,9 @@ const blockedResultsIn = (files: AgentFile[]): BlockedResult[] =>
   );
 
 /** 하네스 밖의 훅은 넣지 않는다. */
-export const createBlockersOf = (sources: BlockSources) => {
+export const blockersIn = (blocks: HookBlockRecord[]) => {
   const blocksByCall = Map.groupBy(
-    gatherBlocks(sources).filter(({ kind }) => kind !== "hook-outside"),
+    blocks.filter(({ kind }) => kind !== "hook-outside"),
     ({ call }) => call,
   );
 
@@ -164,7 +165,10 @@ export const createBlockersOf = (sources: BlockSources) => {
     }));
 };
 
-type BlockersOf = ReturnType<typeof createBlockersOf>;
+export type BlockersOf = ReturnType<typeof blockersIn>;
+
+export const createBlockersOf = (sources: BlockSources): BlockersOf =>
+  blockersIn(gatherBlocks(sources));
 
 /** 여러 프로젝트의 파일을 함께 넘기면 막힘을 한 번만 잇는다. */
 export const findBlockers = ({
@@ -177,20 +181,39 @@ export const findBlockers = ({
 export type BlockLink = {
   message: CallEvent["message"];
   blocks: (Blocker & { again: boolean })[];
-  next: FoundNext;
-  /** 막힌 행동이 든 파일이 아직 도는 중인지다. */
-  isRunning: boolean;
-};
+} & FollowUp;
 
 const nextCallOf = ({ next }: Pick<BlockLink, "next">) =>
   next.kind === "call" ? next.call : null;
+
+const followUpOf = ({ event, file }: OwnedCall, now: Date): FollowUp => ({
+  next: findNext(file.events, event),
+  isRunning: isRunning({ lastMs: lastMsOf(file) }, now),
+});
+
+/** 읽은 기록에 없는 행동이면 `null`이다. */
+export const createFollowUpOf = (
+  reads: { calls: OwnedCall[] }[],
+  now: Date,
+): ((call: string) => FollowUp | null) => {
+  const ownedOf = new Map(
+    reads.flatMap(({ calls }) => calls.map((own) => [own.call, own] as const)),
+  );
+
+  return (call) => {
+    const own = ownedOf.get(call);
+
+    return own === undefined ? null : followUpOf(own, now);
+  };
+};
 
 const linkBlocks = (
   calls: OwnedCall[],
   blockersOf: BlockersOf,
   now: Date,
 ): Map<string, BlockLink> => {
-  const blocked = calls.flatMap(({ call, event, file }) => {
+  const blocked = calls.flatMap((own) => {
+    const { call, event } = own;
     const blockers = blockersOf(call);
     if (blockers.length === 0) return [];
 
@@ -199,8 +222,7 @@ const linkBlocks = (
         call,
         message: event.message,
         blockers,
-        next: findNext(file.events, event),
-        isRunning: isRunning({ lastMs: lastMsOf(file) }, now),
+        ...followUpOf(own, now),
       },
     ];
   });

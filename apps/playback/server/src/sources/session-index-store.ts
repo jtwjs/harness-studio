@@ -441,6 +441,16 @@ export const createIndexQueries = (db: Database) => {
      WHERE blocked_by IS NOT NULL ORDER BY at_ms, files.path`,
   );
 
+  const callMessages = db.query<
+    { file: string; call: string; message: string },
+    { calls: string }
+  >(
+    `SELECT files.path AS file, events.call, events.message
+     FROM json_each($calls) CROSS JOIN events ON events.call = value
+       JOIN files ON files.id = events.file
+     WHERE events.kind = 'call'`,
+  );
+
   const stampOf = (path: string): FileStamp | null => {
     const row = stampRow.get({ path });
     if (row === null) return null;
@@ -517,6 +527,8 @@ export const createIndexQueries = (db: Database) => {
         ...row,
         blockedBy: readBlockedBy(blockedBy),
       })),
+    messagesOf: (calls: string[]) =>
+      callMessages.all({ calls: JSON.stringify(calls) }),
     firstCallMs: () => firstCall.get()?.atMs ?? null,
     fileOf: (call: string) => callFile.get({ call })?.path ?? null,
     close: () => db.close(),

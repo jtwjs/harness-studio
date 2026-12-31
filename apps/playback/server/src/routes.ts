@@ -537,7 +537,7 @@ export const createPlayback = (
       ...deps,
       ...opened,
       days,
-      rules: createRuleReader({ ...deps, index: opened.index }),
+      rules: createRuleReader({ ...deps, index: opened.index, days }),
       projects,
       watch: createRecordWatch({
         look: () => lookAtRecords(deps),

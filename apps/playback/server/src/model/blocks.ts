@@ -133,6 +133,13 @@ const linkDenies = (denies: Deny[], results: BlockedResult[]): LinkedDeny[] => {
   }));
 };
 
+/** 막힌 결과와 이은 거절 줄이 그 부른 번호를 갖는다. */
+export const withLinkedCalls = (
+  denies: Deny[],
+  results: BlockedResult[],
+): Deny[] =>
+  linkDenies(denies, results).map(({ deny, call }) => ({ ...deny, call }));
+
 /** 하네스가 아닌 플러그인의 훅이면 `null`이다. */
 const nameByResult = (
   blockedBy: BlockedBy,
@@ -154,7 +161,8 @@ const nameByResult = (
   }
 };
 
-const isBlockedCall = (line: HookLine): line is CalledLine =>
+/** 부른 번호가 없는 막음은 어느 행동의 것인지 몰라 세지 못한다. */
+export const isBlockedCall = (line: HookLine): line is CalledLine =>
   line.outcome === "blocked" && !line.test && line.call !== null;
 
 const onePerHook = (blocks: HookBlockRecord[]): HookBlockRecord[] => {

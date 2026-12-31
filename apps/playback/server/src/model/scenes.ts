@@ -7,7 +7,7 @@ import type {
 } from "../contract.ts";
 import type { Deny } from "../sources/rule-log.ts";
 import type { SessionEvent, SessionEvents } from "../sources/session-log.ts";
-import { hookKeyOf } from "./blocks.ts";
+import { type HookBlockRecord, hookKeyOf } from "./blocks.ts";
 import { blockKeyOf, factOf, type SessionFacts, splitTests } from "./rows.ts";
 import { RUNNING_WITHIN_MS } from "./status-words.ts";
 
@@ -20,13 +20,21 @@ export type FoundNext =
   | { kind: "user" }
   | { kind: "call"; call: string; failed: boolean | null };
 
+/** 막힌 행동 뒤에 일어난 일이다. */
+export type FollowUp = {
+  next: FoundNext;
+  /** 막힌 행동이 든 파일이 아직 도는 중인지다. */
+  isRunning: boolean;
+};
+type BlocksOfCall = (call: string) => HookBlockRecord[];
+
 type SceneNext = Pick<Scene, "next" | "nextPattern">;
 type DeniedScene = { deny: Deny; scene: Scene };
 
 const NEXT_ORDER = [
-  "success",
   "blocked-again",
   "blocked-other",
+  "success",
   "failure",
   "user-interrupted",
   "none",
@@ -34,11 +42,15 @@ const NEXT_ORDER = [
   "no-record",
 ] as const satisfies NextKey[];
 
-const patternOf = (deny: Deny, rowOf: RowOf) => {
+const patternOf = ({
+  hook,
+  deny,
+}: Pick<HookBlockRecord, "hook" | "deny">): string => {
+  if (deny === null) return "";
   const { rule } = deny;
   if (rule.includes("/")) return rule.slice(rule.indexOf("/") + 1);
 
-  return rule === rowOf(deny) ? "" : rule;
+  return rule === hook ? "" : rule;
 };
 
 const kindOfRow = (row: string | null) => {
@@ -47,24 +59,25 @@ const kindOfRow = (row: string | null) => {
   return row === "" ? "hook-unknown" : "hook";
 };
 
-const ruleKeyOf = (deny: Deny, rowOf: RowOf) => {
+const blockOf = (deny: Deny, rowOf: RowOf): HookBlockRecord => {
   const row = rowOf(deny);
 
-  return hookKeyOf({
+  return {
     kind: kindOfRow(row),
     hook: row ?? "",
     call: deny.call,
+    session: deny.session,
+    atMs: deny.atMs,
     deny,
-  });
+    guessed: false,
+  };
 };
 
 const callsIn = (events: SessionEvent[]) =>
   events.filter((event) => event.kind === "call");
 
 const resultOf = (events: SessionEvent[], call: string) =>
-  events
-    .filter((event) => event.kind === "result")
-    .find((event) => event.call === call);
+  events.find((event) => event.kind === "result" && event.call === call);
 
 /** 막힌 호출과 같은 메시지의 호출은 거절을 보기 전에 낸 것이라 건너뛴다. */
 export const findNext = (
@@ -73,19 +86,20 @@ export const findNext = (
 ): FoundNext => {
   const start = resultOf(events, blocked.call) ?? blocked;
   const later = events.slice(events.indexOf(start) + 1);
-  const next = later
-    .filter((event) => event.kind !== "result")
-    .find(
-      (event) => event.kind === "user" || event.message !== blocked.message,
-    );
+  const next = later.find(
+    (event) =>
+      event.kind === "user" ||
+      (event.kind === "call" && event.message !== blocked.message),
+  );
 
   if (next === undefined) return { kind: "nothing" };
-  if (next.kind === "user") return { kind: "user" };
+  if (next.kind !== "call") return { kind: "user" };
+  const result = resultOf(later, next.call);
 
   return {
     kind: "call",
     call: next.call,
-    failed: resultOf(later, next.call)?.failed ?? null,
+    failed: result?.kind === "result" ? result.failed : null,
   };
 };
 
@@ -113,28 +127,17 @@ export const endAfter = (
 };
 
 const nextOf = (
-  deny: Deny,
-  found: FoundNext,
-  {
-    rowOf,
-    denyOfCall,
-    isRunning,
-  }: {
-    rowOf: RowOf;
-    denyOfCall: Map<string, Deny[]>;
-    isRunning: boolean;
-  },
+  block: HookBlockRecord,
+  { next, isRunning }: FollowUp,
+  blocksOfCall: BlocksOfCall,
 ): SceneNext => {
-  const nextDenies =
-    found.kind === "call" ? (denyOfCall.get(found.call) ?? []) : [];
-  const again = nextDenies.find(
-    (other) => ruleKeyOf(other, rowOf) === ruleKeyOf(deny, rowOf),
+  const nextBlocks = next.kind === "call" ? blocksOfCall(next.call) : [];
+  const again = nextBlocks.find(
+    (other) => hookKeyOf(other) === hookKeyOf(block),
   );
-  if (again) {
-    return { next: "blocked-again", nextPattern: patternOf(again, rowOf) };
-  }
+  if (again) return { next: "blocked-again", nextPattern: patternOf(again) };
 
-  return only(endAfter(found, { isBlocked: nextDenies.length > 0, isRunning }));
+  return only(endAfter(next, { isBlocked: nextBlocks.length > 0, isRunning }));
 };
 
 /** 다른 에이전트의 행동이 섞이지 않게 막힌 호출이 든 파일 하나만 본다. */
@@ -165,6 +168,11 @@ export const groupByCall = (denies: Deny[]): Map<string, Deny[]> =>
     ({ call }) => call ?? "",
   );
 
+const createBlocksOfCall =
+  (denyOfCall: Map<string, Deny[]>, rowOf: RowOf): BlocksOfCall =>
+  (call) =>
+    (denyOfCall.get(call) ?? []).map((deny) => blockOf(deny, rowOf));
+
 /** 막힌 호출이 그 파일에 없으면 `null`이다. */
 export const afterBlock = ({
   call,
@@ -190,6 +198,7 @@ export const afterBlock = ({
 
   const next = findNext(session.events, found.blocked);
   const running = isRunning(session, now);
+  const blocksOfCall = createBlocksOfCall(denyOfCall, rowOf);
 
   return {
     next:
@@ -198,7 +207,11 @@ export const afterBlock = ({
         : { none: whyNoNext(next, running) },
     results: denies.map((deny) => ({
       ruleValue: deny.rule,
-      ...nextOf(deny, next, { rowOf, denyOfCall, isRunning: running }),
+      ...nextOf(
+        blockOf(deny, rowOf),
+        { next, isRunning: running },
+        blocksOfCall,
+      ),
     })),
   };
 };
@@ -212,7 +225,7 @@ const countNth = (
     denies
       .filter(({ session }) => session !== null)
       .toSorted((a, b) => a.atMs - b.atMs),
-    (deny) => JSON.stringify([deny.session, ruleKeyOf(deny, rowOf)]),
+    (deny) => JSON.stringify([deny.session, hookKeyOf(blockOf(deny, rowOf))]),
   );
 
   return new Map(
@@ -224,24 +237,57 @@ const countNth = (
   );
 };
 
-const countNexts = (
-  newestFirst: DeniedScene[],
+/** 같이 막힌 것은 하나다. 새것부터 받는다. */
+const nextPerBlock = <Line extends Pick<HookBlockRecord, "session" | "call">>(
+  newestFirst: { line: Line; next: NextKey }[],
   facts: SessionFacts,
-): NextCounts => {
-  const blocks = Map.groupBy(
-    newestFirst.filter(({ scene }) => !scene.test),
-    ({ deny }) => blockKeyOf(deny, facts),
-  );
-  const nexts = [...blocks.values()].map(
-    (together): NextKey =>
-      together
-        .map(({ scene }) => scene.next)
-        .find((next) => next !== "running") ?? "running",
+): NextKey[] =>
+  [
+    ...Map.groupBy(newestFirst, ({ line }) => blockKeyOf(line, facts)).values(),
+  ].map(
+    (together) =>
+      together.map(({ next }) => next).find((next) => next !== "running") ??
+      "running",
   );
 
-  return [...Map.groupBy(nexts, (next) => next)]
+const tallyNexts = (nexts: NextKey[]): NextCounts =>
+  [...Map.groupBy(nexts, (next) => next)]
     .map(([next, same]) => ({ next, blocked: same.length }))
     .sort((a, b) => NEXT_ORDER.indexOf(a.next) - NEXT_ORDER.indexOf(b.next));
+
+/** 훅마다 센 수를 더한 것이다. 한 행동을 훅 둘이 막았으면 둘 다 센다. */
+export const countNexts = ({
+  counted,
+  blocks,
+  followUpOf,
+  facts,
+}: {
+  counted: HookBlockRecord[];
+  /** 다음 행동도 막혔는지 보려고 받는 모든 막힘이다. */
+  blocks: HookBlockRecord[];
+  /** 막힌 행동을 읽지 못했으면 `null`이다. */
+  followUpOf: (call: string) => FollowUp | null;
+  facts: SessionFacts;
+}): NextCounts => {
+  const byCall = Map.groupBy(blocks, ({ call }) => call);
+  const blocksOfCall: BlocksOfCall = (call) => byCall.get(call) ?? [];
+  const nexts = counted
+    .toSorted((a, b) => b.atMs - a.atMs)
+    .map((line) => {
+      const found = line.call === null ? null : followUpOf(line.call);
+
+      return {
+        line,
+        next: found ? nextOf(line, found, blocksOfCall).next : "no-record",
+      } as const;
+    });
+  const byRow = Map.groupBy(nexts, ({ line: { kind, hook } }) =>
+    JSON.stringify([kind, hook]),
+  );
+
+  return tallyNexts(
+    [...byRow.values()].flatMap((own) => nextPerBlock(own, facts)),
+  );
 };
 
 export const buildScenes = ({
@@ -265,10 +311,12 @@ export const buildScenes = ({
     blockKeyOf(deny, facts),
   );
   const nths = countNth(denies, rowOf, facts);
+  const blocksOfCall = createBlocksOfCall(denyOfCall, rowOf);
 
   const newestFirst = denies
     .toSorted((a, b) => b.atMs - a.atMs)
     .map((deny): DeniedScene => {
+      const block = blockOf(deny, rowOf);
       const files =
         deny.session === null ? [] : (sessions.get(deny.session) ?? []);
       const found = findBlocked(files, deny.call);
@@ -288,16 +336,19 @@ export const buildScenes = ({
         targetName: null,
         guessed: false,
         ruleValue: deny.rule,
-        pattern: patternOf(deny, rowOf),
+        pattern: patternOf(block),
         together,
         alongside: found ? found.sameMessage - together : null,
         nth: nths.get(deny) ?? null,
         ...(found
-          ? nextOf(deny, findNext(found.file.events, found.blocked), {
-              rowOf,
-              denyOfCall,
-              isRunning: isRunning(found.file, now),
-            })
+          ? nextOf(
+              block,
+              {
+                next: findNext(found.file.events, found.blocked),
+                isRunning: isRunning(found.file, now),
+              },
+              blocksOfCall,
+            )
           : only("no-record")),
         after: "unknown",
         test: factOf(deny, facts)?.test === true,
@@ -308,7 +359,14 @@ export const buildScenes = ({
 
   return {
     scenes: newestFirst.map(({ scene }) => scene),
-    nextCounts: countNexts(newestFirst, facts),
+    nextCounts: tallyNexts(
+      nextPerBlock(
+        newestFirst
+          .filter(({ scene }) => !scene.test)
+          .map(({ deny, scene }) => ({ line: deny, next: scene.next })),
+        facts,
+      ),
+    ),
   };
 };
 
@@ -324,7 +382,7 @@ export const patternCounts = ({
 }): { pattern: string; blocked: number }[] =>
   [
     ...Map.groupBy(splitTests(denies, facts).real, (deny) =>
-      patternOf(deny, rowOf),
+      patternOf(blockOf(deny, rowOf)),
     ),
   ]
     .map(([pattern, same]) => ({
