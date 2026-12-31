@@ -1,4 +1,5 @@
 import { cn } from "@/shared/lib/cn";
+import { PlaybackLogo } from "@/shared/ui/playback-logo";
 
 import { COLOR_SAMPLES, TEXT_SAMPLES } from "../../config/token-samples";
 import { PartSample } from "../part-sample";
@@ -34,6 +35,12 @@ export const TokenSection = () => (
           </li>
         ))}
       </ul>
+    </PartSample>
+    <PartSample name="PlaybackLogo">
+      <div className="flex gap-4">
+        <PlaybackLogo className="text-ink" />
+        <PlaybackLogo className="text-ink-mute" />
+      </div>
     </PartSample>
   </PartSection>
 );
