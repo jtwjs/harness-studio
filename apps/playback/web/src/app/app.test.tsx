@@ -2582,6 +2582,24 @@ describe("규칙 위반의 수", () => {
     expect(await lanes()).toMatch(/계획행동2위반2( |$)/);
   });
 
+  test("폭이 좁아 이름을 뺀 때에도, 올리거나 초점을 두면 이름을 보인다", async () => {
+    serveViolations();
+    await openAt(SHOP);
+    await findFloor();
+    await userEvent.hover(screen.getByRole("group", { name: "훅 막음" }));
+    expect((await screen.findByRole("tooltip")).textContent).toContain(
+      "훅 막음",
+    );
+    await userEvent.unhover(screen.getByRole("group", { name: "훅 막음" }));
+
+    act(() => {
+      screen.getByRole("group", { name: "규칙 위반" }).focus();
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("tooltip").textContent).toContain("규칙 위반");
+    });
+  });
+
   test("작업을 모르는 위반이 있을 때만 올리면 그 수를 보인다", async () => {
     serveViolations();
     await openAt(SHOP);
