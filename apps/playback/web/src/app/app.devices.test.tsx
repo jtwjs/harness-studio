@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ruleHandlers } from "@/entities/rule/api/rule.msw.ts";
@@ -6,7 +6,12 @@ import type { PeriodDays, RulesResponse } from "@/shared/api";
 import { server } from "@/shared/msw/server.ts";
 import { context } from "@/shared/test/bdd.ts";
 import { FakeEventSource } from "@/shared/test/event-source.ts";
-import { HOOK_ROW, type Row, RULE_ROW } from "@/shared/test/rule-samples.ts";
+import {
+  HOOK_ROW,
+  type Row,
+  RULE_ROW,
+  UNKNOWN_HOOK_ROW,
+} from "@/shared/test/rule-samples.ts";
 import {
   DAY_BEFORE,
   LAST_DAY,
@@ -598,6 +603,450 @@ describe("[장치]의 바로 다음 차례", () => {
 
     it("막음 기록이 없는 기간이면 「기록 없음」이라고 적는다", async () => {
       expect(await wordsWith({ none: "no-record" })).toContain("기록없음");
+    });
+  });
+});
+
+describe("[장치]의 훅 표", () => {
+  const OUTSIDE = "하네스 밖의 훅";
+  const UNKNOWN = "훅 모름";
+  const hook = (id: string, over: Partial<Row>): Row => ({
+    ...HOOK_ROW,
+    id,
+    blockedAt: [],
+    ...over,
+  });
+  const TWO_WORKS = hook("two-works", {
+    group: "drifted",
+    drifted: { part: 2, whole: 141 },
+    blocked: { value: 498 },
+    ran: { value: 41_200 },
+    againInSession: { value: 390 },
+    blockedRate: { part: 498, whole: 41_200 },
+    byProject: [
+      { project: "sample-shop", blocked: 368 },
+      { project: "sample-notes", blocked: 100 },
+      { project: "sample-desk", blocked: 30 },
+    ],
+  });
+  const ONE_WORK = hook("one-work", {
+    group: "drifted",
+    drifted: { part: 1, whole: 96 },
+    blocked: { value: 1_130 },
+  });
+  const ONLY_BLOCKED = hook("only-blocked", {
+    blocked: { value: 6 },
+    guessed: 2,
+    byProject: [{ project: "sample-shop", blocked: 6 }],
+  });
+  const FEW_BLOCKED = hook("few-blocked", { blocked: { value: 2 } });
+  const QUIET = hook("quiet-hook", {
+    group: "no-block",
+    blocked: { value: 0 },
+    ran: { value: 38 },
+    byProject: [],
+    blockedEver: { value: 7 },
+  });
+  const IDLE = hook("idle-hook", {
+    group: "no-block",
+    blocked: { value: 0 },
+    ran: { value: 0 },
+    byProject: [],
+    blockedEver: { value: 0 },
+  });
+  const OUTSIDE_ROW: Row = {
+    ...UNKNOWN_HOOK_ROW,
+    kind: "hook-outside",
+    blocked: { value: 3 },
+  };
+  const UNKNOWN_ROW: Row = {
+    ...UNKNOWN_HOOK_ROW,
+    blocked: { value: 5_000 },
+  };
+  const ROWS = [
+    TWO_WORKS,
+    ONE_WORK,
+    ONLY_BLOCKED,
+    FEW_BLOCKED,
+    QUIET,
+    IDLE,
+    OUTSIDE_ROW,
+    UNKNOWN_ROW,
+    RULE_ROW,
+  ];
+  const NAMES = [
+    ...ROWS.flatMap(({ id }) => (id === "" ? [] : [id])),
+    OUTSIDE,
+    UNKNOWN,
+  ];
+
+  const serve = (rows: Row[], over: Partial<RulesResponse> = {}) =>
+    server.use(ruleHandlers.answeringList(() => ({ ...RULES, ...over, rows })));
+  const findTable = async () =>
+    within(await screen.findByRole("table", { name: "훅" }));
+  const shownNames = async () =>
+    (await findTable())
+      .getAllByRole("rowheader")
+      .map(({ textContent }) =>
+        NAMES.find((name) => textContent.includes(name)),
+      );
+  const rowOf = async (name: string) => {
+    const row = (await findTable()).getAllByRole("row").find((candidate) =>
+      within(candidate)
+        .queryAllByRole("rowheader")
+        .some(({ textContent }) => textContent.includes(name)),
+    );
+    if (!row) throw new Error(`표에 ${name}이 없다`);
+
+    return row;
+  };
+  const rowText = async (name: string) => plainText(await rowOf(name));
+  const headOf = async (name: string) =>
+    (await findTable()).getByRole("columnheader", { name });
+  const pressHead = async (name: string) =>
+    userEvent.click(within(await headOf(name)).getByRole("button"));
+  const columns = async () =>
+    (await findTable()).getAllByRole("columnheader").slice(1).map(plainText);
+  const foldOf = async () =>
+    (await findTable()).getByRole("button", { name: /^막음 없음/ });
+  const showNarrow = () => {
+    document.documentElement.style.setProperty("--breakpoint-wide", "1024px");
+  };
+
+  beforeEach(() => serve(ROWS));
+
+  afterEach(() => {
+    document.documentElement.style.removeProperty("--breakpoint-wide");
+  });
+
+  context("어긋난 작업이 있는 훅부터 막지 않은 훅까지 있는 경우", () => {
+    it("앞의 두 묶음과 맨 아래 두 줄이 보이고, 글 규칙은 없다", async () => {
+      await openAt(HARNESS);
+
+      expect(await shownNames()).toEqual([
+        "two-works",
+        "one-work",
+        "only-blocked",
+        "few-blocked",
+        OUTSIDE,
+        UNKNOWN,
+      ]);
+      const table = await findTable();
+      const [title] = table.getAllByRole("columnheader");
+      expect(title && plainText(title)).toBe("어긋난작업있음2");
+      expect(table.getAllByRole("columnheader").map(plainText)).toContain(
+        "어긋난작업없음2",
+      );
+    });
+
+    it("「막음 없음」은 접혀 있고, 이 기간만인 것과 모든 기간인 것을 갈라 센다", async () => {
+      await openAt(HARNESS);
+      const fold = await foldOf();
+
+      expect(plainText(fold)).toBe("막음없음2이기간1·읽은모든기간1");
+      expect(fold.getAttribute("aria-expanded")).toBe("false");
+
+      await userEvent.click(fold);
+      expect(await shownNames()).toEqual([
+        "two-works",
+        "one-work",
+        "only-blocked",
+        "few-blocked",
+        "quiet-hook",
+        "idle-hook",
+        OUTSIDE,
+        UNKNOWN,
+      ]);
+      expect(await rowText("quiet-hook")).toContain("전에7번막았다");
+    });
+
+    it("훅의 칸에 어긋난 작업 · 가장 많이 막은 프로젝트 · 네 수를 적는다", async () => {
+      await openAt(HARNESS);
+      const cells = within(await rowOf("two-works"))
+        .getAllByRole("cell")
+        .map(plainText);
+
+      expect(cells).toEqual([
+        "2/141",
+        "",
+        "sample-shop368·나머지130",
+        "498",
+        "41,200",
+        "390",
+        "1.2%",
+      ]);
+      expect(await rowText("only-blocked")).not.toContain("나머지");
+    });
+
+    it("안내 글로 가른 막음이 있는 줄에만 「추정」과 그 수를 적는다", async () => {
+      await openAt(HARNESS);
+
+      expect(await rowText("only-blocked")).toContain("추정2");
+      expect(await rowText("two-works")).not.toContain("추정");
+    });
+
+    it("어느 훅인지 모르는 두 줄은 막음만 세고 돈 횟수는 「기록 없음」이다", async () => {
+      await openAt(HARNESS);
+
+      for (const [name, blocks] of [
+        [OUTSIDE, "3"],
+        [UNKNOWN, "5,000"],
+      ] as const) {
+        const words = within(await rowOf(name))
+          .getAllByRole("cell")
+          .map(plainText)
+          .filter((text) => text !== "");
+        expect(words).toEqual([blocks, "기록없음"]);
+      }
+    });
+  });
+
+  context("색인을 만드는 중인 경우", () => {
+    it("「하네스 밖의 훅」의 막음은 0이 아니라 「집계 중」이다", async () => {
+      serve([TWO_WORKS, { ...OUTSIDE_ROW, blocked: { none: "counting" } }]);
+      await openAt(HARNESS);
+
+      expect(await rowText(OUTSIDE)).toContain("집계중");
+    });
+  });
+
+  context("「막음」의 열 머리를 누른 경우", () => {
+    it("묶음 안에서만 많은 차례가 되고, 맨 아래 두 줄은 그대로다", async () => {
+      await openAt(HARNESS);
+      expect((await headOf("어긋난 작업")).getAttribute("aria-sort")).toBe(
+        "descending",
+      );
+      const opened = window.history.length;
+      await pressHead("막음");
+
+      const byBlocks = [
+        "one-work",
+        "two-works",
+        "only-blocked",
+        "few-blocked",
+        OUTSIDE,
+        UNKNOWN,
+      ];
+      await waitFor(async () => {
+        expect(await shownNames()).toEqual(byBlocks);
+      });
+      expect((await headOf("막음")).getAttribute("aria-sort")).toBe(
+        "descending",
+      );
+      expect((await headOf("어긋난 작업")).hasAttribute("aria-sort")).toBe(
+        false,
+      );
+      expect([searchValue("sort"), searchValue("dir")]).toEqual([
+        "blocked",
+        "desc",
+      ]);
+      expect(window.history.length).toBe(opened);
+
+      cleanup();
+      await openAt(`${HARNESS}${window.location.search}`);
+      expect(await shownNames()).toEqual(byBlocks);
+    });
+
+    it("한 번 더 누르면 적은 차례가 된다", async () => {
+      await openAt(HARNESS);
+      await pressHead("막음");
+      await waitFor(() => {
+        expect(searchValue("dir")).toBe("desc");
+      });
+      await pressHead("막음");
+
+      await waitFor(async () => {
+        expect(await shownNames()).toEqual([
+          "two-works",
+          "one-work",
+          "few-blocked",
+          "only-blocked",
+          OUTSIDE,
+          UNKNOWN,
+        ]);
+      });
+      expect((await headOf("막음")).getAttribute("aria-sort")).toBe(
+        "ascending",
+      );
+    });
+  });
+
+  describe("자리에 따른 칸", () => {
+    const COUNTS = ["막음", "돈횟수", "세션안거듭", "막은비율"];
+    const topColumns = async (count: number) =>
+      (await columns()).slice(0, count);
+
+    it("하네스에는 막은 프로젝트가 있고, 프로젝트에는 없다", async () => {
+      await openAt(HARNESS);
+      expect(await topColumns(7)).toEqual([
+        "어긋난작업",
+        "막은때",
+        "막은프로젝트",
+        ...COUNTS,
+      ]);
+
+      cleanup();
+      await openAt(DEVICES);
+      expect(await topColumns(6)).toEqual(["어긋난작업", "막은때", ...COUNTS]);
+      expect(await columns()).not.toContain("막은프로젝트");
+    });
+
+    context("훅을 고른 경우", () => {
+      it("하네스에서도 막은 프로젝트를 뺀다", async () => {
+        await openAt(`${HARNESS}?hook=two-works`);
+
+        expect(await topColumns(6)).toEqual([
+          "어긋난작업",
+          "막은때",
+          ...COUNTS,
+        ]);
+      });
+    });
+
+    context("좁은 창인 경우", () => {
+      it("이름 · 어긋난 작업 · 그래프 · 막음만 있다", async () => {
+        showNarrow();
+        await openAt(HARNESS);
+
+        expect(await topColumns(3)).toEqual(["어긋난작업", "막은때", "막음"]);
+        for (const gone of ["막은프로젝트", ...COUNTS.slice(1)]) {
+          expect(await columns()).not.toContain(gone);
+        }
+      });
+    });
+  });
+
+  context("막음이 있는 훅이 하나도 없는 경우", () => {
+    it("「막음 없음」이 처음부터 펴져 있고, 전에 막은 수와 돌지 않은 것을 적는다", async () => {
+      serve([QUIET, IDLE]);
+      await openAt(HARNESS);
+
+      expect(await shownNames()).toEqual(["quiet-hook", "idle-hook"]);
+      const quiet = await rowText("quiet-hook");
+      expect(quiet).toContain("이기간·전에7번막았다");
+      expect(quiet).toContain("38");
+      const idle = await rowText("idle-hook");
+      expect(idle).toContain("읽은모든기간");
+      expect(idle).toMatch(/아예돌지않았다0$/);
+    });
+
+    context("지난 기간인 경우", () => {
+      it("막음이 그 뒤일 수도 있어 「전에」라고 적지 않는다", async () => {
+        serve([QUIET], { lastDay: "2026-11-20" });
+        await openAt(`${HARNESS}?day=2026-11-20`);
+
+        expect(await rowText("quiet-hook")).toContain("이기간·다른때7번막았다");
+      });
+    });
+  });
+
+  context("고른 기간에 막음 기록이 없는 경우", () => {
+    it("「막음 없음」으로 세지 않고 「기록 없음」으로 센다", async () => {
+      const none = { none: "no-record" } as const;
+      serve([
+        {
+          ...QUIET,
+          drifted: none,
+          blocked: none,
+          ran: none,
+          againInSession: none,
+          blockedRate: none,
+        },
+      ]);
+      await openAt(HARNESS);
+
+      const [title] = (await findTable()).getAllByRole("columnheader");
+      expect(title && plainText(title)).toBe("막음없음0·기록없음1");
+      expect(await rowText("quiet-hook")).toContain("기록없음");
+      expect(await rowText("quiet-hook")).not.toContain("전에");
+    });
+  });
+
+  context("줄을 누른 경우", () => {
+    it("주소에 그 훅이 담기고 그 줄이 고른 것이 된다", async () => {
+      await openAt(HARNESS);
+      await userEvent.click(
+        (await findTable()).getByRole("button", { name: /^one-work/ }),
+      );
+
+      await waitFor(() => {
+        expect(searchValue("hook")).toBe("one-work");
+      });
+      expect((await rowOf("one-work")).getAttribute("aria-selected")).toBe(
+        "true",
+      );
+      expect((await rowOf("two-works")).getAttribute("aria-selected")).toBe(
+        "false",
+      );
+    });
+  });
+
+  context("접힌 묶음의 훅이 적힌 주소인 경우", () => {
+    it("그 묶음을 펴서 고른 줄을 보인다", async () => {
+      await openAt(`${HARNESS}?hook=quiet-hook`);
+
+      expect((await rowOf("quiet-hook")).getAttribute("aria-selected")).toBe(
+        "true",
+      );
+    });
+  });
+
+  context("상세를 열지 않고 화살표를 누른 경우", () => {
+    it("접힌 줄을 건너 초점만 옮기고, Enter를 누르면 그 줄을 연다", async () => {
+      await openAt(HARNESS);
+      const first = (await findTable()).getByRole("button", {
+        name: /^few-blocked/,
+      });
+      act(() => first.focus());
+      const focused = () => document.activeElement?.textContent ?? "";
+
+      await userEvent.keyboard("{ArrowDown}");
+      expect(focused()).toContain(OUTSIDE);
+      await userEvent.keyboard("{ArrowDown}{ArrowDown}");
+      expect(focused()).toContain(UNKNOWN);
+      expect(searchValue("hook")).toBeNull();
+
+      await userEvent.keyboard("{Enter}");
+      await waitFor(() => {
+        expect(searchValue("hook")).toBe("~unknown");
+      });
+    });
+  });
+
+  describe("목록에 넣지 않은 훅", () => {
+    const serveOffList = (offListHooks: typeof status.offListHooks) =>
+      server.use(ruleHandlers.status({ ...status, offListHooks }));
+    const findOffList = () =>
+      screen.findByRole("button", { name: /^목록에 넣지 않은 훅/ });
+
+    context("수를 누른 경우", () => {
+      it("이름과 줄 수가 보이고, 표에 없는 이름을 가린다", async () => {
+        serveOffList([
+          { name: "sample-format", lines: 3, inTable: true },
+          { name: "rule-log-brand-new", lines: 1, inTable: false },
+        ]);
+        await openAt(HARNESS);
+        const button = await findOffList();
+
+        expect(plainText(button)).toBe("목록에넣지않은훅2");
+        expect(screen.queryByText("sample-format")).toBeNull();
+        await userEvent.click(button);
+        expect(
+          within(screen.getByRole("list", { name: "목록에 넣지 않은 훅" }))
+            .getAllByRole("listitem")
+            .map(plainText),
+        ).toEqual(["sample-format3줄", "rule-log-brand-new1줄표에없는이름"]);
+      });
+    });
+
+    context("뺀 훅이 없는 경우", () => {
+      it("수를 보이지 않는다", async () => {
+        serveOffList([]);
+        await openAt(HARNESS);
+        await findTable();
+
+        expect(screen.queryByText(/^목록에 넣지 않은 훅/)).toBeNull();
+      });
     });
   });
 });
