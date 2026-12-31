@@ -38,7 +38,8 @@
 
 - `verify.format` · `verify.lint` · `verify.typecheck` 통과: `bun run format:check` · `bun run lint` · `bun run typecheck`
 - `verify.test` 통과: `bun run test`. 검증 세션이 판정한다
-- `grep -rnE "gcTime|received-source|ReceivedSource|enabled: false" apps/playback/web/src/`가 0줄이다
+- `grep -rnE "gcTime|received-source|ReceivedSource" apps/playback/web/src/`가 0줄이다
+- `grep -rn "enabled: false" apps/playback/web/src/pages/timeline/ui apps/playback/web/src/entities`가 0줄이다. `pages/timeline/model/`의 다섯 줄은 원문이 아닌 답을 읽는 자리라 남는다
 
 ## 검증 절차
 

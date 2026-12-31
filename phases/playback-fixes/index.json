@@ -21,9 +21,9 @@
     {
       "step": 3,
       "name": "source-boundary",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 ffc50cc"
+      "summary": "테스트 ffc50cc. 구현 802e41d. 테스트 무변경, 테스트 261개 통과. enabled: false의 기준은 범위를 ui와 entities로 좁혔다"
     },
     {
       "step": 4,
