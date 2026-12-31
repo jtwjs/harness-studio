@@ -5,6 +5,7 @@ import type {
   PeriodWork,
 } from "../contract.ts";
 import { runBlocks } from "./block-runs.ts";
+import { dayKey } from "./hook-rows.ts";
 import {
   periodRangeOf,
   type RangeRecords,
@@ -45,6 +46,10 @@ const lastEndOf = (actions: RangeRead["actions"]) =>
     .toSorted()
     .at(-1);
 
+const calledDaysOf = (actions: RangeRead["actions"]) => [
+  ...new Set(actions.map(({ startedAt }) => dayKey(new Date(startedAt)))),
+];
+
 const stateOf = (
   { mergedKeys, runningKeys }: RangeRead,
   key: string,
@@ -82,6 +87,7 @@ const buildWork = (
       state: stateOf(read, key),
       startedAt: first.startedAt,
       endedAt,
+      calledDays: calledDaysOf(actions),
       actions: actions.length,
       instructions: read.instructions.filter(({ work }) => work === key).length,
       commits: actions.filter(({ made }) => made.includes("commit")).length,

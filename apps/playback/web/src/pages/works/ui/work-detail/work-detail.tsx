@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { dayAt, formatClock, formatMoment } from "@/entities/day";
+import { formatClock, formatMoment } from "@/entities/day";
 import type { PeriodResponse, PeriodWork } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { formatCount } from "@/shared/lib/format-count";
@@ -16,11 +16,11 @@ import {
   type RunLineContent,
 } from "../../model/detail-lines";
 import { workCounts } from "../../model/period-bars";
+import { lineLink, workLink } from "../../model/timeline-links";
 import {
   calmWords,
   countAgains,
   countFacts,
-  lastWorkedDay,
   stateFact,
   workedWords,
 } from "../../model/work-facts";
@@ -37,7 +37,7 @@ interface WorkDetailProps {
 }
 
 export const WorkDetail = ({ period, work, onClose }: WorkDetailProps) => {
-  const { project, days, lastDay, recordedFrom } = period;
+  const { project, days, recordedFrom } = period;
   const counts = workCounts(work, recordedFrom);
   const agains = countAgains(work);
   const state = stateFact(work);
@@ -47,11 +47,7 @@ export const WorkDetail = ({ period, work, onClose }: WorkDetailProps) => {
     <Link
       to="/p/$project/timeline"
       params={{ project }}
-      search={{
-        day: dayAt(line.atMs),
-        work: work.key,
-        ...(line.kind === "run" ? { action: line.call } : { at: line.atMs }),
-      }}
+      search={lineLink(line, work)}
       className="font-mono text-value-small whitespace-nowrap text-ink-mute underline decoration-1 underline-offset-3 hover:text-ink hover:decoration-2"
     >
       {days === 1 ? formatClock(line.atMs) : formatMoment(line.atMs)}
@@ -96,7 +92,7 @@ export const WorkDetail = ({ period, work, onClose }: WorkDetailProps) => {
           <Link
             to="/p/$project/timeline"
             params={{ project }}
-            search={{ day: lastWorkedDay(work, lastDay), work: work.key }}
+            search={workLink(work)}
             className="flex h-6 shrink-0 items-center text-ink underline decoration-1 underline-offset-3 hover:decoration-2"
           >
             타임라인에서 보기

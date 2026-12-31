@@ -357,6 +357,7 @@ const periodWork = dayWork.omit({ kind: true, running: true }).extend({
   state: z.enum(["running", "merged", "ended"]),
   startedAt: z.string(),
   endedAt: z.string(),
+  calledDays: z.array(z.string()),
   actions: z.number(),
   instructions: z.number(),
   commits: z.number(),

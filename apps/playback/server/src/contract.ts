@@ -300,6 +300,11 @@ export type PeriodWork = Omit<DayWork, "kind" | "running"> & {
   state: "running" | "merged" | "ended";
   startedAt: string;
   endedAt: string;
+  /**
+   * 기간 안에서 행동을 부른 날이고 이른 날부터다. 결과만 온 날은 없다.
+   * `YYYY-MM-DD`이고 서버가 도는 컴퓨터의 시간대다.
+   */
+  calledDays: string[];
   actions: number;
   instructions: number;
   commits: number;
@@ -314,6 +319,7 @@ export type PeriodResponse = {
   /**
    * 기록이 시작된 때다. 이 앞의 수는 0이 아니라 「기록 없음」이다.
    * `blocks`는 거절 기록의 첫 줄과 훅 기록의 첫 막음 가운데 이른 것이고, `violations`는 판정 기록의 첫 줄이다.
+   * `blocks`는 모든 프로젝트의 기록에서, `violations`는 이 프로젝트의 판정에서 찾는다.
    */
   recordedFrom: { blocks: string | null; violations: string | null };
   /** 기간 안의 첫 행동의 차례다. 기준 브랜치의 세션은 없다. */

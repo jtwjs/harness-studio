@@ -50,13 +50,3 @@ export const calmWords = ({ hook, rule }: DeviceCounts): string | null => {
 
   return rule === null ? "막힘 없음" : "막힘과 위반 없음";
 };
-
-/** 기간 안에서 마지막으로 일한 날이다. 마지막 행동은 기간의 끝을 넘어 끝날 수 있다. */
-export const lastWorkedDay = (
-  { endedAt }: Pick<PeriodWork, "endedAt">,
-  periodLastDay: string,
-): string => {
-  const day = dayAt(Date.parse(endedAt));
-
-  return day < periodLastDay ? day : periodLastDay;
-};
