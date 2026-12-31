@@ -1,6 +1,7 @@
-import type { PeriodWork } from "@/shared/api";
+import type { PeriodResponse, PeriodWork } from "@/shared/api";
 
 import type { WorkGroupKey } from "../config/work-groups.ts";
+import { workCounts } from "./period-bars.ts";
 
 export interface WorkGroup {
   key: WorkGroupKey;
@@ -31,3 +32,13 @@ export const groupWorks = (works: PeriodWork[]): WorkGroup[] =>
       blocks: grouped.reduce((total, work) => total + countBlocks(work), 0),
     };
   });
+
+/** 「막힘 없음」에 든 것 가운데 막음 기록이 없어 막혔는지 모르는 작업의 수다. */
+export const countUnrecorded = (
+  { key, works }: WorkGroup,
+  recordedFrom: PeriodResponse["recordedFrom"],
+): number =>
+  key === "calm"
+    ? works.filter((work) => workCounts(work, recordedFrom).hook === null)
+        .length
+    : 0;

@@ -9,8 +9,9 @@ import { NoValue } from "@/shared/ui/no-value";
 
 import { DEVICES, NO_RECORD } from "../../config/devices";
 import { type DetailLine, detailLines } from "../../model/detail-lines";
-import { countsOf, hasNoRecord } from "../../model/period-bars";
+import { workCounts } from "../../model/period-bars";
 import {
+  calmWords,
   countAgains,
   countFacts,
   lastWorkedDay,
@@ -28,8 +29,8 @@ interface WorkDetailProps {
 }
 
 export const WorkDetail = ({ period, work, onClose }: WorkDetailProps) => {
-  const { project, days, lastDay } = period;
-  const counts = countsOf(period, work);
+  const { project, days, lastDay, recordedFrom } = period;
+  const counts = workCounts(work, recordedFrom);
   const agains = countAgains(work);
   const state = stateFact(work);
   const lines = detailLines(work);
@@ -115,11 +116,7 @@ export const WorkDetail = ({ period, work, onClose }: WorkDetailProps) => {
       </div>
       {lines.length === 0 ? (
         <p className="px-4 py-3 text-label">
-          {hasNoRecord(counts) ? (
-            <NoValue>{NO_RECORD}</NoValue>
-          ) : (
-            "막힘과 위반 없음"
-          )}
+          {calmWords(counts) ?? <NoValue>{NO_RECORD}</NoValue>}
         </p>
       ) : (
         <ul className="steady-scrollbar min-h-0 flex-1 overflow-y-auto">

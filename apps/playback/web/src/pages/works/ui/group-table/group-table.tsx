@@ -11,10 +11,14 @@ import {
   GROUP_WORDS,
   type WorkGroupKey,
 } from "../../config/work-groups";
-import { totalOf } from "../../model/period-bars";
+import { totalOf, workCounts } from "../../model/period-bars";
 import { rowMover } from "../../model/row-mover";
 import type { TableScale } from "../../model/table-scale";
-import { groupWorks, type WorkGroup } from "../../model/work-groups";
+import {
+  countUnrecorded,
+  groupWorks,
+  type WorkGroup,
+} from "../../model/work-groups";
 import { TableCard } from "../table-card";
 import { WorkRow } from "../work-row";
 
@@ -34,7 +38,7 @@ interface GroupTableProps {
 }
 
 export const GroupTable = ({
-  period: { days, works, base },
+  period: { days, works, base, recordedFrom },
   scale,
   measureRef,
   selectedWork,
@@ -63,6 +67,7 @@ export const GroupTable = ({
       <WorkRow
         key={work.key}
         work={work}
+        blocks={workCounts(work, recordedFrom).hook}
         scale={scale}
         rowY={ROW_Y}
         reasonForm="marks"
@@ -73,11 +78,17 @@ export const GroupTable = ({
       />
     ));
 
+  const nameOf = (group: WorkGroup) => (
+    <GroupName
+      key={group.key}
+      group={group}
+      unrecorded={countUnrecorded(group, recordedFrom)}
+    />
+  );
+
   return (
     <TableCard
-      title={drifted.map((group) => (
-        <GroupName key={group.key} group={group} />
-      ))}
+      title={drifted.map(nameOf)}
       rowY={ROW_Y}
       rowCount={shownWorks.length}
       footY={FOOT_Y}
@@ -99,7 +110,7 @@ export const GroupTable = ({
                 className="size-4 transition-transform duration-panel group-disabled/fold:text-ink-faint group-aria-expanded/fold:rotate-90"
               />
               <span className="group-enabled/fold:group-hover/fold:underline">
-                <GroupName group={group} />
+                {nameOf(group)}
               </span>
               <BlocksValue blocks={isRecorded ? group.blocks : null} />
             </button>
@@ -122,9 +133,7 @@ export const GroupTable = ({
             role="row"
             className="flex h-9 items-center border-t border-line pr-1 pl-4"
           >
-            <span role="columnheader">
-              <GroupName group={group} />
-            </span>
+            <span role="columnheader">{nameOf(group)}</span>
           </div>
           {rowsOf(group)}
         </div>
@@ -133,11 +142,18 @@ export const GroupTable = ({
   );
 };
 
-const GroupName = ({ group: { key, works } }: { group: WorkGroup }) => (
+interface GroupNameProps {
+  group: WorkGroup;
+  /** 막음 기록이 없어 갈라 세는 작업의 수다. */
+  unrecorded: number;
+}
+
+const GroupName = ({ group: { key, works }, unrecorded }: GroupNameProps) => (
   <span className="inline-flex items-center gap-2">
     <span className="text-heading text-ink">{GROUP_WORDS[key]}</span>
     <span className="text-label text-ink-mute">
-      {`${formatCount(works.length)}개`}
+      {`${formatCount(works.length - unrecorded)}개`}
+      {unrecorded > 0 && ` · ${NO_RECORD} ${formatCount(unrecorded)}개`}
     </span>
   </span>
 );

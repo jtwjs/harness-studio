@@ -2,6 +2,7 @@ import type { Ref } from "react";
 
 import type { PeriodResponse } from "@/shared/api";
 
+import { workCounts } from "../../model/period-bars";
 import { rowMover } from "../../model/row-mover";
 import type { TableScale } from "../../model/table-scale";
 import { BaseRow } from "../base-row";
@@ -21,7 +22,7 @@ interface DayTableProps {
 }
 
 export const DayTable = ({
-  period: { works, base },
+  period: { works, base, recordedFrom },
   scale,
   measureRef,
   selectedWork,
@@ -43,6 +44,7 @@ export const DayTable = ({
         <WorkRow
           key={work.key}
           work={work}
+          blocks={workCounts(work, recordedFrom).hook}
           scale={scale}
           rowY={rowY}
           reasonForm="words"

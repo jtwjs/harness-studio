@@ -62,14 +62,20 @@ export const periodBars = ({
   ).map((bar, index) => ({ ...bar, unknownWork: unknownCounts[index] ?? 0 }));
 };
 
-/** 기간 동안의 수다. */
-export const countsOf = (
-  { days, lastDay, recordedFrom }: PeriodResponse,
-  records: DeviceRecords,
+/** 기록이 시작되기 전에 끝난 작업의 수는 0이 아니라 `null`이다. */
+export const workCounts = (
+  { runs, violations, endedAt }: DeviceRecords & Pick<PeriodWork, "endedAt">,
+  recordedFrom: PeriodResponse["recordedFrom"],
 ): DeviceCounts => {
-  const bars = deviceBars(periodSlots(lastDay, days), [records], recordedFrom);
+  const isRecorded = (from: string | null) =>
+    from !== null && Date.parse(from) <= Date.parse(endedAt);
 
-  return { hook: totalOf(bars, "hook"), rule: totalOf(bars, "rule") };
+  return {
+    hook: isRecorded(recordedFrom.blocks)
+      ? runs.flatMap(({ blocks }) => blocks).length
+      : null,
+    rule: isRecorded(recordedFrom.violations) ? violations.length : null,
+  };
 };
 
 /** 막대를 쌓을 수다. 기록이 없는 칸에는 막대가 없다. */

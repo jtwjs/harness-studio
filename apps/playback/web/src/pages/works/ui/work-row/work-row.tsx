@@ -7,7 +7,6 @@ import { formatCount } from "@/shared/lib/format-count";
 
 import type { Device } from "../../config/devices";
 import { driftReasons } from "../../model/drift-reasons";
-import { totalOf } from "../../model/period-bars";
 import { type RowStep, rowStepOf } from "../../model/row-mover";
 import type { TableScale } from "../../model/table-scale";
 import { workRowId } from "../../model/work-row-id";
@@ -21,6 +20,8 @@ const DEVICE_COLORS: Record<Device, string> = {
 
 interface WorkRowProps {
   work: PeriodWork;
+  /** 막힘 수다. 기록이 없으면 `null`이다. */
+  blocks: number | null;
   scale: TableScale;
   rowY: number;
   /** 어긋난 까닭을 글로 적는지 색 네모로 보이는지다. */
@@ -34,6 +35,7 @@ interface WorkRowProps {
 
 export const WorkRow = ({
   work,
+  blocks,
   scale,
   rowY,
   reasonForm,
@@ -116,7 +118,7 @@ export const WorkRow = ({
             </ReasonMarks>
           )}
         </div>
-        <BlockCount count={totalOf(bars, "hook")} />
+        <BlockCount count={blocks} />
       </div>
       <RowPlot
         bars={bars}
