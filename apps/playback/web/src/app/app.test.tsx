@@ -4105,3 +4105,108 @@ describe("[작업]의 상세", () => {
     );
   });
 });
+
+describe("[작업]의 키", () => {
+  const nameOf = (index: number) => samplePeriod.works[index]?.name ?? "";
+  const findRow = (index: number) =>
+    screen.findByRole("button", { name: new RegExp(`^${nameOf(index)}`) });
+  const focusRow = async (index: number) => {
+    const row = await findRow(index);
+    act(() => row.focus());
+  };
+  const focusedName = () => document.activeElement?.textContent ?? "";
+
+  describe("상세가 닫혀 있는 경우", () => {
+    test("화살표로 초점만 옮기고, 처음과 끝에서는 멈춘다", async () => {
+      await openAt(WORKS);
+      await focusRow(0);
+
+      await userEvent.keyboard("{ArrowUp}");
+      expect(focusedName()).toContain(nameOf(0));
+      await userEvent.keyboard("{ArrowDown}");
+      expect(focusedName()).toContain(nameOf(1));
+      await userEvent.keyboard("{ArrowDown}".repeat(10));
+      expect(focusedName()).toContain(nameOf(5));
+      await userEvent.keyboard("{ArrowUp}");
+      expect(focusedName()).toContain(nameOf(4));
+      expect(searchValue("work")).toBeNull();
+    });
+
+    test("Enter로 열고 Esc로 닫으면 초점이 그 줄에 있다", async () => {
+      await openAt(WORKS);
+      await focusRow(1);
+      await userEvent.keyboard("{Enter}");
+      await findDetail();
+      expect(searchValue("work")).toBe("work-cart");
+
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => {
+        expect(searchValue("work")).toBeNull();
+      });
+      expect(focusedName()).toContain(nameOf(1));
+    });
+  });
+
+  describe("상세가 열려 있는 경우", () => {
+    test("화살표를 따라 상세도 바뀌고 지금 주소를 간다", async () => {
+      await openAt(`${WORKS}?work=work-list`);
+      await findDetail();
+      await focusRow(0);
+      const opened = window.history.length;
+      await userEvent.keyboard("{ArrowDown}");
+
+      await waitFor(() => {
+        expect(searchValue("work")).toBe("work-cart");
+      });
+      expect(window.history.length).toBe(opened);
+      expect(focusedName()).toContain(nameOf(1));
+      expect(
+        await within(await findDetail()).findByRole("heading", {
+          name: nameOf(1),
+        }),
+      ).toBeDefined();
+    });
+  });
+
+  describe("7일에서 접힌 묶음이 있는 경우", () => {
+    test("접힌 줄은 건너뛰고, 펴면 그 줄로도 간다", async () => {
+      await openAt(`${WORKS}?days=7`);
+      await focusRow(1);
+      await userEvent.keyboard("{ArrowDown}");
+      expect(focusedName()).toContain(nameOf(1));
+
+      await userEvent.click(
+        screen.getByRole("button", { name: /^막혔지만 또 막히지 않음/ }),
+      );
+      await focusRow(1);
+      await userEvent.keyboard("{ArrowDown}");
+      expect(focusedName()).toContain(nameOf(2));
+    });
+  });
+
+  test("키 조작 창에서 키와 읽는 법을 읽는다", async () => {
+    await openAt(WORKS);
+    await findRow(0);
+    await press("키 조작 안내");
+    const words = plainText(
+      await screen.findByRole("dialog", { name: "키 조작" }),
+    );
+
+    expect(words).toContain(
+      "어긋남:같은훅에이어서또막혔거나규칙을위반한작업이다",
+    );
+    expect(words).toContain("게이트의막음은아직세지않는다");
+    expect(words).toContain("↑");
+    expect(words).toContain("↓");
+  });
+
+  test("타임라인의 창에서도 게이트를 세지 않는다고 읽는다", async () => {
+    await openAt(SHOP);
+    await findFloor();
+    await press("키 조작 안내");
+
+    expect(
+      plainText(await screen.findByRole("dialog", { name: "키 조작" })),
+    ).toContain("게이트의막음은아직세지않는다");
+  });
+});
