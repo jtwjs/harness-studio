@@ -28,15 +28,16 @@
     {
       "step": 4,
       "name": "works-table",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 cdf26fb"
+      "summary": "테스트 cdf26fb · 구현 bea32f8. 하루의 표와 묶음의 표. 줄은 모두 같은 눈금이고 일한 때는 기간에서 자른다. 판정 둘 0. 작업이 수백 개인 30일과 진짜 기록은 안 봤다"
     },
     {
       "step": 5,
       "name": "work-detail",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 e44a1c7"
     },
     {
       "step": 6,
