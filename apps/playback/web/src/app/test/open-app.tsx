@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, within } from "@testing-library/react";
+import { act, cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { Profiler } from "react";
 import { afterEach, beforeAll, beforeEach, vi } from "vitest";
@@ -16,6 +16,7 @@ import type {
   StatusResponse,
 } from "@/shared/api";
 import { server } from "@/shared/msw/server.ts";
+import { render } from "@/shared/test/render.tsx";
 
 export const LAST_DAY = "2026-12-01";
 
@@ -105,11 +106,10 @@ export const openAt = async (path: string, onRender = () => {}) => {
   const { App } = await import("../app.tsx");
   const { AppProviders } = await import("../providers/app-providers.tsx");
   render(
-    <AppProviders>
-      <Profiler id="app" onRender={onRender}>
-        <App />
-      </Profiler>
-    </AppProviders>,
+    <Profiler id="app" onRender={onRender}>
+      <App />
+    </Profiler>,
+    { wrapper: AppProviders },
   );
 };
 
