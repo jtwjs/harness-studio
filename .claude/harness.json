@@ -28,7 +28,7 @@
     "test": "bun run test",
     "build": "bun run build",
     "$step": {
-      "test": "bun test packages/core/src apps/playback/server/src && cd apps/playback/web && bun run vitest run --changed {since}"
+      "test": "log=$(mktemp) && { bun test packages/core/src apps/playback/server/src >\"$log\" 2>&1 & server=$!; (cd apps/playback/web && bun run vitest run --changed {since}); web=$?; wait $server; server=$?; cat \"$log\"; rm -f \"$log\"; [ $web -eq 0 ] && [ $server -eq 0 ]; }"
     }
   },
   "test": {
