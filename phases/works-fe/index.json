@@ -49,9 +49,9 @@
     {
       "step": 7,
       "name": "branch-continues",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 d577ff8"
+      "summary": "테스트 d577ff8 · 구현 4e248f7 · 3a7e5d1 · fad2888. 같은 브랜치의 앞 세션도 읽어 이어짐을 낸다. 판정 둘 0. 실제 기록은 works-join에서 다시 잰다"
     }
   ]
 }
