@@ -2,6 +2,7 @@ import type { ReactNode, Ref } from "react";
 
 import { STAGE_WORDS } from "@/entities/day";
 import { cn } from "@/shared/lib/cn";
+import { formatCount } from "@/shared/lib/format-count";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { SHELL_BLEED } from "@/widgets/app-shell";
 
@@ -110,7 +111,7 @@ const LaneColumn = ({
             />
             <LaneName isMuted={count === null}>{STAGE_WORDS[lane]}</LaneName>
             {count && (
-              <LaneCount>{`행동 ${withCommas(count.actions)}`}</LaneCount>
+              <LaneCount>{`행동 ${formatCount(count.actions)}`}</LaneCount>
             )}
             {count && <DeviceLine {...count} />}
             {count === null && (
@@ -128,8 +129,6 @@ const LaneColumn = ({
 
 const LANE = "flex items-center px-3 wide:pl-4";
 const LANE_HEAD = "sticky inset-y-2 flex w-full flex-wrap items-center gap-x-2";
-
-const withCommas = (count: number) => count.toLocaleString("ko-KR");
 
 const LaneName = ({
   isMuted = false,
@@ -163,11 +162,11 @@ const DeviceLine = ({
 }) =>
   blocks + violations > 0 && (
     <span className="flex basis-full flex-col pl-4.5 text-label whitespace-nowrap text-ink-body wide:block">
-      {blocks > 0 && <span>{`막힘 ${withCommas(blocks)}`}</span>}
+      {blocks > 0 && <span>{`막힘 ${formatCount(blocks)}`}</span>}
       {blocks > 0 && violations > 0 && (
         <span className="hidden wide:inline"> · </span>
       )}
-      {violations > 0 && <span>{`위반 ${withCommas(violations)}`}</span>}
+      {violations > 0 && <span>{`위반 ${formatCount(violations)}`}</span>}
     </span>
   );
 

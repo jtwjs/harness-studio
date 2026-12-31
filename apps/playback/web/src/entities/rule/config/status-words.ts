@@ -1,7 +1,6 @@
 import type {
   AfterKey,
   NextKey,
-  NoCountKey,
   ReasonKey,
   RowKind,
   StatusKey,
@@ -40,12 +39,6 @@ export const AFTER_WORDS = {
   "still-blocked": "최종 차단",
   unknown: "미상",
 } as const satisfies Record<AfterKey, string>;
-
-export const NO_COUNT_WORDS = {
-  "no-record": "기록 없음",
-  counting: "집계 중",
-  unreadable: "수신 실패",
-} as const satisfies Record<NoCountKey, string>;
 
 const sameWords = (short: string): ReasonWords => ({
   short,

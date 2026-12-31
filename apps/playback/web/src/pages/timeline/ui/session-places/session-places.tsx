@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 
 import { dayQueries } from "@/entities/day";
+import { formatCount } from "@/shared/lib/format-count";
 import { AsyncBoundary } from "@/shared/ui/async-boundary";
 import { Button } from "@/shared/ui/button";
 import { Message } from "@/shared/ui/message";
@@ -8,8 +9,6 @@ import { Skeleton } from "@/shared/ui/skeleton";
 
 import { failureReason } from "../../model/failure-reason";
 import type { Project } from "../../model/latest-project";
-
-const withCommas = (count: number) => count.toLocaleString("ko-KR");
 
 interface SessionPlacesProps {
   projects: Project[];
@@ -43,7 +42,7 @@ const PlacedSessions = ({ projects }: SessionPlacesProps) => {
           <ul className="flex flex-col gap-1">
             {guessed.map(({ project, sessions }) => (
               <li key={project} className="wrap-anywhere">
-                {`${nameOf(project)} 세션 ${withCommas(sessions)}`}
+                {`${nameOf(project)} 세션 ${formatCount(sessions)}`}
               </li>
             ))}
           </ul>
@@ -56,8 +55,8 @@ const PlacedSessions = ({ projects }: SessionPlacesProps) => {
           </h3>
           <p>
             {[
-              `세션 ${withCommas(unknown.sessions)}`,
-              `행동 ${withCommas(unknown.actions)}`,
+              `세션 ${formatCount(unknown.sessions)}`,
+              `행동 ${formatCount(unknown.actions)}`,
               ...(unknown.lastDay === null
                 ? []
                 : [`마지막 ${unknown.lastDay}`]),

@@ -1,4 +1,5 @@
 import type { StatusResponse } from "@/shared/api";
+import { formatCount } from "@/shared/lib/format-count";
 
 type RecordIndex = StatusResponse["index"];
 
@@ -7,8 +8,6 @@ const PROBLEM_REASONS = {
   "inside-records": "자료 폴더가 기록 폴더 안이다",
   denied: "자료 폴더에 쓸 권한이 없다",
 };
-
-const withCommas = (count: number) => count.toLocaleString("ko-KR");
 
 /** 색인을 만드는 중이 아니면 `null`이다. */
 export const buildingWords = ({
@@ -20,7 +19,7 @@ export const buildingWords = ({
 
   return totalFiles === 0
     ? "색인 중"
-    : `색인 중 · ${withCommas(readFiles)}/${withCommas(totalFiles)} 파일`;
+    : `색인 중 · ${formatCount(readFiles)}/${formatCount(totalFiles)} 파일`;
 };
 
 /** 색인을 저장했으면 `null`이다. */
