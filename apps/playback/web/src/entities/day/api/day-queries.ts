@@ -4,6 +4,8 @@ import {
   actionSourceSchema,
   activitySchema,
   daySchema,
+  type PeriodDays,
+  periodSchema,
   projectsSchema,
   requestJson,
   sessionPlacesSchema,
@@ -39,6 +41,20 @@ export const dayQueries = {
         requestJson(
           `/api/projects/${encodeURIComponent(project)}/activity/${lastDay}`,
           activitySchema,
+        ),
+    }),
+  period: (project: string, days: PeriodDays, lastDay: string) =>
+    queryOptions({
+      queryKey: [
+        ...dayQueries.project(project),
+        "period",
+        days,
+        lastDay,
+      ] as const,
+      queryFn: () =>
+        requestJson(
+          `/api/projects/${encodeURIComponent(project)}/periods/${days}/${lastDay}`,
+          periodSchema,
         ),
     }),
   workStages: (project: string, work: string) =>

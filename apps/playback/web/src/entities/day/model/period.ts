@@ -1,0 +1,65 @@
+import type { PeriodDays } from "@/shared/api";
+import { shiftDay } from "./calendar-day.ts";
+
+const DAY_MINUTES = 24 * 60;
+const SLOT_MINUTES: Record<PeriodDays, number> = {
+  1: 30,
+  7: 60,
+  30: DAY_MINUTES,
+};
+
+/** 처음은 들고 끝은 들지 않는다. */
+export type PeriodSlot = { startMs: number; endMs: number };
+
+export const periodDays = (lastDay: string, days: PeriodDays): string[] =>
+  Array.from({ length: days }, (_, index) =>
+    shiftDay(lastDay, index + 1 - days),
+  );
+
+export const movePeriod = (
+  lastDay: string,
+  days: PeriodDays,
+  step: 1 | -1,
+): string => shiftDay(lastDay, days * step);
+
+/** 이 컴퓨터의 시간대로 그날 0시에서 `minutes`분 뒤의 시계가 가리키는 때다. */
+const clockMs = (day: string, minutes: number): number =>
+  new Date(`${day}T00:00:00`).setHours(0, minutes);
+
+/** 서머타임이 바뀌는 날에도 칸의 수는 같다. */
+export const periodSlots = (
+  lastDay: string,
+  days: PeriodDays,
+): PeriodSlot[] => {
+  const slotMinutes = SLOT_MINUTES[days];
+  const starts = periodDays(lastDay, days).flatMap((day) =>
+    Array.from({ length: DAY_MINUTES / slotMinutes }, (_, index) =>
+      clockMs(day, index * slotMinutes),
+    ),
+  );
+  const periodEndMs = clockMs(shiftDay(lastDay, 1), 0);
+
+  return starts.map((startMs, index) => ({
+    startMs,
+    endMs: starts[index + 1] ?? periodEndMs,
+  }));
+};
+
+/** `times`는 시간대가 붙은 ISO 글자다. 기간 밖의 때는 세지 않는다. */
+export const countInSlots = (
+  slots: PeriodSlot[],
+  times: string[],
+): number[] => {
+  // 서머타임으로 건너뛴 칸은 다음 칸과 때가 겹친다. 뒤의 칸 하나에만 센다.
+  const slotIndexes = times.map((time) => {
+    const atMs = Date.parse(time);
+
+    return slots.findLastIndex(
+      ({ startMs, endMs }) => startMs <= atMs && atMs < endMs,
+    );
+  });
+
+  return slots.map(
+    (_, index) => slotIndexes.filter((found) => found === index).length,
+  );
+};
