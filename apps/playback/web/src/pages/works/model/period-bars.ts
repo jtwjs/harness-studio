@@ -62,6 +62,16 @@ export const periodBars = ({
   ).map((bar, index) => ({ ...bar, unknownWork: unknownCounts[index] ?? 0 }));
 };
 
+/** 기간 동안의 수다. */
+export const countsOf = (
+  { days, lastDay, recordedFrom }: PeriodResponse,
+  records: DeviceRecords,
+): DeviceCounts => {
+  const bars = deviceBars(periodSlots(lastDay, days), [records], recordedFrom);
+
+  return { hook: totalOf(bars, "hook"), rule: totalOf(bars, "rule") };
+};
+
 /** 막대를 쌓을 수다. 기록이 없는 칸에는 막대가 없다. */
 export const stackCounts = (bars: DeviceCounts[]): Record<Device, number>[] =>
   bars.map(({ hook, rule }) => ({ hook: hook ?? 0, rule: rule ?? 0 }));

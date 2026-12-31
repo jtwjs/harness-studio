@@ -70,6 +70,8 @@
 | `WorksTable`(하루의 `DayTable`과 여러 날의 `GroupTable`) | `Day-screen` | `pages/works/ui/works-table/` · `pages/works/ui/day-table/` · `pages/works/ui/group-table/` |
 | `WorkRow` · `BaseRow`(작업의 줄 · 기준 브랜치의 줄) | `Day-screen` | `pages/works/ui/work-row/` · `pages/works/ui/base-row/` |
 | `BarStack` · `RowPlot`(쌓은 막대와 바닥선 · 줄의 그림) | `Day-screen` | `pages/works/ui/bar-stack/` · `pages/works/ui/row-plot/` |
+| `WorkDetail`([작업]의 상세) | `Day-screen` | `pages/works/ui/work-detail/` |
+| `RunLine` · `JudgedLine`(막힌 줄 · 규칙 판정의 줄) | `Day-screen` | `pages/works/ui/run-line/` · `pages/works/ui/judged-line/` |
 | `RefetchNote`(받는 중 · 마지막으로 받은 때) | `Line-screen` · `Day-screen` | `widgets/app-shell/ui/refetch-note/` |
 
 ### 새 부품

@@ -5,6 +5,25 @@ const BORDERS_Y = 2;
 /** 창이 낮아도 이만큼의 줄은 보인다. 그보다 낮으면 화면이 구른다. */
 const LEAST_ROWS = 4;
 
+/** 고른 줄이 있으면 그 줄이 먼저다. */
+const scrollToSelected = (scroller: HTMLElement) => {
+  const row = scroller.querySelector<HTMLElement>('[aria-selected="true"]');
+  if (row) {
+    scroller.scrollTop =
+      row.offsetTop - (scroller.clientHeight - row.offsetHeight) / 2;
+  }
+
+  return row !== null;
+};
+const placeAtStart = (scroller: HTMLElement | null) => {
+  if (scroller) scrollToSelected(scroller);
+};
+const placeAtEnd = (scroller: HTMLElement | null) => {
+  if (scroller && !scrollToSelected(scroller)) {
+    scroller.scrollTop = scroller.scrollHeight;
+  }
+};
+
 interface TableCardProps {
   title: ReactNode;
   rowY: number;
@@ -12,7 +31,8 @@ interface TableCardProps {
   footY: number;
   /** 그림의 자리다. 모든 줄의 그림이 이 폭을 쓴다. */
   measureRef: Ref<HTMLDivElement>;
-  scrollerRef?: Ref<HTMLDivElement>;
+  /** 처음에 맨 아랫줄이 보이는 자리에 둔다. */
+  startsAtEnd?: boolean;
   /** 구르지 않고 늘 보이는 맨 아랫줄이다. */
   foot: ReactNode;
   children: ReactNode;
@@ -24,7 +44,7 @@ export const TableCard = ({
   rowCount,
   footY,
   measureRef,
-  scrollerRef,
+  startsAtEnd = false,
   foot,
   children,
 }: TableCardProps) => (
@@ -52,7 +72,7 @@ export const TableCard = ({
       </div>
     </div>
     <div
-      ref={scrollerRef}
+      ref={startsAtEnd ? placeAtEnd : placeAtStart}
       className="relative steady-scrollbar min-h-0 overflow-y-auto"
     >
       {children}

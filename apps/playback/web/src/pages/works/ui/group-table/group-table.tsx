@@ -20,9 +20,6 @@ import { WorkRow } from "../work-row";
 const ROW_Y = 32;
 const FOOT_Y = 36;
 
-const scrollToEnd = (scroller: HTMLElement | null) => {
-  if (scroller) scroller.scrollTop = scroller.scrollHeight;
-};
 const scrollToGroup = (group: HTMLElement | null) => {
   if (group?.parentElement) group.parentElement.scrollTop = group.offsetTop;
 };
@@ -42,8 +39,12 @@ export const GroupTable = ({
   selectedWork,
   onWorkPick,
 }: GroupTableProps) => {
-  const [openKeys, setOpenKeys] = useState<WorkGroupKey[]>([]);
   const groups = groupWorks(works);
+  const [openKeys, setOpenKeys] = useState<WorkGroupKey[]>(() =>
+    groups
+      .filter((group) => group.works.some((work) => work.key === selectedWork))
+      .map(({ key }) => key),
+  );
   const drifted = groups.filter(({ key }) => key === "drifted");
   const foldable = groups.filter(({ key }) => key !== "drifted");
   const opened = foldable.filter(({ key }) => openKeys.includes(key));
@@ -77,7 +78,7 @@ export const GroupTable = ({
       rowCount={[...drifted, ...opened].flatMap((group) => group.works).length}
       footY={FOOT_Y}
       measureRef={measureRef}
-      scrollerRef={days === 30 ? scrollToEnd : undefined}
+      startsAtEnd={days === 30}
       foot={
         <div className="flex min-h-9 shrink-0 flex-wrap items-center justify-between gap-x-4 border-t border-line px-4">
           {foldable.map((group) => (

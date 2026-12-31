@@ -9,6 +9,7 @@ import type { Device } from "../../config/devices";
 import { driftReasons } from "../../model/drift-reasons";
 import { totalOf } from "../../model/period-bars";
 import type { TableScale } from "../../model/table-scale";
+import { workRowId } from "../../model/work-row-id";
 import { BlockCount } from "../block-count";
 import { RowPlot } from "../row-plot";
 
@@ -64,6 +65,7 @@ export const WorkRow = ({
         >
           <div role="rowheader" className="flex min-w-0 flex-1">
             <button
+              id={workRowId(work.key)}
               type="button"
               title={[work.name, ...reasons.map(({ words }) => words)].join(
                 " · ",

@@ -13,6 +13,7 @@ interface WorksShellProps
       | "currentProject"
       | "title"
       | "headSlot"
+      | "detail"
       | "children"
       | "onListRetry"
     >,
@@ -68,6 +69,6 @@ const KEY_GUIDE = {
   keys: [
     { name: "다음 단추로 옮기기", keys: ["Tab"] },
     { name: "초점이 있는 것 누르기", keys: ["Enter"] },
-    { name: "창 닫기", keys: ["Esc"] },
+    { name: "상세나 창 닫기", keys: ["Esc"] },
   ],
 };

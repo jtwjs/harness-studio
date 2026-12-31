@@ -7,10 +7,13 @@ import { Button } from "@/shared/ui/button";
 import { Message } from "@/shared/ui/message";
 import { failureReason, type Project } from "@/widgets/app-shell";
 
+import { useSelectedWork } from "../../model/use-selected-work";
 import { useToday } from "../../model/use-today";
 import { useWorksAddress } from "../../model/use-works-address";
+import { workRowId } from "../../model/work-row-id";
 import type { WorksSearch } from "../../model/works-search";
 import { PeriodPicker } from "../period-picker";
+import { WorkDetail } from "../work-detail";
 import { WorksFrame } from "../works-frame";
 import { WorksSection } from "../works-section";
 import { WorksShell } from "../works-shell";
@@ -40,6 +43,13 @@ export const OpenedWorks = ({
   const day = useOpenedDay({ project, addressDay: search.day, listedDay });
   const today = useToday({ project: project.key, days, day, listedDay });
 
+  const selected = useSelectedWork({
+    project: project.key,
+    days,
+    day,
+    work: search.work,
+  });
+
   const openDay = (next: string) =>
     openPeriod(project.key, { days: search.days, day: next });
 
@@ -47,6 +57,9 @@ export const OpenedWorks = ({
     setCarriedWork(search.work);
     replaceView(project.key, { ...search, days: picked });
   };
+
+  const closeDetail = () =>
+    replaceView(project.key, { ...search, work: undefined });
 
   return (
     <WorksShell
@@ -62,6 +75,23 @@ export const OpenedWorks = ({
           onDaysPick={pickDays}
           onDayOpen={openDay}
         />
+      }
+      detail={
+        selected
+          ? {
+              id: selected.work.key,
+              ownerId: workRowId(selected.work.key),
+              content: (
+                <WorkDetail
+                  key={selected.work.key}
+                  period={selected.period}
+                  work={selected.work}
+                  onClose={closeDetail}
+                />
+              ),
+              onClose: closeDetail,
+            }
+          : undefined
       }
       onListRetry={onListRetry}
     >
