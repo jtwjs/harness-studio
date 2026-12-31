@@ -1,4 +1,4 @@
-/* 값의 정본은 .claude/design/DESIGN.md다. 값을 바꿀 때는 그 문서를 먼저 고친다. */
+/* 값의 정본이다. 뜻과 원칙은 .claude/design/DESIGN.md에 있다. 값을 바꾸면 그 문서의 표도 고친다. */
 @import "tailwindcss";
 @import "@fontsource-variable/geist";
 @import "@fontsource-variable/geist-mono";
