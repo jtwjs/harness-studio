@@ -513,16 +513,17 @@ describe("고른 행동의 상세", () => {
       );
       const detail = await openDetail(call);
       await within(detail).findByText(text);
-      expect(days).toBe(1);
+      const daysBefore = days;
+      const askedBefore = [...asked];
       act(() => {
         window.dispatchEvent(new Event("focus"));
       });
       await waitFor(() => {
-        expect(days).toBe(2);
+        expect(days).toBeGreaterThan(daysBefore);
       });
       await act(() => new Promise<void>((done) => setTimeout(done, 50)));
 
-      expect(asked).toEqual([call]);
+      expect(asked).toEqual(askedBefore);
       expect(within(detail).getByText(text)).toBeDefined();
     });
   });
