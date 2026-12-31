@@ -11,6 +11,13 @@ const unreadable = () =>
 
 export const ruleHandlers = {
   failedStatus: () => http.get("/api/status", unreadable),
+  /** `released`가 끝난 뒤에 실패한다. */
+  heldFailedStatus: (released: Promise<void>) =>
+    http.get("/api/status", async () => {
+      await released;
+
+      return unreadable();
+    }),
   /** 한 번만 실패한다. */
   failedSource: (call: string) =>
     http.get(`/api/scenes/${call}/source`, unreadable, { once: true }),

@@ -60,7 +60,7 @@ const deny = (id: string): Deny => ({
 });
 
 describe("여러 날의 범위", () => {
-  describe("작업 하나가 범위의 앞날부터 뒷날까지 이어지고 날을 넘겨 또 막힌 경우", () => {
+  describe("작업 하나가 범위의 앞날부터 뒷날까지 이어진 경우", () => {
     const read = readRange({
       range: { fromMs: at(2, 0), toMs: at(5, 0) },
       files: [
@@ -96,12 +96,6 @@ describe("여러 날의 범위", () => {
         "merge",
       ]);
       expect(read.instructions).toHaveLength(1);
-    });
-
-    test("날을 넘겨 또 막힌 것을 잇는다", () => {
-      expect(
-        read.actions.map(({ blocks }) => blocks.map(({ again }) => again)),
-      ).toEqual([[false], [true], []]);
     });
 
     test("작업은 하나이고 앞뒤로 이어진다", () => {

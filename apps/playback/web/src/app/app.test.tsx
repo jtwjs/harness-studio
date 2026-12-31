@@ -7,7 +7,6 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw/http";
 import {
   afterEach,
   beforeAll,
@@ -918,10 +917,10 @@ describe("「다시 시도」를 키로 누른 뒤의 초점", () => {
       const { promise: released, resolve: release } =
         Promise.withResolvers<void>();
       server.use(
-        http.get(`/api/projects/sample-shop/days/${DAY_BEFORE}`, async () => {
+        dayHandlers.changingDay("sample-shop", DAY_BEFORE, async () => {
           await released;
 
-          return HttpResponse.json(emptyDay("sample-shop", DAY_BEFORE));
+          return emptyDay("sample-shop", DAY_BEFORE);
         }),
       );
       await userEvent.keyboard("{Enter}");
@@ -941,16 +940,12 @@ describe("알림에 있는 「다시 시도」를 키로 누른 뒤의 초점", 
     act(() => retry.focus());
     await userEvent.keyboard("{Enter}");
   };
-  const holdFailure = (path: string) => {
+  const holdFailure = (
+    handlerOf: (released: Promise<void>) => Parameters<typeof server.use>[0],
+  ) => {
     const { promise: released, resolve: release } =
       Promise.withResolvers<void>();
-    server.use(
-      http.get(path, async () => {
-        await released;
-
-        return HttpResponse.json({ error: "unreadable" }, { status: 500 });
-      }),
-    );
+    server.use(handlerOf(released));
 
     return release;
   };
@@ -979,7 +974,7 @@ describe("알림에 있는 「다시 시도」를 키로 누른 뒤의 초점", 
       server.use(ruleHandlers.failedStatus());
       await openAt(SHOP);
       await screen.findByText(/^읽은 폴더를 받지 못했다/);
-      const release = holdFailure("/api/status");
+      const release = holdFailure(ruleHandlers.heldFailedStatus);
       await retryByKey();
       await waitFor(() => {
         expect(screen.queryByText(/^읽은 폴더를 받지 못했다/)).toBeNull();
@@ -1039,7 +1034,13 @@ describe("알림에 있는 「다시 시도」를 키로 누른 뒤의 초점", 
 
     test("또 실패하면 「다시 시도」에 있다", async () => {
       await openStaleDay();
-      const release = holdFailure(`/api/projects/sample-shop/days/${LAST_DAY}`);
+      const release = holdFailure((released) =>
+        dayHandlers.changingDay("sample-shop", LAST_DAY, async () => {
+          await released;
+
+          return null;
+        }),
+      );
       await retryByKey();
       await screen.findByText("받는 중");
       release();
@@ -3682,13 +3683,15 @@ describe("[작업]에서 기간을 고르는 화면", () => {
   });
 
   describe("답을 기다리는 경우", () => {
-    test("받는 중이라고 알리고 기간은 고를 수 있다", async () => {
+    test("받는 중이라고 알리고, 막대 하나의 길이가 보이고, 기간은 고를 수 있다", async () => {
       server.use(periodHandlers.silentPeriod("sample-shop", 1, LAST_DAY));
       await openAt(WORKS);
 
-      expect(
-        await screen.findByRole("region", { name: "작업의 목록", busy: true }),
-      ).toBeDefined();
+      const waiting = await screen.findByRole("region", {
+        name: "작업의 목록",
+        busy: true,
+      });
+      expect(within(waiting).getByText("30분에 막대 하나")).toBeDefined();
       await pickPeriod("7일");
       expect(await findWorks()).toBeDefined();
     });
@@ -3724,9 +3727,9 @@ describe("[작업]의 막히거나 위반한 때", () => {
 
     test("막대에 올리면 때의 범위와 두 수가 풍선에 보인다", async () => {
       await openAt(WORKS);
-      fireEvent.pointerMove(await findPlot(), {
-        clientX: (FLOOR_X / 48) * 22.5,
-        clientY: 20,
+      await userEvent.pointer({
+        target: await findPlot(),
+        coords: { clientX: (FLOOR_X / 48) * 22.5, clientY: 20 },
       });
 
       const words = plainText(await screen.findByRole("tooltip"));
@@ -4211,24 +4214,26 @@ describe("[작업]의 상세", () => {
     });
   });
 
-  test("닫으면 주소에서 빠지고 초점이 그 줄로 돌아간다", async () => {
-    await openAt(WORKS);
-    const row = await screen.findByRole("button", {
-      name: /^장바구니 합계 고치기/,
-    });
-    await userEvent.click(row);
-    const detail = await findDetail();
-    await userEvent.click(
-      await within(detail).findByRole("button", { name: "닫기" }),
-    );
+  describe("닫은 경우", () => {
+    test("주소에서 빠지고 초점이 그 줄로 돌아간다", async () => {
+      await openAt(WORKS);
+      const row = await screen.findByRole("button", {
+        name: /^장바구니 합계 고치기/,
+      });
+      await userEvent.click(row);
+      const detail = await findDetail();
+      await userEvent.click(
+        await within(detail).findByRole("button", { name: "닫기" }),
+      );
 
-    await waitFor(() => {
-      expect(searchValue("work")).toBeNull();
+      await waitFor(() => {
+        expect(searchValue("work")).toBeNull();
+      });
+      expect(screen.queryByRole("complementary", { name: "상세" })).toBeNull();
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: /^장바구니 합계 고치기/ }),
+      );
     });
-    expect(screen.queryByRole("complementary", { name: "상세" })).toBeNull();
-    expect(document.activeElement).toBe(
-      screen.getByRole("button", { name: /^장바구니 합계 고치기/ }),
-    );
   });
 });
 
