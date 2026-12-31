@@ -7,20 +7,23 @@
     {
       "step": 1,
       "name": "theme-button-in-head",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 62eeb41 · 구현 e6fba9e. 판 바꾸기를 머리 줄로 옮겼다. 첫 판정의 실패는 테스트 준비 탓이다(AppProviders 없이 띄움). 단언은 그대로다. 브라우저로 1440 · 720 · 두 판 · 올림 · 받는 중을 봤다"
     },
     {
       "step": 2,
       "name": "playback-logo",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 62eeb41 · 구현 b315989. 로고 컴포넌트와 견본. 부품 페이지에서 두 폭 · 두 판의 크기(20px)와 글자색을 봤다"
     },
     {
       "step": 3,
       "name": "rule-words",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 186285f · 구현 679e684. 상태 · 결과 · 까닭의 낱말을 표에 맞췄다. 옛 낱말 0줄(entities/rule)"
     }
   ]
 }
