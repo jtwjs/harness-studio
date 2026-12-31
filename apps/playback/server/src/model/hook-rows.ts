@@ -1,6 +1,5 @@
 import type {
   Count,
-  DayCount,
   RepoCounts,
   RuleRow,
   StatusResponse,
@@ -11,6 +10,7 @@ import {
   blockKeyOf,
   countUndivided,
   NO_RECORD,
+  NOT_COUNTED,
   type RepoOf,
   type RowStatus,
   type SessionFacts,
@@ -22,16 +22,10 @@ import { DAILY_DAYS, MIN_SESSIONS } from "./status-words.ts";
 
 type HookSources = { denies: Deny[]; hookLines: HookLine[] };
 
-type RowContext = {
-  sessions: SessionFacts;
-  hasRuleLog: boolean;
-  /** 받은 거절 줄 전체에서 가장 이른 시각이다. */
-  firstDenyMs: number | null;
-  now: Date;
-};
+type RowContext = { sessions: SessionFacts; hasRuleLog: boolean };
 
 /** 한 메시지에서 같이 막힌 호출들이다. */
-type Block = { session: string | null; atMs: number };
+type Block = { session: string | null };
 type BlockCounts = {
   blocked: number;
   againInSession: number;
@@ -98,10 +92,7 @@ export const createHookOf = ({
 
 const blocksOf = (denies: Deny[], sessions: SessionFacts): Block[] =>
   [...Map.groupBy(denies, (deny) => blockKeyOf(deny, sessions)).values()].map(
-    (together) => ({
-      session: together[0]?.session ?? null,
-      atMs: Math.min(...together.map(({ atMs }) => atMs)),
-    }),
+    (together) => ({ session: together[0]?.session ?? null }),
   );
 
 const countBlocks = (blocks: Block[]): BlockCounts => {
@@ -137,26 +128,6 @@ export const daysUntil = (last: Date): string[] =>
       ),
     ),
   );
-
-/** 날은 서버가 도는 컴퓨터의 시각으로 가른다. */
-export const dailyBlocked = ({
-  blockedAt,
-  firstDenyMs,
-  now,
-}: {
-  blockedAt: number[];
-  firstDenyMs: number | null;
-  now: Date;
-}): DayCount[] => {
-  if (firstDenyMs === null) return [];
-
-  const firstDay = dayKey(new Date(firstDenyMs));
-  const blockedByDay = Map.groupBy(blockedAt, (ms) => dayKey(new Date(ms)));
-
-  return daysUntil(now)
-    .filter((day) => day >= firstDay)
-    .map((day) => ({ day, blocked: blockedByDay.get(day)?.length ?? 0 }));
-};
 
 export const blockedByRepo = ({
   denies,
@@ -214,7 +185,7 @@ const hookRow = (
   id: string,
   denies: Deny[],
   lines: HookLine[],
-  { sessions, hasRuleLog, firstDenyMs, now }: RowContext,
+  { sessions, hasRuleLog }: RowContext,
 ): RuleRow => {
   const { real, test } = splitTests(denies, sessions);
   const blocks = blocksOf(real, sessions);
@@ -241,11 +212,7 @@ const hookRow = (
     judgments: null,
     violationRate: null,
     noSession: real.filter(({ session }) => session === null).length,
-    daily: dailyBlocked({
-      blockedAt: blocks.map(({ atMs }) => atMs),
-      firstDenyMs,
-      now,
-    }),
+    ...NOT_COUNTED,
     test: { blocked: test.length, judged: 0 },
   };
 };
@@ -269,7 +236,7 @@ const unknownHookRow = (denies: Deny[], sessions: SessionFacts): RuleRow => {
     judgments: null,
     violationRate: null,
     noSession: 0,
-    daily: [],
+    ...NOT_COUNTED,
     test: { blocked: test.length, judged: 0 },
   };
 };
@@ -279,8 +246,7 @@ export const buildHookRows = ({
   hookLines,
   sessions,
   hasRuleLog,
-  now,
-}: HookSources & Omit<RowContext, "firstDenyMs">): {
+}: HookSources & RowContext & { now: Date }): {
   rows: RuleRow[];
   undividedLines: number;
   offListHooks: StatusResponse["offListHooks"];
@@ -293,10 +259,6 @@ export const buildHookRows = ({
   const isOffList = (name: string) =>
     isOffListName(name) && !deniesByHook.has(name);
 
-  const firstDenyMs = denies.reduce<number | null>(
-    (first, { atMs }) => (first === null ? atMs : Math.min(first, atMs)),
-    null,
-  );
   const unknownDenies = deniesByHook.get(UNKNOWN_HOOK) ?? [];
   const names = new Set([
     ...hookLines.map(({ hook }) => hook),
@@ -313,7 +275,7 @@ export const buildHookRows = ({
           name,
           deniesByHook.get(name) ?? [],
           linesByHook.get(name) ?? [],
-          { sessions, hasRuleLog, firstDenyMs, now },
+          { sessions, hasRuleLog },
         ),
       ),
       ...(unknownDenies.length > 0

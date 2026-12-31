@@ -81,7 +81,7 @@ const HOOK_REASONS = {
   "watching-other": sameWords("상태를 정할 기록이 더 필요하다"),
 } satisfies Record<ReasonKey, ReasonWords>;
 
-/** 「훅 모름」 줄에는 까닭이 없다. */
+/** 「하네스 밖의 훅」과 「훅 모름」 줄에는 까닭이 없다. */
 export const REASON_WORDS = {
   hook: HOOK_REASONS,
   rule: {
@@ -96,6 +96,6 @@ export const REASON_WORDS = {
     ),
   },
 } satisfies Record<
-  Exclude<RowKind, "hook-unknown">,
+  Exclude<RowKind, "hook-outside" | "hook-unknown">,
   Record<ReasonKey, ReasonWords>
 >;

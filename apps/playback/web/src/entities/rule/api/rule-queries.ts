@@ -10,8 +10,8 @@ import {
 } from "@/shared/api";
 
 const detailPath = (kind: RowKind, id: string) =>
-  kind === "hook-unknown"
-    ? "/api/rules/hook-unknown"
+  kind === "hook-outside" || kind === "hook-unknown"
+    ? `/api/rules/${kind}`
     : `/api/rules/${kind}/${encodeURIComponent(id)}`;
 
 export const ruleQueries = {

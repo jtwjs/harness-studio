@@ -1,7 +1,7 @@
 import type {
+  NextCounts,
   NextKey,
   NoNextKey,
-  RuleDetailResponse,
   Scene,
   SceneSourceResponse,
 } from "../contract.ts";
@@ -21,7 +21,6 @@ export type FoundNext =
 
 type SceneNext = Pick<Scene, "next" | "nextPattern">;
 type DeniedScene = { deny: Deny; scene: Scene };
-type NextCounts = NonNullable<RuleDetailResponse["nextCounts"]>;
 
 const NEXT_ORDER = [
   "success",
@@ -272,7 +271,11 @@ export const buildScenes = ({
         repo: deny.repo,
         branch: deny.branch,
         session: deny.session,
+        project: null,
+        work: null,
         tool: deny.tool,
+        targetName: null,
+        guessed: false,
         ruleValue: deny.rule,
         pattern: patternOf(deny, rowOf),
         together,

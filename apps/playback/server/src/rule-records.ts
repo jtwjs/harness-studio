@@ -3,6 +3,7 @@ import { basename } from "node:path";
 import { type Config, isInside } from "./config.ts";
 import type {
   ApiErrorKey,
+  PeriodDays,
   RuleDetailResponse,
   RulesResponse,
   StatusResponse,
@@ -27,6 +28,11 @@ import {
   findSubagentFiles,
   type SessionEvents,
 } from "./sources/session-log.ts";
+
+/** `lastDay`는 `isDay`를 지난 글자다. */
+export type Period = { days: PeriodDays; lastDay: string };
+/** `null`이면 고르지 않은 것이다. */
+export type RuleScope = { project: string | null; period: Period | null };
 
 type Settings = {
   config: Pick<Config, "tempRoots">;
@@ -271,10 +277,19 @@ export const createRuleReader = (settings: Settings) => {
         offListHooks: hooks.offListHooks,
       };
     },
-    readRules: async (logs: Logs): Promise<Omit<RulesResponse, "measured">> => {
+    readRules: async (
+      logs: Logs,
+      { project, period }: RuleScope,
+    ): Promise<Omit<RulesResponse, "measured">> => {
       const { hooks, rules } = await readModel(logs);
 
       return {
+        project,
+        days: period?.days ?? null,
+        lastDay: period?.lastDay ?? null,
+        recordedFrom: { blocks: null },
+        nextCounts: [],
+        noProjectBlocks: 0,
         rows: orderRows([...hooks.rows, ...rules.rows]),
         judgments: rules.totals,
       };
@@ -289,6 +304,7 @@ export const createRuleReader = (settings: Settings) => {
         row,
         scenes: [],
         ...counts,
+        byProject: null,
         patterns: null,
         nextCounts: null,
         fixedAt: "unknown",
@@ -310,6 +326,7 @@ export const createRuleReader = (settings: Settings) => {
         row,
         scenes,
         byRepo: blockedByRepo({ denies, sessions: facts, repoOf }),
+        byProject: [],
         patterns,
         nextCounts,
       };
@@ -325,6 +342,7 @@ export const createRuleReader = (settings: Settings) => {
         row,
         scenes: hookScenes(model, row.id).scenes,
         byRepo: [],
+        byProject: null,
         patterns: null,
         nextCounts: null,
       };

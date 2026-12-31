@@ -26,10 +26,11 @@ export type ReasonKey =
   | "watching-other";
 export type StatusReason = { key: ReasonKey; n: number | null };
 
-export type RowKind = "rule" | "hook" | "hook-unknown";
+/** `hook-outside`는 하네스의 것이 아닌 훅을 모은 줄이다. */
+export type RowKind = "rule" | "hook" | "hook-outside" | "hook-unknown";
+/** 막혔고 어긋난 작업이 있음 · 막혔고 어긋난 작업이 없음 · 막음이 없음이다. */
+export type HookGroup = "drifted" | "not-drifted" | "no-block";
 export type Strength = "must" | "recommended";
-/** `day`는 `YYYY-MM-DD`다. */
-export type DayCount = { day: string; blocked: number };
 export type JudgmentCounts = {
   violated: number;
   kept: number;
@@ -39,7 +40,7 @@ export type JudgmentCounts = {
 /** 셀 판정이 한 줄도 없으면 `none`이다. 수로 낸 0은 센 0이다. */
 export type Judgments = JudgmentCounts | { none: NoCountKey };
 
-/** `hook-unknown` 줄은 `id`가 빈 글자이고 `status`와 `reason`이 `null`이다. */
+/** `hook-outside`와 `hook-unknown` 줄은 `id`가 빈 글자이고 `status` · `reason` · `group` · `drifted`가 `null`이다. */
 export type RuleRow = {
   kind: RowKind;
   id: string;
@@ -61,12 +62,33 @@ export type RuleRow = {
   violationRate: Ratio | null;
   /** 세션을 몰라 `againInSession`과 `sessions`에 못 넣은 거절 줄의 수다. */
   noSession: number;
-  /** 기록의 첫 줄보다 앞의 날은 없고, 막음이 없는 날은 0이다. 최근 30일까지다. */
-  daily: DayCount[];
+  /** 훅만 값이 있다. */
+  group: HookGroup | null;
+  /** 훅만 값이 있다. `part`는 이 훅에 또 막힌 작업, `whole`은 고른 기간에 이 훅이 돈 작업이다. */
+  drifted: Ratio | null;
+  /** 막음마다 하나이고 이른 것부터다. `blocked`의 수와 길이가 같다. */
+  blockedAt: string[];
+  /** 안내 글로 훅을 가른 막음의 수다. `blocked`에 든다. */
+  guessed: number;
+  /** 막음이 많은 것부터이고 0은 없다. `project`는 `ProjectRow`의 `key`다. */
+  byProject: { project: string; blocked: number }[];
+  /** 훅만 값이 있다. 고른 기간 밖까지 읽은 기록 전체의 막음이다. */
+  blockedEver: Count | null;
   /** 시험으로 가른 줄의 수다. 다른 칸의 수에는 들지 않는다. */
   test: { blocked: number; judged: number };
 };
+/** `NextKey`를 적은 차례이고 0인 결과는 없다. */
+export type NextCounts = { next: NextKey; blocked: number }[];
 export type RulesResponse = {
+  /** `project` · `days` · `lastDay`는 쿼리로 받은 값이다. `null`이면 모든 프로젝트이고 읽은 기록 전체다. */
+  project: string | null;
+  days: PeriodDays | null;
+  lastDay: string | null;
+  recordedFrom: Pick<PeriodResponse["recordedFrom"], "blocks">;
+  /** 모든 훅 줄의 합이다. */
+  nextCounts: NextCounts;
+  /** 프로젝트를 몰라 뺀 막음의 수다. 프로젝트를 골랐으면 0이다. */
+  noProjectBlocks: number;
   rows: RuleRow[];
   judgments: { must: Judgments; recommended: Judgments };
   measured: Measured;
@@ -88,9 +110,17 @@ export type Scene = {
   repo: string;
   branch: string | null;
   session: string | null;
+  /** `ProjectRow`의 `key`다. */
+  project: string | null;
+  work: Pick<PeriodWork, "key" | "name" | "track"> | null;
   tool: string | null;
+  /** `DayAction`과 같은 값이다. 셸 명령은 `null`이다. */
+  targetName: string | null;
+  /** 안내 글로 훅을 갈랐다. */
+  guessed: boolean;
+  /** 거절 줄이 없는 막힘이면 빈 글자다. */
   ruleValue: string;
-  /** 훅 이름만 알고 상세를 모르면 빈 글자다. */
+  /** 훅 이름만 알고 상세를 모르거나, 거절 줄이 없는 막힘이면 빈 글자다. */
   pattern: string;
   /** 한 메시지에서 같이 막힌 호출의 수다. 혼자 막혔으면 1이다. */
   together: number;
@@ -112,14 +142,17 @@ export type RepoCounts = {
 export type RuleDetailResponse = {
   row: RuleRow;
   scenes: Scene[];
+  /** 글 규칙만 채운다. 훅이면 비어 있다. */
   byRepo: RepoCounts[];
+  /** 훅만 값이 있다. */
+  byProject: { project: string; blocked: number; drifted: Ratio }[] | null;
   /** 글 규칙만 값이 있다. 브랜치를 아는 어김과 지킴이 없으면 `part`와 `whole`이 0이다. */
   violationRateByWork: Ratio | null;
   pairs: { id: string; together: number }[];
   /** 훅만 값이 있다. 더한 값이 `row.blocked`보다 클 수 있다. */
   patterns: { pattern: string; blocked: number }[] | null;
-  /** 훅만 값이 있다. `null`은 세지 않았다는 뜻이다. 더한 값은 `row.blocked`와 같고, 0인 결과는 없다. */
-  nextCounts: { next: NextKey; blocked: number }[] | null;
+  /** 훅만 값이 있다. `null`은 세지 않았다는 뜻이다. 더한 값은 `row.blocked`와 같다. */
+  nextCounts: NextCounts | null;
   fixedAt: "unknown";
   measured: Measured;
 };

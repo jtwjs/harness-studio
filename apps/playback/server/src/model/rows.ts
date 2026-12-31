@@ -17,6 +17,16 @@ export type RowStatus = Pick<RuleRow, "status" | "reason">;
 
 export const NO_RECORD: { none: NoCountKey } = { none: "no-record" };
 
+/** 훅에서 아직 세지 않는 칸이고, 글 규칙에는 값이 없는 칸이다. */
+export const NOT_COUNTED = {
+  group: null,
+  drifted: null,
+  blockedAt: [],
+  guessed: 0,
+  byProject: [],
+  blockedEver: null,
+} satisfies Partial<RuleRow>;
+
 export const firstMsOf = (lines: { atMs: number }[]): number | null =>
   lines.length === 0
     ? null
