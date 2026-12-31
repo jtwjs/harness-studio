@@ -1829,8 +1829,10 @@ describe("프로젝트마다의 기간 기록", () => {
     expect(await driftsOf(null)).toEqual([NOTES, SHOP]);
   });
 
-  it("프로젝트를 고르면 그 프로젝트만 낸다", async () => {
-    expect(await driftsOf("sample-shop")).toEqual([SHOP]);
+  context("프로젝트 하나를 고른 경우", () => {
+    it("그 프로젝트만 낸다", async () => {
+      expect(await driftsOf("sample-shop")).toEqual([SHOP]);
+    });
   });
 
   context("프로젝트를 모르거나 세션 기록 폴더를 읽지 못하는 경우", () => {

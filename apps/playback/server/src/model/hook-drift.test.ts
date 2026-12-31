@@ -250,7 +250,7 @@ describe("훅마다의 어긋난 작업과 살핀 작업", () => {
 });
 
 describe("훅의 묶음", () => {
-  it("어긋난 작업이 있으면 막은 수보다 먼저 본다", () => {
+  it("어긋난 작업의 수를 막은 수보다 먼저 본다", () => {
     expect(hookGroupOf({ blocked: 4, drifted: 1 })).toBe("drifted");
     expect(hookGroupOf({ blocked: 4, drifted: 0 })).toBe("not-drifted");
     expect(hookGroupOf({ blocked: 0, drifted: 0 })).toBe("no-block");
