@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "period-contract",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 4695576 (TDD 아님: 계약의 꼴만 굳힌다)"
+      "summary": "테스트 4695576 · 구현 167d114. 기간 답의 꼴 다섯과 빈 경로를 굳혔다. 판정 둘 0(261개). 빈 경로를 불러 틀린 날수와 날은 bad-request, 맞는 것은 unreadable로 답하는 것을 봤다"
     }
   ]
 }
