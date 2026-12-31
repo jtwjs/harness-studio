@@ -445,12 +445,32 @@ describe("[장치]의 훅이 막은 때", () => {
       );
     });
 
+    it("가장 많은 막대 위에만 그 수를 적는다", async () => {
+      await openAt(HARNESS);
+      const plot = await findPlot();
+
+      expect(within(plot).getByText("2")).toBeDefined();
+      expect(within(plot).queryByText("1")).toBeNull();
+    });
+
     it("좁은 창에서는 두 시간에 막대 하나다", async () => {
       showNarrow();
       await openAt(HARNESS);
 
       expect(await readAt("{Home}")).toBe("11-25 00:00 – 02:00 훅 막음 3");
       expect(screen.getByText("두 시간에 막대 하나")).toBeDefined();
+    });
+  });
+
+  context("고른 기간에 막음이 없는 경우", () => {
+    it("막대 위에 0을 적지 않는다", async () => {
+      serve({
+        recordedFrom: { blocks: iso("2026-11-01T00:00:00") },
+        rows: [rowWith([])],
+      });
+      await openAt(HARNESS);
+
+      expect(within(await findPlot()).queryByText("0")).toBeNull();
     });
   });
 
@@ -545,6 +565,7 @@ describe("[장치]의 바로 다음 차례", () => {
 
   context("프로젝트를 모르는 막음이 없는 경우", () => {
     it("빠진 것이 있다고 적지 않는다", async () => {
+      serve({ noProjectBlocks: 0 });
       await openAt(HARNESS);
       await findNexts();
 
@@ -559,7 +580,11 @@ describe("[장치]의 바로 다음 차례", () => {
         rows: [{ ...HOOK_ROW, blocked, blockedAt: [] }],
       });
       await openAt(HARNESS);
-      const nexts = await screen.findByRole("group", {
+      const list = await screen.findByRole("region", {
+        name: "장치의 목록",
+        busy: false,
+      });
+      const nexts = within(list).getByRole("group", {
         name: "바로 다음 차례",
       });
       expect(within(nexts).queryByRole("listitem")).toBeNull();
