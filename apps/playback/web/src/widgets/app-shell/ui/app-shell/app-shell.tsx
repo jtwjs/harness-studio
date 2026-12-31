@@ -11,6 +11,7 @@ import type { ReadFolders } from "../../model/read-folders";
 import type { ScreenTab, ShellProject } from "../../model/shell-link";
 import { DetailPanel } from "../detail-panel";
 import { ProjectRail } from "../project-rail";
+import { ThemeButton } from "../theme-button";
 
 interface AppShellProps {
   /** 아직 받지 못했으면 `null`이다. */
@@ -150,11 +151,12 @@ const ScreenHead = ({ title, tabs, children, onTabOpen }: ScreenHeadProps) => {
           ))}
         </nav>
       )}
-      {children && (
-        <div className="flex h-10.75 shrink-0 items-center gap-2 pt-2.75 wide:ml-auto">
-          {children}
-        </div>
-      )}
+      <div className="-mr-1.5 flex h-10.75 shrink-0 items-start gap-4 pt-2.75 wide:ml-auto">
+        {children && (
+          <div className="flex h-full items-center gap-2">{children}</div>
+        )}
+        <ThemeButton />
+      </div>
     </header>
   );
 };

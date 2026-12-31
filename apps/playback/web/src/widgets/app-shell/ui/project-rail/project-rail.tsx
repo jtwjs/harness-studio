@@ -1,8 +1,7 @@
-import { CircleQuestionMark, Contrast } from "lucide-react";
+import { CircleQuestionMark } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { cn } from "@/shared/lib/cn";
-import { useTheme } from "@/shared/model/theme";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Tooltip } from "@/shared/ui/tooltip";
 
@@ -33,39 +32,32 @@ export const ProjectRail = ({
   inert,
   onProjectOpen,
   onKeyGuideOpen,
-}: ProjectRailProps) => {
-  const { toggleTheme } = useTheme();
-
-  return (
-    <div inert={inert} className="flex w-14 shrink-0 flex-col bg-rail">
-      <nav
-        aria-label="프로젝트"
-        className="flex min-h-0 flex-1 [scrollbar-width:none] flex-col items-center gap-1 overflow-y-auto py-3 *:shrink-0"
-      >
-        {projects
-          ? projects.map(({ key, ...project }) => (
-              <ProjectLink
-                key={key}
-                {...project}
-                isCurrent={key === currentProject}
-                onOpen={() => onProjectOpen(key)}
-              />
-            ))
-          : LOADING_ROWS.map((row) => <RailSkeleton key={row} />)}
-      </nav>
-      <div className="flex shrink-0 flex-col items-center gap-1 pt-1 pb-3">
-        {folders === null && <RailSkeleton />}
-        {folders && <FolderDialog folders={folders}>{folderSlot}</FolderDialog>}
-        <RailButton label="키 조작 안내" onClick={onKeyGuideOpen}>
-          <CircleQuestionMark />
-        </RailButton>
-        <RailButton label="밝은 판과 어두운 판 바꾸기" onClick={toggleTheme}>
-          <Contrast />
-        </RailButton>
-      </div>
+}: ProjectRailProps) => (
+  <div inert={inert} className="flex w-14 shrink-0 flex-col bg-rail">
+    <nav
+      aria-label="프로젝트"
+      className="flex min-h-0 flex-1 [scrollbar-width:none] flex-col items-center gap-1 overflow-y-auto py-3 *:shrink-0"
+    >
+      {projects
+        ? projects.map(({ key, ...project }) => (
+            <ProjectLink
+              key={key}
+              {...project}
+              isCurrent={key === currentProject}
+              onOpen={() => onProjectOpen(key)}
+            />
+          ))
+        : LOADING_ROWS.map((row) => <RailSkeleton key={row} />)}
+    </nav>
+    <div className="flex shrink-0 flex-col items-center gap-1 pt-1 pb-3">
+      {folders === null && <RailSkeleton />}
+      {folders && <FolderDialog folders={folders}>{folderSlot}</FolderDialog>}
+      <RailButton label="키 조작 안내" onClick={onKeyGuideOpen}>
+        <CircleQuestionMark />
+      </RailButton>
     </div>
-  );
-};
+  </div>
+);
 
 interface ProjectLinkProps extends Omit<ShellProject, "key"> {
   isCurrent: boolean;
