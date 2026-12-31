@@ -379,7 +379,33 @@ const daysBefore = (day: string, days: number) =>
     .toISOString()
     .slice(0, 10);
 
+const unreadable = () =>
+  HttpResponse.json({ error: "unreadable" }, { status: 500 });
+const ONCE = { once: true };
+
 export const dayHandlers = {
+  failedProjects: () => http.get("/api/projects", unreadable),
+  /** 한 번만 답하지 않는다. */
+  silentProjects: () =>
+    http.get("/api/projects", () => HttpResponse.error(), ONCE),
+  /** 한 번만 실패한다. */
+  failedPlaces: () => http.get("/api/session-places", unreadable, ONCE),
+  failedActivity: () =>
+    http.get("/api/projects/:project/activity/:day", unreadable),
+  /** 한 번만 실패한다. */
+  failedStages: (project: string, work: string) =>
+    http.get(
+      `/api/projects/${encodeURIComponent(project)}/works/${encodeURIComponent(work)}/stages`,
+      unreadable,
+      ONCE,
+    ),
+  /** 한 번만 실패한다. */
+  failedActionSource: (call: string) =>
+    http.get(
+      `/api/actions/${encodeURIComponent(call)}/source`,
+      unreadable,
+      ONCE,
+    ),
   projects: (response: ProjectsResponse) =>
     http.get("/api/projects", () => HttpResponse.json(response)),
   places: (response: SessionPlacesResponse) =>
@@ -389,8 +415,9 @@ export const dayHandlers = {
       HttpResponse.json(response),
     ),
   failedDay: (project: string, day: string) =>
-    http.get(`/api/projects/${encodeURIComponent(project)}/days/${day}`, () =>
-      HttpResponse.json({ error: "unreadable" }, { status: 500 }),
+    http.get(
+      `/api/projects/${encodeURIComponent(project)}/days/${day}`,
+      unreadable,
     ),
   /** 물은 날로 끝나는 수를 어느 프로젝트에나 준다. */
   everyActivity: (over: Partial<ActivityResponse> = {}) =>

@@ -6,7 +6,14 @@ import type {
   StatusResponse,
 } from "@/shared/api";
 
+const unreadable = () =>
+  HttpResponse.json({ error: "unreadable" }, { status: 500 });
+
 export const ruleHandlers = {
+  failedStatus: () => http.get("/api/status", unreadable),
+  /** 한 번만 실패한다. */
+  failedSource: (call: string) =>
+    http.get(`/api/scenes/${call}/source`, unreadable, { once: true }),
   list: (response: RulesResponse) =>
     http.get("/api/rules", () => HttpResponse.json(response)),
   hookDetail: (id: string, response: RuleDetailResponse) =>

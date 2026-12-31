@@ -478,14 +478,7 @@ describe("지워진 폴더에서 시작한 세션이 있는 기록", () => {
 
   describe("그 수를 받지 못한 경우", () => {
     test("폴더는 그대로 두고 까닭을 보이고, 다시 시도하면 수가 보인다", async () => {
-      server.use(
-        http.get(
-          "/api/session-places",
-          () => HttpResponse.json({ error: "unreadable" }, { status: 500 }),
-          { once: true },
-        ),
-        dayHandlers.places(samplePlaces),
-      );
+      server.use(dayHandlers.failedPlaces(), dayHandlers.places(samplePlaces));
       await openAt(SHOP);
       const dialog = await openFolders();
       const retry = await within(dialog).findByRole("button", {
@@ -499,12 +492,52 @@ describe("지워진 폴더에서 시작한 세션이 있는 기록", () => {
   });
 });
 
+describe("읽은 폴더의 상태를 받지 못한 경우", () => {
+  test("까닭을 띠에 보이고, 다시 시도하면 폴더 단추가 보인다", async () => {
+    server.use(ruleHandlers.failedStatus());
+    await openAt(SHOP);
+    expect(
+      await screen.findByText(
+        "읽은 폴더를 받지 못했다. 서버가 기록을 읽지 못했다.",
+      ),
+    ).toBeDefined();
+    server.use(ruleHandlers.status(status));
+    await press("다시 시도");
+
+    expect(
+      await screen.findByRole("button", { name: "읽은 폴더 3개" }),
+    ).toBeDefined();
+    expect(screen.queryByText(/^읽은 폴더를 받지 못했다/)).toBeNull();
+  });
+});
+
+describe("창으로 돌아와 프로젝트 목록을 다시 받다 실패한 경우", () => {
+  test("앞의 목록을 두고 알리고, 다시 시도하면 지운다", async () => {
+    await openAt(SHOP);
+    await findFloor();
+    server.use(dayHandlers.failedProjects());
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    expect(
+      await screen.findByText(
+        "프로젝트 목록을 다시 받지 못했다. 앞의 목록이다",
+      ),
+    ).toBeDefined();
+    server.use(dayHandlers.projects(sampleProjects));
+    await press("다시 시도");
+
+    await waitFor(() => {
+      expect(screen.queryByText(/앞의 목록이다$/)).toBeNull();
+    });
+    expect(screen.getByRole("link", { name: "sample-notes" })).toBeDefined();
+  });
+});
+
 describe("프로젝트 목록을 못 쓰는 경우", () => {
   describe("서버가 답하지 않는 경우", () => {
     test("까닭을 보이고, 다시 시도하면 화면이 열린다", async () => {
-      server.use(
-        http.get("/api/projects", () => HttpResponse.error(), { once: true }),
-      );
+      server.use(dayHandlers.silentProjects());
       await openAt("/");
       expect(await screen.findByText("서버에 닿지 못했다")).toBeDefined();
       await press("다시 시도");
@@ -707,11 +740,7 @@ describe("타임라인의 날", () => {
 
   describe("날마다의 수를 받지 못한 경우", () => {
     test("띠 옆에 알리고, 하루는 그대로 보이고, 날은 옮길 수 있다", async () => {
-      server.use(
-        http.get("/api/projects/:project/activity/:day", () =>
-          HttpResponse.json({ error: "unreadable" }, { status: 500 }),
-        ),
-      );
+      server.use(dayHandlers.failedActivity());
       await openAt(SHOP);
 
       expect(
@@ -1487,13 +1516,7 @@ describe("고른 행동의 상세", () => {
     });
 
     test("원문을 받지 못하면 까닭을 보이고, 다시 시도하면 보인다", async () => {
-      server.use(
-        http.get(
-          "/api/actions/list-07/source",
-          () => HttpResponse.json({ error: "unreadable" }, { status: 500 }),
-          { once: true },
-        ),
-      );
+      server.use(dayHandlers.failedActionSource("list-07"));
       const detail = await openDetail("list-07");
       expect(
         await within(detail).findByText("원문을 받지 못했다"),
@@ -1594,13 +1617,7 @@ describe("고른 행동의 상세", () => {
 
     test("줄을 받지 못하면 알리고, 다시 시도하면 근거가 보인다", async () => {
       serveStarts([startOf("implement", listMs("list-06"))]);
-      server.use(
-        http.get(
-          "/api/projects/sample-shop/works/work-list/stages",
-          () => HttpResponse.json({ error: "unreadable" }, { status: 500 }),
-          { once: true },
-        ),
-      );
+      server.use(dayHandlers.failedStages("sample-shop", "work-list"));
       const detail = await openDetail("list-07");
       expect(
         await within(detail).findByText("단계를 적은 기록을 받지 못했다"),
@@ -1617,13 +1634,7 @@ describe("고른 행동의 상세", () => {
 
   describe("막힌 행동의 원문을 받지 못한 경우", () => {
     test("행동의 값은 그대로 두고 까닭을 보이고, 다시 시도하면 원문이 보인다", async () => {
-      server.use(
-        http.get(
-          "/api/scenes/list-08/source",
-          () => HttpResponse.json({ error: "unreadable" }, { status: 500 }),
-          { once: true },
-        ),
-      );
+      server.use(ruleHandlers.failedSource("list-08"));
       const detail = await openDetail("list-08");
       expect(
         await within(detail).findByText(/원문을 받지 못했다/),
@@ -2366,13 +2377,7 @@ describe("고른 작업의 할 일과 이유", () => {
   describe("받지 못한 경우", () => {
     test("까닭을 보이고 바닥은 그대로 두고, 다시 시도하면 단추가 보인다", async () => {
       serveStages();
-      server.use(
-        http.get(
-          "/api/projects/sample-shop/works/work-cart/stages",
-          () => HttpResponse.json({ error: "unreadable" }, { status: 500 }),
-          { once: true },
-        ),
-      );
+      server.use(dayHandlers.failedStages("sample-shop", "work-cart"));
       await openAt(CART);
       expect(
         await screen.findByText(/할 일과 이유를 받지 못했다/),
