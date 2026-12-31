@@ -311,7 +311,10 @@ export type PeriodResponse = {
   days: PeriodDays;
   /** `YYYY-MM-DD`이고 이 날도 든다. */
   lastDay: string;
-  /** 기록의 첫 줄의 때다. 이 앞의 수는 0이 아니라 「기록 없음」이다. */
+  /**
+   * 기록이 시작된 때다. 이 앞의 수는 0이 아니라 「기록 없음」이다.
+   * `blocks`는 거절 기록의 첫 줄과 훅 기록의 첫 막음 가운데 이른 것이고, `violations`는 판정 기록의 첫 줄이다.
+   */
   recordedFrom: { blocks: string | null; violations: string | null };
   /** 기간 안의 첫 행동의 차례다. 기준 브랜치의 세션은 없다. */
   works: PeriodWork[];

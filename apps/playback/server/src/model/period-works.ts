@@ -10,17 +10,14 @@ import {
   type RangeRecords,
   readRange,
 } from "./range-records.ts";
-import { firstMsOf } from "./rows.ts";
+import { firstBlockMsOf, firstMsOf } from "./rows.ts";
 import { readWorkKey } from "./works.ts";
 
 type RangeRead = ReturnType<typeof readRange>;
 type PeriodRead = RangeRead & { runs: ReturnType<typeof runBlocks> };
 
-const firstAtOf = (lines: { atMs: number }[]) => {
-  const ms = firstMsOf(lines);
-
-  return ms === null ? null : new Date(ms).toISOString();
-};
+const isoOf = (ms: number | null) =>
+  ms === null ? null : new Date(ms).toISOString();
 
 const withoutWork = ({
   stage,
@@ -122,8 +119,8 @@ export const buildPeriod = ({
     days,
     lastDay,
     recordedFrom: {
-      blocks: firstAtOf(records.denies),
-      violations: firstAtOf(records.judgments),
+      blocks: isoOf(firstBlockMsOf(records.denies, records.hookLines)),
+      violations: isoOf(firstMsOf(records.judgments)),
     },
     works: read.works
       .filter(({ kind }) => kind === "work")

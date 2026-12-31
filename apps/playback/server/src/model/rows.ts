@@ -1,4 +1,5 @@
 import type { NoCountKey, ReasonKey, RuleRow, StatusKey } from "../contract.ts";
+import type { HookLine } from "../sources/hook-log.ts";
 import type { Deny } from "../sources/rule-log.ts";
 import { STATUS_ORDER } from "./status-words.ts";
 
@@ -20,6 +21,16 @@ export const firstMsOf = (lines: { atMs: number }[]): number | null =>
   lines.length === 0
     ? null
     : lines.reduce((first, { atMs }) => Math.min(first, atMs), Infinity);
+
+/** 막음 기록의 시작이다. 규칙 기록의 폴더가 없어도 훅 기록의 막음부터 센다. */
+export const firstBlockMsOf = (
+  denies: Deny[],
+  hookLines: HookLine[],
+): number | null =>
+  firstMsOf([
+    ...denies,
+    ...hookLines.filter(({ outcome }) => outcome === "blocked"),
+  ]);
 
 export const factOf = ({ session }: SessionLine, sessions: SessionFacts) =>
   session === null ? undefined : sessions.get(session);

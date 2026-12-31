@@ -3,7 +3,7 @@ import type { HookLine } from "../sources/hook-log.ts";
 import type { Deny } from "../sources/rule-log.ts";
 import { dayKey, daysUntil } from "./hook-rows.ts";
 import { createBlockersOf, dayRangeOf } from "./range-records.ts";
-import { firstMsOf, NO_RECORD } from "./rows.ts";
+import { firstBlockMsOf, firstMsOf, NO_RECORD } from "./rows.ts";
 
 type CallTime = { call: string; atMs: number };
 
@@ -45,7 +45,7 @@ export const buildActivity = ({
   const blockersOf = createBlockersOf(denies, hookLines);
   const callsByDay = Map.groupBy(calls, ({ atMs }) => dayKey(new Date(atMs)));
   const firstRecorded = dayOfMs(firstCallMs);
-  const firstDenied = dayOfMs(firstMsOf(denies));
+  const firstBlocked = dayOfMs(firstBlockMsOf(denies, hookLines));
   const countOf = (day: string, first: string | null, value: number): Count =>
     first === null || day < first ? NO_RECORD : { value };
 
@@ -59,7 +59,7 @@ export const buildActivity = ({
       return {
         day,
         actions: countOf(day, firstRecorded, own.length),
-        blocks: countOf(day, firstDenied, blocks.length),
+        blocks: countOf(day, firstBlocked, blocks.length),
       };
     }),
   };
