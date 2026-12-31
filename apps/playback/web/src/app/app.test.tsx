@@ -1,6 +1,6 @@
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   dayHandlers,
   sampleDay,
@@ -563,6 +563,51 @@ describe("화면 위의 알림", () => {
       await waitFor(() => {
         expect(document.activeElement).toBe(screen.getByRole("main"));
       });
+    });
+  });
+});
+
+describe("머리 줄의 판 바꾸기", () => {
+  afterEach(() => {
+    localStorage.clear();
+  });
+
+  it("누를 때마다 판이 바뀌고, 단추의 이름은 다음에 바뀔 판이다", async () => {
+    for (const path of [SHOP, WORKS]) {
+      cleanup();
+      localStorage.clear();
+      await openAt(path);
+      await findScreen("sample-shop");
+      const head = within(screen.getByRole("main"));
+
+      await userEvent.click(
+        head.getByRole("button", { name: "어두운 판으로 바꾸기" }),
+      );
+      expect(document.documentElement.dataset.theme).toBe("dark");
+
+      await userEvent.click(
+        head.getByRole("button", { name: "밝은 판으로 바꾸기" }),
+      );
+      expect(document.documentElement.dataset.theme).toBe("light");
+    }
+  });
+});
+
+describe("옆 메뉴에서 연 창", () => {
+  context("창의 바깥을 누른 경우", () => {
+    it("창이 닫히고 초점이 연 단추로 돌아간다", async () => {
+      await openAt(SHOP);
+      const dialog = await openFolders();
+      const outside = dialog.parentElement;
+      if (!outside) throw new Error("창의 바깥이 없다");
+      await userEvent.click(outside);
+
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).toBeNull();
+      });
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "읽은 폴더 3개" }),
+      );
     });
   });
 });
