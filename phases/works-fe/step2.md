@@ -16,7 +16,7 @@
 - .claude/rules/hooks.md: hook-call-order, hook-in-model, state-query-key-factory, state-url-history, state-server-decides, state-parallel-requests
 - .claude/rules/fsd.md: fsd-thin-route
 - .claude/rules/code-smells.md. 첫 파일을 쓰기 전에 읽는다
-- `apps/playback/web/src/routes/p.$project.timeline.tsx` · `apps/playback/web/src/pages/timeline/model/timeline-search.ts` · `apps/playback/web/src/pages/timeline/model/use-timeline-address.ts` · `apps/playback/web/src/widgets/project-shell/` · `apps/playback/web/src/pages/timeline/ui/day-section/day-section.tsx`(다시 받다 실패했을 때의 모습)
+- `apps/playback/web/src/routes/p.$project.timeline.tsx` · `apps/playback/web/src/pages/timeline/model/timeline-search.ts` · `apps/playback/web/src/pages/timeline/model/use-timeline-address.ts` · `apps/playback/web/src/widgets/app-shell/` · `apps/playback/web/src/pages/timeline/ui/day-section/day-section.tsx`(다시 받다 실패했을 때의 모습)
 
 ## 의도
 

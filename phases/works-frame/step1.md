@@ -20,7 +20,7 @@
 
 ## 작업
 
-- `apps/playback/web/src/widgets/project-shell/`을 만든다. 라우터를 부르지 않는다. 주소는 `href`로, 옮겨 가기는 콜백으로 받는다
+- 새 슬라이스를 만들지 않고 `apps/playback/web/src/widgets/app-shell/` 안에 둔다. 같은 층의 다른 슬라이스는 부를 수 없다. 라우터를 부르지 않는다. 주소는 `href`로, 옮겨 가기는 콜백으로 받는다
   - `ProjectShell`: `TimelineShell`에서 주소를 읽는 부분을 뺀 것이다. 프로젝트마다의 `href`, 탭의 목록, 기록에서 못 찾은 값(`missing`)과 그 닫기, 키 조작 창의 키 목록과 그림을 읽는 법을 props로 받는다
   - `ProjectGate`: 프로젝트의 목록을 받아 기다림 · 실패 · 프로젝트 없음을 맡고, 연 프로젝트를 자식 함수에 준다. 모르는 프로젝트일 때 그릴 것은 페이지가 준다(타임라인은 지금의 `Navigate`)
   - `ClosedNoticeProvider` · `LoadFailure` · `failureReason` · `isServerSilent` · `Project` · `MissingValue`를 `index.ts`로 연다. `HistoryState`의 `missing` 선언도 여기로 옮긴다

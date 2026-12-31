@@ -11,7 +11,7 @@
 - .claude/rules/fsd.md: dep-alias-outside, dep-named-exports, fsd-shared-no-domain, fsd-page-assembles, fsd-one-component, fsd-helper-same-file, dep-model-not-ui
 - .claude/rules/hooks.md: hook-call-order, hook-in-model, state-query-key-factory, state-url-history, state-server-decides, state-parallel-requests
 - .claude/rules/code-smells.md. 첫 파일을 쓰기 전에 읽는다
-- `apps/playback/web/src/shared/ui/async-boundary/async-boundary.tsx` · `apps/playback/web/src/shared/ui/retry-note/` · `apps/playback/web/src/widgets/project-shell/`의 `LoadFailure`
+- `apps/playback/web/src/shared/ui/async-boundary/async-boundary.tsx` · `apps/playback/web/src/shared/ui/retry-note/` · `apps/playback/web/src/widgets/app-shell/`의 `LoadFailure`
 
 ## 의도
 
