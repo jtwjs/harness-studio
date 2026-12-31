@@ -990,6 +990,58 @@ describe("세션 파일을 고친 때가 그 세션이 일한 때와 다른 경�
       expect(await lastDayOf(handler)).toBe(TODAY);
     });
   });
+
+  describe("전날 끝난 이어 연 세션이 행동을 베껴 갖고, 원래 세션의 맡긴 에이전트만 자정을 넘긴 경우", () => {
+    test("하루가 낸 작업 키로 그 작업의 단계를 낸다", async () => {
+      const opened = worked("owner", "toolu_owner", at(19, 20), "main");
+      writeSessions([
+        {
+          project: "p",
+          session: "owner",
+          lines: [opened],
+          subagents: [
+            {
+              agent: "night",
+              toolUseId: "toolu_owner",
+              lines: [worked("owner", "toolu_night", at(20, 1), "main")],
+            },
+          ],
+        },
+        {
+          project: "p",
+          session: "resumed",
+          lines: [
+            opened,
+            worked("resumed", "toolu_resumed", at(19, 22), "main"),
+          ],
+        },
+      ]);
+      touch(sessionFile("p", "owner"), at(19, 20));
+      touch(
+        join(dirs.sessions, "p", "owner", "subagents", "agent-night.jsonl"),
+        at(20, 1),
+      );
+      touch(sessionFile("p", "resumed"), at(19, 22));
+      const { handle, readAhead } = playbackWith();
+      await readAhead();
+
+      const { works, actions } = await dayOf(
+        `/api/projects/sample-shop/days/${TODAY}`,
+        handle,
+      );
+      const { status, body } = await ask<WorkStagesResponse>(
+        `/api/projects/sample-shop/works/${encodeURIComponent(works[0]?.key ?? "")}/stages`,
+        handle,
+      );
+
+      expect(actions.map(({ call }) => call)).toEqual(["toolu_night"]);
+      expect(works.map(({ continuesBefore }) => continuesBefore)).toEqual([
+        true,
+      ]);
+      expect(status).toBe(200);
+      expect(body.days.map(({ day }) => day)).toEqual([DAY, TODAY]);
+    });
+  });
 });
 
 describe("막히지 않은 행동의 원문 경로", () => {
