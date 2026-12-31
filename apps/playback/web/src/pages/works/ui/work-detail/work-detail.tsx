@@ -57,11 +57,8 @@ export const WorkDetail = ({ period, work, onClose }: WorkDetailProps) => {
   return (
     <div className="flex min-h-0 flex-1 flex-col">
       <div className="shrink-0 border-b border-line px-4 pt-4 pb-3 text-label">
-        <div className="flex items-center gap-2">
-          <h2
-            title={work.name}
-            className="min-w-0 truncate text-title text-ink"
-          >
+        <div className="flex items-start gap-2">
+          <h2 className="min-w-0 text-title wrap-anywhere text-ink">
             {work.name}
           </h2>
           <IconButton

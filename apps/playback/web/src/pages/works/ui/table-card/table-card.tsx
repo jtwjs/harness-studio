@@ -1,5 +1,9 @@
 import type { ReactNode, Ref } from "react";
 
+import { cn } from "@/shared/lib/cn";
+
+import { NAME_COLUMN } from "../../config/name-column";
+
 const HEAD_Y = 36;
 const BORDERS_Y = 2;
 /** 창이 낮아도 이만큼의 줄은 보인다. 그보다 낮으면 화면이 구른다. */
@@ -61,7 +65,12 @@ export const TableCard = ({
       role="row"
       className="flex h-9 shrink-0 items-center gap-4 px-4 wide:gap-6"
     >
-      <div className="flex w-60 shrink-0 items-center justify-between text-label font-medium wide:w-76">
+      <div
+        className={cn(
+          "flex shrink-0 items-center justify-between text-label font-medium",
+          NAME_COLUMN,
+        )}
+      >
         <span role="columnheader" className="flex items-center gap-2">
           {title}
         </span>
