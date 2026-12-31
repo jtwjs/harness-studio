@@ -54,3 +54,13 @@ export const readFolders = ({ folders }: StatusResponse): ReadFolders => {
     ),
   };
 };
+
+/** 규칙 기록의 폴더를 읽었으면 `null`이다. */
+export const unreadRuleLogWords = ({
+  folders,
+}: StatusResponse): string | null => {
+  const folder = folders.find(({ key }) => key === "rule-log");
+  if (!folder || !isUnread(folder.state)) return null;
+
+  return `${FOLDER_NAMES["rule-log"]}을 읽지 못했다. 막음과 위반이 실제보다 적을 수 있다. ${folder.setting}: ${UNREAD_WORDS[folder.state].reason}`;
+};

@@ -16,7 +16,7 @@ import { failureReason } from "../../model/failure-reason";
 import { buildingWords, problemWords } from "../../model/index-words";
 import type { Project } from "../../model/latest-project";
 import type { MissingValue } from "../../model/missing-value";
-import { readFolders } from "../../model/read-folders";
+import { readFolders, unreadRuleLogWords } from "../../model/read-folders";
 import type { ScreenTab } from "../../model/shell-link";
 import { useNoticeFocus } from "../../model/use-notice-focus";
 import { AppShell } from "../app-shell";
@@ -92,6 +92,8 @@ export const ProjectShell = ({
       isFetching: status.isFetching,
       onReceivedFocus: focusLeft,
     });
+  const unreadRuleLog =
+    status.data && currentProject !== null && unreadRuleLogWords(status.data);
   const building = status.data && buildingWords(status.data.index);
 
   const failedFolders = status.isError ? undefined : null;
@@ -149,6 +151,7 @@ export const ProjectShell = ({
           },
         ]
       : []),
+    ...(unreadRuleLog ? [{ id: "rule-log", text: unreadRuleLog }] : []),
     ...(building
       ? [
           {
