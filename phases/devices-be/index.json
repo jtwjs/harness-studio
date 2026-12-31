@@ -36,9 +36,10 @@
     {
       "step": 5,
       "name": "hook-detail-and-scenes",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 bec5ef60836318d31f2daffa22e67d4173b8bf09"
+      "summary": "테스트 0872488dae3cdaba60cf27a4684a9207e705d471 · 구현 83aa477. 훅의 상세와 막힌 장면을 고른 기간에서 낸다. 실제 기록의 30일은 목록 1.76~2.14초, 상세 1.97~2.06초(8코어에 load 22)이고 앞 step과 계산 시간이 같다. 바쁠 때 2초를 넘어 지휘에 물었다",
+      "error_message": "첫 통과 판정: rule-records.test.ts 「부른 번호가 없는 거절 줄과 1초 뒤의 막힌 결과」 둘 실패. 준비 코드의 글에 막힌 결과의 머리가 없었다. 준비 코드만 고쳤다"
     }
   ]
 }
