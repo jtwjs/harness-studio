@@ -25,7 +25,7 @@ import {
 } from "./model/range-records.ts";
 import { buildWorkStages } from "./model/work-stages.ts";
 import {
-  findParentBranches,
+  findOwnAndParentBranches,
   findRelatedBranches,
   placeWorks,
   readWorkKey,
@@ -498,7 +498,7 @@ export const createDayReader = (settings: Settings) => {
     return files.filter(({ session }) => sessions.has(session));
   };
 
-  /** `dayFiles`에 없으면서, 거기 든 행동의 작업을 정하는 행동이 든 세션이다. */
+  /** `dayFiles`에 없으면서, 거기 든 행동의 작업을 정하거나 같은 브랜치에서 한 행동이 든 세션이다. */
   const findOtherDeciding = (
     { files }: Project,
     dayFiles: SessionFile[],
@@ -506,14 +506,14 @@ export const createDayReader = (settings: Settings) => {
   ): SessionFile[] => {
     const lookup = createSessionLookup(index, files);
     const daySessions = new Set(dayFiles.map(({ session }) => session));
-    const parents = findParentBranches({
+    const branches = findOwnAndParentBranches({
       own: lookup.branches
         .filter(({ session }) => daySessions.has(session))
         .map(({ branch }) => branch),
       baseBranches,
     });
     const deciding = lookup.withCopies(
-      new Set([...daySessions, ...lookup.sessionsOn(parents)]),
+      new Set([...daySessions, ...lookup.sessionsOn(branches)]),
     );
 
     return files.filter(
@@ -521,7 +521,7 @@ export const createDayReader = (settings: Settings) => {
     );
   };
 
-  /** `fromMs`부터의 행동이 든 세션과, 그 행동의 작업을 정하는 그 앞의 세션이다. */
+  /** `fromMs`부터의 행동이 든 세션과, 그 행동의 작업을 정하거나 같은 브랜치에서 일한 그 앞의 세션이다. */
   const readDayAgents = async (
     project: Project,
     fromMs: number,
