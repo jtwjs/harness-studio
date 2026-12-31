@@ -52,7 +52,7 @@
 | `AttachedTooltip`(이미 그린 것에 다는 풍선) · `BlockTooltips`(네모의 풍선) | `Parts-light` · `Parts-dark` | `shared/ui/attached-tooltip/` · `pages/timeline/ui/block-tooltips/` |
 | `ActionBlock`(타임라인의 네모) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/action-block/` |
 | `BlockMark` · `MarkLines`(막힘 표시와 이어짐) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/block-mark/` · `pages/timeline/ui/mark-lines/` |
-| `LaneColumn`(단계 칸) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/lane-column/` |
+| `StageLanes`(단계 칸과 바닥의 자리) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/stage-lanes/` |
 | `WorkPicker` · `ZoomControl`(작업 고르기와 확대) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/work-picker/` · `pages/timeline/ui/zoom-control/` |
 | `ActionDetail` · `BlockChain`(상세 칸과 막힘의 이어짐) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/action-detail/` · `pages/timeline/ui/block-chain/` |
 | `ActionWork` · `StageEvidence`(한 일과 단계의 근거) | `Line-screen` | `pages/timeline/ui/action-work/` · `pages/timeline/ui/stage-evidence/` |

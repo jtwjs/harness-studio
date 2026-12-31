@@ -15,7 +15,6 @@ interface FoldableTextProps {
   isProse?: boolean;
 }
 
-/** 길면 화면의 세 줄까지만 보인다. */
 export const FoldableText = ({
   name,
   piece,

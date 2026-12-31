@@ -3,11 +3,13 @@ import { Navigate } from "@tanstack/react-router";
 
 import { dayAt, dayQueries } from "@/entities/day";
 import { AsyncBoundary } from "@/shared/ui/async-boundary";
+import { Button } from "@/shared/ui/button";
+import { Message } from "@/shared/ui/message";
 
+import { failureReason, isServerSilent } from "../../model/failure-reason";
 import { latestProject } from "../../model/latest-project";
 import type { TimelineSearch } from "../../model/timeline-search";
 import { EmptyProjects } from "../empty-projects";
-import { LoadFailure } from "../load-failure";
 import { OpenedProject } from "../opened-project";
 import { StageLanes } from "../stage-lanes";
 import { TimelineShell } from "../timeline-shell";
@@ -89,3 +91,19 @@ const ProjectScreen = ({ project, search }: TimelinePageProps) => {
     />
   );
 };
+
+interface LoadFailureProps {
+  /** 서버가 답은 했을 때의 제목이다. */
+  title: string;
+  error: Error;
+  onRetry: () => void;
+}
+
+const LoadFailure = ({ title, error, onRetry }: LoadFailureProps) => (
+  <Message
+    place="page"
+    title={isServerSilent(error) ? "서버에 닿지 못했다" : title}
+    lines={[failureReason(error)]}
+    action={<Button onClick={onRetry}>다시 시도</Button>}
+  />
+);

@@ -1,6 +1,7 @@
 import { formatClock, formatLength, toolWordOf } from "@/entities/day";
 import type { DayAction } from "@/shared/api";
 
+import { AGAIN_WORD } from "../config/timeline.ts";
 import type { ActionSpan } from "./action-spans";
 
 export type ActionWords = {
@@ -22,13 +23,14 @@ const runWords = (
     : `돈 시간 ${formatLength(runEndMs - startMs)}`;
 };
 
+export const actionTitle = ({ tool, targetName }: DayAction): string =>
+  [toolWordOf(tool), targetName].filter((word) => word !== null).join(" ");
+
 export const actionWords = (
   action: DayAction,
   span: ActionSpan,
 ): ActionWords => ({
-  title: [toolWordOf(action.tool), action.targetName]
-    .filter((word) => word !== null)
-    .join(" "),
+  title: actionTitle(action),
   clock: formatClock(span.startMs),
   run: runWords(action, span),
   blocks: [...Map.groupBy(action.blocks, ({ hook }) => hook)].map(
@@ -40,8 +42,6 @@ export const actionWords = (
       }),
   ),
 });
-
-export const AGAIN_WORD = "또 막힘";
 
 /** 이름이 빈 글자면 어느 훅인지 모르는 것이다. */
 export const hookWord = (hook: string) => (hook === "" ? "훅 모름" : hook);

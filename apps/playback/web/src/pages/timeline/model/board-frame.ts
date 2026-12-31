@@ -51,7 +51,6 @@ export const frameBoard = ({
   return { viewport, view: viewport.openAt(centerMs, lengthMs), viewX };
 };
 
-/** 하루 전체를 작은 지도의 폭에 맞춘다. */
 export const frameMap = (board: DayBoard, viewX: number): BoardFrame => {
   const viewport = createViewport({
     spans: board.actions.map(({ span }) => span),
@@ -66,7 +65,6 @@ export const frameMap = (board: DayBoard, viewX: number): BoardFrame => {
 /** 주소에 담으며 생긴 밀리초의 오차로 앞의 분을 쓰지 않게 한다. */
 const wholeSecond = (ms: number) => Math.round(ms / 1000) * 1000;
 
-/** 보이는 처음과 끝이다. */
 export const visibleSpan = ({
   viewport,
   view,
@@ -81,7 +79,6 @@ export const visibleSpan = ({
   };
 };
 
-/** 보이는 처음과 끝에서 하루를 벗어난 때를 뺀 것이다. */
 export const visibleInDay = (frame: BoardFrame): TimeSpan => {
   const { startMs, endMs } = visibleSpan(frame);
   const day = frame.viewport.scaleOf(frame.view);

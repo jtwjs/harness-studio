@@ -18,3 +18,13 @@ export const SEAM_X = 104;
 
 /** 때에 맞출 때 끝에 비우는 폭이다. 끝의 표시가 잘리지 않는다. */
 export const FIT_EDGE_X = 12;
+
+/** 주소의 `work`가 이 값이면 모든 작업을 고른 것이다. */
+export const ALL_WORKS = "all";
+
+/** 바닥의 DOM id다. 상세 칸을 닫을 때 초점이 돌아갈 자리를 찾는다. */
+export const FLOOR_ID = "timeline-floor";
+
+export const AGAIN_WORD = "또 막힘";
+
+export const FOLDED_LINES = 3;

@@ -1,13 +1,14 @@
 import { formatClock } from "@/entities/day";
 
+import { MARK_PAIR_GAP_X } from "../config/mark-sizes.ts";
+import { AGAIN_WORD } from "../config/timeline.ts";
 import { type MarkGroup, placeMarks } from "../lib/block-marks.ts";
 import { linkMarks } from "../lib/link-path.ts";
-import { AGAIN_WORD, hookWord, markWords } from "./action-words";
+import { hookWord, markWords } from "./action-words";
 import type { BoardAction } from "./day-board.ts";
 import type { BoardWindow } from "./board-window.ts";
 
 const MARK_X = 13;
-export const MARK_PAIR_GAP_X = 22;
 /** 네모의 왼쪽 끝에서 띄워, 가장 좁은 네모에도 닿는다. */
 const MARK_INSET_X = 1;
 const MARK_ABOVE_Y = 7;

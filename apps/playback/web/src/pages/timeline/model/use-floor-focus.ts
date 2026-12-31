@@ -1,11 +1,10 @@
 import { useEffect, useEffectEvent } from "react";
 
-import { FLOOR_ID } from "../lib/block-id.ts";
+import { FLOOR_ID } from "../config/timeline.ts";
 
 interface FloorFocusOptions {
   /** 이어짐 칸으로 연 날이다. */
   isAsked: boolean;
-  /** 바닥이 그려졌다. */
   hasFloor: boolean;
   onFocus: () => void;
 }

@@ -10,7 +10,8 @@ import { formatClock } from "@/entities/day";
 import { cn } from "@/shared/lib/cn";
 import { Button } from "@/shared/ui/button";
 
-import { blockId, FLOOR_ID } from "../../lib/block-id";
+import { FLOOR_ID } from "../../config/timeline";
+import { blockId } from "../../lib/block-id";
 import type { LaneStack } from "../../lib/lane-stack";
 import type { BoardFrame } from "../../model/board-frame";
 import { isMoveKey } from "../../model/board-keys";
@@ -18,8 +19,9 @@ import type { LaneCounts } from "../../model/stage-lanes";
 import { useBoardDrag } from "../../model/use-board-drag";
 import { type FollowedWork, useFollowEnd } from "../../model/use-follow-end";
 import { useLitWork } from "../../model/use-lit-work";
-import { DayRows } from "../day-frame";
-import { MapPlace, MiniMap } from "../mini-map";
+import { DayRows } from "../day-rows";
+import { MapPlace } from "../map-place";
+import { MiniMap } from "../mini-map";
 import { StageLanes } from "../stage-lanes";
 
 interface MovingBoardProps {
@@ -38,13 +40,10 @@ interface MovingBoardProps {
   floorLabel: string;
   /** 바닥에 초점이 있을 때 읽을 행동이다. */
   currentCall: string | undefined;
-  /** `currentCall`의 작업이다. */
   currentWork: string | null;
   followed: FollowedWork;
   scrollerRef: Ref<HTMLDivElement>;
-  /** 폭을 잴 자리에 붙인다. */
   measureRef: Ref<HTMLDivElement>;
-  /** 작은 지도의 폭을 잴 자리에 붙인다. */
   measureMapRef: Ref<HTMLDivElement>;
   ruler: ReactNode;
   /** 끌어도 옮기지 않는다. */
@@ -54,9 +53,7 @@ interface MovingBoardProps {
   mapPicture: ReactNode;
   onRedraw: (centerMs: number) => void;
   onSettle: (centerMs: number) => void;
-  /** 화살표를 눌렀다. */
   onMoveKey: (key: string) => void;
-  /** Enter를 눌렀다. */
   onOpenKey: () => void;
 }
 

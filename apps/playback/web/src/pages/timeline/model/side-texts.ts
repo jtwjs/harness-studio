@@ -1,13 +1,14 @@
+import {
+  MARK_PAIR_GAP_X,
+  SIDE_TEXT_RAISE_Y,
+  SIDE_TEXT_X,
+} from "../config/mark-sizes.ts";
 import { textX } from "../lib/block-label.ts";
 import { BLOCK_Y } from "../lib/lane-stack.ts";
 import type { BoardBlock } from "./board-blocks.ts";
 import type { BoardMade } from "./board-made.ts";
-import { type BoardMark, MARK_PAIR_GAP_X } from "./board-marks.ts";
+import type { BoardMark } from "./board-marks.ts";
 
-/** 표시의 가운데에서 옆의 글까지다. */
-export const SIDE_TEXT_X = 13;
-/** 이어지는 선이 글을 지나지 않게 올리는 높이다. */
-export const SIDE_TEXT_RAISE_Y = 9;
 const TEXT_Y = 14;
 const TEXT_END_X = 2;
 const MARK_REACH = 8;
@@ -66,7 +67,6 @@ const labelAreas = ({
   ];
 };
 
-/** 다른 표시나 네모의 글과 겹치는 글을 뺀다. */
 export const fitSideTexts = (
   marks: BoardMark[],
   { blocks, made }: { blocks: BoardBlock[]; made: BoardMade[] },

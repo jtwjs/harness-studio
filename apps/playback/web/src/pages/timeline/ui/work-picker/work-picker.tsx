@@ -3,9 +3,9 @@ import { ChevronDown } from "lucide-react";
 import { formatClock, formatMoment } from "@/entities/day";
 import { RadioMenu } from "@/shared/ui/menu";
 
+import { ALL_WORKS } from "../../config/timeline";
 import type { TimeSpan } from "../../lib/time-scale";
 import type { DayWork } from "../../model/day-works";
-import { ALL_WORKS } from "../../model/timeline-search";
 
 const ALL_WORKS_NAME = "모든 작업";
 const HALF =

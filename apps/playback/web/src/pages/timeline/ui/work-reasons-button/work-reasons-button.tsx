@@ -26,23 +26,9 @@ export const WorkReasonsButton = ({
   <AsyncBoundary
     key={workKey}
     pendingFallback={<ButtonRoom />}
-    rejectedFallback={({ error, reset }) => {
-      const words = `할 일과 이유를 받지 못했다. ${failureReason(error)}`;
-
-      return (
-        <div
-          role="status"
-          className="flex min-w-0 items-center gap-1 text-label text-ink-mute"
-        >
-          <Tooltip side="bottom" content={<p className="max-w-80">{words}</p>}>
-            <span className="truncate">{words}</span>
-          </Tooltip>
-          <LinkButton onClick={reset} className="shrink-0">
-            다시 시도
-          </LinkButton>
-        </div>
-      );
-    }}
+    rejectedFallback={({ error, reset }) => (
+      <ReasonsFailure error={error} onRetry={reset} />
+    )}
   >
     <ReceivedButton
       project={project}
@@ -70,6 +56,29 @@ const ReceivedButton = ({
     >
       {isOpen ? CLOSE_WORDS : OPEN_WORDS}
     </LinkButton>
+  );
+};
+
+interface ReasonsFailureProps {
+  error: Error;
+  onRetry: () => void;
+}
+
+const ReasonsFailure = ({ error, onRetry }: ReasonsFailureProps) => {
+  const words = `할 일과 이유를 받지 못했다. ${failureReason(error)}`;
+
+  return (
+    <div
+      role="status"
+      className="flex min-w-0 items-center gap-1 text-label text-ink-mute"
+    >
+      <Tooltip side="bottom" content={<p className="max-w-80">{words}</p>}>
+        <span className="truncate">{words}</span>
+      </Tooltip>
+      <LinkButton onClick={onRetry} className="shrink-0">
+        다시 시도
+      </LinkButton>
+    </div>
   );
 };
 

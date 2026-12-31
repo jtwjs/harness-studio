@@ -2,7 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { formatClockSeconds, toolWordOf } from "@/entities/day";
+import { formatClockSeconds } from "@/entities/day";
 import { ruleQueries } from "@/entities/rule";
 import type { DayAction, DayResponse } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
@@ -10,8 +10,9 @@ import { IconButton } from "@/shared/ui/icon-button";
 import { NoValue } from "@/shared/ui/no-value";
 import { Skeleton } from "@/shared/ui/skeleton";
 
-import { hookWord } from "../../model/action-words";
+import { actionTitle, hookWord } from "../../model/action-words";
 import {
+  blockedBefore,
   chainOf,
   type ChainStep,
   isSameHookAgain,
@@ -180,13 +181,9 @@ const StepBody = ({
     return <BlockedBody action={action} isOpened={action === opened} />;
   }
 
-  const before = steps.findLast(
-    (own) => own.kind !== "instruction" && own.action.nextCall === action.call,
-  );
+  const before = blockedBefore(steps, action);
 
-  return before && before.kind !== "instruction" ? (
-    <EndBody action={action} blockedCall={before.action.call} />
-  ) : null;
+  return before ? <EndBody action={action} blockedCall={before.call} /> : null;
 };
 
 const BlockedBody = ({
@@ -257,9 +254,7 @@ const EndBody = ({
       text={
         data && !("none" in data.next)
           ? sourceLine(data.next)
-          : [toolWordOf(action.tool), action.targetName]
-              .filter((word) => word !== null)
-              .join(" ")
+          : actionTitle(action)
       }
     />
   );

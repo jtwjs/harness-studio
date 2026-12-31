@@ -117,7 +117,6 @@ export const placeBlocks = (
   return withHits(near).toSorted((one, other) => one.x - other.x);
 };
 
-/** 고르지 않은 작업의 선은 긋지 않는다. */
 export const placeLinks = (
   actions: BoardAction[],
   instructions: DayResponse["instructions"],
@@ -155,7 +154,6 @@ export const placeLinks = (
   });
 };
 
-/** 깃발에서 그 지시로 시작한 행동까지다. 고르지 않은 작업의 선은 긋지 않는다. */
 export const placeInstructionLinks = (
   actions: BoardAction[],
   instructions: DayResponse["instructions"],

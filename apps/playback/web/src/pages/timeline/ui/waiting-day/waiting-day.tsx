@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 
-import { DayRows } from "../day-frame";
-import { MapPlace } from "../mini-map";
+import { DayRows } from "../day-rows";
+import { MapPlace } from "../map-place";
 import { StageLanes } from "../stage-lanes";
 
 interface WaitingDayProps {

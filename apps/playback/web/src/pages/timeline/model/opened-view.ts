@@ -1,7 +1,8 @@
 import type { DayResponse } from "@/shared/api";
 
+import { ALL_WORKS } from "../config/timeline.ts";
 import { firstView } from "./first-view.ts";
-import { ALL_WORKS, type TimelineSearch } from "./timeline-search.ts";
+import type { TimelineSearch } from "./timeline-search.ts";
 
 export type OpenedView = {
   /** 모든 작업을 골랐으면 `null`이다. */

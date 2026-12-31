@@ -1,5 +1,7 @@
 import type { SceneSourceResponse } from "@/shared/api";
 
+import { FOLDED_LINES } from "../config/timeline.ts";
+
 export type ActionSource = SceneSourceResponse["blocked"];
 export type Piece = Extract<ActionSource, { kind: "command" }>["command"];
 type ReadRange = Extract<ActionSource, { kind: "path" }>["range"];
@@ -13,7 +15,6 @@ export const cutNoteOf = ({ text, length, cut }: Piece): string | undefined =>
 
 export const sizeOf = ({ length }: Piece): string => letterCount(length);
 
-export const FOLDED_LINES = 3;
 /** 400px 상세 칸의 한 줄에 드는 고정폭 글자의 수다. */
 const LINE_LETTERS = 36;
 

@@ -1,7 +1,6 @@
+import { CELL_X, DAY_X, GAP_X } from "../config/day-strip.ts";
 import { shiftDay } from "./calendar-day.ts";
 
-const CELL_X = 11;
-const GAP_X = 3;
 /** 꺾쇠 둘과 그 옆의 틈이 차지하는 폭이다. */
 const SIDES_X = 50;
 const MOST_DAYS = 30;
@@ -9,9 +8,6 @@ const WEEK = 7;
 const DAY_MS = 24 * 60 * 60_000;
 /** 날짜의 글자 하나가 이 수의 칸 안에 있는 다른 글자와 겹친다. */
 const LABEL_CELLS = 4;
-
-/** 이웃한 두 칸의 왼쪽 끝 사이다. */
-export const DAY_X = CELL_X + GAP_X;
 
 interface StripDaysOptions {
   today: string;

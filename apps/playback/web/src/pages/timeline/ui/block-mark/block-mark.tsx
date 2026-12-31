@@ -1,8 +1,12 @@
 import { cn } from "@/shared/lib/cn";
 import { Tooltip } from "@/shared/ui/tooltip";
 
-import { type BoardMark, MARK_PAIR_GAP_X } from "../../model/board-marks";
-import { SIDE_TEXT_RAISE_Y, SIDE_TEXT_X } from "../../model/side-texts";
+import {
+  MARK_PAIR_GAP_X,
+  SIDE_TEXT_RAISE_Y,
+  SIDE_TEXT_X,
+} from "../../config/mark-sizes";
+import type { BoardMark } from "../../model/board-marks";
 
 const HIT = 24;
 const CENTER = HIT / 2;

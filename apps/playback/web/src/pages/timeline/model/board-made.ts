@@ -1,11 +1,12 @@
 import { formatClock } from "@/entities/day";
 import type { DayAction } from "@/shared/api";
 
+import { STAGE_LANES } from "../config/stage-lanes.ts";
 import { textX } from "../lib/block-label.ts";
 import { gatherMarks, placeLevels } from "../lib/block-marks.ts";
 import type { BoardWindow } from "./board-window.ts";
 import type { DayBoard } from "./day-board.ts";
-import { STAGE_LANES, type StageLane } from "./stage-lanes.ts";
+import type { StageLane } from "./stage-lanes.ts";
 
 type MadeKey = DayAction["made"][number];
 

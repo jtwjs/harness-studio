@@ -1,8 +1,9 @@
+import { STAGE_LANES } from "../config/stage-lanes.ts";
 import { type MapBar, type MapSpan, layMapRow } from "../lib/map-layout.ts";
 import { placeTicks, type TimeTick } from "../lib/time-ticks.ts";
 import type { BoardFrame } from "./board-frame.ts";
 import type { BoardAction, DayBoard } from "./day-board.ts";
-import { STAGE_LANES, type StageLane } from "./stage-lanes.ts";
+import type { StageLane } from "./stage-lanes.ts";
 
 const TICK_X = 48;
 

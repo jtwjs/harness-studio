@@ -30,7 +30,6 @@ const PieceText = ({ piece, label }: PieceTextProps) => (
   />
 );
 
-/** 행동의 원문이다. 다 펼칠 수 있다. */
 export const SourceAction = ({ source }: { source: ActionSource }) => {
   const tool = toolWordOf(source.tool);
 

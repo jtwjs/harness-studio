@@ -1,7 +1,7 @@
 import { useChangeEvents } from "@/entities/day";
 import type { DayAction } from "@/shared/api";
 
-import { FLOOR_ID } from "../../lib/block-id";
+import { FLOOR_ID } from "../../config/timeline";
 import type { Project } from "../../model/latest-project";
 import type { TimelineSearch } from "../../model/timeline-search";
 import { useOpenedDay } from "../../model/use-opened-day";

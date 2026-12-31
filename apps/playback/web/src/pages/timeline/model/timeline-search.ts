@@ -1,7 +1,6 @@
 import { z } from "zod";
 
-/** 주소의 `work`가 이 값이면 모든 작업을 고른 것이다. */
-export const ALL_WORKS = "all";
+import { ALL_WORKS } from "../config/timeline.ts";
 
 const id = z.string().min(1).optional().catch(undefined);
 const milliseconds = z.coerce.number().int().positive();
@@ -26,3 +25,7 @@ export const parseTimelineSearch = (
 
   return { day, work, action, at, span };
 };
+
+/** 모든 작업을 골랐거나 주소에 작업이 없으면 `null`이다. */
+export const addressWork = ({ work }: TimelineSearch): string | null =>
+  work === undefined || work === ALL_WORKS ? null : work;

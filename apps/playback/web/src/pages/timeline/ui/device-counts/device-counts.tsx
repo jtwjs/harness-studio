@@ -4,7 +4,11 @@ import type { DayResponse } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { Tooltip } from "@/shared/ui/tooltip";
 
-import { countDay, countViolations } from "../../model/count-day";
+import {
+  countDay,
+  countUnknownWork,
+  countViolations,
+} from "../../model/count-day";
 
 interface DeviceCountsProps {
   day: DayResponse;
@@ -16,7 +20,7 @@ export const DeviceCounts = ({
   day: { actions, violations },
   workKey,
 }: DeviceCountsProps) => {
-  const unknownWork = violations.filter(({ work }) => work === null).length;
+  const unknownWork = countUnknownWork(violations);
 
   return (
     <div className="flex shrink-0 items-center gap-3">
@@ -47,7 +51,6 @@ export const DeviceCounts = ({
 
 interface DeviceCountProps {
   name: string;
-  /** 풍선에서 이름의 아래에 쓴다. */
   note?: string;
   /** 16px 칸에 그리는 장치의 표시다. */
   sign: ReactNode;

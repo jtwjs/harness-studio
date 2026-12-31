@@ -1,7 +1,6 @@
 import { useState } from "react";
 
 interface CurrentActionOptions {
-  /** 고른 행동이다. */
   selectedCall: string | undefined;
   workKey: string | null;
 }

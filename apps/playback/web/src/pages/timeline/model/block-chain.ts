@@ -102,6 +102,14 @@ export const isSameHookAgain = (one: ChainStep, next: ChainStep): boolean =>
       again && one.action.blocks.some((block) => block.hook === hook),
   );
 
+export const blockedBefore = (
+  steps: ChainStep[],
+  { call }: DayAction,
+): DayAction | undefined =>
+  steps
+    .flatMap((step) => (step.kind === "instruction" ? [] : [step.action]))
+    .findLast(({ nextCall }) => nextCall === call);
+
 /** 그 작업의 막힌 행동 가운데 몇째인지다. */
 export const placeInWork = (
   actions: DayAction[],

@@ -3,7 +3,6 @@ import { useEffect, useEffectEvent, useState } from "react";
 import { followEnd, isShown } from "./follow-end.ts";
 import { type BoardFrame, visibleSpan } from "./board-frame.ts";
 
-/** 끝을 따라갈 행동들이다. */
 export type FollowedWork = {
   /** 모든 작업을 골랐으면 `null`이다. */
   workKey: string | null;
@@ -15,7 +14,6 @@ interface FollowEndOptions {
   work: FollowedWork;
   /** 바닥의 폭을 재기 전이면 `null`이다. */
   frame: BoardFrame | null;
-  /** 끄는 중이다. */
   isMoving: boolean;
   onFollow: (lastMs: number) => void;
 }

@@ -20,19 +20,12 @@ const KEY_DIRECTIONS: Partial<Record<string, number>> = {
   ArrowRight: -1,
 };
 
-export const MapPlace = ({ children }: { children: ReactNode }) => (
-  <div className="w-full min-w-0 py-1.75 @one-row:ml-auto @one-row:w-auto @one-row:max-w-140 @one-row:flex-1">
-    {children}
-  </div>
-);
-
 interface MiniMapProps {
   /** 바닥이 지금 보이는 곳이다. 폭을 재기 전이면 `null`이다. */
   frame: BoardFrame | null;
   /** 지도의 폭을 재기 전이면 `null`이다. */
   map: BoardFrame | null;
   isMoving: boolean;
-  /** 폭을 잴 자리에 붙인다. */
   measureRef: Ref<HTMLDivElement>;
   /** 창을 끄는 손잡이다. */
   windowHandlers: DOMAttributes<HTMLElement>;
@@ -101,7 +94,6 @@ interface MapWindowProps {
   map: BoardFrame;
   isMoving: boolean;
   handlers: DOMAttributes<HTMLElement>;
-  /** 창의 바탕과 테 사이에 그린다. */
   children: ReactNode;
 }
 

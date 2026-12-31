@@ -4,7 +4,6 @@ import { type ReactNode, useState } from "react";
 import { Dialog } from "@/shared/ui/dialog";
 
 import type { ReadFolders } from "../../model/read-folders";
-import { FolderList } from "../folder-list";
 import { RailButton } from "../rail-button";
 import { UnreadFolderList } from "../unread-folder-list";
 
@@ -49,3 +48,19 @@ export const FolderDialog = ({ folders, children }: FolderDialogProps) => {
     </>
   );
 };
+
+const FolderList = ({ items, note }: Pick<ReadFolders, "items" | "note">) => (
+  <div className="flex flex-col gap-2">
+    <ul className="flex flex-col gap-2">
+      {items.map(({ name, path }) => (
+        <li key={name}>
+          <div className="text-label">{name}</div>
+          <div className="font-mono text-value-small wrap-anywhere text-ink-mute">
+            {path}
+          </div>
+        </li>
+      ))}
+    </ul>
+    {note && <p className="text-label font-normal text-ink-mute">{note}</p>}
+  </div>
+);

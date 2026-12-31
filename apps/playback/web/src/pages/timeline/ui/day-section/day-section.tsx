@@ -12,7 +12,7 @@ import type { TimelineSearch } from "../../model/timeline-search";
 import { useFloorFocus } from "../../model/use-floor-focus";
 import { useTimelineAddress } from "../../model/use-timeline-address";
 import type { NextDay, WorkDays } from "../../model/work-days";
-import { DayRows } from "../day-frame";
+import { DayRows } from "../day-rows";
 import { StageBoard } from "../stage-board";
 import { StageLanes } from "../stage-lanes";
 import { WaitingDay } from "../waiting-day";

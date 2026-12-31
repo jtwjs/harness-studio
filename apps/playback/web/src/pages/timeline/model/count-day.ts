@@ -45,6 +45,10 @@ export const countInstructions = (
     ? instructions.length
     : instructions.filter(({ work }) => work === workKey).length;
 
+export const countUnknownWork = (
+  violations: DayResponse["violations"],
+): number => violations.filter(({ work }) => work === null).length;
+
 /** `workKey`가 `null`이면 작업을 모르는 위반까지 센다. */
 export const countViolations = (
   violations: DayResponse["violations"],

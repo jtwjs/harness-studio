@@ -1,6 +1,6 @@
 import type { WorkStagesResponse } from "@/shared/api";
 
-import { STAGE_LANES } from "./stage-lanes.ts";
+import { STAGE_LANES } from "../config/stage-lanes.ts";
 
 type StageStart = WorkStagesResponse["starts"][number];
 

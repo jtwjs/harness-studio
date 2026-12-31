@@ -1,16 +1,7 @@
 import type { DayAction, DayResponse } from "@/shared/api";
 
+import type { STAGE_LANES } from "../config/stage-lanes.ts";
 import { countDay, countInstructions, countViolations } from "./count-day.ts";
-
-export const STAGE_LANES = [
-  "design",
-  "plan",
-  "implement",
-  "review",
-  "retro",
-  "wrap-up",
-  "unknown",
-] as const satisfies DayAction["stage"][];
 
 export type StageLane = (typeof STAGE_LANES)[number];
 

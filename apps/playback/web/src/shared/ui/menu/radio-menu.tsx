@@ -10,7 +10,6 @@ interface RadioMenuProps {
   onSelect: (id: string) => void;
 }
 
-/** 하나만 고르고, 고르면 닫힌다. */
 export const RadioMenu = ({
   trigger,
   items,

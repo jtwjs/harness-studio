@@ -4,7 +4,9 @@ import { formatClock } from "@/entities/day";
 import type { DayResponse } from "@/shared/api";
 import { useElementWidth } from "@/shared/model/element-width";
 
+import { STAGE_LANES } from "../../config/stage-lanes";
 import { STAGE_TONES, UNRECORDED_TONE } from "../../config/stage-tones";
+import { ALL_WORKS } from "../../config/timeline";
 import type { LaneStack } from "../../lib/lane-stack";
 import type { TimelineView } from "../../lib/view-window";
 import {
@@ -20,14 +22,19 @@ import {
   type RunningEnd,
   placeScene,
 } from "../../model/board-scene";
-import { type BoardAction, layDay, nearestAction } from "../../model/day-board";
+import {
+  type BoardAction,
+  layDay,
+  listStarts,
+  nearestAction,
+} from "../../model/day-board";
 import { moveBy } from "../../model/board-keys";
 import { seamSides } from "../../model/board-seams";
 import { listWorks } from "../../model/day-works";
 import { placeMap } from "../../model/map-scene";
-import { countLanes, STAGE_LANES } from "../../model/stage-lanes";
+import { countLanes } from "../../model/stage-lanes";
 import type { OpenedView } from "../../model/opened-view";
-import { ALL_WORKS, type TimelineSearch } from "../../model/timeline-search";
+import type { TimelineSearch } from "../../model/timeline-search";
 import { useCurrentAction } from "../../model/use-current-action";
 import { useKeptLength } from "../../model/use-kept-length";
 import { useOpenedScroll } from "../../model/use-opened-scroll";
@@ -161,7 +168,6 @@ export const StageBoard = ({
   };
   const selectAction = (call: string) =>
     frame && onViewChange({ ...addressOf(frame.view), action: call });
-  /** 화면 밖의 행동이면 그 때로 옮긴다. */
   const showAction = ({ action, span }: BoardAction, isOpen: boolean) => {
     if (!frame) return;
 
@@ -228,9 +234,7 @@ export const StageBoard = ({
       currentWork={current?.action.work ?? null}
       followed={{
         workKey,
-        starts: board.actions
-          .filter(({ action }) => workKey === null || action.work === workKey)
-          .map(({ span }) => span.startMs),
+        starts: listStarts(board, workKey),
         hasSelected: search.action !== undefined,
       }}
       scrollerRef={scrollerRef}

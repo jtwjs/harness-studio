@@ -1,20 +1,10 @@
-import { formatClock } from "@/entities/day";
 import { cn } from "@/shared/lib/cn";
 
 import type { TimeTick } from "../../lib/time-ticks";
 import type { BoardFold } from "../../model/board-scene";
 import type { BoardSeam } from "../../model/board-seams";
 import { shortDay } from "../../model/calendar-day";
-
-const MINUTE_MS = 60_000;
-
-const clockOf = (atMs: number) => {
-  const seconds = Math.floor((atMs % MINUTE_MS) / 1000);
-
-  return seconds === 0
-    ? formatClock(atMs)
-    : `${formatClock(atMs)}:${String(seconds).padStart(2, "0")}`;
-};
+import { tickClock } from "../../model/tick-clock";
 
 interface TimeRulerProps {
   ticks: TimeTick[];
@@ -33,7 +23,7 @@ export const TimeRuler = ({ ticks, folds, seams }: TimeRulerProps) => (
         )}
         style={{ left: x }}
       >
-        {clockOf(atMs)}
+        {tickClock(atMs)}
       </span>
     ))}
     {folds.map(({ startMs, length, x, widthX }) => (

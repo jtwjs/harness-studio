@@ -1,15 +1,11 @@
 import type { DayAction, DayResponse } from "@/shared/api";
 
+import { STAGE_LANES } from "../config/stage-lanes.ts";
 import { assignRows } from "../lib/lane-rows.ts";
 import { blockTopY, type LaneStack, stackLanes } from "../lib/lane-stack.ts";
 import { type ActionSpan, spanActions } from "./action-spans.ts";
 import type { OpenedView } from "./opened-view.ts";
-import {
-  type LaneCounts,
-  laneOf,
-  STAGE_LANES,
-  type StageLane,
-} from "./stage-lanes.ts";
+import { type LaneCounts, laneOf, type StageLane } from "./stage-lanes.ts";
 
 const STAGE_MIN_ROWS = 2;
 
@@ -76,15 +72,22 @@ export const layDay = (
   };
 };
 
+const inWork = ({ actions }: DayBoard, workKey: string | null) =>
+  actions.filter(({ action }) => workKey === null || action.work === workKey);
+
+/** `workKey`가 `null`이면 모든 작업의 것이다. */
+export const listStarts = (board: DayBoard, workKey: string | null): number[] =>
+  inWork(board, workKey).map(({ span }) => span.startMs);
+
 /** 고른 작업에서 `centerMs`에 가장 가까운 행동이다. 그런 행동이 없으면 `null`이다. */
 export const nearestAction = (
-  { actions }: DayBoard,
+  board: DayBoard,
   { workKey, centerMs }: OpenedView,
 ): BoardAction | null => {
   const awayMs = ({ span }: BoardAction) => Math.abs(span.startMs - centerMs);
-  const [nearest] = actions
-    .filter(({ action }) => workKey === null || action.work === workKey)
-    .toSorted((one, other) => awayMs(one) - awayMs(other));
+  const [nearest] = inWork(board, workKey).toSorted(
+    (one, other) => awayMs(one) - awayMs(other),
+  );
 
   return nearest ?? null;
 };

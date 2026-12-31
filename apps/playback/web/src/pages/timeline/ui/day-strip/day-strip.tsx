@@ -2,7 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { type KeyboardEvent, type MouseEvent, useState } from "react";
 
-import { type ActivityLevel, activityLevel, dayQueries } from "@/entities/day";
+import { type ActivityLevel, dayQueries } from "@/entities/day";
 import { cn } from "@/shared/lib/cn";
 import { useElementWidth } from "@/shared/model/element-width";
 import { AsyncBoundary } from "@/shared/ui/async-boundary";
@@ -10,9 +10,10 @@ import { IconButton } from "@/shared/ui/icon-button";
 import { LinkButton } from "@/shared/ui/link-button";
 import { Tooltip } from "@/shared/ui/tooltip";
 
+import { DAY_X } from "../../config/day-strip";
 import { shortDay } from "../../model/calendar-day";
+import { levelsOf } from "../../model/day-levels";
 import {
-  DAY_X,
   dayIndexAt,
   daysInWidth,
   labelIndexes,
@@ -187,22 +188,8 @@ interface CountedCellsProps {
 
 const CountedCells = ({ project, lastDay, days }: CountedCellsProps) => {
   const { data } = useSuspenseQuery(dayQueries.activity(project, lastDay));
-  const shown = data.days.filter(({ day }) => days.includes(day));
-  const counts = shown.map(({ actions }) => actions);
 
-  return (
-    <Cells
-      days={days}
-      levels={
-        new Map(
-          shown.map(({ day, actions }) => [
-            day,
-            activityLevel(actions, counts),
-          ]),
-        )
-      }
-    />
-  );
+  return <Cells days={days} levels={levelsOf(data.days, days)} />;
 };
 
 interface CellsProps {
