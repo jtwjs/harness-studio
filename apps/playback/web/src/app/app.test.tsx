@@ -570,6 +570,7 @@ describe("화면 위의 알림", () => {
 describe("머리 줄의 판 바꾸기", () => {
   afterEach(() => {
     localStorage.clear();
+    delete document.documentElement.dataset.theme;
   });
 
   it("누를 때마다 판이 바뀌고, 단추의 이름은 다음에 바뀔 판이다", async () => {
