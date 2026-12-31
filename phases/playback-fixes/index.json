@@ -35,15 +35,17 @@
     {
       "step": 5,
       "name": "parent-spacing",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 bc7fd47(새 테스트 없음). 구현 1e2c941. 테스트 무변경, 261개 통과"
     },
     {
       "step": 6,
       "name": "timeline-recheck",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "Aside로 327af4a와 1e2c941의 빌드를 같은 만든 기록으로 찍어 점마다 108쌍을 견줬다(밝은 판 40, 나머지는 어두운 판. 높이 300의 창 20 포함). 다른 곳은 하나다: 높이 300에서 「읽은 폴더 없음」을 맨 아래로 내리면 끝의 빈칸이 짧다(두 폭). 720의 「프로젝트 없음」은 날짜 칸이 50점까지 다를 때가 있고 다시 찍으면 같다. 상세를 다시 열 때 기다리는 모습 0프레임. 창으로 돌아온 뒤 원문 요청 수 그대로. 실제 기록 하루 30개 실패 0, 콘솔 오류 0, 가로 넘침 0"
     }
   ]
 }
