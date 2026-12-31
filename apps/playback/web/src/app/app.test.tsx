@@ -1475,7 +1475,7 @@ describe("고른 행동의 상세", () => {
   });
 
   describe("막히지 않은 행동인 경우", () => {
-    test("상세를 열 때마다 원문을 받아 한 일로 보이고, 올린 때에는 받지 않는다", async () => {
+    test("상세를 열면 원문을 받아 한 일로 보이고, 올린 때에는 받지 않는다", async () => {
       const asked: string[] = [];
       server.use(
         dayHandlers.everyActionSource(command("sample test --watch"), (call) =>
@@ -1500,14 +1500,6 @@ describe("고른 행동의 상세", () => {
         await within(detail).findByText("sample test --watch"),
       ).toBeDefined();
       expect(asked).toEqual(["list-07"]);
-
-      await press("닫기");
-      await waitFor(() => {
-        expect(document.body.textContent).not.toContain("sample test --watch");
-      });
-      await userEvent.click(block);
-      await within(await findDetail()).findByText("sample test --watch");
-      expect(asked).toEqual(["list-07", "list-07"]);
     });
 
     test("원문을 받지 못하면 까닭을 보이고, 다시 시도하면 보인다", async () => {
@@ -1627,7 +1619,112 @@ describe("고른 행동의 상세", () => {
     });
   });
 
+  describe.each([
+    ["막히지 않은 행동", "list-07", "sample run"],
+    ["막힌 행동", "list-08", "바꾼 파일을 하나씩 고른다"],
+  ])("%s의 원문을 받은 경우", (_, call, text) => {
+    test("상세를 닫았다 다시 열면 앞에 받은 글이 기다림 없이 보인다", async () => {
+      await within(await openDetail(call)).findByText(text);
+      server.use(
+        dayHandlers.silentActionSource(call),
+        ruleHandlers.silentSource(call),
+      );
+      await press("닫기");
+      await waitFor(() => {
+        expect(screen.queryByText(text)).toBeNull();
+      });
+      const block = await findBlock(call);
+      if (!block) throw new Error(`${call}의 네모가 없다`);
+      await userEvent.click(block);
+
+      expect(within(await findDetail()).getByText(text)).toBeDefined();
+    });
+
+    test("창으로 돌아오면 하루만 다시 받고 원문은 다시 받지 않는다", async () => {
+      let days = 0;
+      const asked: string[] = [];
+      server.use(
+        dayHandlers.changingDay("sample-shop", LAST_DAY, () => {
+          days += 1;
+
+          return sampleDay;
+        }),
+        dayHandlers.everyActionSource(command("sample run"), (own) =>
+          asked.push(own),
+        ),
+        ruleHandlers.source("list-08", firstSource, (own) => asked.push(own)),
+      );
+      const detail = await openDetail(call);
+      await within(detail).findByText(text);
+      expect(days).toBe(1);
+      act(() => {
+        window.dispatchEvent(new Event("focus"));
+      });
+      await waitFor(() => {
+        expect(days).toBe(2);
+      });
+      await act(() => new Promise<void>((done) => setTimeout(done, 50)));
+
+      expect(asked).toEqual([call]);
+      expect(within(detail).getByText(text)).toBeDefined();
+    });
+  });
+
   describe("막힌 행동의 원문을 받지 못한 경우", () => {
+    test("그 막힘의 자리에만 까닭을 보이고, 다시 시도하면 새 까닭이나 글로 바뀐다", async () => {
+      server.use(
+        ruleHandlers.unreachableSource("list-08"),
+        ruleHandlers.oddSource("list-08"),
+      );
+      const detail = await openDetail("list-09");
+      const chain = within(detail).getByRole("list", { name: "막힘의 이어짐" });
+      const [first, ...others] = within(chain).getAllByRole("listitem");
+      if (!first) throw new Error("이어짐의 첫 막힘이 없다");
+      const retry = () =>
+        userEvent.click(
+          within(first).getByRole("button", { name: "다시 시도" }),
+        );
+      const expectOthers = async () => {
+        await within(chain).findByText("모두 고르는 말은 쓸 수 없다");
+        expect(others.map(plainText).join("")).toContain("samplesavefilter.ts");
+        expect(plainText(detail)).toContain("이작업의막힘2/2");
+      };
+      await within(first).findByText("원문을 받지 못했다");
+      const unreachable = plainText(first);
+      await expectOthers();
+
+      await retry();
+      await waitFor(() => {
+        expect(plainText(first)).toContain("원문을받지못했다");
+        expect(plainText(first)).not.toBe(unreachable);
+      });
+      await expectOthers();
+
+      await retry();
+      expect(
+        await within(first).findByText("바꾼 파일을 하나씩 고른다"),
+      ).toBeDefined();
+      await expectOthers();
+    });
+
+    test("다시 시도하면 그 답으로 그리는 끝 행동도 명령으로 바뀐다", async () => {
+      server.use(ruleHandlers.failedSource("list-09"));
+      const detail = await openDetail("list-09");
+      const chain = within(detail).getByRole("list", { name: "막힘의 이어짐" });
+      await within(chain).findByText("원문을 받지 못했다");
+      const [end] = within(chain).getAllByRole("listitem").slice(-1);
+      if (!end) throw new Error("이어짐의 끝 행동이 없다");
+      expect(plainText(end)).toMatch(/통과명령$/);
+      expect(within(chain).getAllByRole("button")).toHaveLength(1);
+      await userEvent.click(
+        within(chain).getByRole("button", { name: "다시 시도" }),
+      );
+
+      expect(
+        await within(end).findByText("sample save filter.ts"),
+      ).toBeDefined();
+    });
+
     test("행동의 값은 그대로 두고 까닭을 보이고, 다시 시도하면 원문이 보인다", async () => {
       server.use(ruleHandlers.failedSource("list-08"));
       const detail = await openDetail("list-08");

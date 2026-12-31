@@ -420,6 +420,12 @@ export const dayHandlers = {
       unreadable,
       ONCE,
     ),
+  /** 끝까지 답하지 않는다. */
+  silentActionSource: (call: string) =>
+    http.get(
+      `/api/actions/${encodeURIComponent(call)}/source`,
+      () => new Promise<never>(() => undefined),
+    ),
   projects: (response: ProjectsResponse, onAsk = () => {}) =>
     http.get("/api/projects", () => {
       onAsk();
