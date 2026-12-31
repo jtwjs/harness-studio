@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "project-shell",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 e8d302e"
+      "summary": "테스트 e8d302e · 구현 c3bd081. 껍데기와 목록 받기를 app-shell로, 날짜 계산을 entities/day로 옮겼다. 판정 둘 0(263개). 화면은 브라우저로 안 봤다. 실제 환경 step에서 앞뒤를 견준다"
     },
     {
       "step": 2,
       "name": "split-screens",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 c3bd081 (TDD 아님: 빌드 출력이 판정한다)"
     },
     {
       "step": 3,

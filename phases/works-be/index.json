@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "share-range",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 c859f7a"
+      "summary": "테스트 c859f7a · 구현 e191717. 하루의 셈에서 때의 범위만 보는 부분을 readRange로 옮겼다. 판정 둘 0. 실제 기록의 하루 40개(행동 25,256)의 값이 옛 코드와 모두 같다"
     },
     {
       "step": 2,
       "name": "block-runs",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 64c1b77"
     },
     {
       "step": 3,
