@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, it } from "bun:test";
 import {
   callEvent,
   december,
@@ -13,6 +13,7 @@ import {
 } from "../../fixtures/session-events.ts";
 import type { Deny } from "../sources/rule-log.ts";
 import type { SessionEvent } from "../sources/session-log.ts";
+import { context } from "../test/bdd.ts";
 import { runBlocks } from "./block-runs.ts";
 import { readRange } from "./range-records.ts";
 
@@ -42,8 +43,8 @@ const callsAndEnds = (runs: ReturnType<typeof runsOf>) =>
   runs.map(({ hook, blocks, end }) => [hook, blocks.map((b) => b.call), end]);
 
 describe("막힌 행동을 잇는 줄", () => {
-  describe("같은 훅에 세 번 이어 막힌 뒤 통과한 경우", () => {
-    test("한 줄에 막힘 셋과 처음의 도구와 마지막 결과가 있다", () => {
+  context("같은 훅에 세 번 이어 막힌 뒤 통과한 경우", () => {
+    it("한 줄에 막힘 셋과 처음의 도구와 마지막 결과가 있다", () => {
       expect(
         runsOf(
           [
@@ -70,8 +71,8 @@ describe("막힌 행동을 잇는 줄", () => {
     });
   });
 
-  describe("한 메시지에서 같이 부른 둘이 막힌 경우", () => {
-    test("한 줄이고 막힘은 둘이다", () => {
+  context("한 메시지에서 같이 부른 둘이 막힌 경우", () => {
+    it("한 줄이고 막힘은 둘이다", () => {
       const same = { message: "msg-same" };
 
       expect(
@@ -91,8 +92,8 @@ describe("막힌 행동을 잇는 줄", () => {
     });
   });
 
-  describe("막힌 다음 행동이 다른 훅에 막힌 경우", () => {
-    test("앞줄은 다른 훅에 막힘으로 끝나고 다른 훅의 줄이 따로 있다", () => {
+  context("막힌 다음 행동이 다른 훅에 막힌 경우", () => {
+    it("앞줄은 다른 훅에 막힘으로 끝나고 다른 훅의 줄이 따로 있다", () => {
       expect(
         callsAndEnds(
           runsOf(
@@ -112,8 +113,8 @@ describe("막힌 행동을 잇는 줄", () => {
     });
   });
 
-  describe("막힌 뒤 한 번 통과하고 같은 훅에 다시 막힌 경우", () => {
-    test("잇지 않고 두 줄이다", () => {
+  context("막힌 뒤 한 번 통과하고 같은 훅에 다시 막힌 경우", () => {
+    it("잇지 않고 두 줄이다", () => {
       expect(
         callsAndEnds(
           runsOf(
@@ -134,8 +135,8 @@ describe("막힌 행동을 잇는 줄", () => {
     });
   });
 
-  describe("막힌 뒤 다음 행동이 없거나 그 결과가 아직 없는 경우", () => {
-    test("끝난 세션이면 없음이고, 도는 세션이면 도는 중이다", () => {
+  context("막힌 뒤 다음 행동이 없거나 그 결과가 아직 없는 경우", () => {
+    it("끝난 세션이면 없음이고, 도는 세션이면 도는 중이다", () => {
       const lastBlocked = refused("e-1", at(1));
       const denies = [deny("e-1", 1)];
 
@@ -154,8 +155,8 @@ describe("막힌 행동을 잇는 줄", () => {
     });
   });
 
-  describe("다음 행동의 결과가 없는 채로 세션이 끝난 경우", () => {
-    test("도는 중이 아니라 결과 기록이 없다고 낸다", () => {
+  context("다음 행동의 결과가 없는 채로 세션이 끝난 경우", () => {
+    it("도는 중이 아니라 결과 기록이 없다고 낸다", () => {
       expect(
         callsAndEnds(
           runsOf(
@@ -167,8 +168,8 @@ describe("막힌 행동을 잇는 줄", () => {
     });
   });
 
-  describe("이어 막히는 사이에 브랜치를 옮긴 경우", () => {
-    test("작업마다 한 줄이고 자기 막힘만 있다", () => {
+  context("이어 막히는 사이에 브랜치를 옮긴 경우", () => {
+    it("작업마다 한 줄이고 자기 막힘만 있다", () => {
       expect(
         runsOf(
           [

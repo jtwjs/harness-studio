@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, it } from "bun:test";
 import type { RuleRow } from "../contract.ts";
 import { orderRows } from "./rows.ts";
 
@@ -24,7 +24,7 @@ const row = (over: Partial<RuleRow>): RuleRow => ({
 });
 
 describe("목록의 처음 차례", () => {
-  test("상태의 차례로 놓고 같은 상태에서는 막은 횟수가 큰 것부터 놓는다", () => {
+  it("상태의 차례로 놓고 같은 상태에서는 막은 횟수가 큰 것부터 놓는다", () => {
     const rows = [
       row({
         kind: "hook-unknown",
@@ -61,7 +61,7 @@ describe("목록의 처음 차례", () => {
     expect(rows).toEqual(before);
   });
 
-  test("같은 상태의 글 규칙은 훅 뒤에 두고 어김이 많은 것부터 놓는다", () => {
+  it("같은 상태의 글 규칙은 훅 뒤에 두고 어김이 많은 것부터 놓는다", () => {
     const rule = (id: string, violated: number) =>
       row({
         kind: "rule",

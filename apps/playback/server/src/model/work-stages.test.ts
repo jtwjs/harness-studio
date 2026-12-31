@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, it } from "bun:test";
+import { context } from "../test/bdd.ts";
 import { buildWorkStages } from "./work-stages.ts";
 
 type Input = Parameters<typeof buildWorkStages>[0];
@@ -46,7 +47,7 @@ const hoursOf = (work: string, notes: Note[]) =>
   build(work, notes)?.starts.map((start) => new Date(start.at).getHours());
 
 describe("작업 하나의 날과 단계", () => {
-  test("그 작업의 행동이 있는 날마다 처음과 마지막 행동의 때를 낸다", () => {
+  it("그 작업의 행동이 있는 날마다 처음과 마지막 행동의 때를 낸다", () => {
     expect(build("t:sample-track")).toEqual({
       project: "sample-repo",
       work: "t:sample-track",
@@ -58,14 +59,14 @@ describe("작업 하나의 날과 단계", () => {
     });
   });
 
-  describe("그 작업의 행동이 없는 경우", () => {
-    test("단계 줄이 있어도 null이다", () => {
+  context("그 작업의 행동이 없는 경우", () => {
+    it("단계 줄이 있어도 null이다", () => {
       expect(build("t:gone", [note(9, { track: "gone" })])).toBeNull();
     });
   });
 
-  describe("같은 단계를 다시 시작했고 줄의 차례가 때와 다른 경우", () => {
-    test("줄마다 하나씩 때의 차례로, 할 일과 이유를 그대로 낸다", () => {
+  context("같은 단계를 다시 시작했고 줄의 차례가 때와 다른 경우", () => {
+    it("줄마다 하나씩 때의 차례로, 할 일과 이유를 그대로 낸다", () => {
       const starts = build("t:sample-track", [
         note(12, { todo: "할 일 없음", why: "이유 없음" }),
         note(9),
@@ -95,8 +96,8 @@ describe("작업 하나의 날과 단계", () => {
     });
   });
 
-  describe("여섯 단계가 아닌 줄이 섞인 경우", () => {
-    test("그 줄을 뺀다", () => {
+  context("여섯 단계가 아닌 줄이 섞인 경우", () => {
+    it("그 줄을 뺀다", () => {
       expect(
         hoursOf("t:sample-track", [
           note(9, { stage: "단계 밖" }),
@@ -107,7 +108,7 @@ describe("작업 하나의 날과 단계", () => {
     });
   });
 
-  describe("트랙이 있는 줄과 없는 줄이 섞인 경우", () => {
+  context("트랙이 있는 줄과 없는 줄이 섞인 경우", () => {
     const notes = [
       note(9),
       note(10, { track: null }),
@@ -118,15 +119,15 @@ describe("작업 하나의 날과 단계", () => {
       note(15, { track: null, branch: "feature/b2" }),
     ];
 
-    test("트랙의 작업은 줄의 트랙으로, 트랙이 없는 줄은 브랜치로 찾는다", () => {
+    it("트랙의 작업은 줄의 트랙으로, 트랙이 없는 줄은 브랜치로 찾는다", () => {
       expect(hoursOf("t:sample-track", notes)).toEqual([9, 10, 14]);
     });
 
-    test("트랙이 없는 작업은 브랜치로 찾고 이름이 비슷하다고 잇지 않는다", () => {
+    it("트랙이 없는 작업은 브랜치로 찾고 이름이 비슷하다고 잇지 않는다", () => {
       expect(hoursOf("b:feature/b", notes)).toEqual([13, 14]);
     });
 
-    test("세션으로 묶인 작업은 비워 낸다", () => {
+    it("세션으로 묶인 작업은 비워 낸다", () => {
       expect(hoursOf("s:sess-1", notes)).toEqual([]);
     });
   });

@@ -1,9 +1,10 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, it } from "bun:test";
+import { context } from "../test/bdd.ts";
 import { madeByCommand } from "./made-by-command.ts";
 
 describe("명령이 만들려는 것", () => {
-  describe("명령의 자리에 커밋이나 PR의 명령이 온 경우", () => {
-    test.each([
+  context("명령의 자리에 커밋이나 PR의 명령이 온 경우", () => {
+    it.each([
       ["git commit -m sample", ["commit"]],
       ["git -C /work/sample commit -m sample", ["commit"]],
       ["git -c user.name=sample commit --amend", ["commit"]],
@@ -19,8 +20,8 @@ describe("명령이 만들려는 것", () => {
     });
   });
 
-  describe("한 글에서 커밋을 두 번 하고 PR을 만든 경우", () => {
-    test("종류마다 하나만 낸다", () => {
+  context("한 글에서 커밋을 두 번 하고 PR을 만든 경우", () => {
+    it("종류마다 하나만 낸다", () => {
       expect(
         madeByCommand(
           "git commit -m one && git commit -m two && gh pr create --fill",
@@ -29,8 +30,8 @@ describe("명령이 만들려는 것", () => {
     });
   });
 
-  describe("따옴표 안이나 여러 줄 입력에 그 명령의 글이 든 경우", () => {
-    test.each([
+  context("따옴표 안이나 여러 줄 입력에 그 명령의 글이 든 경우", () => {
+    it.each([
       'echo "git commit -m sample"',
       "echo 'done; git commit -m sample'",
       'grep -rn "a && gh pr create" docs',
@@ -41,8 +42,8 @@ describe("명령이 만들려는 것", () => {
     });
   });
 
-  describe("커밋의 글을 여러 줄 입력으로 준 경우", () => {
-    test("글 안의 명령은 보지 않고 커밋만 낸다", () => {
+  context("커밋의 글을 여러 줄 입력으로 준 경우", () => {
+    it("글 안의 명령은 보지 않고 커밋만 낸다", () => {
       expect(
         madeByCommand(
           "git commit -F - <<'END'\nsample\n\ngh pr create\nEND\necho sample",
@@ -51,8 +52,8 @@ describe("명령이 만들려는 것", () => {
     });
   });
 
-  describe("이름이 비슷하거나 만들지 않는 명령인 경우", () => {
-    test.each([
+  context("이름이 비슷하거나 만들지 않는 명령인 경우", () => {
+    it.each([
       "git commit-tree sample",
       "git commit --dry-run",
       "git commit --help",

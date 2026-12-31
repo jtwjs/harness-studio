@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import { appendFileSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -12,6 +12,7 @@ import {
 } from "../fixtures/records.ts";
 import type { RuleDetailResponse, RulesResponse } from "./contract.ts";
 import { createPlayback } from "./routes.ts";
+import { context } from "./test/bdd.ts";
 
 const NOW = new Date(2026, 11, 20, 12);
 
@@ -60,7 +61,7 @@ afterEach(() => {
 });
 
 describe("목록 경로", () => {
-  test("훅과 글 규칙을 상태의 차례로 놓고 어느 훅인지 모르는 줄을 맨 아래에 둔다", async () => {
+  it("훅과 글 규칙을 상태의 차례로 놓고 어느 훅인지 모르는 줄을 맨 아래에 둔다", async () => {
     const { rows, judgments, measured } = await rules();
 
     expect(rows.map(({ id, status: key }) => [id, key])).toEqual([
@@ -91,7 +92,7 @@ describe("목록 경로", () => {
     );
   });
 
-  test("글 규칙의 줄에 판정의 수와 위반율을 내고 훅의 줄에는 내지 않는다", async () => {
+  it("글 규칙의 줄에 판정의 수와 위반율을 내고 훅의 줄에는 내지 않는다", async () => {
     const { rows } = await rules();
     const rowOf = (id: string) => rows.find((row) => row.id === id);
 
@@ -109,8 +110,8 @@ describe("목록 경로", () => {
     });
   });
 
-  describe("세션이 임시 폴더에서 시작한 경우", () => {
-    test("거절과 판정을 시험으로 세고 기본 수에 넣지 않는다", async () => {
+  context("세션이 임시 폴더에서 시작한 경우", () => {
+    it("거절과 판정을 시험으로 세고 기본 수에 넣지 않는다", async () => {
       const { rows, judgments } = await rules(handlerWith([dir]));
       const rowOf = (id: string) => rows.find((row) => row.id === id);
 
@@ -130,7 +131,7 @@ describe("목록 경로", () => {
 });
 
 describe("상세 경로", () => {
-  test("훅의 장면과 상세마다의 막은 수를 낸다", async () => {
+  it("훅의 장면과 상세마다의 막은 수를 낸다", async () => {
     const body = await detail("hook/repeat-guard");
 
     expect(body.row.againInSession).toEqual({ value: 1 });
@@ -148,8 +149,8 @@ describe("상세 경로", () => {
     });
   });
 
-  describe("거절 줄의 레포 이름이 작업 폴더의 것과 다른 경우", () => {
-    test("장면과 레포마다의 수에 같은 이름을 낸다", async () => {
+  context("거절 줄의 레포 이름이 작업 폴더의 것과 다른 경우", () => {
+    it("장면과 레포마다의 수에 같은 이름을 낸다", async () => {
       appendFileSync(
         join(dirs.ruleLog, "2026-12.jsonl"),
         `${denyLine({ session: "sess-0001", repo: "other-name", hook: "renamed-guard", rule: "renamed-guard/pattern-a" })}\n`,
@@ -161,7 +162,7 @@ describe("상세 경로", () => {
     });
   });
 
-  test("훅 이름 키가 없는 거절 줄의 상세 없음과 두 상세를 저마다 센다", async () => {
+  it("훅 이름 키가 없는 거절 줄의 상세 없음과 두 상세를 저마다 센다", async () => {
     const { row, patterns } = await detail("hook/detail-guard");
 
     expect(row.blocked).toEqual({ value: 3 });
@@ -172,7 +173,7 @@ describe("상세 경로", () => {
     ]);
   });
 
-  test("훅 이름뿐인 규칙 값의 장면은 막은 패턴을 비워 낸다", async () => {
+  it("훅 이름뿐인 규칙 값의 장면은 막은 패턴을 비워 낸다", async () => {
     const { scenes } = await detail("hook/bare-guard");
 
     expect(
@@ -182,7 +183,7 @@ describe("상세 경로", () => {
     ).toEqual({ "bare-guard/pattern-a": "pattern-a", "bare-guard": "" });
   });
 
-  test("다른 훅에 같이 막힌 호출과 성공한 호출을 같이 낸 호출로 센다", async () => {
+  it("다른 훅에 같이 막힌 호출과 성공한 호출을 같이 낸 호출로 센다", async () => {
     const { scenes } = await detail("hook/beside-guard");
 
     expect(scenes).toHaveLength(1);
@@ -193,7 +194,7 @@ describe("상세 경로", () => {
     });
   });
 
-  test("서브에이전트에서 막힌 장면의 다음 행동을 그 서브에이전트의 기록에서 찾고 한 세션으로 센다", async () => {
+  it("서브에이전트에서 막힌 장면의 다음 행동을 그 서브에이전트의 기록에서 찾고 한 세션으로 센다", async () => {
     const { row, scenes } = await detail("hook/subagent-guard");
 
     expect(row).toMatchObject({
@@ -232,74 +233,77 @@ describe("상세 경로", () => {
     ]);
   });
 
-  describe("같이 막힌 호출과 세션 번호가 없는 거절과 시험의 거절이 섞인 경우", () => {
-    test("직후 결과마다의 수를 더하면 막은 횟수와 같다", async () => {
-      const TEMP_ROOT = "/sample-temp";
-      const writeSession = (sessionId: string, lines: string[]) => {
-        writeFileSync(
-          join(dirs.sessions, "sample-repo", `${sessionId}.jsonl`),
-          lines.map((line) => `${line}\n`).join(""),
+  context(
+    "같이 막힌 호출과 세션 번호가 없는 거절과 시험의 거절이 섞인 경우",
+    () => {
+      it("직후 결과마다의 수를 더하면 막은 횟수와 같다", async () => {
+        const TEMP_ROOT = "/sample-temp";
+        const writeSession = (sessionId: string, lines: string[]) => {
+          writeFileSync(
+            join(dirs.sessions, "sample-repo", `${sessionId}.jsonl`),
+            lines.map((line) => `${line}\n`).join(""),
+          );
+        };
+        const use = (sessionId: string, call: string, message: string) =>
+          toolUse({ sessionId, call, message });
+        const end = (sessionId: string, call: string, failed: boolean) =>
+          toolResult({ sessionId, call, failed });
+
+        writeSession("sess-together", [
+          use("sess-together", "together-a", "msg_1"),
+          use("sess-together", "together-b", "msg_1"),
+          end("sess-together", "together-a", true),
+          end("sess-together", "together-b", true),
+          use("sess-together", "next", "msg_2"),
+          end("sess-together", "next", false),
+        ]);
+        writeSession("sess-alone", [
+          use("sess-alone", "alone", "msg_1"),
+          end("sess-alone", "alone", true),
+        ]);
+        writeSession("sess-trial", [
+          toolUse({
+            sessionId: "sess-trial",
+            call: "trial",
+            cwd: `${TEMP_ROOT}/work`,
+          }),
+          end("sess-trial", "trial", true),
+        ]);
+        appendFileSync(
+          join(dirs.ruleLog, "2026-12.jsonl"),
+          [
+            { session: "sess-together", call: "together-a" },
+            { session: "sess-together", call: "together-b" },
+            { session: "sess-alone", call: "alone" },
+            { session: undefined, call: "no-session" },
+            { session: "sess-trial", call: "trial" },
+          ]
+            .map(
+              (over) =>
+                `${denyLine({ ...over, hook: "counted-guard", rule: "counted-guard/pattern-a" })}\n`,
+            )
+            .join(""),
         );
-      };
-      const use = (sessionId: string, call: string, message: string) =>
-        toolUse({ sessionId, call, message });
-      const end = (sessionId: string, call: string, failed: boolean) =>
-        toolResult({ sessionId, call, failed });
 
-      writeSession("sess-together", [
-        use("sess-together", "together-a", "msg_1"),
-        use("sess-together", "together-b", "msg_1"),
-        end("sess-together", "together-a", true),
-        end("sess-together", "together-b", true),
-        use("sess-together", "next", "msg_2"),
-        end("sess-together", "next", false),
-      ]);
-      writeSession("sess-alone", [
-        use("sess-alone", "alone", "msg_1"),
-        end("sess-alone", "alone", true),
-      ]);
-      writeSession("sess-trial", [
-        toolUse({
-          sessionId: "sess-trial",
-          call: "trial",
-          cwd: `${TEMP_ROOT}/work`,
-        }),
-        end("sess-trial", "trial", true),
-      ]);
-      appendFileSync(
-        join(dirs.ruleLog, "2026-12.jsonl"),
-        [
-          { session: "sess-together", call: "together-a" },
-          { session: "sess-together", call: "together-b" },
-          { session: "sess-alone", call: "alone" },
-          { session: undefined, call: "no-session" },
-          { session: "sess-trial", call: "trial" },
-        ]
-          .map(
-            (over) =>
-              `${denyLine({ ...over, hook: "counted-guard", rule: "counted-guard/pattern-a" })}\n`,
-          )
-          .join(""),
-      );
+        const { row, nextCounts } = await detail(
+          "hook/counted-guard",
+          handlerWith([TEMP_ROOT]),
+        );
 
-      const { row, nextCounts } = await detail(
-        "hook/counted-guard",
-        handlerWith([TEMP_ROOT]),
-      );
-
-      expect(row).toMatchObject({
-        blocked: { value: 3 },
-        test: { blocked: 1 },
+        expect(row).toMatchObject({
+          blocked: { value: 3 },
+          test: { blocked: 1 },
+        });
+        expect(nextCounts).toEqual([
+          { next: "success", blocked: 1 },
+          { next: "none", blocked: 1 },
+          { next: "no-record", blocked: 1 },
+        ]);
       });
-      expect(nextCounts).toEqual([
-        { next: "success", blocked: 1 },
-        { next: "none", blocked: 1 },
-        { next: "no-record", blocked: 1 },
-      ]);
-    });
-  });
+    },
+  );
 
-  test("글 규칙의 판정과 위반율을 낸다", async () => {
+  it("글 규칙의 판정과 위반율을 낸다", async () => {
     expect(await detail("rule/sample-mixed")).toMatchObject({
       scenes: [],
       row: {
@@ -313,7 +317,7 @@ describe("상세 경로", () => {
     });
   });
 
-  test("어느 훅인지 모르는 줄의 장면을 규칙 값과 같이 낸다", async () => {
+  it("어느 훅인지 모르는 줄의 장면을 규칙 값과 같이 낸다", async () => {
     const { row, scenes, nextCounts } = await detail("hook-unknown");
 
     expect(nextCounts).toBeNull();

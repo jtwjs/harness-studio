@@ -1,12 +1,13 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, it } from "vitest";
 import { activityWords } from "./activity-words.ts";
+import { context } from "@/shared/test/bdd.ts";
 
 const NO_RECORD = { none: "no-record" } as const;
 const COUNTING = { none: "counting" } as const;
 
 describe("날짜 띠의 한 날을 읽는 글", () => {
-  describe("행동과 막음을 센 날인 경우", () => {
-    test("0도 수로 쓴다", () => {
+  context("행동과 막음을 센 날인 경우", () => {
+    it("0도 수로 쓴다", () => {
       expect(
         activityWords({
           day: "2026-12-29",
@@ -24,8 +25,8 @@ describe("날짜 띠의 한 날을 읽는 글", () => {
     });
   });
 
-  describe("기록이 시작되기 전의 날인 경우", () => {
-    test("0이 아니라 기록 없음으로 쓴다", () => {
+  context("기록이 시작되기 전의 날인 경우", () => {
+    it("0이 아니라 기록 없음으로 쓴다", () => {
       expect(
         activityWords({
           day: "2026-12-01",
@@ -36,8 +37,8 @@ describe("날짜 띠의 한 날을 읽는 글", () => {
     });
   });
 
-  describe("막은 수의 기록만 없는 날인 경우", () => {
-    test("행동의 수를 쓰고 막음만 기록 없음으로 쓴다", () => {
+  context("막은 수의 기록만 없는 날인 경우", () => {
+    it("행동의 수를 쓰고 막음만 기록 없음으로 쓴다", () => {
       expect(
         activityWords({
           day: "2026-12-10",
@@ -48,8 +49,8 @@ describe("날짜 띠의 한 날을 읽는 글", () => {
     });
   });
 
-  describe("아직 세는 중인 날인 경우", () => {
-    test("집계 중으로 쓴다", () => {
+  context("아직 세는 중인 날인 경우", () => {
+    it("집계 중으로 쓴다", () => {
       expect(
         activityWords({
           day: "2026-12-29",

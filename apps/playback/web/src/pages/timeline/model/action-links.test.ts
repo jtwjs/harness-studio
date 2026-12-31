@@ -1,6 +1,7 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { DayAction } from "@/shared/api";
 import { linkActions, linkInstructions } from "./action-links.ts";
+import { context } from "@/shared/test/bdd.ts";
 
 const at = (minute: number) =>
   new Date(
@@ -41,8 +42,8 @@ const linksOf = (
 ) => linkActions({ actions, instructions }).map(({ from, to }) => [from, to]);
 
 describe("하루의 행동을 잇는 선", () => {
-  describe("한 지시 안에서 단계가 바뀐 경우", () => {
-    test("일어난 차례로 잇고 단계가 바뀌는 곳에서 끊지 않는다", () => {
+  context("한 지시 안에서 단계가 바뀐 경우", () => {
+    it("일어난 차례로 잇고 단계가 바뀌는 곳에서 끊지 않는다", () => {
       expect(
         linksOf([
           action("a", 1),
@@ -56,8 +57,8 @@ describe("하루의 행동을 잇는 선", () => {
     });
   });
 
-  describe("두 행동 사이에 지시가 든 경우", () => {
-    test("그 작업의 지시를 넘어서는 잇지 않는다", () => {
+  context("두 행동 사이에 지시가 든 경우", () => {
+    it("그 작업의 지시를 넘어서는 잇지 않는다", () => {
       const actions = [action("a", 1), action("b", 3)];
 
       expect(linksOf(actions, [{ work: "work-1", at: at(2) }])).toEqual([]);
@@ -67,10 +68,10 @@ describe("하루의 행동을 잇는 선", () => {
     });
   });
 
-  describe("한 메시지에서 셋을 같이 부른 경우", () => {
+  context("한 메시지에서 셋을 같이 부른 경우", () => {
     const together = { message: "msg-together" };
 
-    test("앞의 행동에서 셋으로 갈라지고, 셋끼리는 잇지 않고, 마지막 것만 다음으로 간다", () => {
+    it("앞의 행동에서 셋으로 갈라지고, 셋끼리는 잇지 않고, 마지막 것만 다음으로 간다", () => {
       expect(
         linksOf([
           action("before", 1),
@@ -87,7 +88,7 @@ describe("하루의 행동을 잇는 선", () => {
       ]);
     });
 
-    test("맡긴 에이전트가 처음에 같이 불렀으면 맡긴 행동에서 갈라진다", () => {
+    it("맡긴 에이전트가 처음에 같이 불렀으면 맡긴 행동에서 갈라진다", () => {
       const own = { ...helper("agent-1", "ask"), ...together };
 
       expect(
@@ -103,8 +104,8 @@ describe("하루의 행동을 잇는 선", () => {
     });
   });
 
-  describe("에이전트 둘을 나란히 맡긴 경우", () => {
-    test("맡긴 행동마다 그 에이전트의 첫 행동에 잇고, 맡긴 에이전트의 선은 지시로 끊지 않는다", () => {
+  context("에이전트 둘을 나란히 맡긴 경우", () => {
+    it("맡긴 행동마다 그 에이전트의 첫 행동에 잇고, 맡긴 에이전트의 선은 지시로 끊지 않는다", () => {
       const links = linksOf(
         [
           action("ask-1", 1, { message: "msg-ask" }),
@@ -124,8 +125,8 @@ describe("하루의 행동을 잇는 선", () => {
     });
   });
 
-  describe("맡긴 행동이 이 날에 없거나 번호를 모르는 경우", () => {
-    test("맡긴 선을 내지 않는다", () => {
+  context("맡긴 행동이 이 날에 없거나 번호를 모르는 경우", () => {
+    it("맡긴 선을 내지 않는다", () => {
       expect(
         linksOf([
           action("a", 1),
@@ -140,7 +141,7 @@ describe("하루의 행동을 잇는 선", () => {
 describe("지시에서 행동으로 잇는 선", () => {
   const ask = (minute: number, work = "work-1") => ({ work, at: at(minute) });
 
-  test("그 뒤 같은 작업의 첫 행동에 잇고, 다음 메시지의 행동에는 잇지 않는다", () => {
+  it("그 뒤 같은 작업의 첫 행동에 잇고, 다음 메시지의 행동에는 잇지 않는다", () => {
     expect(
       linkInstructions({
         actions: [
@@ -154,7 +155,7 @@ describe("지시에서 행동으로 잇는 선", () => {
     ).toEqual([{ at: at(2), to: "first" }]);
   });
 
-  test("첫 행동과 한 메시지에서 같이 부른 행동 모두에 잇는다", () => {
+  it("첫 행동과 한 메시지에서 같이 부른 행동 모두에 잇는다", () => {
     const together = { message: "msg-together" };
 
     expect(
@@ -172,7 +173,7 @@ describe("지시에서 행동으로 잇는 선", () => {
     ]);
   });
 
-  test("맡긴 에이전트의 행동에는 잇지 않는다", () => {
+  it("맡긴 에이전트의 행동에는 잇지 않는다", () => {
     expect(
       linkInstructions({
         actions: [
@@ -185,12 +186,14 @@ describe("지시에서 행동으로 잇는 선", () => {
     ).toEqual([{ at: at(2), to: "mine" }]);
   });
 
-  test("다음 지시까지 그 작업의 행동이 없으면 잇지 않는다", () => {
-    expect(
-      linkInstructions({
-        actions: [action("late", 4)],
-        instructions: [ask(1), ask(2, "work-2"), ask(3), ask(5)],
-      }),
-    ).toEqual([{ at: at(3), to: "late" }]);
+  context("다음 지시까지 그 작업의 행동이 없는 경우", () => {
+    it("잇지 않는다", () => {
+      expect(
+        linkInstructions({
+          actions: [action("late", 4)],
+          instructions: [ask(1), ask(2, "work-2"), ask(3), ask(5)],
+        }),
+      ).toEqual([{ at: at(3), to: "late" }]);
+    });
   });
 });

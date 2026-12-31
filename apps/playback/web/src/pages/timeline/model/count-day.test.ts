@@ -1,6 +1,7 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { DayResponse } from "@/shared/api";
 import { countDay } from "./count-day.ts";
+import { context } from "@/shared/test/bdd.ts";
 
 type Action = DayResponse["actions"][number];
 
@@ -48,8 +49,8 @@ const EMPTY = {
 };
 
 describe("하루의 수", () => {
-  describe("작업을 고르지 않은 경우", () => {
-    test("모든 작업의 행동과 막음을 단계마다 센다. 한 행동을 훅 둘이 막으면 막음은 둘이다", () => {
+  context("작업을 고르지 않은 경우", () => {
+    it("모든 작업의 행동과 막음을 단계마다 센다. 한 행동을 훅 둘이 막으면 막음은 둘이다", () => {
       expect(countDay(ACTIONS, null)).toEqual({
         blocks: 3,
         stages: {
@@ -62,8 +63,8 @@ describe("하루의 수", () => {
     });
   });
 
-  describe("작업을 고른 경우", () => {
-    test("그 작업의 것만 센다", () => {
+  context("작업을 고른 경우", () => {
+    it("그 작업의 것만 센다", () => {
       expect(countDay(ACTIONS, "b")).toEqual({
         blocks: 1,
         stages: {

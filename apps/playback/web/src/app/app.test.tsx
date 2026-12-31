@@ -13,7 +13,7 @@ import {
   beforeEach,
   describe,
   expect,
-  test,
+  it,
   vi,
 } from "vitest";
 import {
@@ -35,6 +35,7 @@ import type {
   WorkStagesResponse,
 } from "@/shared/api";
 import { server } from "@/shared/msw/server.ts";
+import { context } from "@/shared/test/bdd.ts";
 import { FakeEventSource } from "@/shared/test/event-source.ts";
 import { render } from "@/shared/test/render.tsx";
 
@@ -284,8 +285,8 @@ afterEach(() => {
 });
 
 describe("앱이 여는 화면", () => {
-  describe("맨 처음 주소나 모르는 주소를 연 경우", () => {
-    test("가장 늦게까지 일한 프로젝트의 타임라인을 연다", async () => {
+  context("맨 처음 주소나 모르는 주소를 연 경우", () => {
+    it("가장 늦게까지 일한 프로젝트의 타임라인을 연다", async () => {
       for (const path of ["/", "/nowhere"]) {
         await openAt(path);
 
@@ -296,8 +297,8 @@ describe("앱이 여는 화면", () => {
     });
   });
 
-  describe("개발로 켜고 부품 페이지의 주소를 연 경우", () => {
-    test("부품 페이지를 보여 준다", async () => {
+  context("개발로 켜고 부품 페이지의 주소를 연 경우", () => {
+    it("부품 페이지를 보여 준다", async () => {
       await openAt("/parts");
 
       expect(
@@ -311,8 +312,8 @@ describe("앱이 여는 화면", () => {
     }, 15_000);
   });
 
-  describe("빌드한 화면에서 부품 페이지의 주소를 연 경우", () => {
-    test("부품 페이지 없이 첫 화면을 보여 준다", async () => {
+  context("빌드한 화면에서 부품 페이지의 주소를 연 경우", () => {
+    it("부품 페이지 없이 첫 화면을 보여 준다", async () => {
       vi.stubEnv("DEV", false);
       await openAt("/parts");
 
@@ -323,8 +324,8 @@ describe("앱이 여는 화면", () => {
 });
 
 describe("프로젝트가 여럿인 기록", () => {
-  describe("옆 메뉴에서 다른 프로젝트를 누른 경우", () => {
-    test("주소와 화면 이름이 그 프로젝트로 바뀌고, 뒤로 가면 돌아온다", async () => {
+  context("옆 메뉴에서 다른 프로젝트를 누른 경우", () => {
+    it("주소와 화면 이름이 그 프로젝트로 바뀌고, 뒤로 가면 돌아온다", async () => {
       await openAt(`${SHOP}?day=${DAY_BEFORE}`);
       await findScreen("sample-shop");
       await userEvent.click(screen.getByRole("link", { name: "sample-notes" }));
@@ -340,15 +341,15 @@ describe("프로젝트가 여럿인 기록", () => {
     });
   });
 
-  test("만든 화면의 탭만 있다", async () => {
+  it("만든 화면의 탭만 있다", async () => {
     await openAt(SHOP);
     await findScreen("sample-shop");
 
     expect(tabs()).toEqual(["타임라인", "작업"]);
   });
 
-  describe("규칙 기록의 폴더를 정하지 않은 경우", () => {
-    test("어느 화면에서나 수가 적을 수 있다는 것과 채울 설정을 보인다", async () => {
+  context("규칙 기록의 폴더를 정하지 않은 경우", () => {
+    it("어느 화면에서나 수가 적을 수 있다는 것과 채울 설정을 보인다", async () => {
       server.use(
         ruleHandlers.status({
           ...status,
@@ -374,8 +375,8 @@ describe("프로젝트가 여럿인 기록", () => {
     });
   });
 
-  describe("못 읽은 기록 폴더가 있는 경우", () => {
-    test("읽은 폴더 단추에 그 수를 보인다", async () => {
+  context("못 읽은 기록 폴더가 있는 경우", () => {
+    it("읽은 폴더 단추에 그 수를 보인다", async () => {
       server.use(
         ruleHandlers.status({
           ...status,
@@ -405,8 +406,8 @@ describe("색인의 알림", () => {
     index: { ...status.index, ...over },
   });
 
-  describe("색인을 만드는 중인 경우", () => {
-    test("읽은 파일 수를 다시 받아 보이고, 끝나면 지우고 더 부르지 않는다", async () => {
+  context("색인을 만드는 중인 경우", () => {
+    it("읽은 파일 수를 다시 받아 보이고, 끝나면 지우고 더 부르지 않는다", async () => {
       const answers: Partial<StatusResponse["index"]>[] = [
         { state: "building", readFiles: 1204, totalFiles: 3310 },
         { state: "building", readFiles: 2500, totalFiles: 3310 },
@@ -443,7 +444,7 @@ describe("색인의 알림", () => {
       expect(asked).toBe(3);
     }, 20_000);
 
-    test("파일 수를 아직 모르면 수를 쓰지 않는다", async () => {
+    it("파일 수를 아직 모르면 수를 쓰지 않는다", async () => {
       server.use(ruleHandlers.status(withIndex({ state: "building" })));
       await openAt(SHOP);
 
@@ -451,8 +452,8 @@ describe("색인의 알림", () => {
     });
   });
 
-  describe("색인을 저장하지 못한 경우", () => {
-    test.each([
+  context("색인을 저장하지 못한 경우", () => {
+    it.each([
       ["inside-repo", "자료 폴더가 레포 안이다"],
       ["inside-records", "자료 폴더가 기록 폴더 안이다"],
       ["denied", "자료 폴더에 쓸 권한이 없다"],
@@ -465,7 +466,7 @@ describe("색인의 알림", () => {
       );
     });
 
-    test("받는 동안 닫으면 받은 뒤에도, 다른 프로젝트로 옮겨도 다시 뜨지 않는다", async () => {
+    it("받는 동안 닫으면 받은 뒤에도, 다른 프로젝트로 옮겨도 다시 뜨지 않는다", async () => {
       let release: () => void = () => undefined;
       const held = new Promise<void>((done) => {
         release = done;
@@ -491,8 +492,8 @@ describe("색인의 알림", () => {
 });
 
 describe("지워진 폴더에서 시작한 세션이 있는 기록", () => {
-  describe("읽은 폴더 창을 연 경우", () => {
-    test("짐작해 합친 세션과 뺀 세션의 수를 보인다", async () => {
+  context("읽은 폴더 창을 연 경우", () => {
+    it("짐작해 합친 세션과 뺀 세션의 수를 보인다", async () => {
       const [shop, ...others] = sampleProjects.projects;
       if (!shop) throw new Error("견본에 프로젝트가 없다");
       server.use(
@@ -522,8 +523,8 @@ describe("지워진 폴더에서 시작한 세션이 있는 기록", () => {
     });
   });
 
-  describe("짐작한 세션도 뺀 세션도 없는 경우", () => {
-    test("폴더만 보인다", async () => {
+  context("짐작한 세션도 뺀 세션도 없는 경우", () => {
+    it("폴더만 보인다", async () => {
       let answered = 0;
       server.use(
         dayHandlers.places({
@@ -546,8 +547,8 @@ describe("지워진 폴더에서 시작한 세션이 있는 기록", () => {
     });
   });
 
-  describe("그 수를 받지 못한 경우", () => {
-    test("폴더는 그대로 두고 까닭을 보이고, 다시 시도하면 수가 보인다", async () => {
+  context("그 수를 받지 못한 경우", () => {
+    it("폴더는 그대로 두고 까닭을 보이고, 다시 시도하면 수가 보인다", async () => {
       server.use(dayHandlers.failedPlaces(), dayHandlers.places(samplePlaces));
       await openAt(SHOP);
       const dialog = await openFolders();
@@ -562,99 +563,103 @@ describe("지워진 폴더에서 시작한 세션이 있는 기록", () => {
   });
 });
 
-describe("읽은 폴더의 상태를 받지 못한 경우", () => {
-  test("까닭을 띠에 보이고, 다시 시도하면 폴더 단추가 보인다", async () => {
-    server.use(ruleHandlers.failedStatus());
-    await openAt(SHOP);
-    expect(
-      await screen.findByText(
-        "읽은 폴더를 받지 못했다. 서버가 기록을 읽지 못했다.",
-      ),
-    ).toBeDefined();
-    server.use(ruleHandlers.status(status));
-    await press("다시 시도");
-
-    expect(
-      await screen.findByRole("button", { name: "읽은 폴더 3개" }),
-    ).toBeDefined();
-    expect(screen.queryByText(/^읽은 폴더를 받지 못했다/)).toBeNull();
-  });
-});
-
-describe("창으로 돌아와 프로젝트 목록을 다시 받다 실패한 경우", () => {
-  test("앞의 목록을 두고 알리고, 다시 시도하면 지운다", async () => {
-    await openAt(SHOP);
-    await findFloor();
-    server.use(dayHandlers.failedProjects());
-    act(() => {
-      window.dispatchEvent(new Event("focus"));
-    });
-    expect(
-      await screen.findByText(
-        "프로젝트 목록을 다시 받지 못했다. 앞의 목록이다",
-      ),
-    ).toBeDefined();
-    server.use(dayHandlers.projects(sampleProjects));
-    await press("다시 시도");
-
-    await waitFor(() => {
-      expect(screen.queryByText(/앞의 목록이다$/)).toBeNull();
-    });
-    expect(screen.getByRole("link", { name: "sample-notes" })).toBeDefined();
-  });
-});
-
-describe("프로젝트 목록을 못 쓰는 경우", () => {
-  describe("서버가 답하지 않는 경우", () => {
-    test("까닭을 보이고, 다시 시도하면 화면이 열린다", async () => {
-      server.use(dayHandlers.silentProjects());
-      await openAt("/");
-      expect(await screen.findByText("서버에 닿지 못했다")).toBeDefined();
+describe("읽은 폴더의 단추", () => {
+  context("읽은 폴더의 상태를 받지 못한 경우", () => {
+    it("까닭을 띠에 보이고, 다시 시도하면 폴더 단추가 보인다", async () => {
+      server.use(ruleHandlers.failedStatus());
+      await openAt(SHOP);
+      expect(
+        await screen.findByText(
+          "읽은 폴더를 받지 못했다. 서버가 기록을 읽지 못했다.",
+        ),
+      ).toBeDefined();
+      server.use(ruleHandlers.status(status));
       await press("다시 시도");
 
-      expect(await findScreen("sample-shop")).toBeDefined();
-    });
-  });
-
-  describe("폴더는 읽혔고 프로젝트가 없는 경우", () => {
-    test("없다고 말하고, 다시 읽으면 화면이 열린다", async () => {
-      server.use(dayHandlers.noProjectsOnce());
-      await openAt("/");
       expect(
-        await screen.findByText("읽은 기록에 프로젝트가 없다"),
+        await screen.findByRole("button", { name: "읽은 폴더 3개" }),
       ).toBeDefined();
-      await press("다시 읽기");
+      expect(screen.queryByText(/^읽은 폴더를 받지 못했다/)).toBeNull();
+    });
+  });
+});
 
-      expect(await findScreen("sample-shop")).toBeDefined();
+describe("프로젝트 목록", () => {
+  context("창으로 돌아와 프로젝트 목록을 다시 받다 실패한 경우", () => {
+    it("앞의 목록을 두고 알리고, 다시 시도하면 지운다", async () => {
+      await openAt(SHOP);
+      await findFloor();
+      server.use(dayHandlers.failedProjects());
+      act(() => {
+        window.dispatchEvent(new Event("focus"));
+      });
+      expect(
+        await screen.findByText(
+          "프로젝트 목록을 다시 받지 못했다. 앞의 목록이다",
+        ),
+      ).toBeDefined();
+      server.use(dayHandlers.projects(sampleProjects));
+      await press("다시 시도");
+
+      await waitFor(() => {
+        expect(screen.queryByText(/앞의 목록이다$/)).toBeNull();
+      });
+      expect(screen.getByRole("link", { name: "sample-notes" })).toBeDefined();
     });
   });
 
-  describe("읽은 기록 폴더가 하나도 없는 경우", () => {
-    test("비어 있는 설정의 이름을 보인다", async () => {
-      server.use(
-        dayHandlers.projects({ ...sampleProjects, projects: [] }),
-        ruleHandlers.status({
-          ...status,
-          folders: [
-            folder("rule-log", "unset"),
-            folder("hook-log", "missing"),
-            folder("session-log", "missing"),
-            folder("data"),
-          ],
-        }),
-      );
-      await openAt("/");
+  context("프로젝트 목록을 못 쓰는 경우", () => {
+    context("서버가 답하지 않는 경우", () => {
+      it("까닭을 보이고, 다시 시도하면 화면이 열린다", async () => {
+        server.use(dayHandlers.silentProjects());
+        await openAt("/");
+        expect(await screen.findByText("서버에 닿지 못했다")).toBeDefined();
+        await press("다시 시도");
 
-      expect(await screen.findByText("아직 읽은 폴더가 없다")).toBeDefined();
-      expect(screen.getByText(/SAMPLE_RULE-LOG/)).toBeDefined();
-      expect(screen.queryByText("읽은 기록에 프로젝트가 없다")).toBeNull();
+        expect(await findScreen("sample-shop")).toBeDefined();
+      });
+    });
+
+    context("폴더는 읽혔고 프로젝트가 없는 경우", () => {
+      it("없다고 말하고, 다시 읽으면 화면이 열린다", async () => {
+        server.use(dayHandlers.noProjectsOnce());
+        await openAt("/");
+        expect(
+          await screen.findByText("읽은 기록에 프로젝트가 없다"),
+        ).toBeDefined();
+        await press("다시 읽기");
+
+        expect(await findScreen("sample-shop")).toBeDefined();
+      });
+    });
+
+    context("읽은 기록 폴더가 하나도 없는 경우", () => {
+      it("비어 있는 설정의 이름을 보인다", async () => {
+        server.use(
+          dayHandlers.projects({ ...sampleProjects, projects: [] }),
+          ruleHandlers.status({
+            ...status,
+            folders: [
+              folder("rule-log", "unset"),
+              folder("hook-log", "missing"),
+              folder("session-log", "missing"),
+              folder("data"),
+            ],
+          }),
+        );
+        await openAt("/");
+
+        expect(await screen.findByText("아직 읽은 폴더가 없다")).toBeDefined();
+        expect(screen.getByText(/SAMPLE_RULE-LOG/)).toBeDefined();
+        expect(screen.queryByText("읽은 기록에 프로젝트가 없다")).toBeNull();
+      });
     });
   });
 });
 
 describe("타임라인의 날", () => {
-  describe("띠에 초점을 두고 왼쪽 화살표를 누른 경우", () => {
-    test("앞날에 한 작업이 없다고 말하고, 마지막 날로 가거나 뒤로 갈 수 있다", async () => {
+  context("띠에 초점을 두고 왼쪽 화살표를 누른 경우", () => {
+    it("앞날에 한 작업이 없다고 말하고, 마지막 날로 가거나 뒤로 갈 수 있다", async () => {
       await openAt(SHOP);
       await pressOnStrip("{ArrowLeft}");
 
@@ -675,8 +680,8 @@ describe("타임라인의 날", () => {
     });
   });
 
-  describe("띠에 초점을 두고 오른쪽 화살표를 누른 경우", () => {
-    test("뒷날이 열린다", async () => {
+  context("띠에 초점을 두고 오른쪽 화살표를 누른 경우", () => {
+    it("뒷날이 열린다", async () => {
       await openAt(`${SHOP}?day=${DAY_BEFORE}`);
       await screen.findByText("11-30에 한 작업 없음");
       await pressOnStrip("{ArrowRight}");
@@ -687,8 +692,8 @@ describe("타임라인의 날", () => {
     });
   });
 
-  describe("화살표를 이어 누른 경우", () => {
-    test("고른 날은 바로 옮기고 멈춘 날 하나만 연다", async () => {
+  context("화살표를 이어 누른 경우", () => {
+    it("고른 날은 바로 옮기고 멈춘 날 하나만 연다", async () => {
       const received: string[] = [];
       server.events.on("request:start", ({ request }) => {
         const [, day] = /days\/(.+)$/.exec(request.url) ?? [];
@@ -705,8 +710,8 @@ describe("타임라인의 날", () => {
     });
   });
 
-  describe("오늘을 연 채로 오른쪽 화살표를 누른 경우", () => {
-    test("오지 않은 날로 가지 않는다", async () => {
+  context("오늘을 연 채로 오른쪽 화살표를 누른 경우", () => {
+    it("오지 않은 날로 가지 않는다", async () => {
       await openAt(SHOP);
       await pressOnStrip("{ArrowRight}");
 
@@ -714,8 +719,8 @@ describe("타임라인의 날", () => {
     });
   });
 
-  describe("띠에서 활동이 있는 날의 자리를 누른 경우", () => {
-    test("그날의 행동만 보이고 주소에 그날이 담긴다", async () => {
+  context("띠에서 활동이 있는 날의 자리를 누른 경우", () => {
+    it("그날의 행동만 보이고 주소에 그날이 담긴다", async () => {
       const [first] = sampleDay.actions;
       const [work] = sampleDay.works;
       if (!first || !work) throw new Error("견본이 비었다");
@@ -744,8 +749,8 @@ describe("타임라인의 날", () => {
     });
   });
 
-  describe("0번인 날과 기록이 시작되기 전의 날을 연 경우", () => {
-    test("띠가 0과 기록 없음을 갈라 읽는다", async () => {
+  context("0번인 날과 기록이 시작되기 전의 날을 연 경우", () => {
+    it("띠가 0과 기록 없음을 갈라 읽는다", async () => {
       server.use(
         serveEmptyDay("sample-shop", "2026-11-14"),
         serveEmptyDay("sample-shop", "2026-11-04"),
@@ -763,10 +768,10 @@ describe("타임라인의 날", () => {
     });
   });
 
-  describe("앞의 30일로 옮긴 경우", () => {
+  context("앞의 30일로 옮긴 경우", () => {
     const EARLIER_LAST = "2026-11-01";
 
-    test("띠만 옮기고 고른 날은 그대로 두며, 누르면 그 자리의 날을 연다", async () => {
+    it("띠만 옮기고 고른 날은 그대로 두며, 누르면 그 자리의 날을 연다", async () => {
       server.use(
         dayHandlers.everyActivity({ firstDay: "2026-09-20" }),
         serveEmptyDay("sample-shop", "2026-10-03"),
@@ -788,7 +793,7 @@ describe("타임라인의 날", () => {
       expect(searchValue("day")).toBe("2026-10-03");
     });
 
-    test("셀 수 있는 가장 이른 날보다 앞의 30일로는 가지 않는다", async () => {
+    it("셀 수 있는 가장 이른 날보다 앞의 30일로는 가지 않는다", async () => {
       server.use(dayHandlers.everyActivity({ firstDay: EARLIER_LAST }));
       await openAt(SHOP);
       await waitFor(() => {
@@ -802,8 +807,8 @@ describe("타임라인의 날", () => {
     });
   });
 
-  describe("날마다의 수를 받지 못한 경우", () => {
-    test("띠 옆에 알리고, 하루는 그대로 보이고, 날은 옮길 수 있다", async () => {
+  context("날마다의 수를 받지 못한 경우", () => {
+    it("띠 옆에 알리고, 하루는 그대로 보이고, 날은 옮길 수 있다", async () => {
       server.use(dayHandlers.failedActivity());
       await openAt(SHOP);
 
@@ -823,8 +828,8 @@ describe("타임라인의 날", () => {
     });
   });
 
-  describe("일한 적이 없는 프로젝트를 연 경우", () => {
-    test("작업이 없다고만 말하고 갈 날의 단추를 두지 않는다", async () => {
+  context("일한 적이 없는 프로젝트를 연 경우", () => {
+    it("작업이 없다고만 말하고 갈 날의 단추를 두지 않는다", async () => {
       await openAt("/p/sample-empty/timeline");
 
       expect(
@@ -836,8 +841,8 @@ describe("타임라인의 날", () => {
     });
   });
 
-  describe("그날의 기록을 받지 못한 경우", () => {
-    test("옆 메뉴는 그대로 두고 까닭을 보이고, 다시 시도하면 열린다", async () => {
+  context("그날의 기록을 받지 못한 경우", () => {
+    it("옆 메뉴는 그대로 두고 까닭을 보이고, 다시 시도하면 열린다", async () => {
       server.use(dayHandlers.failedDay("sample-shop", DAY_BEFORE));
       await openAt(`${SHOP}?day=${DAY_BEFORE}`);
       expect(
@@ -851,8 +856,8 @@ describe("타임라인의 날", () => {
     });
   });
 
-  describe("창으로 돌아와 다시 받다 실패한 경우", () => {
-    test("앞의 값을 두고 마지막으로 받은 때를 보이고, 다시 시도하면 지운다", async () => {
+  context("창으로 돌아와 다시 받다 실패한 경우", () => {
+    it("앞의 값을 두고 마지막으로 받은 때를 보이고, 다시 시도하면 지운다", async () => {
       await openAt(`${SHOP}?day=${DAY_BEFORE}`);
       await screen.findByText("11-30에 한 작업 없음");
       server.use(dayHandlers.failedDay("sample-shop", DAY_BEFORE));
@@ -884,8 +889,8 @@ describe("「다시 시도」를 키로 누른 뒤의 초점", () => {
     return retry;
   };
 
-  describe("받은 경우", () => {
-    test("받은 내용의 자리로 간다", async () => {
+  context("받은 경우", () => {
+    it("받은 내용의 자리로 간다", async () => {
       await openFailedDay();
       server.use(serveEmptyDay("sample-shop", DAY_BEFORE));
       await userEvent.keyboard("{Enter}");
@@ -898,8 +903,8 @@ describe("「다시 시도」를 키로 누른 뒤의 초점", () => {
     });
   });
 
-  describe("또 받지 못한 경우", () => {
-    test("새로 나온 「다시 시도」로 간다", async () => {
+  context("또 받지 못한 경우", () => {
+    it("새로 나온 「다시 시도」로 간다", async () => {
       const pressed = await openFailedDay();
       await userEvent.keyboard("{Enter}");
 
@@ -911,8 +916,8 @@ describe("「다시 시도」를 키로 누른 뒤의 초점", () => {
     });
   });
 
-  describe("받는 동안 다른 곳으로 옮긴 경우", () => {
-    test("옮긴 곳에 그대로 둔다", async () => {
+  context("받는 동안 다른 곳으로 옮긴 경우", () => {
+    it("옮긴 곳에 그대로 둔다", async () => {
       await openFailedDay();
       const { promise: released, resolve: release } =
         Promise.withResolvers<void>();
@@ -954,8 +959,8 @@ describe("알림에 있는 「다시 시도」를 키로 누른 뒤의 초점", 
       window.dispatchEvent(new Event("focus"));
     });
 
-  describe("읽은 폴더의 상태를 받은 경우", () => {
-    test("본문으로 간다", async () => {
+  context("읽은 폴더의 상태를 받은 경우", () => {
+    it("본문으로 간다", async () => {
       server.use(ruleHandlers.failedStatus());
       await openAt(SHOP);
       await screen.findByText(/^읽은 폴더를 받지 못했다/);
@@ -969,8 +974,8 @@ describe("알림에 있는 「다시 시도」를 키로 누른 뒤의 초점", 
     });
   });
 
-  describe("읽은 폴더의 상태를 또 받지 못한 경우", () => {
-    test("「다시 시도」에 있다", async () => {
+  context("읽은 폴더의 상태를 또 받지 못한 경우", () => {
+    it("「다시 시도」에 있다", async () => {
       server.use(ruleHandlers.failedStatus());
       await openAt(SHOP);
       await screen.findByText(/^읽은 폴더를 받지 못했다/);
@@ -989,8 +994,8 @@ describe("알림에 있는 「다시 시도」를 키로 누른 뒤의 초점", 
     });
   });
 
-  describe("프로젝트 목록을 다시 받은 경우", () => {
-    test("본문으로 간다", async () => {
+  context("프로젝트 목록을 다시 받은 경우", () => {
+    it("본문으로 간다", async () => {
       await openAt(SHOP);
       await findFloor();
       server.use(dayHandlers.failedProjects());
@@ -1008,7 +1013,7 @@ describe("알림에 있는 「다시 시도」를 키로 누른 뒤의 초점", 
     });
   });
 
-  describe("하루를 다시 받다 실패한 줄인 경우", () => {
+  context("하루를 다시 받다 실패한 줄인 경우", () => {
     const openStaleDay = async () => {
       await openAt(SHOP);
       await findFloor();
@@ -1017,7 +1022,7 @@ describe("알림에 있는 「다시 시도」를 키로 누른 뒤의 초점", 
       await screen.findByText(/^마지막 \d/);
     };
 
-    test("받으면 타임라인으로 간다", async () => {
+    it("받으면 타임라인으로 간다", async () => {
       await openStaleDay();
       server.use(dayHandlers.day("sample-shop", LAST_DAY, sampleDay));
       await retryByKey();
@@ -1032,7 +1037,7 @@ describe("알림에 있는 「다시 시도」를 키로 누른 뒤의 초점", 
       });
     });
 
-    test("또 실패하면 「다시 시도」에 있다", async () => {
+    it("또 실패하면 「다시 시도」에 있다", async () => {
       await openStaleDay();
       const release = holdFailure((released) =>
         dayHandlers.changingDay("sample-shop", LAST_DAY, async () => {
@@ -1083,8 +1088,8 @@ describe("작업 셋이 겹친 하루의 타임라인", () => {
   };
   const floorRange = async () => (await findFloor()).getAttribute("aria-label");
 
-  describe("고른 것 없이 연 경우", () => {
-    test("마지막으로 어긋난 작업의 그날 처음부터 끝까지를 담고 막힘과 수를 보인다", async () => {
+  context("고른 것 없이 연 경우", () => {
+    it("마지막으로 어긋난 작업의 그날 처음부터 끝까지를 담고 막힘과 수를 보인다", async () => {
       server.use(dayHandlers.day("sample-shop", LAST_DAY, driftedMorning));
       await openAt(SHOP);
       const board = await findBoard();
@@ -1122,8 +1127,8 @@ describe("작업 셋이 겹친 하루의 타임라인", () => {
     });
   });
 
-  describe("고른 작업의 행동이 짧은 것 하나뿐인 경우", () => {
-    test("가장 좁은 확대에서 멈춘다", async () => {
+  context("고른 작업의 행동이 짧은 것 하나뿐인 경우", () => {
+    it("가장 좁은 확대에서 멈춘다", async () => {
       server.use(
         dayHandlers.day("sample-shop", LAST_DAY, {
           ...sampleDay,
@@ -1139,8 +1144,8 @@ describe("작업 셋이 겹친 하루의 타임라인", () => {
     });
   });
 
-  describe("작업 하나를 골랐다가 모든 작업을 고른 경우", () => {
-    test("고르지 않은 작업의 네모에만 작업의 이름이 붙고, 모든 작업이면 붙지 않는다", async () => {
+  context("작업 하나를 골랐다가 모든 작업을 고른 경우", () => {
+    it("고르지 않은 작업의 네모에만 작업의 이름이 붙고, 모든 작업이면 붙지 않는다", async () => {
       await openAt(`${SHOP}?work=work-cart&${centeredAt("list-09")}`);
       const cartBoard = await findBoard();
 
@@ -1181,8 +1186,8 @@ describe("작업 셋이 겹친 하루의 타임라인", () => {
     });
   });
 
-  describe("네모에 올린 경우", () => {
-    test("돈 시간을 보이고, 사용자를 기다린 행동이면 기다렸다고 보인다", async () => {
+  context("네모에 올린 경우", () => {
+    it("돈 시간을 보이고, 사용자를 기다린 행동이면 기다렸다고 보인다", async () => {
       await openAt(SHOP);
       const board = await findBoard();
       await userEvent.hover(
@@ -1204,7 +1209,7 @@ describe("작업 셋이 겹친 하루의 타임라인", () => {
     });
   });
 
-  describe("네모의 풍선이 뜬 경우", () => {
+  context("네모의 풍선이 뜬 경우", () => {
     const openOn = async (show: (block: HTMLElement) => unknown) => {
       await openAt(`${SHOP}?work=all&${centeredAt("list-07")}&span=60000`);
       const block = await within(await findFloor()).findByRole("button", {
@@ -1216,7 +1221,7 @@ describe("작업 셋이 겹친 하루의 타임라인", () => {
       return block;
     };
 
-    test("초점을 둬도 뜨고, 네모의 이름은 남고 풍선의 글이 설명으로 붙는다", async () => {
+    it("초점을 둬도 뜨고, 네모의 이름은 남고 풍선의 글이 설명으로 붙는다", async () => {
       const block = await openOn((own) => act(() => own.focus()));
 
       expect(block.getAttribute("aria-label")).toMatch(/^고치기 filter\.ts, /);
@@ -1226,7 +1231,7 @@ describe("작업 셋이 겹친 하루의 타임라인", () => {
       ).toContain("돈 시간 9초");
     });
 
-    test("구르거나 확대해 그 네모가 사라지면 풍선도 닫힌다", async () => {
+    it("구르거나 확대해 그 네모가 사라지면 풍선도 닫힌다", async () => {
       const rolled = await openOn((own) => userEvent.hover(own));
       fireEvent.wheel(await findFloor(), { deltaX: 5000 });
       await waitFor(() => {
@@ -1254,7 +1259,7 @@ describe("작업 셋이 겹친 하루의 타임라인", () => {
       });
     });
 
-    test("Esc나 누르기로 닫힌다", async () => {
+    it("Esc나 누르기로 닫힌다", async () => {
       await openOn((own) => userEvent.hover(own));
       await userEvent.keyboard("{Escape}");
       await waitFor(() => {
@@ -1270,8 +1275,8 @@ describe("작업 셋이 겹친 하루의 타임라인", () => {
     });
   });
 
-  describe("네모와 막힘 표시를 누른 경우", () => {
-    test("그 행동을 보던 때와 함께 주소에 담는다", async () => {
+  context("네모와 막힘 표시를 누른 경우", () => {
+    it("그 행동을 보던 때와 함께 주소에 담는다", async () => {
       await openAt(`${SHOP}?work=work-list&${centeredAt("list-09")}`);
       const board = await findBoard();
       await userEvent.click(
@@ -1296,8 +1301,8 @@ describe("작업 셋이 겹친 하루의 타임라인", () => {
     });
   });
 
-  describe("아무 작업도 하지 않은 5분 넘는 틈이 보이는 경우", () => {
-    test("틈을 접고 그 길이를 알린다", async () => {
+  context("아무 작업도 하지 않은 5분 넘는 틈이 보이는 경우", () => {
+    it("틈을 접고 그 길이를 알린다", async () => {
       await openAt(`${SHOP}?${centeredAt("note-01")}`);
       const board = await findBoard();
 
@@ -1307,8 +1312,8 @@ describe("작업 셋이 겹친 하루의 타임라인", () => {
     });
   });
 
-  describe("접은 틈 셋 가운데 뒤의 둘이 붙어 있는 경우", () => {
-    test("겹칠 길이는 빼고, 그 틈에 올리면 보인다", async () => {
+  context("접은 틈 셋 가운데 뒤의 둘이 붙어 있는 경우", () => {
+    it("겹칠 길이는 빼고, 그 틈에 올리면 보인다", async () => {
       const [first] = sampleDay.actions;
       if (!first) throw new Error("견본에 행동이 없다");
       const startMs = Date.parse(first.startedAt);
@@ -1346,8 +1351,8 @@ describe("작업 셋이 겹친 하루의 타임라인", () => {
     });
   });
 
-  describe("단계 기록이 없는 날인 경우", () => {
-    test("행동을 단계 모름에 다 보이고 여섯 단계에는 기록이 없다고 쓴다", async () => {
+  context("단계 기록이 없는 날인 경우", () => {
+    it("행동을 단계 모름에 다 보이고 여섯 단계에는 기록이 없다고 쓴다", async () => {
       server.use(
         dayHandlers.day("sample-shop", LAST_DAY, {
           ...sampleDay,
@@ -1374,8 +1379,8 @@ describe("작업 셋이 겹친 하루의 타임라인", () => {
 });
 
 describe("타임라인의 머리", () => {
-  describe("작업을 고른 경우", () => {
-    test("보던 때를 두고 그 작업의 막힘 수를 그날의 수와 함께 보인다", async () => {
+  context("작업을 고른 경우", () => {
+    it("보던 때를 두고 그 작업의 막힘 수를 그날의 수와 함께 보인다", async () => {
       await openAt(`${SHOP}?work=work-list&${centeredAt("list-09")}`);
       await findFloor();
       expect(groupText("훅 막음")).toContain("2/2");
@@ -1410,8 +1415,8 @@ describe("타임라인의 머리", () => {
     });
   });
 
-  describe("고른 작업의 때를 누른 경우", () => {
-    test("그 작업의 처음과 끝이 다 보인다", async () => {
+  context("고른 작업의 때를 누른 경우", () => {
+    it("그 작업의 처음과 끝이 다 보인다", async () => {
       await openAt(`${SHOP}?work=work-list&${centeredAt("list-09")}`);
       const board = await findBoard();
       await findFloor();
@@ -1429,8 +1434,8 @@ describe("타임라인의 머리", () => {
     });
   });
 
-  describe("5분을 보다가 넓히고 좁히고 하루에 맞춘 경우", () => {
-    test("가운데의 때를 두고 보이는 길이를 바꾸고, 맞추면 하루가 다 보인다", async () => {
+  context("5분을 보다가 넓히고 좁히고 하루에 맞춘 경우", () => {
+    it("가운데의 때를 두고 보이는 길이를 바꾸고, 맞추면 하루가 다 보인다", async () => {
       await openAt(`${SHOP}?work=all&${centeredAt("list-07")}&span=300000`);
       const floor = await findFloor();
       expect(groupText("확대")).toContain("5분");
@@ -1461,8 +1466,8 @@ describe("타임라인의 머리", () => {
     });
   });
 
-  describe("바닥이 1440 창의 1230px보다 좁은 경우", () => {
-    test("때만 담긴 주소면 1분의 폭을 지키고 보이는 길이를 줄인다", async () => {
+  context("바닥이 1440 창의 1230px보다 좁은 경우", () => {
+    it("때만 담긴 주소면 1분의 폭을 지키고 보이는 길이를 줄인다", async () => {
       await openAt(`${SHOP}?work=all&${centeredAt("list-07")}`);
       await findFloor();
 
@@ -1470,8 +1475,8 @@ describe("타임라인의 머리", () => {
     });
   });
 
-  describe("빈 바닥을 끈 경우", () => {
-    test("손을 떼면 옮긴 때를 주소에 담는다", async () => {
+  context("빈 바닥을 끈 경우", () => {
+    it("손을 떼면 옮긴 때를 주소에 담는다", async () => {
       await openAt(`${SHOP}?work=all&${centeredAt("list-07")}&span=300000`);
       const floor = await findFloor();
       const search = window.location.search;
@@ -1503,8 +1508,8 @@ describe("타임라인의 머리", () => {
 });
 
 describe("고른 행동의 상세", () => {
-  describe("네모를 누른 경우", () => {
-    test("행동의 값을 보이고, 닫으면 보던 때를 두고 초점이 타임라인의 그 행동으로 돌아간다", async () => {
+  context("네모를 누른 경우", () => {
+    it("행동의 값을 보이고, 닫으면 보던 때를 두고 초점이 타임라인의 그 행동으로 돌아간다", async () => {
       await openAt(SHOP);
       const board = await findBoard();
       const block = await within(board).findByRole("button", {
@@ -1535,7 +1540,7 @@ describe("고른 행동의 상세", () => {
     });
   });
 
-  describe("상세가 열려 바닥이 좁아진 경우", () => {
+  context("상세가 열려 바닥이 좁아진 경우", () => {
     const WIDE_X = 1000;
     const NARROW_X = 600;
     const WIDE_MS = 300_000;
@@ -1587,7 +1592,7 @@ describe("고른 행동의 상세", () => {
       });
     };
 
-    test.each([
+    it.each([
       ["왼쪽", 130_000],
       ["오른쪽", -130_000],
     ])(
@@ -1602,15 +1607,15 @@ describe("고른 행동의 상세", () => {
       },
     );
 
-    test("고른 행동이 그대로 보이면 보던 때를 둔다", async () => {
+    it("고른 행동이 그대로 보이면 보던 때를 둔다", async () => {
       await selectAwayFrom(30_000);
 
       expect(searchValue("at")).toBe(String(pickedMs + 30_000));
     });
   });
 
-  describe("기록에 그대로 있지 않은 값인 경우", () => {
-    test("단계를 어디서 알았는지와 모르는 것을 말로 보인다", async () => {
+  context("기록에 그대로 있지 않은 값인 경우", () => {
+    it("단계를 어디서 알았는지와 모르는 것을 말로 보인다", async () => {
       expect(plainText(await openDetail("list-05"))).toContain(
         "앞행동에서이은단계",
       );
@@ -1624,7 +1629,7 @@ describe("고른 행동의 상세", () => {
       expect(running).toContain("50초추정");
     });
 
-    test("맡긴 에이전트의 행동이면 맡긴 행동이나 찾지 못한 까닭을 보인다", async () => {
+    it("맡긴 에이전트의 행동이면 맡긴 행동이나 찾지 못한 까닭을 보인다", async () => {
       expect(plainText(await openDetail("help-03"))).toContain(
         `맡긴행동에이전트${secondsOf("list-11")}`,
       );
@@ -1637,8 +1642,8 @@ describe("고른 행동의 상세", () => {
     });
   });
 
-  describe("같은 훅에 또 막힌 네모를 누른 경우", () => {
-    test("막힘부터 통과까지를 때와 막힌 명령과 보인 글로 차례로 보인다", async () => {
+  context("같은 훅에 또 막힌 네모를 누른 경우", () => {
+    it("막힘부터 통과까지를 때와 막힌 명령과 보인 글로 차례로 보인다", async () => {
       const detail = await openDetail("list-09");
       const chain = within(detail).getByRole("list", {
         name: "막힘의 이어짐",
@@ -1673,7 +1678,7 @@ describe("고른 행동의 상세", () => {
       );
     });
 
-    test("이 작업의 몇째 막힘인지 보이고, 앞 막힘으로 가면 그 때를 보인다", async () => {
+    it("이 작업의 몇째 막힘인지 보이고, 앞 막힘으로 가면 그 때를 보인다", async () => {
       const detail = await openDetail("list-09");
       expect(plainText(detail)).toContain("이작업의막힘2/2");
       expect(
@@ -1693,8 +1698,8 @@ describe("고른 행동의 상세", () => {
     });
   });
 
-  describe("막힌 명령이 길고 보인 글에 도구의 머리말이 붙은 경우", () => {
-    test("명령을 접어 두고 머리말을 뺀 글을 보이고, 누르면 명령을 펼친다", async () => {
+  context("막힌 명령이 길고 보인 글에 도구의 머리말이 붙은 경우", () => {
+    it("명령을 접어 두고 머리말을 뺀 글을 보이고, 누르면 명령을 펼친다", async () => {
       server.use(
         ruleHandlers.source("list-09", {
           ...againSource,
@@ -1722,8 +1727,8 @@ describe("고른 행동의 상세", () => {
     });
   });
 
-  describe("장치가 보인 글이 긴 경우", () => {
-    test("글을 접어 두고, 누르면 펼치고 다시 누르면 접는다", async () => {
+  context("장치가 보인 글이 긴 경우", () => {
+    it("글을 접어 두고, 누르면 펼치고 다시 누르면 접는다", async () => {
       server.use(
         ruleHandlers.source("list-09", {
           ...againSource,
@@ -1744,8 +1749,10 @@ describe("고른 행동의 상세", () => {
         within(detail).getByRole("button", { name: "글 펼치기" }),
       ).toBeDefined();
     });
+  });
 
-    test("짧으면 단추를 두지 않는다", async () => {
+  context("장치가 보인 글이 짧은 경우", () => {
+    it("단추를 두지 않는다", async () => {
       const detail = await openDetail("list-09");
       await within(detail).findByText("모두 고르는 말은 쓸 수 없다");
 
@@ -1753,8 +1760,8 @@ describe("고른 행동의 상세", () => {
     });
   });
 
-  describe("막히지 않은 행동인 경우", () => {
-    test("상세를 열면 원문을 받아 한 일로 보이고, 올린 때에는 받지 않는다", async () => {
+  context("막히지 않은 행동인 경우", () => {
+    it("상세를 열면 원문을 받아 한 일로 보이고, 올린 때에는 받지 않는다", async () => {
       const asked: string[] = [];
       server.use(
         dayHandlers.everyActionSource(command("sample test --watch"), (call) =>
@@ -1781,7 +1788,7 @@ describe("고른 행동의 상세", () => {
       expect(asked).toEqual(["list-07"]);
     });
 
-    test("원문을 받지 못하면 까닭을 보이고, 다시 시도하면 보인다", async () => {
+    it("원문을 받지 못하면 까닭을 보이고, 다시 시도하면 보인다", async () => {
       server.use(dayHandlers.failedActionSource("list-07"));
       const detail = await openDetail("list-07");
       expect(
@@ -1796,8 +1803,10 @@ describe("고른 행동의 상세", () => {
       expect(await within(detail).findByText("sample run")).toBeDefined();
       expect(within(detail).queryByText("원문을 받지 못했다")).toBeNull();
     });
+  });
 
-    test("막힌 행동에는 한 일을 두지 않는다", async () => {
+  context("막힌 행동인 경우", () => {
+    it("한 일을 두지 않는다", async () => {
       const detail = await openDetail("list-08");
       await within(detail).findByText("바꾼 파일을 하나씩 고른다");
 
@@ -1807,7 +1816,7 @@ describe("고른 행동의 상세", () => {
     });
   });
 
-  describe("단계를 적은 줄이 있는 작업인 경우", () => {
+  context("단계를 적은 줄이 있는 작업인 경우", () => {
     const NO_OTHER = "이행동까지다른단계를적은기록이없다.";
     const startOf = (
       stage: WorkStagesResponse["starts"][number]["stage"],
@@ -1828,7 +1837,7 @@ describe("고른 행동의 상세", () => {
         }),
       );
 
-    test("그 단계를 시작했다고 적은 때를 보이고, 사이에 다른 단계가 없으면 그렇다고 쓴다", async () => {
+    it("그 단계를 시작했다고 적은 때를 보이고, 사이에 다른 단계가 없으면 그렇다고 쓴다", async () => {
       serveStarts([
         startOf("implement", listMs("list-06") - 60_000),
         startOf("implement", listMs("list-06")),
@@ -1843,7 +1852,7 @@ describe("고른 행동의 상세", () => {
       });
     });
 
-    test("사이에 다른 단계를 적었으면 시작한 때만 쓴다", async () => {
+    it("사이에 다른 단계를 적었으면 시작한 때만 쓴다", async () => {
       serveStarts([
         startOf("implement", listMs("list-06")),
         startOf("design", listMs("list-06") + 1000),
@@ -1856,7 +1865,7 @@ describe("고른 행동의 상세", () => {
       expect(plainText(detail)).not.toContain(NO_OTHER);
     });
 
-    test("앞날에 적은 줄이면 날짜도 쓴다", async () => {
+    it("앞날에 적은 줄이면 날짜도 쓴다", async () => {
       const yesterday = listMs("list-06") - 24 * 60 * 60_000;
       serveStarts([startOf("review", yesterday)]);
       const detail = await openDetail("list-11");
@@ -1868,7 +1877,7 @@ describe("고른 행동의 상세", () => {
       });
     });
 
-    test("그 단계의 줄이 행동 뒤에만 있으면 근거를 짓지 않는다", async () => {
+    it("그 단계의 줄이 행동 뒤에만 있으면 근거를 짓지 않는다", async () => {
       serveStarts([
         startOf("design", listMs("list-01")),
         startOf("implement", listMs("list-07") + 1000),
@@ -1881,7 +1890,7 @@ describe("고른 행동의 상세", () => {
       expect(plainText(detail)).not.toContain(NO_OTHER);
     });
 
-    test("줄을 받지 못하면 알리고, 다시 시도하면 근거가 보인다", async () => {
+    it("줄을 받지 못하면 알리고, 다시 시도하면 근거가 보인다", async () => {
       serveStarts([startOf("implement", listMs("list-06"))]);
       server.use(dayHandlers.failedStages("sample-shop", "work-list"));
       const detail = await openDetail("list-07");
@@ -1898,11 +1907,11 @@ describe("고른 행동의 상세", () => {
     });
   });
 
-  describe.each([
+  context.each([
     ["막히지 않은 행동", "list-07", "sample run"],
     ["막힌 행동", "list-08", "바꾼 파일을 하나씩 고른다"],
   ])("%s의 원문을 받은 경우", (_, call, text) => {
-    test("상세를 닫았다 다시 열면 앞에 받은 글이 기다림 없이 보인다", async () => {
+    it("상세를 닫았다 다시 열면 앞에 받은 글이 기다림 없이 보인다", async () => {
       await within(await openDetail(call)).findByText(text);
       server.use(
         dayHandlers.silentActionSource(call),
@@ -1919,7 +1928,7 @@ describe("고른 행동의 상세", () => {
       expect(within(await findDetail()).getByText(text)).toBeDefined();
     });
 
-    test("창으로 돌아오면 하루만 다시 받고 원문은 다시 받지 않는다", async () => {
+    it("창으로 돌아오면 하루만 다시 받고 원문은 다시 받지 않는다", async () => {
       let days = 0;
       const asked: string[] = [];
       server.use(
@@ -1949,8 +1958,8 @@ describe("고른 행동의 상세", () => {
     });
   });
 
-  describe("막힌 행동의 원문을 받지 못한 경우", () => {
-    test("그 막힘의 자리에만 까닭을 보이고, 다시 시도하면 새 까닭이나 글로 바뀐다", async () => {
+  context("막힌 행동의 원문을 받지 못한 경우", () => {
+    it("그 막힘의 자리에만 까닭을 보이고, 다시 시도하면 새 까닭이나 글로 바뀐다", async () => {
       server.use(
         ruleHandlers.unreachableSource("list-08"),
         ruleHandlers.oddSource("list-08"),
@@ -1986,7 +1995,7 @@ describe("고른 행동의 상세", () => {
       await expectOthers();
     });
 
-    test("다시 시도하면 그 답으로 그리는 끝 행동도 명령으로 바뀐다", async () => {
+    it("다시 시도하면 그 답으로 그리는 끝 행동도 명령으로 바뀐다", async () => {
       server.use(ruleHandlers.failedSource("list-09"));
       const detail = await openDetail("list-09");
       const chain = within(detail).getByRole("list", { name: "막힘의 이어짐" });
@@ -2004,7 +2013,7 @@ describe("고른 행동의 상세", () => {
       ).toBeDefined();
     });
 
-    test("행동의 값은 그대로 두고 까닭을 보이고, 다시 시도하면 원문이 보인다", async () => {
+    it("행동의 값은 그대로 두고 까닭을 보이고, 다시 시도하면 원문이 보인다", async () => {
       server.use(ruleHandlers.failedSource("list-08"));
       const detail = await openDetail("list-08");
       expect(
@@ -2041,8 +2050,8 @@ describe("타임라인의 키", () => {
     expect(await findBlock(call)).toBeDefined();
   };
 
-  describe("고른 네모의 상세를 닫고 화살표와 Enter를 누른 경우", () => {
-    test("같은 작업의 다음 행동과 다음 막힘으로 옮기고, Enter를 누를 때 상세가 열린다", async () => {
+  context("고른 네모의 상세를 닫고 화살표와 Enter를 누른 경우", () => {
+    it("같은 작업의 다음 행동과 다음 막힘으로 옮기고, Enter를 누를 때 상세가 열린다", async () => {
       await openAt(`${SHOP}?work=all&action=list-07`);
       await findDetail();
       await press("닫기");
@@ -2068,8 +2077,8 @@ describe("타임라인의 키", () => {
     });
   });
 
-  describe("상세가 열려 있는 경우", () => {
-    test("화살표가 고른 행동도 바꾼다", async () => {
+  context("상세가 열려 있는 경우", () => {
+    it("화살표가 고른 행동도 바꾼다", async () => {
       await openAt(`${SHOP}?work=all&action=list-08`);
       await findDetail();
       await focusFloor();
@@ -2085,8 +2094,8 @@ describe("타임라인의 키", () => {
     });
   });
 
-  describe("고른 행동 없이 초점을 둔 경우", () => {
-    test("보는 때에 가장 가까운 행동에서 시작하고, 작업을 바꾸면 그 작업에서 시작한다", async () => {
+  context("고른 행동 없이 초점을 둔 경우", () => {
+    it("보는 때에 가장 가까운 행동에서 시작하고, 작업을 바꾸면 그 작업에서 시작한다", async () => {
       await openAt(`${SHOP}?work=all&${centeredAt("list-07")}`);
       await focusFloor();
       await expectCurrent("list-07");
@@ -2104,8 +2113,8 @@ describe("타임라인의 키", () => {
     });
   });
 
-  describe("다음 행동이 화면 안인 경우와 밖인 경우", () => {
-    test("안이면 보던 때를 두고, 밖이면 그 때가 보이게 옮긴다", async () => {
+  context("다음 행동이 화면 안인 경우와 밖인 경우", () => {
+    it("안이면 보던 때를 두고, 밖이면 그 때가 보이게 옮긴다", async () => {
       const halfMs = 30_000;
       await openAt(
         `${SHOP}?work=all&${centeredAt("list-07")}&span=${halfMs * 2}`,
@@ -2127,8 +2136,8 @@ describe("타임라인의 키", () => {
     });
   });
 
-  describe("지금 행동을 두고 보는 때를 멀리 옮긴 경우", () => {
-    test("Enter를 누르면 그 행동의 상세를 열고 그 때를 보인다", async () => {
+  context("지금 행동을 두고 보는 때를 멀리 옮긴 경우", () => {
+    it("Enter를 누르면 그 행동의 상세를 열고 그 때를 보인다", async () => {
       const halfMs = 30_000;
       await openAt(
         `${SHOP}?work=all&${centeredAt("list-07")}&span=${halfMs * 2}`,
@@ -2156,7 +2165,7 @@ describe("타임라인의 키", () => {
     });
   });
 
-  test("타임라인은 초점 자리 하나이고, 지금 행동의 단계와 막힘까지 읽는다", async () => {
+  it("타임라인은 초점 자리 하나이고, 지금 행동의 단계와 막힘까지 읽는다", async () => {
     await openAt(`${SHOP}?work=all&${centeredAt("list-09")}`);
     const floor = await focusFloor();
     await expectCurrent("list-09");
@@ -2170,8 +2179,8 @@ describe("타임라인의 키", () => {
     expect(name).toContain("sample-commit-guard 또 막힘");
   });
 
-  describe("화살표를 Alt · Ctrl · Meta와 같이 누른 경우", () => {
-    test("옮기지 않는다", async () => {
+  context("화살표를 Alt · Ctrl · Meta와 같이 누른 경우", () => {
+    it("옮기지 않는다", async () => {
       await openAt(`${SHOP}?work=all&${centeredAt("list-07")}`);
       await focusFloor();
       await expectCurrent("list-07");
@@ -2183,8 +2192,8 @@ describe("타임라인의 키", () => {
     });
   });
 
-  describe("작은 지도에 초점이 있는 경우", () => {
-    test("화살표가 보는 때만 옮기고 고른 행동을 바꾸지 않는다", async () => {
+  context("작은 지도에 초점이 있는 경우", () => {
+    it("화살표가 보는 때만 옮기고 고른 행동을 바꾸지 않는다", async () => {
       await openAt(`${SHOP}?work=all&action=list-08&${centeredAt("list-08")}`);
       await findDetail();
       const map = await screen.findByRole("slider", { name: "보는 때" });
@@ -2198,7 +2207,7 @@ describe("타임라인의 키", () => {
     });
   });
 
-  test("키 조작 안내에 타임라인의 키와 그림을 읽는 법을 쓴다", async () => {
+  it("키 조작 안내에 타임라인의 키와 그림을 읽는 법을 쓴다", async () => {
     await openAt(SHOP);
     await findFloor();
     await press("키 조작 안내");
@@ -2300,16 +2309,18 @@ describe("기록이 바뀌었다는 알림", () => {
     act(() => new Promise<void>((done) => setTimeout(done, 50)));
   const newButton = () => screen.queryByRole("button", { name: /^새 행동/ });
 
-  test("타임라인이 열린 동안 하나를 듣고, 떠나면 닫는다", async () => {
-    await openLive(AT_END);
-    expect(listening().url).toBe("/api/events");
-    cleanup();
+  context("타임라인을 열었다가 떠난 경우", () => {
+    it("열린 동안 하나를 듣고, 떠난 뒤에는 닫는다", async () => {
+      await openLive(AT_END);
+      expect(listening().url).toBe("/api/events");
+      cleanup();
 
-    expect(FakeEventSource.live).toEqual([]);
+      expect(FakeEventSource.live).toEqual([]);
+    });
   });
 
-  describe("다른 프로젝트의 알림이나 깨진 알림이 온 경우", () => {
-    test("다시 받지 않는다", async () => {
+  context("다른 프로젝트의 알림이나 깨진 알림이 온 경우", () => {
+    it("다시 받지 않는다", async () => {
       const live = await openLive(AT_END);
       notify(["sample-notes"]);
       act(() => {
@@ -2322,8 +2333,8 @@ describe("기록이 바뀌었다는 알림", () => {
     });
   });
 
-  describe("연 프로젝트가 든 알림이 온 경우", () => {
-    test("하루와 날마다의 수를 다시 받는다", async () => {
+  context("연 프로젝트가 든 알림이 온 경우", () => {
+    it("하루와 날마다의 수를 다시 받는다", async () => {
       const live = await openLive(AT_END);
       notify(["sample-notes", "sample-shop"]);
 
@@ -2333,8 +2344,8 @@ describe("기록이 바뀌었다는 알림", () => {
     });
   });
 
-  describe("하루의 끝을 보고 있는 경우", () => {
-    test("새 행동이 붙으면 그 행동이 보이게 따라간다", async () => {
+  context("하루의 끝을 보고 있는 경우", () => {
+    it("새 행동이 붙으면 그 행동이 보이게 따라간다", async () => {
       const live = await openLive(AT_END);
       live.answer = () => grown;
       notify(["sample-shop"]);
@@ -2353,8 +2364,8 @@ describe("기록이 바뀌었다는 알림", () => {
     });
   });
 
-  describe("처음 연 범위를 그대로 보고 있는 경우", () => {
-    test("범위를 두고 새 행동의 수를 알린다", async () => {
+  context("처음 연 범위를 그대로 보고 있는 경우", () => {
+    it("범위를 두고 새 행동의 수를 알린다", async () => {
       const live = await openLive(`${SHOP}?work=work-cart`);
       const findPlaces = () =>
         Promise.all(
@@ -2375,8 +2386,8 @@ describe("기록이 바뀌었다는 알림", () => {
     });
   });
 
-  describe("화면을 열어 둔 채 날이 넘어간 경우", () => {
-    test("연 날은 그대로 두고, 날짜 띠에 새 날이 생겨 그날의 행동을 열 수 있다", async () => {
+  context("화면을 열어 둔 채 날이 넘어간 경우", () => {
+    it("연 날은 그대로 두고, 날짜 띠에 새 날이 생겨 그날의 행동을 열 수 있다", async () => {
       const nextDay = "2026-12-02";
       const startedAt = new Date(2026, 11, 2, 0, 5).toISOString();
       const readAt = new Date(2026, 11, 2, 0, 6).toISOString();
@@ -2418,8 +2429,8 @@ describe("기록이 바뀌었다는 알림", () => {
     });
   });
 
-  describe("날이 넘어간 뒤 창으로 돌아온 경우", () => {
-    test("주소에 날이 없어도 처음 연 날을 지키고, 새 날은 날짜 띠에서 연다", async () => {
+  context("날이 넘어간 뒤 창으로 돌아온 경우", () => {
+    it("주소에 날이 없어도 처음 연 날을 지키고, 새 날은 날짜 띠에서 연다", async () => {
       const nextDay = "2026-12-02";
       const readAt = new Date(2026, 11, 2, 0, 6).toISOString();
       const live = await openLive(SHOP);
@@ -2455,7 +2466,7 @@ describe("기록이 바뀌었다는 알림", () => {
     });
   });
 
-  describe("탭이 가려진 경우", () => {
+  context("탭이 가려진 경우", () => {
     const setVisibility = (state: DocumentVisibilityState) =>
       act(() => {
         vi.spyOn(document, "visibilityState", "get").mockReturnValue(state);
@@ -2467,7 +2478,7 @@ describe("기록이 바뀌었다는 알림", () => {
       vi.restoreAllMocks();
     });
 
-    test("듣기를 끊고, 돌아오면 다시 듣고 그 사이의 것을 한 번 받는다", async () => {
+    it("듣기를 끊고, 돌아오면 다시 듣고 그 사이의 것을 한 번 받는다", async () => {
       const live = await openLive(AT_END);
       setVisibility("hidden");
       expect(FakeEventSource.live).toEqual([]);
@@ -2489,7 +2500,7 @@ describe("기록이 바뀌었다는 알림", () => {
       });
     });
 
-    test("다시 이으려고 기다리던 중에 가려지면 잇지 않는다", async () => {
+    it("다시 이으려고 기다리던 중에 가려지면 잇지 않는다", async () => {
       await openLive(AT_END);
       act(() => listening().refuse());
       setVisibility("hidden");
@@ -2499,8 +2510,8 @@ describe("기록이 바뀌었다는 알림", () => {
     });
   });
 
-  describe("다른 때를 보고 있는 경우", () => {
-    test("보던 때를 두고 새 행동의 수를 알리고, 누르면 끝으로 간다", async () => {
+  context("다른 때를 보고 있는 경우", () => {
+    it("보던 때를 두고 새 행동의 수를 알리고, 누르면 끝으로 간다", async () => {
       const live = await openLive(
         `${SHOP}?work=work-cart&${centeredAt("cart-04")}`,
       );
@@ -2523,8 +2534,8 @@ describe("기록이 바뀌었다는 알림", () => {
     });
   });
 
-  describe("끝에 있지만 네모를 고른 경우", () => {
-    test("보던 때와 고른 행동을 두고 새 행동의 수를 알린다", async () => {
+  context("끝에 있지만 네모를 고른 경우", () => {
+    it("보던 때와 고른 행동을 두고 새 행동의 수를 알린다", async () => {
       const live = await openLive(`${AT_END}&action=cart-08`);
       await findDetail();
       live.answer = () => grown;
@@ -2539,8 +2550,8 @@ describe("기록이 바뀌었다는 알림", () => {
     });
   });
 
-  describe("다시 받는 동안 알림이 여러 번 온 경우", () => {
-    test("받는 중이라고 하지 않고, 끝난 뒤 한 번만 더 받는다", async () => {
+  context("다시 받는 동안 알림이 여러 번 온 경우", () => {
+    it("받는 중이라고 하지 않고, 끝난 뒤 한 번만 더 받는다", async () => {
       const live = await openLive(AT_END);
       let release: () => void = () => undefined;
       const held = new Promise<void>((done) => {
@@ -2572,8 +2583,8 @@ describe("기록이 바뀌었다는 알림", () => {
     });
   });
 
-  describe("다시 받기가 실패한 경우", () => {
-    test("앞의 값을 두고 마지막으로 받은 때를 보이고, 다음 알림에 받으면 지운다", async () => {
+  context("다시 받기가 실패한 경우", () => {
+    it("앞의 값을 두고 마지막으로 받은 때를 보이고, 다음 알림에 받으면 지운다", async () => {
       const live = await openLive(AT_END);
       live.answer = () => null;
       notify(["sample-shop"]);
@@ -2588,8 +2599,8 @@ describe("기록이 바뀌었다는 알림", () => {
     });
   });
 
-  describe("연결이 끊긴 경우", () => {
-    test("다시 이어지면 그 사이의 것을 한 번 받는다", async () => {
+  context("연결이 끊긴 경우", () => {
+    it("다시 이어지면 그 사이의 것을 한 번 받는다", async () => {
       const live = await openLive(AT_END);
       await settle();
       expect(live.days).toBe(1);
@@ -2605,7 +2616,7 @@ describe("기록이 바뀌었다는 알림", () => {
       expect(live.days).toBe(2);
     });
 
-    test("서버가 오류로 닫았으면 새로 열고, 이어지면 한 번 받는다", async () => {
+    it("서버가 오류로 닫았으면 새로 열고, 이어지면 한 번 받는다", async () => {
       const live = await openLive(AT_END);
       act(() => listening().refuse());
       await waitFor(
@@ -2622,16 +2633,18 @@ describe("기록이 바뀌었다는 알림", () => {
     });
   });
 
-  test("도는 작업을 처음 열면 도는 중이라는 글까지 화면에 든다", async () => {
-    await openLive(`${SHOP}?work=work-cart`);
-    const text = await within(await findFloor()).findByText("도는 중");
+  context("도는 작업을 처음 연 경우", () => {
+    it("도는 중이라는 글까지 화면에 든다", async () => {
+      await openLive(`${SHOP}?work=work-cart`);
+      const text = await within(await findFloor()).findByText("도는 중");
 
-    expect(Number.parseFloat(text.style.left)).toBeLessThanOrEqual(
-      FLOOR_X - RUNNING_TEXT_X,
-    );
+      expect(Number.parseFloat(text.style.left)).toBeLessThanOrEqual(
+        FLOOR_X - RUNNING_TEXT_X,
+      );
+    });
   });
 
-  test("도는 작업의 마지막 네모 뒤에만 도는 중이라고 쓴다", async () => {
+  it("도는 작업의 마지막 네모 뒤에만 도는 중이라고 쓴다", async () => {
     await openLive(`${SHOP}?work=all&${centeredAt("cart-08")}`);
     expect(
       await within(await findFloor()).findAllByText("도는 중"),
@@ -2676,32 +2689,34 @@ describe("고른 작업의 할 일과 이유", () => {
   const queryPanel = () =>
     screen.queryByRole("region", { name: "할 일과 이유" });
 
-  test("누르면 단계마다 시작한 때와 가장 늦은 할 일과 이유를 보이고, 다시 누르면 닫는다", async () => {
-    serveStages();
-    await openAt(CART);
-    const button = await screen.findByRole("button", { name: OPEN });
-    expect(button.getAttribute("aria-expanded")).toBe("false");
-    expect(queryPanel()).toBeNull();
-    await userEvent.click(button);
+  context("단추를 누른 경우", () => {
+    it("단계마다 시작한 때와 가장 늦은 할 일과 이유를 보이고, 다시 누르면 닫는다", async () => {
+      serveStages();
+      await openAt(CART);
+      const button = await screen.findByRole("button", { name: OPEN });
+      expect(button.getAttribute("aria-expanded")).toBe("false");
+      expect(queryPanel()).toBeNull();
+      await userEvent.click(button);
 
-    expect(
-      within(await findPanel())
-        .getAllByRole("listitem")
-        .map(plainText),
-    ).toEqual(
-      [
-        `설계 처음 ${moment(design?.at)} 다시 ${moment(designAgain?.at)} 할 일 합계를 서버에서 센다 이유 화면마다 따로 세면 어긋난다`,
-        `구현 ${moment(implement?.at)} 할 일 할 일 없음 이유 이유 없음`,
-        `리뷰 ${moment(review?.at)} 할 일 가림 이유 끝을 본다`,
-      ].map((text) => text.replaceAll(/\s/g, "")),
-    );
-    const close = screen.getByRole("button", { name: CLOSE });
-    expect(close.getAttribute("aria-expanded")).toBe("true");
-    await userEvent.click(close);
-    expect(queryPanel()).toBeNull();
+      expect(
+        within(await findPanel())
+          .getAllByRole("listitem")
+          .map(plainText),
+      ).toEqual(
+        [
+          `설계 처음 ${moment(design?.at)} 다시 ${moment(designAgain?.at)} 할 일 합계를 서버에서 센다 이유 화면마다 따로 세면 어긋난다`,
+          `구현 ${moment(implement?.at)} 할 일 할 일 없음 이유 이유 없음`,
+          `리뷰 ${moment(review?.at)} 할 일 가림 이유 끝을 본다`,
+        ].map((text) => text.replaceAll(/\s/g, "")),
+      );
+      const close = screen.getByRole("button", { name: CLOSE });
+      expect(close.getAttribute("aria-expanded")).toBe("true");
+      await userEvent.click(close);
+      expect(queryPanel()).toBeNull();
+    });
   });
 
-  test.each([
+  it.each([
     ["할 일 없음", /적지 않고 넘어갔다/],
     ["이유 없음", /적지 않고 넘어갔다/],
     ["가림", /비밀값 꼴이라 적지 않았다/],
@@ -2714,8 +2729,8 @@ describe("고른 작업의 할 일과 이유", () => {
     expect((await screen.findByRole("tooltip")).textContent).toMatch(meaning);
   });
 
-  describe("모든 작업을 고른 경우", () => {
-    test("단추를 두지 않고 부르지도 않는다", async () => {
+  context("모든 작업을 고른 경우", () => {
+    it("단추를 두지 않고 부르지도 않는다", async () => {
       let asked = 0;
       server.use(
         dayHandlers.noStages(() => {
@@ -2731,8 +2746,8 @@ describe("고른 작업의 할 일과 이유", () => {
     });
   });
 
-  describe("단계를 적은 줄이 없는 작업으로 바꾼 경우", () => {
-    test("단추와 칸이 없어지고, 돌아오면 열린 채로 보인다", async () => {
+  context("단계를 적은 줄이 없는 작업으로 바꾼 경우", () => {
+    it("단추와 칸이 없어지고, 돌아오면 열린 채로 보인다", async () => {
       serveStages();
       await openAt(CART);
       await press(OPEN);
@@ -2750,8 +2765,8 @@ describe("고른 작업의 할 일과 이유", () => {
     });
   });
 
-  describe("받지 못한 경우", () => {
-    test("까닭을 보이고 바닥은 그대로 두고, 다시 시도하면 단추가 보인다", async () => {
+  context("받지 못한 경우", () => {
+    it("까닭을 보이고 바닥은 그대로 두고, 다시 시도하면 단추가 보인다", async () => {
       serveStages();
       server.use(dayHandlers.failedStages("sample-shop", "work-cart"));
       await openAt(CART);
@@ -2767,8 +2782,8 @@ describe("고른 작업의 할 일과 이유", () => {
     });
   });
 
-  describe("여러 날에 걸친 작업인 경우", () => {
-    test("작업의 때에 날짜를 쓰고, 날짜 띠에서 그 작업의 날이라고 알린다", async () => {
+  context("여러 날에 걸친 작업인 경우", () => {
+    it("작업의 때에 날짜를 쓰고, 날짜 띠에서 그 작업의 날이라고 알린다", async () => {
       serveStages();
       await openAt(CART);
 
@@ -2789,7 +2804,7 @@ describe("고른 작업의 할 일과 이유", () => {
       ).toMatch(/^\d{2}:\d{2} – \d{2}:\d{2}$/);
     });
 
-    test("앞뒤로 이어진 때를 보이고, 누르면 할 일과 이유를 연 채로 그 날의 그 작업을 그때로 연다", async () => {
+    it("앞뒤로 이어진 때를 보이고, 누르면 할 일과 이유를 연 채로 그 날의 그 작업을 그때로 연다", async () => {
       serveStages();
       server.use(dayHandlers.day("sample-shop", DAY_BEFORE, dayBefore()));
       await openAt(`${CART}&${centeredAt("cart-08")}`);
@@ -2832,14 +2847,14 @@ describe("막힘 표시 옆의 글", () => {
     return within(await findFloor());
   };
 
-  test("처음 막힌 표시에는 훅의 이름을, 또 막힌 표시에는 또 막힘을 쓴다", async () => {
+  it("처음 막힌 표시에는 훅의 이름을, 또 막힌 표시에는 또 막힘을 쓴다", async () => {
     const floor = await openNear();
 
     expect(floor.getByText(HOOK)).toBeDefined();
     expect(floor.getByText("또 막힘")).toBeDefined();
   });
 
-  test("고르지 않은 작업의 표시에는 쓰지 않는다", async () => {
+  it("고르지 않은 작업의 표시에는 쓰지 않는다", async () => {
     const floor = await openNear();
     expect(floor.getByText(HOOK)).toBeDefined();
     await pickWork(/^shop-cart-total/);
@@ -2852,18 +2867,20 @@ describe("막힘 표시 옆의 글", () => {
     expect(floor.queryByText("또 막힘")).toBeNull();
   });
 
-  test("다음 표시와 겹치면 이름을 뺀다", async () => {
-    const floor = await openNear();
-    expect(floor.getByText(HOOK)).toBeDefined();
-    await press("한 화면에 맞춤");
+  context("다음 표시와 겹치는 경우", () => {
+    it("이름을 뺀다", async () => {
+      const floor = await openNear();
+      expect(floor.getByText(HOOK)).toBeDefined();
+      await press("한 화면에 맞춤");
 
-    await waitFor(() => {
-      expect(floor.queryByText(HOOK)).toBeNull();
+      await waitFor(() => {
+        expect(floor.queryByText(HOOK)).toBeNull();
+      });
+      expect(floor.getByRole("button", { name: `${HOOK} 막힘` })).toBeDefined();
     });
-    expect(floor.getByRole("button", { name: `${HOOK} 막힘` })).toBeDefined();
   });
 
-  test("묶인 표시에는 수만 쓴다", async () => {
+  it("묶인 표시에는 수만 쓴다", async () => {
     const soon = Number(centeredAt("list-08").slice(3)) + 10_000;
     server.use(
       dayHandlers.day("sample-shop", LAST_DAY, {
@@ -2910,7 +2927,7 @@ describe("행동이 0인 단계의 줄", () => {
   const allHeights = async () =>
     Promise.all(["설계", "계획", "구현", ...EMPTY, "단계 모름"].map(heightOf));
 
-  test("행동이 있는 단계보다 얇고 이름과 수가 보이며, 옮기거나 넓혀도 높이가 그대로다", async () => {
+  it("행동이 있는 단계보다 얇고 이름과 수가 보이며, 보는 때와 길이에 상관없이 높이가 같다", async () => {
     server.use(
       dayHandlers.day("sample-shop", LAST_DAY, {
         ...sampleDay,
@@ -2931,7 +2948,7 @@ describe("행동이 0인 단계의 줄", () => {
     expect(await allHeights()).toEqual(before);
   });
 
-  test("고른 작업의 수로 가르고, 다른 작업의 흐린 네모가 놓인 줄은 지킨다", async () => {
+  it("고른 작업의 수로 가르고, 다른 작업의 흐린 네모가 놓인 줄은 지킨다", async () => {
     await openAt(`${SHOP}?work=work-cart`);
     await findFloor();
     await press("한 화면에 맞춤");
@@ -2955,24 +2972,26 @@ describe("행동이 0인 단계의 줄", () => {
     });
   });
 
-  test("규칙 위반이 있으면 얇게 두지 않는다", async () => {
-    server.use(
-      dayHandlers.day("sample-shop", LAST_DAY, {
-        ...sampleDay,
-        violations: [
-          {
-            work: "work-cart",
-            stage: "plan",
-            at: sampleDay.measured.readAt,
-            rule: "sample-rule",
-          },
-        ],
-      }),
-    );
-    await openAt(`${SHOP}?work=work-cart`);
-    await findFloor();
+  context("규칙 위반이 있는 경우", () => {
+    it("얇게 두지 않는다", async () => {
+      server.use(
+        dayHandlers.day("sample-shop", LAST_DAY, {
+          ...sampleDay,
+          violations: [
+            {
+              work: "work-cart",
+              stage: "plan",
+              at: sampleDay.measured.readAt,
+              rule: "sample-rule",
+            },
+          ],
+        }),
+      );
+      await openAt(`${SHOP}?work=work-cart`);
+      await findFloor();
 
-    expect(await heightOf("계획")).toBeGreaterThan(await heightOf("회고"));
+      expect(await heightOf("계획")).toBeGreaterThan(await heightOf("회고"));
+    });
   });
 });
 
@@ -2994,7 +3013,7 @@ describe("규칙 위반의 수", () => {
     );
   const lanes = async () => laneTexts(await findBoard()).join(" ");
 
-  test("고른 작업의 수를 그날의 수와 함께 보이고, 막음에는 더하지 않는다", async () => {
+  it("고른 작업의 수를 그날의 수와 함께 보이고, 막음에는 더하지 않는다", async () => {
     serveViolations();
     await openAt(`${SHOP}?work=work-list`);
     await findFloor();
@@ -3017,44 +3036,48 @@ describe("규칙 위반의 수", () => {
     expect(await lanes()).toMatch(/계획행동2위반2( |$)/);
   });
 
-  test("폭이 좁아 이름을 뺀 때에도, 올리거나 초점을 두면 이름을 보인다", async () => {
-    serveViolations();
-    await openAt(SHOP);
-    await findFloor();
-    await userEvent.hover(screen.getByRole("group", { name: "훅 막음" }));
-    expect((await screen.findByRole("tooltip")).textContent).toContain(
-      "훅 막음",
-    );
-    await userEvent.unhover(screen.getByRole("group", { name: "훅 막음" }));
+  context("폭이 좁아 이름을 뺀 표시에 올리거나 초점을 둔 경우", () => {
+    it("이름을 보인다", async () => {
+      serveViolations();
+      await openAt(SHOP);
+      await findFloor();
+      await userEvent.hover(screen.getByRole("group", { name: "훅 막음" }));
+      expect((await screen.findByRole("tooltip")).textContent).toContain(
+        "훅 막음",
+      );
+      await userEvent.unhover(screen.getByRole("group", { name: "훅 막음" }));
 
-    act(() => {
-      screen.getByRole("group", { name: "규칙 위반" }).focus();
-    });
-    await waitFor(() => {
-      expect(screen.getByRole("tooltip").textContent).toContain("규칙 위반");
+      act(() => {
+        screen.getByRole("group", { name: "규칙 위반" }).focus();
+      });
+      await waitFor(() => {
+        expect(screen.getByRole("tooltip").textContent).toContain("규칙 위반");
+      });
     });
   });
 
-  test("작업을 모르는 위반이 있을 때만 올리면 그 수를 보인다", async () => {
-    serveViolations();
-    await openAt(SHOP);
-    await findFloor();
-    await userEvent.hover(screen.getByRole("group", { name: "규칙 위반" }));
-    expect((await screen.findByRole("tooltip")).textContent).toContain(
-      "작업을 모르는 위반 1",
-    );
-    cleanup();
+  context("위반의 수에 올린 경우", () => {
+    it("작업을 모르는 위반의 수는 그것이 있을 때만 보인다", async () => {
+      serveViolations();
+      await openAt(SHOP);
+      await findFloor();
+      await userEvent.hover(screen.getByRole("group", { name: "규칙 위반" }));
+      expect((await screen.findByRole("tooltip")).textContent).toContain(
+        "작업을 모르는 위반 1",
+      );
+      cleanup();
 
-    serveViolations({ violations: violations.slice(0, 3) });
-    await openAt(SHOP);
-    await findFloor();
-    await userEvent.hover(screen.getByRole("group", { name: "규칙 위반" }));
-    await act(() => new Promise<void>((done) => setTimeout(done, 400)));
-    expect(screen.queryByText(/작업을 모르는 위반/)).toBeNull();
+      serveViolations({ violations: violations.slice(0, 3) });
+      await openAt(SHOP);
+      await findFloor();
+      await userEvent.hover(screen.getByRole("group", { name: "규칙 위반" }));
+      await act(() => new Promise<void>((done) => setTimeout(done, 400)));
+      expect(screen.queryByText(/작업을 모르는 위반/)).toBeNull();
+    });
   });
 
-  describe("단계 기록이 없는 날인 경우", () => {
-    test("단계 칸에는 쓰지 않고 위에만 보인다", async () => {
+  context("단계 기록이 없는 날인 경우", () => {
+    it("단계 칸에는 쓰지 않고 위에만 보인다", async () => {
       serveViolations({ hasStageRecord: false });
       await openAt(`${SHOP}?work=all`);
       await findFloor();
@@ -3094,7 +3117,7 @@ describe("커밋과 PR의 표시", () => {
       .map((button) => button.getAttribute("aria-label"))
       .toSorted();
 
-  test("고른 작업이 만든 것만 결과가 온 때와 추정이라는 말을 붙여 보인다", async () => {
+  it("고른 작업이 만든 것만 결과가 온 때와 추정이라는 말을 붙여 보인다", async () => {
     serveMade({
       "list-10": ["commit"],
       "cart-05": ["commit"],
@@ -3126,17 +3149,19 @@ describe("커밋과 PR의 표시", () => {
     });
   });
 
-  test("누르면 그것을 만든 행동의 상세가 열린다", async () => {
-    serveMade({ "list-10": ["commit"] });
-    await openAt(LIST_ALL);
-    await press(`커밋 · ${endOf("list-10")} · 추정`);
+  context("표시를 누른 경우", () => {
+    it("그것을 만든 행동의 상세가 열린다", async () => {
+      serveMade({ "list-10": ["commit"] });
+      await openAt(LIST_ALL);
+      await press(`커밋 · ${endOf("list-10")} · 추정`);
 
-    expect(await findDetail()).toBeDefined();
-    expect(searchValue("action")).toBe("list-10");
+      expect(await findDetail()).toBeDefined();
+      expect(searchValue("action")).toBe("list-10");
+    });
   });
 
-  describe("작업의 때에 맞춘 경우", () => {
-    test("마지막 행동의 표시까지 바닥 안에 든다", async () => {
+  context("작업의 때에 맞춘 경우", () => {
+    it("마지막 행동의 표시까지 바닥 안에 든다", async () => {
       serveMade({ "list-15": ["merge"] });
       await openAt(`${SHOP}?work=work-list`);
       await findFloor();
@@ -3149,8 +3174,8 @@ describe("커밋과 PR의 표시", () => {
     });
   });
 
-  describe("같은 자리에 표시가 여럿인 경우", () => {
-    test("같은 것은 수로 묶고, 누르면 마지막 행동이 열린다", async () => {
+  context("같은 자리에 표시가 여럿인 경우", () => {
+    it("같은 것은 수로 묶고, 누르면 마지막 행동이 열린다", async () => {
       serveMade(
         { "list-06": ["commit"], "list-07": ["commit"] },
         {
@@ -3171,7 +3196,7 @@ describe("커밋과 PR의 표시", () => {
       expect(searchValue("action")).toBe("list-07");
     });
 
-    test("다른 것은 따로 보인다", async () => {
+    it("다른 것은 따로 보인다", async () => {
       serveMade({ "list-10": ["commit", "pr"] });
       await openAt(LIST_ALL);
 
@@ -3186,7 +3211,7 @@ describe("커밋과 PR의 표시", () => {
     });
   });
 
-  test("읽는 법에 두 표시의 뜻이 있다", async () => {
+  it("읽는 법에 두 표시의 뜻이 있다", async () => {
     await openAt(SHOP);
 
     expect(await screen.findByText("커밋")).toBeDefined();
@@ -3220,8 +3245,8 @@ describe("작은 지도", () => {
     }
   });
 
-  describe("하루의 행동이 몇 분뿐인 경우", () => {
-    test("눈금에 같은 때를 두 번 쓰지 않는다", async () => {
+  context("하루의 행동이 몇 분뿐인 경우", () => {
+    it("눈금에 같은 때를 두 번 쓰지 않는다", async () => {
       server.use(
         dayHandlers.day("sample-shop", LAST_DAY, {
           ...sampleDay,
@@ -3240,8 +3265,8 @@ describe("작은 지도", () => {
     });
   });
 
-  describe("창을 오른쪽으로 끈 경우", () => {
-    test("끄는 동안 바닥의 풍선에 뒤의 때를 보이고, 손을 떼면 그 때를 주소에 담는다", async () => {
+  context("창을 오른쪽으로 끈 경우", () => {
+    it("끄는 동안 바닥의 풍선에 뒤의 때를 보이고, 손을 떼면 그 때를 주소에 담는다", async () => {
       await openAt(AT_LIST_07);
       const slider = await findWindow();
       const search = window.location.search;
@@ -3269,8 +3294,8 @@ describe("작은 지도", () => {
     });
   });
 
-  describe("지도의 빈 곳을 누른 경우", () => {
-    test("왼쪽 끝이면 하루의 처음으로 간다", async () => {
+  context("지도의 빈 곳을 누른 경우", () => {
+    it("왼쪽 끝이면 하루의 처음으로 간다", async () => {
       await openAt(AT_LIST_07);
       await findWindow();
       await userEvent.pointer({
@@ -3285,8 +3310,8 @@ describe("작은 지도", () => {
     });
   });
 
-  describe("창에서 화살표를 누른 경우", () => {
-    test("보이는 길이의 4분의 1씩 옮기고 보이는 처음과 끝을 읽는다", async () => {
+  context("창에서 화살표를 누른 경우", () => {
+    it("보이는 길이의 4분의 1씩 옮기고 보이는 처음과 끝을 읽는다", async () => {
       await openAt(AT_LIST_07);
       const slider = await findWindow();
       const beforeMs = Number(searchValue("at"));
@@ -3313,7 +3338,7 @@ describe("타임라인의 위와 아래 줄", () => {
       Node.DOCUMENT_POSITION_FOLLOWING) !==
     0;
 
-  test("날짜 띠 · 막힘의 수 · 작업 고르기 · 확대 · 바닥 · 알림 · 지도의 차례다", async () => {
+  it("날짜 띠 · 막힘의 수 · 작업 고르기 · 확대 · 바닥 · 알림 · 지도의 차례다", async () => {
     await openAt(SHOP);
     const floor = await findFloor();
     const inOrder = [
@@ -3332,7 +3357,7 @@ describe("타임라인의 위와 아래 줄", () => {
     }
   });
 
-  test("바닥의 아래에 네모와 또 막힘의 선을 읽는 법을 쓴다", async () => {
+  it("바닥의 아래에 네모와 또 막힘의 선을 읽는 법을 쓴다", async () => {
     await openAt(SHOP);
     const floor = await findFloor();
 
@@ -3344,8 +3369,8 @@ describe("타임라인의 위와 아래 줄", () => {
     }
   });
 
-  describe("행동이 없는 날인 경우", () => {
-    test("알림의 자리는 비어 있고 읽는 법과 지도는 없다", async () => {
+  context("행동이 없는 날인 경우", () => {
+    it("알림의 자리는 비어 있고 읽는 법과 지도는 없다", async () => {
       await openAt(`${SHOP}?day=${DAY_BEFORE}`);
       await screen.findByText("11-30에 한 작업 없음");
 
@@ -3355,8 +3380,8 @@ describe("타임라인의 위와 아래 줄", () => {
     });
   });
 
-  describe("하루를 받는 동안", () => {
-    test("띠는 그 자리에 남고 다른 날을 고를 수 있다", async () => {
+  context("하루를 받는 중인 경우", () => {
+    it("띠는 그 자리에 남고 다른 날을 고를 수 있다", async () => {
       server.use(dayHandlers.silentDay("sample-shop", DAY_BEFORE));
       await openAt(SHOP);
       await findFloor();
@@ -3376,47 +3401,49 @@ describe("타임라인의 위와 아래 줄", () => {
 });
 
 describe("못 읽은 에이전트 기록이 있는 날", () => {
-  test("그 수를 타임라인 위에 보인다", async () => {
+  it("그 수를 타임라인 위에 보인다", async () => {
     await openAt(SHOP);
 
     expect(await screen.findByText("못 읽은 에이전트 기록 1")).toBeDefined();
   });
 });
 
-describe("화면 위의 알림을 닫은 경우", () => {
-  test("남은 알림의 닫기 단추로, 없으면 본문으로 초점이 간다", async () => {
-    server.use(
-      ruleHandlers.status({
-        ...status,
-        index: { ...status.index, problem: "denied" },
-      }),
-    );
-    await openAt(`${SHOP}?work=nowhere`);
-    await screen.findByText("주소의 작업을 기록에서 찾지 못했다");
-    const [first, second] = await screen.findAllByRole("button", {
-      name: "알림 닫기",
-    });
-    if (!first || !second) throw new Error("알림이 둘이 아니다");
-    await userEvent.click(first);
+describe("화면 위의 알림", () => {
+  context("화면 위의 알림을 닫은 경우", () => {
+    it("남은 알림의 닫기 단추로, 없으면 본문으로 초점이 간다", async () => {
+      server.use(
+        ruleHandlers.status({
+          ...status,
+          index: { ...status.index, problem: "denied" },
+        }),
+      );
+      await openAt(`${SHOP}?work=nowhere`);
+      await screen.findByText("주소의 작업을 기록에서 찾지 못했다");
+      const [first, second] = await screen.findAllByRole("button", {
+        name: "알림 닫기",
+      });
+      if (!first || !second) throw new Error("알림이 둘이 아니다");
+      await userEvent.click(first);
 
-    await waitFor(() => {
-      expect(screen.getAllByRole("button", { name: "알림 닫기" })).toHaveLength(
-        1,
-      );
-      expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: "알림 닫기" }),
-      );
-    });
-    await press("알림 닫기");
-    await waitFor(() => {
-      expect(document.activeElement).toBe(screen.getByRole("main"));
+      await waitFor(() => {
+        expect(
+          screen.getAllByRole("button", { name: "알림 닫기" }),
+        ).toHaveLength(1);
+        expect(document.activeElement).toBe(
+          screen.getByRole("button", { name: "알림 닫기" }),
+        );
+      });
+      await press("알림 닫기");
+      await waitFor(() => {
+        expect(document.activeElement).toBe(screen.getByRole("main"));
+      });
     });
   });
 });
 
 describe("주소에 담긴 값", () => {
-  describe("기록에 있는 값인 경우", () => {
-    test("주소를 바꾸지 않고 알림도 띄우지 않는다", async () => {
+  context("기록에 있는 값인 경우", () => {
+    it("주소를 바꾸지 않고 알림도 띄우지 않는다", async () => {
       const [action] = sampleDay.actions;
       const atMs = Date.parse(action?.startedAt ?? "");
       const search = `?day=${LAST_DAY}&work=${action?.work}&action=${action?.call}&at=${atMs}&span=60000`;
@@ -3436,8 +3463,8 @@ describe("주소에 담긴 값", () => {
     });
   });
 
-  describe("날의 꼴이 틀린 경우", () => {
-    test("마지막 날을 연다", async () => {
+  context("날의 꼴이 틀린 경우", () => {
+    it("마지막 날을 연다", async () => {
       server.use(serveEmptyDay("sample-shop", LAST_DAY));
       await openAt(`${SHOP}?day=2026-02-30`);
 
@@ -3445,8 +3472,8 @@ describe("주소에 담긴 값", () => {
     });
   });
 
-  describe("모르는 프로젝트인 경우", () => {
-    test("가장 늦게까지 일한 프로젝트를 열고 알린다", async () => {
+  context("모르는 프로젝트인 경우", () => {
+    it("가장 늦게까지 일한 프로젝트를 열고 알린다", async () => {
       await openAt("/p/nowhere/timeline");
 
       expect(await findScreen("sample-shop")).toBeDefined();
@@ -3457,8 +3484,8 @@ describe("주소에 담긴 값", () => {
     });
   });
 
-  describe("그날에 없는 작업과 행동인 경우", () => {
-    test("받은 뒤에만 알리고 주소에서 뺀다", async () => {
+  context("그날에 없는 작업과 행동인 경우", () => {
+    it("받은 뒤에만 알리고 주소에서 뺀다", async () => {
       let release = () => {};
       const received = new Promise<void>((resolve) => {
         release = resolve;
@@ -3509,8 +3536,8 @@ describe("[작업]에서 기간을 고르는 화면", () => {
       ),
     );
 
-  describe("앞날을 연 타임라인에서 [작업] 탭으로 갔다가 돌아온 경우", () => {
-    test("두 화면이 같은 날을 이어받는다", async () => {
+  context("앞날을 연 타임라인에서 [작업] 탭으로 갔다가 돌아온 경우", () => {
+    it("두 화면이 같은 날을 이어받는다", async () => {
       await openAt(`${SHOP}?day=${DAY_BEFORE}`);
       await screen.findByText("11-30에 한 작업 없음");
       await openTab("작업");
@@ -3530,8 +3557,8 @@ describe("[작업]에서 기간을 고르는 화면", () => {
     });
   });
 
-  describe("프로젝트가 여럿인 기록에서 다른 프로젝트를 누른 경우", () => {
-    test("그 프로젝트의 [작업]을 연다", async () => {
+  context("프로젝트가 여럿인 기록에서 다른 프로젝트를 누른 경우", () => {
+    it("그 프로젝트의 [작업]을 연다", async () => {
       await openAt(`${WORKS}?day=${DAY_BEFORE}`);
       await findScreen("sample-shop");
       await userEvent.click(screen.getByRole("link", { name: "sample-notes" }));
@@ -3542,8 +3569,8 @@ describe("[작업]에서 기간을 고르는 화면", () => {
     });
   });
 
-  describe("주소에 기간과 날이 없는 경우", () => {
-    test("작업이 있던 마지막 날 하루를 열고, 그 뒤로는 가지 못한다", async () => {
+  context("주소에 기간과 날이 없는 경우", () => {
+    it("작업이 있던 마지막 날 하루를 열고, 그 뒤로는 가지 못한다", async () => {
       await openAt(WORKS);
 
       expect(await findWorks()).toBeDefined();
@@ -3554,8 +3581,8 @@ describe("[작업]에서 기간을 고르는 화면", () => {
     });
   });
 
-  describe("7일로 바꾸고 앞으로 간 경우", () => {
-    test("기간은 지금 주소를 갈고, 앞으로 가기는 새 주소로 쌓는다", async () => {
+  context("7일로 바꾸고 앞으로 간 경우", () => {
+    it("기간은 지금 주소를 갈고, 앞으로 가기는 새 주소로 쌓는다", async () => {
       await openAt(WORKS);
       await findWorks();
       const opened = window.history.length;
@@ -3577,8 +3604,8 @@ describe("[작업]에서 기간을 고르는 화면", () => {
     });
   });
 
-  describe("기간과 작업이 적힌 주소를 연 경우", () => {
-    test("그대로 두고, 하루로 바꾸면 작업은 남는다", async () => {
+  context("기간과 작업이 적힌 주소를 연 경우", () => {
+    it("그대로 두고, 하루로 바꾸면 작업은 남는다", async () => {
       await openAt(`${WORKS}?days=7&day=${LAST_DAY}&work=work-list`);
       await findWorks();
       expect(await pickedPeriod()).toEqual(["7일"]);
@@ -3594,8 +3621,8 @@ describe("[작업]에서 기간을 고르는 화면", () => {
     });
   });
 
-  describe("기간을 줄여 고른 작업이 답에서 빠진 경우", () => {
-    test("주소에서 빼되, 주소가 틀렸다고 알리지 않는다", async () => {
+  context("기간을 줄여 고른 작업이 답에서 빠진 경우", () => {
+    it("주소에서 빼되, 주소가 틀렸다고 알리지 않는다", async () => {
       server.use(
         periodHandlers.period({
           ...samplePeriod,
@@ -3615,8 +3642,8 @@ describe("[작업]에서 기간을 고르는 화면", () => {
     });
   });
 
-  describe("답에 없는 작업과 꼴이 틀린 기간이 적힌 주소인 경우", () => {
-    test("작업은 주소에서 빼고 알리며, 기간은 하루다", async () => {
+  context("답에 없는 작업과 꼴이 틀린 기간이 적힌 주소인 경우", () => {
+    it("작업은 주소에서 빼고 알리며, 기간은 하루다", async () => {
       await openAt(`${WORKS}?days=3&day=${LAST_DAY}&work=no-such`);
 
       expect(
@@ -3627,8 +3654,8 @@ describe("[작업]에서 기간을 고르는 화면", () => {
     });
   });
 
-  describe("작업이 없는 7일을 고른 경우", () => {
-    test("고른 기간을 쓰고, 단추를 누르면 마지막 작업이 있는 날로 끝나는 7일을 연다", async () => {
+  context("작업이 없는 7일을 고른 경우", () => {
+    it("고른 기간을 쓰고, 단추를 누르면 마지막 작업이 있는 날로 끝나는 7일을 연다", async () => {
       await openAt(`${WORKS}?days=7&day=2026-11-20`);
       expect(
         await screen.findByText("11-14 – 11-20에 한 작업 없음"),
@@ -3641,8 +3668,8 @@ describe("[작업]에서 기간을 고르는 화면", () => {
     });
   });
 
-  describe("기록이 하나도 없는 프로젝트인 경우", () => {
-    test("한 작업이 없다고 쓰고 갈 날의 단추를 두지 않는다", async () => {
+  context("기록이 하나도 없는 프로젝트인 경우", () => {
+    it("한 작업이 없다고 쓰고 갈 날의 단추를 두지 않는다", async () => {
       await openAt("/p/sample-empty/works");
 
       expect(await screen.findByText("12-01에 한 작업 없음")).toBeDefined();
@@ -3652,8 +3679,8 @@ describe("[작업]에서 기간을 고르는 화면", () => {
     });
   });
 
-  describe("답을 받지 못한 경우", () => {
-    test("까닭을 보이고, 다시 시도하면 목록을 보인다", async () => {
+  context("답을 받지 못한 경우", () => {
+    it("까닭을 보이고, 다시 시도하면 목록을 보인다", async () => {
       server.use(periodHandlers.failedPeriod("sample-shop", 1, LAST_DAY));
       await openAt(WORKS);
       expect(
@@ -3667,8 +3694,8 @@ describe("[작업]에서 기간을 고르는 화면", () => {
     });
   });
 
-  describe("창으로 돌아와 다시 받다 실패한 경우", () => {
-    test("앞의 값을 두고 받은 때와 「다시 시도」를 보인다", async () => {
+  context("창으로 돌아와 다시 받다 실패한 경우", () => {
+    it("앞의 값을 두고 받은 때와 「다시 시도」를 보인다", async () => {
       await openAt(WORKS);
       await findWorks();
       server.use(periodHandlers.failedPeriod("sample-shop", 1, LAST_DAY));
@@ -3682,8 +3709,8 @@ describe("[작업]에서 기간을 고르는 화면", () => {
     });
   });
 
-  describe("답을 기다리는 경우", () => {
-    test("받는 중이라고 알리고, 막대 하나의 길이가 보이고, 기간은 고를 수 있다", async () => {
+  context("답을 기다리는 경우", () => {
+    it("받는 중이라고 알리고, 막대 하나의 길이가 보이고, 기간은 고를 수 있다", async () => {
       server.use(periodHandlers.silentPeriod("sample-shop", 1, LAST_DAY));
       await openAt(WORKS);
 
@@ -3717,15 +3744,15 @@ describe("[작업]의 막히거나 위반한 때", () => {
     violations: localIso(text),
   });
 
-  describe("11시에 훅 막음 1번과 규칙 위반 16번이 있는 하루인 경우", () => {
-    test("작업과 기준 브랜치의 것을 더한 수를 보인다", async () => {
+  context("11시에 훅 막음 1번과 규칙 위반 16번이 있는 하루인 경우", () => {
+    it("작업과 기준 브랜치의 것을 더한 수를 보인다", async () => {
       await openAt(WORKS);
 
       expect(await totals()).toBe("훅막음10규칙위반16");
       expect(screen.getByText("30분에 막대 하나")).toBeDefined();
     });
 
-    test("막대에 올리면 때의 범위와 두 수가 풍선에 보인다", async () => {
+    it("막대에 올리면 때의 범위와 두 수가 풍선에 보인다", async () => {
       await openAt(WORKS);
       await userEvent.pointer({
         target: await findPlot(),
@@ -3738,7 +3765,7 @@ describe("[작업]의 막히거나 위반한 때", () => {
       expect(words).toContain("규칙위반16");
     });
 
-    test("화살표로 칸을 옮기면 같은 것을 읽고 풍선을 연다", async () => {
+    it("화살표로 칸을 옮기면 같은 것을 읽고 풍선을 연다", async () => {
       await openAt(WORKS);
 
       expect(await readAt("{Home}")).toBe(
@@ -3754,8 +3781,8 @@ describe("[작업]의 막히거나 위반한 때", () => {
     });
   });
 
-  describe("작업을 모르는 위반이 섞인 경우", () => {
-    test("수에 더하고, 풍선에 몇 번인지 따로 적는다", async () => {
+  context("작업을 모르는 위반이 섞인 경우", () => {
+    it("수에 더하고, 풍선에 몇 번인지 따로 적는다", async () => {
       server.use(
         periodHandlers.period({
           ...samplePeriod,
@@ -3777,8 +3804,8 @@ describe("[작업]의 막히거나 위반한 때", () => {
     });
   });
 
-  describe("7일의 셋째 날에 기록이 시작된 경우", () => {
-    test("그 앞의 칸은 0이 아니라 기록이 없다고 읽는다", async () => {
+  context("7일의 셋째 날에 기록이 시작된 경우", () => {
+    it("그 앞의 칸은 0이 아니라 기록이 없다고 읽는다", async () => {
       server.use(
         periodHandlers.period({
           ...samplePeriod,
@@ -3797,8 +3824,8 @@ describe("[작업]의 막히거나 위반한 때", () => {
     });
   });
 
-  describe("30일을 고른 경우", () => {
-    test("하루에 막대 하나이고 날만 읽는다", async () => {
+  context("30일을 고른 경우", () => {
+    it("하루에 막대 하나이고 날만 읽는다", async () => {
       server.use(periodHandlers.period({ ...samplePeriod, days: 30 }));
       await openAt(`${WORKS}?days=30`);
 
@@ -3807,8 +3834,8 @@ describe("[작업]의 막히거나 위반한 때", () => {
     });
   });
 
-  describe("기록을 읽은 때가 12시 10분인 경우", () => {
-    test("아직 오지 않은 칸으로는 가지 않는다", async () => {
+  context("기록을 읽은 때가 12시 10분인 경우", () => {
+    it("아직 오지 않은 칸으로는 가지 않는다", async () => {
       server.use(
         periodHandlers.period({
           ...samplePeriod,
@@ -3825,8 +3852,8 @@ describe("[작업]의 막히거나 위반한 때", () => {
     });
   });
 
-  describe("고른 기간이 모두 기록 앞인 경우", () => {
-    test("수의 자리에 0이 아니라 「기록 없음」을 보인다", async () => {
+  context("고른 기간이 모두 기록 앞인 경우", () => {
+    it("수의 자리에 0이 아니라 「기록 없음」을 보인다", async () => {
       server.use(
         periodHandlers.period({
           ...samplePeriod,
@@ -3846,8 +3873,8 @@ describe("[작업]의 막히거나 위반한 때", () => {
     });
   });
 
-  describe("막음의 기록만 있고 판정의 기록이 없는 경우", () => {
-    test("없는 쪽만 「기록 없음」이다", async () => {
+  context("막음의 기록만 있고 판정의 기록이 없는 경우", () => {
+    it("없는 쪽만 「기록 없음」이다", async () => {
       server.use(
         periodHandlers.period({
           ...samplePeriod,
@@ -3897,8 +3924,8 @@ describe("[작업]의 표", () => {
   const basePlace = async () =>
     (await findTable()).getByText("기준 브랜치에서 막힘");
 
-  describe("하루인 경우", () => {
-    test("작업 여섯이 시작한 차례로 있고, 어긋난 둘에만 「어긋남」이 있다", async () => {
+  context("하루인 경우", () => {
+    it("작업 여섯이 시작한 차례로 있고, 어긋난 둘에만 「어긋남」이 있다", async () => {
       await openAt(WORKS);
 
       expect(await shownWorks()).toEqual(NAMES);
@@ -3915,8 +3942,8 @@ describe("[작업]의 표", () => {
     });
   });
 
-  describe("7일인 경우", () => {
-    test("어긋난 둘만 펴져 있고, 나머지 두 묶음은 개수와 막힘 수를 보이며 누르면 펴진다", async () => {
+  context("7일인 경우", () => {
+    it("어긋난 둘만 펴져 있고, 나머지 두 묶음은 개수와 막힘 수를 보이며 누르면 펴진다", async () => {
       await openAt(`${WORKS}?days=7`);
       expect(await shownWorks()).toEqual([LIST_NAME, CART_NAME]);
 
@@ -3935,7 +3962,7 @@ describe("[작업]의 표", () => {
       expect((await shownWorks()).toSorted()).toEqual(NAMES.toSorted());
     });
 
-    test("어긋난 까닭을 네모의 이름으로 읽는다", async () => {
+    it("어긋난 까닭을 네모의 이름으로 읽는다", async () => {
       await openAt(`${WORKS}?days=7`);
       const reasonsOf = async (name: string) =>
         within(await rowOf(name))
@@ -3950,11 +3977,11 @@ describe("[작업]의 표", () => {
     });
   });
 
-  describe("기록이 시작되기 전에 끝난 작업이 있는 경우", () => {
+  context("기록이 시작되기 전에 끝난 작업이 있는 경우", () => {
     const countMarkOf = async (name: string) =>
       within(await rowOf(name)).queryByRole("img", { name: "기록 없음" });
 
-    test("하루의 줄에 0이 아니라 「기록 없음」을 보이고, 걸친 작업은 그대로 센다", async () => {
+    it("하루의 줄에 0이 아니라 「기록 없음」을 보이고, 걸친 작업은 그대로 센다", async () => {
       server.use(periodHandlers.period(lateRecorded(1)));
       await openAt(WORKS);
 
@@ -3963,7 +3990,7 @@ describe("[작업]의 표", () => {
       expect(plainText(await rowOf(LIST_NAME))).toContain("3");
     });
 
-    test("7일의 묶음은 막힘이 없는 것과 기록이 없는 것을 갈라 센다", async () => {
+    it("7일의 묶음은 막힘이 없는 것과 기록이 없는 것을 갈라 센다", async () => {
       server.use(periodHandlers.period(lateRecorded(7)));
       await openAt(`${WORKS}?days=7`);
       const calm = (await findTable()).getByRole("button", {
@@ -3976,7 +4003,7 @@ describe("[작업]의 표", () => {
     });
   });
 
-  describe("두 작업의 긴 이름이 앞은 같고 끝만 다른 경우", () => {
+  context("두 작업의 긴 이름이 앞은 같고 끝만 다른 경우", () => {
     const LONG_NAMES = [
       "feature/order-list-empty-state",
       "feature/order-list-empty-search",
@@ -3996,7 +4023,7 @@ describe("[작업]의 표", () => {
       return findTable();
     };
 
-    test("줄마다 전체 이름으로 읽힌다", async () => {
+    it("줄마다 전체 이름으로 읽힌다", async () => {
       const table = await openLong();
 
       for (const name of LONG_NAMES) {
@@ -4004,8 +4031,8 @@ describe("[작업]의 표", () => {
       }
     });
 
-    describe("그중 하나를 고른 경우", () => {
-      test("상세에 전체 이름이 있다", async () => {
+    context("그중 하나를 고른 경우", () => {
+      it("상세에 전체 이름이 있다", async () => {
         const [, name = ""] = LONG_NAMES;
         const table = await openLong();
         await userEvent.click(table.getByRole("button", { name }));
@@ -4015,7 +4042,7 @@ describe("[작업]의 표", () => {
     });
   });
 
-  test("기준 브랜치의 막힘은 하루와 7일 모두 맨 끝의 한 줄이고 고를 수 없다", async () => {
+  it("기준 브랜치의 막힘은 하루와 7일 모두 맨 끝의 한 줄이고 고를 수 없다", async () => {
     for (const path of [WORKS, `${WORKS}?days=7`]) {
       cleanup();
       await openAt(path);
@@ -4030,8 +4057,8 @@ describe("[작업]의 표", () => {
     }
   });
 
-  describe("줄을 누른 경우", () => {
-    test("지금 주소에 그 작업이 담기고 그 줄이 고른 것이 된다", async () => {
+  context("줄을 누른 경우", () => {
+    it("지금 주소에 그 작업이 담기고 그 줄이 고른 것이 된다", async () => {
       await openAt(WORKS);
       await findTable();
       const opened = window.history.length;
@@ -4063,8 +4090,8 @@ describe("[작업]의 상세", () => {
   const linesOf = (detail: HTMLElement) =>
     within(detail).getAllByRole("listitem").map(plainText);
 
-  describe("한 훅에 세 번 이어 막힌 뒤 통과했고 머지한 작업인 경우", () => {
-    test("이름과 수, 막힌 차례가 한 줄로 보인다", async () => {
+  context("한 훅에 세 번 이어 막힌 뒤 통과했고 머지한 작업인 경우", () => {
+    it("이름과 수, 막힌 차례가 한 줄로 보인다", async () => {
       const detail = await openWork("work-list");
       const words = plainText(detail);
 
@@ -4086,7 +4113,7 @@ describe("[작업]의 상세", () => {
       expect(line).toMatch(/또막힘→또막힘→통과$/);
     });
 
-    test("막힌 때를 누르면 그 날의 타임라인에서 그 행동이 열린다", async () => {
+    it("막힌 때를 누르면 그 날의 타임라인에서 그 행동이 열린다", async () => {
       const detail = await openWork("work-list");
       await userEvent.click(
         within(detail).getByRole("link", { name: /09:42/ }),
@@ -4102,7 +4129,7 @@ describe("[작업]의 상세", () => {
       ).toBeDefined();
     });
 
-    test("「타임라인에서 보기」를 누르면 그 작업이 골라진 타임라인이 열린다", async () => {
+    it("「타임라인에서 보기」를 누르면 그 작업이 골라진 타임라인이 열린다", async () => {
       const detail = await openWork("work-list");
       await userEvent.click(
         within(detail).getByRole("link", { name: "타임라인에서 보기" }),
@@ -4121,8 +4148,8 @@ describe("[작업]의 상세", () => {
     });
   });
 
-  describe("막힌 뒤 규칙 열여섯을 위반한 작업인 경우", () => {
-    test("때의 차례로 섞고, 위반은 넷만 보이다가 누르면 다 보인다", async () => {
+  context("막힌 뒤 규칙 열여섯을 위반한 작업인 경우", () => {
+    it("때의 차례로 섞고, 위반은 넷만 보이다가 누르면 다 보인다", async () => {
       const detail = await openWork("work-cart");
       expect(plainText(detail)).toContain("끝남추정");
       const [run = "", judged = ""] = linesOf(detail);
@@ -4139,7 +4166,7 @@ describe("[작업]의 상세", () => {
       expect(within(detail).getAllByText(/^sample-rule-/)).toHaveLength(16);
     });
 
-    test("판정의 때를 누르면 그 때가 가운데인 타임라인이 열린다", async () => {
+    it("판정의 때를 누르면 그 때가 가운데인 타임라인이 열린다", async () => {
       const detail = await openWork("work-cart");
       await userEvent.click(
         within(detail).getByRole("link", { name: /11:20/ }),
@@ -4154,7 +4181,7 @@ describe("[작업]의 상세", () => {
     });
   });
 
-  describe("밤에 일하고 자정 뒤에 끝난 작업을 7일에서 연 경우", () => {
+  context("밤에 일하고 자정 뒤에 끝난 작업을 7일에서 연 경우", () => {
     const openNightWork = async () => {
       server.use(
         periodHandlers.period({
@@ -4182,7 +4209,7 @@ describe("[작업]의 상세", () => {
           .searchParams,
       );
 
-    test("「타임라인에서 보기」는 끝난 날이 아니라 행동을 부른 날로 간다", async () => {
+    it("「타임라인에서 보기」는 끝난 날이 아니라 행동을 부른 날로 간다", async () => {
       const detail = await openNightWork();
 
       expect(
@@ -4192,7 +4219,7 @@ describe("[작업]의 상세", () => {
       ).toEqual({ day: "2026-11-30", work: "work-cart" });
     });
 
-    test("그 작업의 행동이 없는 날의 판정은 작업을 고르지 않고 그 때로 간다", async () => {
+    it("그 작업의 행동이 없는 날의 판정은 작업을 고르지 않고 그 때로 간다", async () => {
       const detail = await openNightWork();
 
       expect(
@@ -4204,8 +4231,8 @@ describe("[작업]의 상세", () => {
     });
   });
 
-  describe("끝을 다르게 맺은 막힘인 경우", () => {
-    test("다른 장치에 막힌 것과 기록이 없는 것을 가른다", async () => {
+  context("끝을 다르게 맺은 막힘인 경우", () => {
+    it("다른 장치에 막힌 것과 기록이 없는 것을 가른다", async () => {
       const [other, passed] = linesOf(await openWork("work-order"));
       expect(other).toMatch(/막힘→다른장치에막힘$/);
       expect(passed).toMatch(/막힘→통과$/);
@@ -4217,8 +4244,8 @@ describe("[작업]의 상세", () => {
     });
   });
 
-  describe("기록이 시작되기 전에 끝난 작업인 경우", () => {
-    test("수와 목록의 자리에 「기록 없음」을 보인다", async () => {
+  context("기록이 시작되기 전에 끝난 작업인 경우", () => {
+    it("수와 목록의 자리에 「기록 없음」을 보인다", async () => {
       server.use(periodHandlers.period(lateRecorded(1)));
       const words = plainText(await openWork("work-early"));
 
@@ -4228,8 +4255,8 @@ describe("[작업]의 상세", () => {
     });
   });
 
-  describe("막히지 않았고 판정의 기록이 없는 작업인 경우", () => {
-    test("위반이 없다고 말하지 않는다", async () => {
+  context("막히지 않았고 판정의 기록이 없는 작업인 경우", () => {
+    it("위반이 없다고 말하지 않는다", async () => {
       server.use(
         periodHandlers.period({
           ...samplePeriod,
@@ -4243,8 +4270,8 @@ describe("[작업]의 상세", () => {
     });
   });
 
-  describe("막은 훅의 이름을 모르는 경우", () => {
-    test("빈칸이 아니라 「훅 모름」으로 읽는다", async () => {
+  context("막은 훅의 이름을 모르는 경우", () => {
+    it("빈칸이 아니라 「훅 모름」으로 읽는다", async () => {
       server.use(
         periodHandlers.period({
           ...samplePeriod,
@@ -4261,8 +4288,8 @@ describe("[작업]의 상세", () => {
     });
   });
 
-  describe("막힘도 위반도 없고 아직 도는 작업인 경우", () => {
-    test("없다고 쓰고 뒷날로 이어진다고 알린다", async () => {
+  context("막힘도 위반도 없고 아직 도는 작업인 경우", () => {
+    it("없다고 쓰고 뒷날로 이어진다고 알린다", async () => {
       const words = plainText(await openWork("work-notes"));
 
       expect(words).toContain("도는중");
@@ -4271,16 +4298,16 @@ describe("[작업]의 상세", () => {
     });
   });
 
-  describe("7일에서 연 경우", () => {
-    test("막힌 때에 날도 쓴다", async () => {
+  context("7일에서 연 경우", () => {
+    it("막힌 때에 날도 쓴다", async () => {
       const [line] = linesOf(await openWork("work-list", "&days=7"));
 
       expect(line).toContain("12-0109:42");
     });
   });
 
-  describe("접힌 묶음의 작업이 적힌 7일의 주소인 경우", () => {
-    test("그 묶음을 펴 두고, 닫으면 초점이 그 줄로 간다", async () => {
+  context("접힌 묶음의 작업이 적힌 7일의 주소인 경우", () => {
+    it("그 묶음을 펴 두고, 닫으면 초점이 그 줄로 간다", async () => {
       const detail = await openWork("work-search", "&days=7");
       const row = await screen.findByRole("button", {
         name: /^찾기 칸 넓히기/,
@@ -4303,8 +4330,8 @@ describe("[작업]의 상세", () => {
     });
   });
 
-  describe("닫은 경우", () => {
-    test("주소에서 빠지고 초점이 그 줄로 돌아간다", async () => {
+  context("닫은 경우", () => {
+    it("주소에서 빠지고 초점이 그 줄로 돌아간다", async () => {
       await openAt(WORKS);
       const row = await screen.findByRole("button", {
         name: /^장바구니 합계 고치기/,
@@ -4336,8 +4363,8 @@ describe("[작업]의 키", () => {
   };
   const focusedName = () => document.activeElement?.textContent ?? "";
 
-  describe("상세가 닫혀 있는 경우", () => {
-    test("화살표로 초점만 옮기고, 처음과 끝에서는 멈춘다", async () => {
+  context("상세가 닫혀 있는 경우", () => {
+    it("화살표로 초점만 옮기고, 처음과 끝에서는 멈춘다", async () => {
       await openAt(WORKS);
       await focusRow(0);
 
@@ -4352,7 +4379,7 @@ describe("[작업]의 키", () => {
       expect(searchValue("work")).toBeNull();
     });
 
-    test("Enter로 열고 Esc로 닫으면 초점이 그 줄에 있다", async () => {
+    it("Enter로 열고 Esc로 닫으면 초점이 그 줄에 있다", async () => {
       await openAt(WORKS);
       await focusRow(1);
       await userEvent.keyboard("{Enter}");
@@ -4367,8 +4394,8 @@ describe("[작업]의 키", () => {
     });
   });
 
-  describe("상세가 열려 있는 경우", () => {
-    test("화살표를 따라 상세도 바뀌고 지금 주소를 간다", async () => {
+  context("상세가 열려 있는 경우", () => {
+    it("화살표를 따라 상세도 바뀌고 지금 주소를 간다", async () => {
       await openAt(`${WORKS}?work=work-list`);
       await findDetail();
       await focusRow(0);
@@ -4388,8 +4415,8 @@ describe("[작업]의 키", () => {
     });
   });
 
-  describe("7일에서 접힌 묶음이 있는 경우", () => {
-    test("접힌 줄은 건너뛰고, 펴면 그 줄로도 간다", async () => {
+  context("7일에서 접힌 묶음이 있는 경우", () => {
+    it("접힌 줄은 건너뛰고, 펴면 그 줄로도 간다", async () => {
       await openAt(`${WORKS}?days=7`);
       await focusRow(1);
       await userEvent.keyboard("{ArrowDown}");
@@ -4404,7 +4431,7 @@ describe("[작업]의 키", () => {
     });
   });
 
-  test("키 조작 창에서 키와 읽는 법을 읽는다", async () => {
+  it("키 조작 창에서 키와 읽는 법을 읽는다", async () => {
     await openAt(WORKS);
     await findRow(0);
     await press("키 조작 안내");
@@ -4421,7 +4448,7 @@ describe("[작업]의 키", () => {
     expect(words).toContain("앞뒤막대로옮기기←→");
   });
 
-  test("타임라인의 창에서도 게이트를 세지 않는다고 읽는다", async () => {
+  it("타임라인의 창에서도 게이트를 세지 않는다고 읽는다", async () => {
     await openAt(SHOP);
     await findFloor();
     await press("키 조작 안내");

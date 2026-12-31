@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, it } from "bun:test";
 import {
   callEvent,
   december,
@@ -8,10 +8,11 @@ import {
   refused,
   typedEvent,
 } from "../../fixtures/session-events.ts";
+import { context } from "../test/bdd.ts";
 import { readRange } from "./range-records.ts";
 
 describe("여러 날의 범위", () => {
-  describe("작업 하나가 범위의 앞날부터 뒷날까지 이어진 경우", () => {
+  context("작업 하나가 범위의 앞날부터 뒷날까지 이어진 경우", () => {
     const read = readRange({
       range: { fromMs: december(2, 0), toMs: december(5, 0) },
       files: [
@@ -36,7 +37,7 @@ describe("여러 날의 범위", () => {
       now: new Date(2026, 11, 20),
     });
 
-    test("범위 안의 행동과 지시만 낸다", () => {
+    it("범위 안의 행동과 지시만 낸다", () => {
       expect(read.actions.map((action) => action.call)).toEqual([
         "first",
         "second",
@@ -45,7 +46,7 @@ describe("여러 날의 범위", () => {
       expect(read.instructions).toHaveLength(1);
     });
 
-    test("작업은 하나이고 앞뒤로 이어진다", () => {
+    it("작업은 하나이고 앞뒤로 이어진다", () => {
       expect(read.works).toHaveLength(1);
       expect(read.works[0]).toMatchObject({
         continuesBefore: true,
@@ -53,7 +54,7 @@ describe("여러 날의 범위", () => {
       });
     });
 
-    test("머지한 작업으로 안다", () => {
+    it("머지한 작업으로 안다", () => {
       expect([...read.mergedKeys]).toEqual(read.works.map(({ key }) => key));
       expect(read.runningKeys.size).toBe(0);
     });

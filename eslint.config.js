@@ -8,6 +8,12 @@ import { importX } from "eslint-plugin-import-x";
 import reactHooks from "eslint-plugin-react-hooks";
 import tseslint from "typescript-eslint";
 
+import {
+  testConditionInContext,
+  testDescribeTarget,
+  testItOnly,
+} from "./eslint-rules/test-layers.mjs";
+
 const WEB_SRC = "apps/*/web/src";
 const WEB_TSCONFIGS = "apps/*/web/tsconfig.json";
 
@@ -92,6 +98,15 @@ const colocatedTest = {
       });
     },
   }),
+};
+
+const local = {
+  rules: {
+    "colocated-test": colocatedTest,
+    "test-condition-in-context": testConditionInContext,
+    "test-describe-target": testDescribeTarget,
+    "test-it-only": testItOnly,
+  },
 };
 
 export default defineConfig(
@@ -189,8 +204,17 @@ export default defineConfig(
   },
   {
     files: ["**/*.test.{ts,tsx}"],
-    plugins: { local: { rules: { "colocated-test": colocatedTest } } },
+    plugins: { local },
     rules: { "local/colocated-test": "error" },
+  },
+  {
+    files: ["**/*.{test,spec}.{ts,tsx}"],
+    plugins: { local },
+    rules: {
+      "local/test-condition-in-context": "error",
+      "local/test-describe-target": "error",
+      "local/test-it-only": "error",
+    },
   },
   {
     files: ["**/*.{test,spec}.{ts,tsx}"],

@@ -1,6 +1,7 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, it } from "bun:test";
 import type { HookLine } from "../sources/hook-log.ts";
 import type { Deny } from "../sources/rule-log.ts";
+import { context } from "../test/bdd.ts";
 import { buildActivity } from "./activity.ts";
 
 type Input = Parameters<typeof buildActivity>[0];
@@ -64,7 +65,7 @@ const countsOn = (day: string, over: Partial<Input>) => {
 };
 
 describe("날마다의 행동 수와 막은 수", () => {
-  test("고른 날로 끝나는 30일을 이른 날부터 낸다", () => {
+  it("고른 날로 끝나는 30일을 이른 날부터 낸다", () => {
     const days = build().days.map(({ day }) => day);
 
     expect(days).toHaveLength(30);
@@ -72,8 +73,8 @@ describe("날마다의 행동 수와 막은 수", () => {
     expect(days.at(-1)).toBe(LAST_DAY);
   });
 
-  describe("자정의 앞과 뒤에 행동한 경우", () => {
-    test("이 컴퓨터의 시간대로 날을 가른다", () => {
+  context("자정의 앞과 뒤에 행동한 경우", () => {
+    it("이 컴퓨터의 시간대로 날을 가른다", () => {
       const calls = [
         call("before", at(10, 0) - 1),
         call("midnight", at(10, 0)),
@@ -85,8 +86,8 @@ describe("날마다의 행동 수와 막은 수", () => {
     });
   });
 
-  describe("한 행동을 훅 둘이 막고, 다른 프로젝트의 막음도 적힌 경우", () => {
-    test("이 프로젝트의 막음만 훅마다 하나씩 센다", () => {
+  context("한 행동을 훅 둘이 막고, 다른 프로젝트의 막음도 적힌 경우", () => {
+    it("이 프로젝트의 막음만 훅마다 하나씩 센다", () => {
       const counts = countsOn("2026-12-10", {
         calls: [call("a", at(10)), call("b", at(10))],
         denies: [
@@ -101,14 +102,14 @@ describe("날마다의 행동 수와 막은 수", () => {
     });
   });
 
-  describe("행동의 기록이 거절 기록보다 먼저 시작된 경우", () => {
+  context("행동의 기록이 거절 기록보다 먼저 시작된 경우", () => {
     const over = {
       calls: [call("a", at(12))],
       firstCallMs: at(5),
       denies: [deny("a", at(12))],
     };
 
-    test("저마다 첫 줄이 있는 날부터 세고, 그 앞은 0이 아니라 기록 없음이다", () => {
+    it("저마다 첫 줄이 있는 날부터 세고, 그 앞은 0이 아니라 기록 없음이다", () => {
       expect(countsOn("2026-12-04", over)).toEqual({
         actions: { none: "no-record" },
         blocks: { none: "no-record" },
@@ -128,7 +129,7 @@ describe("날마다의 행동 수와 막은 수", () => {
     });
   });
 
-  describe("거절 기록 없이 훅 기록에만 막음이 있는 경우", () => {
+  context("거절 기록 없이 훅 기록에만 막음이 있는 경우", () => {
     const over = {
       calls: [call("a", at(12))],
       hookLines: [
@@ -137,7 +138,7 @@ describe("날마다의 행동 수와 막은 수", () => {
       ],
     };
 
-    test("훅 기록의 첫 막음이 있는 날부터 센다", () => {
+    it("훅 기록의 첫 막음이 있는 날부터 센다", () => {
       expect(countsOn("2026-12-11", over)).toMatchObject({
         blocks: { none: "no-record" },
       });
@@ -150,8 +151,8 @@ describe("날마다의 행동 수와 막은 수", () => {
     });
   });
 
-  describe("어느 기록에도 줄이 하나도 없는 경우", () => {
-    test("모든 날이 기록 없음이다", () => {
+  context("어느 기록에도 줄이 하나도 없는 경우", () => {
+    it("모든 날이 기록 없음이다", () => {
       const { days, firstDay } = build({ firstCallMs: null });
 
       expect(firstDay).toBeNull();
@@ -167,8 +168,8 @@ describe("날마다의 행동 수와 막은 수", () => {
     });
   });
 
-  describe("이 프로젝트의 첫 행동이 30일보다 앞인 경우", () => {
-    test("그날을 셀 수 있는 가장 이른 날로 낸다", () => {
+  context("이 프로젝트의 첫 행동이 30일보다 앞인 경우", () => {
+    it("그날을 셀 수 있는 가장 이른 날로 낸다", () => {
       const early = new Date(2026, 9, 3, 9).getTime();
 
       expect(
@@ -180,8 +181,8 @@ describe("날마다의 행동 수와 막은 수", () => {
     });
   });
 
-  describe("색인을 만드는 동안인 경우", () => {
-    test("지금까지 센 수나 기록 없음 대신 집계 중이라고 한다", () => {
+  context("색인을 만드는 동안인 경우", () => {
+    it("지금까지 센 수나 기록 없음 대신 집계 중이라고 한다", () => {
       const { days, firstDay } = build({
         calls: [call("a", at(10))],
         firstCallMs: at(10),

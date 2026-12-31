@@ -1,6 +1,7 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, it } from "vitest";
 import type { DayAction } from "@/shared/api";
 import { chainOf } from "./block-chain.ts";
+import { context } from "@/shared/test/bdd.ts";
 
 const minute = (value: number) =>
   `2026-12-01T00:${String(value).padStart(2, "0")}:00.000Z`;
@@ -51,7 +52,7 @@ const chain = (
   );
 
 describe("막힌 행동의 이어짐", () => {
-  describe("같은 훅에 또 막히고 다른 훅에 막힌 뒤 통과한 경우", () => {
+  context("같은 훅에 또 막히고 다른 훅에 막힌 뒤 통과한 경우", () => {
     const actions = [
       blocked("first", 1, "second", ["one", false]),
       blocked("second", 2, "third", ["one", true]),
@@ -66,12 +67,12 @@ describe("막힌 행동의 이어짐", () => {
       ["passed", "passed"],
     ];
 
-    test("어느 막힘에서 열어도 처음부터 통과까지 같은 차례다", () => {
+    it("어느 막힘에서 열어도 처음부터 통과까지 같은 차례다", () => {
       expect(chain(actions, "first")).toEqual(whole);
       expect(chain(actions, "third")).toEqual(whole);
     });
 
-    test("사이에 든 그 작업의 지시만 때의 자리에 넣는다", () => {
+    it("사이에 든 그 작업의 지시만 때의 자리에 넣는다", () => {
       const instructions = [
         { work: "list", at: minute(0) },
         { work: "list", at: minute(3) },
@@ -89,8 +90,8 @@ describe("막힌 행동의 이어짐", () => {
     });
   });
 
-  describe("한 번에 부른 행동 둘이 같이 막힌 경우", () => {
-    test("둘 다 처음 막힘으로 넣는다", () => {
+  context("한 번에 부른 행동 둘이 같이 막힌 경우", () => {
+    it("둘 다 처음 막힘으로 넣는다", () => {
       const actions = [
         blocked("left", 1, "passed", ["one", false]),
         blocked("right", 1, "passed", ["one", false]),
@@ -105,8 +106,8 @@ describe("막힌 행동의 이어짐", () => {
     });
   });
 
-  describe("막힌 뒤의 행동이 통과로 끝나지 않은 경우", () => {
-    test("실패와 결과가 아직인 것을 통과와 가른다", () => {
+  context("막힌 뒤의 행동이 통과로 끝나지 않은 경우", () => {
+    it("실패와 결과가 아직인 것을 통과와 가른다", () => {
       const first = blocked("first", 1, "next", ["one", false]);
 
       expect(
@@ -118,16 +119,16 @@ describe("막힌 행동의 이어짐", () => {
     });
   });
 
-  describe("다음 행동이 그날에 없는 경우", () => {
-    test("막힘에서 끝난다", () => {
+  context("다음 행동이 그날에 없는 경우", () => {
+    it("막힘에서 끝난다", () => {
       const actions = [blocked("first", 1, "tomorrow", ["one", false])];
 
       expect(chain(actions, "first")).toEqual([["blocked", "first"]]);
     });
   });
 
-  describe("이어짐이 끝난 뒤에 같은 훅이 또 막은 경우", () => {
-    test("그 작업에서 그 훅이 막은 것만 센다", () => {
+  context("이어짐이 끝난 뒤에 같은 훅이 또 막은 경우", () => {
+    it("그 작업에서 그 훅이 막은 것만 센다", () => {
       const actions = [
         blocked("first", 1, "passed", ["one", false]),
         action("passed", 2),

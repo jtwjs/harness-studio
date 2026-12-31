@@ -1,8 +1,9 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { stageLine, trackLine } from "../../fixtures/records.ts";
+import { context } from "../test/bdd.ts";
 import { readWorkLog } from "./work-log.ts";
 
 const AT = "2026-12-01T10:00:00+09:00";
@@ -46,24 +47,27 @@ describe("작업 기록 읽기", () => {
   const writeLines = (lines: string[]) =>
     writeText(lines.map((line) => `${line}\n`).join(""));
 
-  describe("이름이 적힌 줄과 할 일이 없는 단계의 줄과 읽히지 않는 줄이 있는 경우", () => {
-    test("이름과 할 일을 글자 그대로 내고 건너뛴 수 1을 낸다", async () => {
-      const file = writeLines([
-        "{not json",
-        trackLine(),
-        stageLine({ do: "할 일 없음", why: "이유 없음" }),
-      ]);
+  context(
+    "이름이 적힌 줄과 할 일이 없는 단계의 줄과 읽히지 않는 줄이 있는 경우",
+    () => {
+      it("이름과 할 일을 글자 그대로 내고 건너뛴 수 1을 낸다", async () => {
+        const file = writeLines([
+          "{not json",
+          trackLine(),
+          stageLine({ do: "할 일 없음", why: "이유 없음" }),
+        ]);
 
-      expect(await readWorkLog(file)).toEqual({
-        titles: [sampleTitle],
-        stages: [{ ...sampleStage, todo: "할 일 없음", why: "이유 없음" }],
-        brokenLines: 1,
+        expect(await readWorkLog(file)).toEqual({
+          titles: [sampleTitle],
+          stages: [{ ...sampleStage, todo: "할 일 없음", why: "이유 없음" }],
+          brokenLines: 1,
+        });
       });
-    });
-  });
+    },
+  );
 
-  describe("한 트랙의 이름이 두 번 적힌 경우", () => {
-    test("고르지 않고 줄의 차례대로 둘 다 낸다", async () => {
+  context("한 트랙의 이름이 두 번 적힌 경우", () => {
+    it("고르지 않고 줄의 차례대로 둘 다 낸다", async () => {
       const file = writeLines([
         trackLine(),
         trackLine({ t: LATER, title: "고친 이름" }),
@@ -76,8 +80,8 @@ describe("작업 기록 읽기", () => {
     });
   });
 
-  describe("단계의 줄에 트랙과 브랜치가 없는 경우", () => {
-    test("없는 칸을 빈 값으로 낸다", async () => {
+  context("단계의 줄에 트랙과 브랜치가 없는 경우", () => {
+    it("없는 칸을 빈 값으로 낸다", async () => {
       const file = writeLines([
         stageLine({ track: undefined, branch: undefined }),
       ]);
@@ -89,8 +93,8 @@ describe("작업 기록 읽기", () => {
     });
   });
 
-  describe("트랙을 「모름」으로 적은 단계의 줄인 경우", () => {
-    test("트랙을 빈 값으로 내고 브랜치는 그대로 낸다", async () => {
+  context("트랙을 「모름」으로 적은 단계의 줄인 경우", () => {
+    it("트랙을 빈 값으로 내고 브랜치는 그대로 낸다", async () => {
       const file = writeLines([stageLine({ track: "모름" })]);
 
       expect((await readWorkLog(file)).stages).toEqual([
@@ -99,8 +103,8 @@ describe("작업 기록 읽기", () => {
     });
   });
 
-  describe("꼭 있어야 할 값이 없는 줄이 있는 경우", () => {
-    test("건너뛰어 센다", async () => {
+  context("꼭 있어야 할 값이 없는 줄이 있는 경우", () => {
+    it("건너뛰어 센다", async () => {
       const file = writeLines([
         trackLine({ title: undefined }),
         stageLine({ stage: undefined }),
@@ -116,8 +120,8 @@ describe("작업 기록 읽기", () => {
     });
   });
 
-  describe("모르는 종류의 줄과 쓰는 중인 마지막 줄이 있는 경우", () => {
-    test("깨진 줄로 세지 않고 지나간다", async () => {
+  context("모르는 종류의 줄과 쓰는 중인 마지막 줄이 있는 경우", () => {
+    it("깨진 줄로 세지 않고 지나간다", async () => {
       const file = writeText(
         `${JSON.stringify({ t: AT, kind: "새 종류" })}\n${trackLine()}\n{"t":`,
       );
@@ -129,8 +133,8 @@ describe("작업 기록 읽기", () => {
     });
   });
 
-  describe("파일이 정해지지 않았거나 없는 경우", () => {
-    test("예외 없이 빈 값을 낸다", async () => {
+  context("파일이 정해지지 않았거나 없는 경우", () => {
+    it("예외 없이 빈 값을 낸다", async () => {
       expect(await readWorkLog(null)).toEqual(EMPTY);
       expect(await readWorkLog(join(root, "nowhere.jsonl"))).toEqual(EMPTY);
     });

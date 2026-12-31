@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, it } from "bun:test";
+import { context } from "../test/bdd.ts";
 import { stageActions } from "./action-stages.ts";
 
 type Input = Parameters<typeof stageActions>[0];
@@ -23,8 +24,8 @@ const stagesOf = (calls: Call[], hookLines: Line[]) =>
   );
 
 describe("행동의 단계", () => {
-  describe("훅 기록의 줄에 단계가 적힌 경우", () => {
-    test("적힌 글자마다 정한 열쇠를 낸다", () => {
+  context("훅 기록의 줄에 단계가 적힌 경우", () => {
+    it("적힌 글자마다 정한 열쇠를 낸다", () => {
       const words = [
         ["설계", "design"],
         ["계획", "plan"],
@@ -46,8 +47,8 @@ describe("행동의 단계", () => {
     });
   });
 
-  describe("단계를 적은 두 글이 어긋난 줄인 경우", () => {
-    test("모름으로 두고 앞에서 잇지 않는다", () => {
+  context("단계를 적은 두 글이 어긋난 줄인 경우", () => {
+    it("모름으로 두고 앞에서 잇지 않는다", () => {
       expect(
         stagesOf(
           [call("a"), call("b")],
@@ -60,8 +61,8 @@ describe("행동의 단계", () => {
     });
   });
 
-  describe("줄이 없거나 줄에 단계 칸이 없는 경우", () => {
-    test("같은 세션의 바로 앞 행동에서 잇고, 앞이 없거나 모르면 모름으로 둔다", () => {
+  context("줄이 없거나 줄에 단계 칸이 없는 경우", () => {
+    it("같은 세션의 바로 앞 행동에서 잇고, 앞이 없거나 모르면 모름으로 둔다", () => {
       expect(
         stagesOf(
           [
@@ -87,8 +88,8 @@ describe("행동의 단계", () => {
     });
   });
 
-  describe("맡긴 에이전트의 줄이 맡긴 행동과 다른 단계인 경우", () => {
-    test("맡긴 행동의 단계를 끝까지 올라가 쓰고, 본 에이전트가 거기서 잇지 않는다", () => {
+  context("맡긴 에이전트의 줄이 맡긴 행동과 다른 단계인 경우", () => {
+    it("맡긴 행동의 단계를 끝까지 올라가 쓰고, 본 에이전트가 거기서 잇지 않는다", () => {
       expect(
         stagesOf(
           [
@@ -115,8 +116,8 @@ describe("행동의 단계", () => {
     });
   });
 
-  describe("맡긴 행동을 못 찾는 경우", () => {
-    test("스스로의 줄을 쓰지 않고 모름으로 둔다", () => {
+  context("맡긴 행동을 못 찾는 경우", () => {
+    it("스스로의 줄을 쓰지 않고 모름으로 둔다", () => {
       expect(
         stagesOf(
           [
@@ -132,8 +133,8 @@ describe("행동의 단계", () => {
     });
   });
 
-  describe("같은 행동의 줄이 여럿이고 단계가 갈리는 경우", () => {
-    test("단계가 적힌 줄 가운데 가장 이른 것을 쓴다", () => {
+  context("같은 행동의 줄이 여럿이고 단계가 갈리는 경우", () => {
+    it("단계가 적힌 줄 가운데 가장 이른 것을 쓴다", () => {
       expect(
         stagesOf(
           [call("a")],

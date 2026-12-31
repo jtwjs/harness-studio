@@ -39,8 +39,8 @@ const STEP_WORDS = {
   blocked: BLOCKED_WORD,
   "blocked-again": AGAIN_WORD,
   "blocked-other": NEXT_WORDS["blocked-other"].word,
-  passed: "통과",
-  failed: "실패",
+  passed: NEXT_WORDS.success.word,
+  failed: NEXT_WORDS.failure.word,
   running: "결과 없음",
   instruction: "지시",
 } satisfies Record<ChainStep["kind"], string>;

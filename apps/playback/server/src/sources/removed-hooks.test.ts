@@ -1,8 +1,9 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { denyLine, hookLine, writeRecords } from "../../fixtures/records.ts";
+import { context } from "../test/bdd.ts";
 import { readHookLog } from "./hook-log.ts";
 import { isRemovedBlock, withoutRemovedHooks } from "./removed-hooks.ts";
 import { readRuleLog } from "./rule-log.ts";
@@ -37,8 +38,8 @@ describe("지운 훅의 줄이 든 기록", () => {
     return withoutRemovedHooks({ ruleLog, hookLog });
   };
 
-  describe("막음 줄과 통과 줄이 있는 경우", () => {
-    test("둘 다 빼고 다른 훅의 줄은 남긴다", async () => {
+  context("막음 줄과 통과 줄이 있는 경우", () => {
+    it("둘 다 빼고 다른 훅의 줄은 남긴다", async () => {
       const { hookLog } = await readWithout({
         hookLog: [
           hookLine({ hook: "whole-read", word: "blocked" }),
@@ -51,8 +52,8 @@ describe("지운 훅의 줄이 든 기록", () => {
     });
   });
 
-  describe("거절 줄이 있는 경우", () => {
-    test("훅 칸이나 규칙 값이 그 이름인 줄을 빼고 뺀 부른 번호를 낸다", async () => {
+  context("거절 줄이 있는 경우", () => {
+    it("훅 칸이나 규칙 값이 그 이름인 줄을 빼고 뺀 부른 번호를 낸다", async () => {
       const { ruleLog, removedCalls } = await readWithout({
         ruleLog: [
           denyLine({ hook: "whole-read", rule: "other", call: "toolu_1" }),
@@ -77,14 +78,14 @@ describe("지운 훅의 줄이 든 기록", () => {
 });
 
 describe("부른 번호가 없는 막힌 결과의 글", () => {
-  describe("지운 훅의 막음 머리말로 시작하는 경우", () => {
-    test("지운 훅의 막음으로 본다", () => {
+  context("지운 훅의 막음 머리말로 시작하는 경우", () => {
+    it("지운 훅의 막음으로 본다", () => {
       expect(isRemovedBlock("[whole-read] 막음: 만든 까닭")).toBe(true);
     });
   });
 
-  describe("머리말이 글 가운데 인용됐거나 다른 훅의 것인 경우", () => {
-    test("지운 훅의 막음으로 보지 않는다", () => {
+  context("머리말이 글 가운데 인용됐거나 다른 훅의 것인 경우", () => {
+    it("지운 훅의 막음으로 보지 않는다", () => {
       const texts = [
         "만든 글에 [whole-read] 막음: 이 인용됐다",
         "[sample-guard] 막음: 만든 까닭",
