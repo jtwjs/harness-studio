@@ -6,6 +6,7 @@ import {
   parseJson,
   splitLines,
   textOf,
+  trackOf,
 } from "./log-lines.ts";
 
 type TrackTitle = {
@@ -79,7 +80,7 @@ const parseStage = (fields: Fields): ParsedLine => {
     kind: "stage",
     stage: {
       repo,
-      track: textOf(fields.track),
+      track: trackOf(fields.track),
       branch: textOf(fields.branch),
       stage,
       todo,
@@ -90,9 +91,9 @@ const parseStage = (fields: Fields): ParsedLine => {
 };
 
 const parseFields = (fields: unknown): ParsedLine => {
-  if (!isFields(fields) || typeof fields.at !== "string") return BROKEN;
+  if (!isFields(fields) || typeof fields.kind !== "string") return BROKEN;
 
-  switch (fields.at) {
+  switch (fields.kind) {
     case "트랙":
       return parseTitle(fields);
     case "단계":

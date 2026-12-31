@@ -2,7 +2,7 @@
  * 결과 낱말의 표는 하네스 플러그인 1.14.0의 훅 코드와 견줬다.
  * 하네스의 계약 정본이 나오면 이 표를 거기서 읽는다.
  */
-import { type LogLine, readLogLines } from "./log-lines.ts";
+import { type LogLine, readLogLines, trackOf } from "./log-lines.ts";
 
 export type HookOutcome =
   "passed" | "blocked" | "asked" | "noticed" | "skipped" | "unseen";
@@ -88,7 +88,6 @@ const SAW_TARGET: Record<HookOutcome, boolean> = {
 export const HOOK_LOG_EXTENSION = ".tsv";
 const KNOWN_CELLS = 14;
 const TEST_SESSION = "test";
-const UNKNOWN_TRACK = "모름";
 
 const OUTCOMES = Object.keys(WORDS) as HookOutcome[];
 
@@ -119,7 +118,7 @@ const contextOf = (cells: string[]) => {
     stage: filledOf(stage),
     stageBy: filledOf(stageBy),
     mainRepo: filledOf(mainRepo),
-    track: track === UNKNOWN_TRACK ? null : filledOf(track),
+    track: trackOf(filledOf(track)),
   };
 };
 

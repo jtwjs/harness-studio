@@ -13,6 +13,12 @@ export type Fields = Record<string, unknown>;
 export const textOf = (value: unknown) =>
   typeof value === "string" ? value : null;
 
+const UNKNOWN_TRACK = "모름";
+
+/** 하네스는 트랙을 모르면 칸을 비우지 않고 「모름」으로 적는다. */
+export const trackOf = (value: unknown) =>
+  value === UNKNOWN_TRACK ? null : textOf(value);
+
 export const numberOf = (value: unknown) =>
   typeof value === "number" ? value : null;
 

@@ -54,6 +54,7 @@ import {
   findSubagentFiles,
   type SessionEvents,
 } from "./sources/session-log.ts";
+import { readWorkLog } from "./sources/work-log.ts";
 
 const KNOWN_RECORDS_VERSION = 3;
 const LOOK_EVERY_MS = 1000;
@@ -395,13 +396,16 @@ const readFolders = async (
 };
 
 const answerStatus = async (context: Context) => {
-  const { records, hooks, rules, measured } =
-    await readModelWithoutEvents(context);
+  const [{ records, hooks, rules, measured }, workLog] = await Promise.all([
+    readModelWithoutEvents(context),
+    readWorkLog(context.config.workLogFile),
+  ]);
   const { ruleLog, hookLog, repos } = records;
 
   return json({
     folders: await readFolders(context, records),
-    brokenLines: ruleLog.brokenLines + hookLog.brokenLines,
+    brokenLines:
+      ruleLog.brokenLines + hookLog.brokenLines + workLog.brokenLines,
     unreadKinds: ruleLog.unreadKinds,
     widerHookLines: hookLog.widerLines,
     outsideHookLines: hookLog.outsideLines,

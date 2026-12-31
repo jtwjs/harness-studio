@@ -25,6 +25,8 @@ export type Deny = Stamp & {
 };
 
 export const RULE_LOG_EXTENSION = ".jsonl";
+/** 판정한 때를 모르면 하네스가 `at`을 `null`로 적는다. */
+const UNTIMED_JUDGMENT = "때를 모르는 판정";
 const JUDGMENT_RESULTS = ["어김", "지킴", "해당없음", "모름"] as const;
 
 export type Judgment = Stamp & {
@@ -150,10 +152,12 @@ const parseFields = (fields: unknown): ParsedLine => {
   if (!isFields(fields)) return BROKEN;
 
   const { at, t } = fields;
-  if (typeof at !== "string" || typeof t !== "string") return BROKEN;
+  if (typeof t !== "string") return BROKEN;
 
   const stamp = { t, atMs: Date.parse(t) };
   if (Number.isNaN(stamp.atMs)) return BROKEN;
+  if (at === null) return { kind: "unread", stamp, name: UNTIMED_JUDGMENT };
+  if (typeof at !== "string") return BROKEN;
 
   switch (at) {
     case "거절":
