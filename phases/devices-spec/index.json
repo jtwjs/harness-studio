@@ -1,0 +1,14 @@
+{
+  "project": "harness-studio",
+  "phase": "devices-spec",
+  "docs": "docs/plans/playback-first-2026-12-29",
+  "after": ["devices-before"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "hook-devices-contract",
+      "status": "pending",
+      "tdd": false
+    }
+  ]
+}

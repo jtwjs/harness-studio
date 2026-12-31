@@ -1,0 +1,50 @@
+{
+  "project": "harness-studio",
+  "phase": "devices-fe",
+  "docs": "docs/plans/playback-first-2026-12-29",
+  "after": ["devices-spec"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "devices-page-and-menu",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 2,
+      "name": "blocked-time-chart",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "hook-table",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 4,
+      "name": "hook-detail-panel",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 5,
+      "name": "blocked-scenes",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 6,
+      "name": "timeline-again-hooks",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 7,
+      "name": "letter-keys",
+      "status": "pending",
+      "tdd": true
+    }
+  ]
+}

@@ -1,0 +1,38 @@
+{
+  "project": "harness-studio",
+  "phase": "devices-be",
+  "docs": "docs/plans/playback-first-2026-12-29",
+  "after": ["devices-spec"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "blocked-by-in-index",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 2,
+      "name": "join-block-records",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "drifted-works-by-hook",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 4,
+      "name": "hook-list-in-period",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 5,
+      "name": "hook-detail-and-scenes",
+      "status": "pending",
+      "tdd": true
+    }
+  ]
+}
