@@ -75,6 +75,16 @@ describe("막힌 결과의 글에서 막은 훅 가르기", () => {
       ["🚫 차단됨: 내보낼 글에 개인 식별자가 있다. 예시", "identifier-check"],
       ["🚫 차단됨: git push --no-verify 예시", "block-dangerous-bash"],
       ["차단됨: git reset --hard 예시", "block-dangerous-bash"],
+      ["🚫 [reset-hard] 차단됨: 예시", "block-dangerous-bash"],
+      ["🚫 [secret-file-read] 차단됨: 예시", "block-dangerous-bash"],
+      ["🚫 차단됨: rm -rf 예시", "block-dangerous-bash"],
+      ["🚫 차단됨: 머지 명령 꼴이 다르다 예시", "block-dangerous-bash"],
+      [
+        "🚫 차단됨: [review-status-direct] 리뷰 상태 스크립트는 예시",
+        "block-dangerous-bash",
+      ],
+      ["🚫 차단됨: 본문 파일 경로에 예시", "identifier-check"],
+      ["🚫 차단됨: 워크트리 밖에 쓰려 한다 예시", "worktree-guard"],
     ])("이름 없는 하네스 훅의 글이면 그 훅을 낸다: %s", (message, hook) => {
       expect(readBlockedBy(blockedText("command hook 3", message), [])).toEqual(
         {
@@ -88,6 +98,7 @@ describe("막힌 결과의 글에서 막은 훅 가르기", () => {
       "예시로 둔 안내 글이다",
       "예시로 둔 글 가운데의 [sample-guard]와 차단됨: git reset --hard",
       "[이름이 아닌 예시 문장] 안내 글이다",
+      "🚫 차단됨: 표에 없는 예시",
     ])("어디에도 안 맞으면 모른다고 내고 글은 담지 않는다: %s", (message) => {
       expect(
         readBlockedBy(blockedText("command hook 5", message), ["따로 둔 예시"]),

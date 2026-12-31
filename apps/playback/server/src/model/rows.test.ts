@@ -37,6 +37,7 @@ describe("목록의 처음 차례", () => {
         status: null,
         blocked: { value: 99 },
       }),
+      row({ kind: "hook-outside", id: "", status: null }),
       row({ id: "watching", status: "watching" }),
       row({ id: "no-count", blocked: { none: "no-record" } }),
       row({ id: "few-b", blocked: { value: 1 } }),
@@ -50,7 +51,7 @@ describe("목록의 처음 차례", () => {
     ];
     const before = [...rows];
 
-    expect(orderRows(rows).map(({ id }) => id)).toEqual([
+    expect(orderRows(rows).map(({ kind, id }) => id || kind)).toEqual([
       "within",
       "across",
       "many",
@@ -61,7 +62,8 @@ describe("목록의 처음 차례", () => {
       "unseen",
       "none",
       "watching",
-      "",
+      "hook-outside",
+      "hook-unknown",
     ]);
     expect(rows).toEqual(before);
   });

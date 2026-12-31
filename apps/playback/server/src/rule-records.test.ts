@@ -79,6 +79,11 @@ describe("목록 경로", () => {
       ["sample-no-record", "no-record"],
       ["sample-mixed", "watching"],
       ["", null],
+      ["", null],
+    ]);
+    expect(rows.slice(-2).map(({ kind }) => kind)).toEqual([
+      "hook-outside",
+      "hook-unknown",
     ]);
     expect(judgments).toEqual({
       must: { violated: 1, kept: 1, notApplicable: 0, unknown: 0 },
@@ -108,6 +113,85 @@ describe("목록 경로", () => {
     expect(rowOf("detail-guard")).toMatchObject({
       judgments: null,
       violationRate: null,
+    });
+  });
+
+  describe("하네스 밖의 훅의 줄", () => {
+    const blockedOf = async ({ handle }: ReturnType<typeof playbackWith>) => {
+      const { rows } = await rules(handle);
+
+      return rows.find(({ kind }) => kind === "hook-outside");
+    };
+    const writeOwnBlocks = () => {
+      const block = (call: string, message: string) => [
+        toolUse({ sessionId: "sess-own", call, message }),
+        toolResult({
+          sessionId: "sess-own",
+          call,
+          content:
+            "PreToolUse:Bash hook error: [/home/user/.claude/hooks/own-guard.sh]: 예시",
+        }),
+      ];
+      writeFileSync(
+        join(dirs.sessions, "sample-repo", "sess-own.jsonl"),
+        [
+          ...block("own-a", "msg_1"),
+          ...block("own-b", "msg_2"),
+          ...block("own-c", "msg_2"),
+        ]
+          .map((line) => `${line}\n`)
+          .join(""),
+      );
+    };
+
+    context("거절 줄이 없고 세션 기록에만 막힌 결과가 있는 경우", () => {
+      it("메시지마다 한 번 세고 돈 횟수는 기록 없음으로 낸다", async () => {
+        writeOwnBlocks();
+        const playback = playbackWith();
+        await playback.readAhead();
+
+        expect(await blockedOf(playback)).toMatchObject({
+          blocked: { value: 2 },
+          ran: { none: "no-record" },
+        });
+      });
+
+      it("임시 폴더에서 시작한 세션의 막힘은 시험으로 센다", async () => {
+        writeOwnBlocks();
+        const playback = playbackWith(["/work"]);
+        await playback.readAhead();
+
+        expect(await blockedOf(playback)).toMatchObject({
+          blocked: { value: 0 },
+          test: { blocked: 3 },
+        });
+      });
+    });
+
+    context("막힘이 하나도 없는 경우", () => {
+      it("색인을 만드는 중이면 집계 중이고, 다 만들면 0이다", async () => {
+        const playback = playbackWith();
+
+        expect(await blockedOf(playback)).toMatchObject({
+          blocked: { none: "counting" },
+        });
+        await playback.readAhead();
+        expect(await blockedOf(playback)).toMatchObject({
+          blocked: { value: 0 },
+        });
+      });
+    });
+
+    context("세션 기록의 폴더를 읽지 못한 경우", () => {
+      it("0이 아니라 기록 없음이다", async () => {
+        rmSync(dirs.sessions, { recursive: true });
+        const playback = playbackWith();
+        await playback.readAhead();
+
+        expect(await blockedOf(playback)).toMatchObject({
+          blocked: { none: "no-record" },
+        });
+      });
     });
   });
 

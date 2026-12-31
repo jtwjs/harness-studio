@@ -62,17 +62,31 @@ const build = (input: {
   denies?: Deny[];
   hookLines?: HookLine[];
   sessions?: SessionFacts;
+  results?: Parameters<typeof buildHookRows>[0]["results"];
   hasRuleLog?: boolean;
-  now?: Date;
-}) =>
-  buildHookRows({
+}) => {
+  const { rows, ...rest } = buildHookRows({
     denies: [],
     hookLines: [],
+    results: [],
     sessions: TWO_SESSIONS,
     hasRuleLog: true,
-    now: new Date(AT_MS),
     ...input,
   });
+
+  return {
+    ...rest,
+    rows: rows.filter(({ kind }) => kind !== "hook-outside"),
+    outside: rows.filter(({ kind }) => kind === "hook-outside"),
+  };
+};
+
+const outsideResult = (call: string, session = "sess-0001") => ({
+  session,
+  call,
+  atMs: AT_MS,
+  blockedBy: { via: "outside" } as const,
+});
 
 const rowOf = (rows: RuleRow[], id: string) =>
   rows.find((row) => row.kind === "hook" && row.id === id);
@@ -229,16 +243,91 @@ describe("훅의 줄 만들기", () => {
     });
 
     context("플러그인의 것이 아닌 훅이 막은 줄인 경우", () => {
-      it("어느 줄에도 세지 않는다", () => {
+      it("훅의 이름으로 세지 않고 하네스 밖의 훅에 센다", () => {
         const project = deny({ origin: "project", hook: "project-hook" });
-        const { rows } = build({ denies: [project] });
+        const { rows, outside } = build({ denies: [project] });
 
         expect(rows).toEqual([]);
+        expect(outside).toMatchObject([{ blocked: { value: 1 } }]);
         expect(
           createHookOf({ denies: [project], hookLines: [] })(project),
         ).toBeNull();
       });
     });
+  });
+
+  describe("하네스 밖의 훅의 줄", () => {
+    it("막은 횟수만 내고 돈 횟수는 기록 없음으로 낸다", () => {
+      const { outside } = build({
+        denies: [
+          deny({ call: "a", origin: "project", rule: "own-guard" }),
+          deny({ call: "gone", origin: "project", rule: "own-guard" }),
+        ],
+        results: [outsideResult("a"), outsideResult("b")],
+      });
+
+      expect(outside).toMatchObject([
+        {
+          kind: "hook-outside",
+          id: "",
+          strength: null,
+          status: null,
+          reason: null,
+          blocked: { value: 3 },
+          againInSession: NO_RECORD,
+          sessions: NO_RECORD,
+          ran: NO_RECORD,
+          skipped: NO_RECORD,
+          unseen: NO_RECORD,
+          blockedRate: NO_RECORD,
+          judgments: null,
+          violationRate: null,
+          noSession: 0,
+          test: { blocked: 0, judged: 0 },
+        },
+      ]);
+    });
+
+    it("한 메시지에서 같이 막힌 것은 한 번으로 세고 시험은 따로 센다", () => {
+      const { outside } = build({
+        results: [
+          outsideResult("a"),
+          outsideResult("b"),
+          outsideResult("c", "sess-test"),
+        ],
+        sessions: factsOf({
+          "sess-0001": {
+            messages: [
+              ["a", "msg-1"],
+              ["b", "msg-1"],
+            ],
+          },
+          "sess-test": { test: true },
+        }),
+      });
+
+      expect(outside).toMatchObject([
+        { blocked: { value: 1 }, test: { blocked: 1 } },
+      ]);
+    });
+
+    context("막힘이 없는 경우", () => {
+      it("줄은 있고 막은 횟수는 0이다", () => {
+        expect(build({}).outside).toMatchObject([{ blocked: { value: 0 } }]);
+      });
+    });
+
+    it.each(["no-record", "counting"] as const)(
+      "막힌 결과를 읽지 못한 까닭을 막은 횟수에 낸다: %s",
+      (none) => {
+        const { outside } = build({
+          denies: [deny({ origin: "project" })],
+          results: { none },
+        });
+
+        expect(outside).toMatchObject([{ blocked: { none } }]);
+      },
+    );
   });
 
   describe("막힘을 세기", () => {
