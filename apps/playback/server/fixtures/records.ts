@@ -32,7 +32,7 @@ export type DenyLine = StampedLine & {
   origin?: "project";
 };
 export type JudgeLine = StampedLine & {
-  at: "계획" | "구현";
+  at: "계획" | "구현" | null;
   call: string;
   branch?: string;
   nth: number;
@@ -116,14 +116,14 @@ export type UserText = SessionLine & {
 };
 export type TrackLine = {
   t: string;
-  at: "트랙";
+  kind: "트랙";
   repo: string;
   track: string;
   title: string;
 };
 export type StageLine = {
   t: string;
-  at: "단계";
+  kind: "단계";
   repo: string;
   track?: string;
   branch?: string;
@@ -336,7 +336,7 @@ export const userText = (over: Partial<UserText> = {}) => {
 export const trackLine = (over: Partial<TrackLine> = {}) =>
   JSON.stringify({
     t: "2026-12-01T10:00:00+09:00",
-    at: "트랙",
+    kind: "트랙",
     repo: SAMPLE_REPO,
     track: SAMPLE_TRACK,
     title: "만든 이름",
@@ -346,7 +346,7 @@ export const trackLine = (over: Partial<TrackLine> = {}) =>
 export const stageLine = (over: Partial<StageLine> = {}) =>
   JSON.stringify({
     t: "2026-12-01T10:00:00+09:00",
-    at: "단계",
+    kind: "단계",
     repo: SAMPLE_REPO,
     track: SAMPLE_TRACK,
     branch: SAMPLE_BRANCH,

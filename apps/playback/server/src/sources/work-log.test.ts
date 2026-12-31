@@ -89,6 +89,16 @@ describe("작업 기록 읽기", () => {
     });
   });
 
+  describe("트랙을 「모름」으로 적은 단계의 줄인 경우", () => {
+    test("트랙을 빈 값으로 내고 브랜치는 그대로 낸다", async () => {
+      const file = writeLines([stageLine({ track: "모름" })]);
+
+      expect((await readWorkLog(file)).stages).toEqual([
+        { ...sampleStage, track: null },
+      ]);
+    });
+  });
+
   describe("꼭 있어야 할 값이 없는 줄이 있는 경우", () => {
     test("건너뛰어 센다", async () => {
       const file = writeLines([
@@ -109,7 +119,7 @@ describe("작업 기록 읽기", () => {
   describe("모르는 종류의 줄과 쓰는 중인 마지막 줄이 있는 경우", () => {
     test("깨진 줄로 세지 않고 지나간다", async () => {
       const file = writeText(
-        `${JSON.stringify({ t: AT, at: "새 종류" })}\n${trackLine()}\n{"t":`,
+        `${JSON.stringify({ t: AT, kind: "새 종류" })}\n${trackLine()}\n{"t":`,
       );
 
       expect(await readWorkLog(file)).toEqual({

@@ -180,7 +180,12 @@ describe("규칙 기록 읽기", () => {
       test("다시 실린 것인지를 갈라 읽는다", async () => {
         const log = await readLines([
           loadLine(),
-          loadLine({ at: "다시 실음" }),
+          loadLine({
+            at: "다시 실음",
+            file: undefined,
+            reason: undefined,
+            trigger: undefined,
+          }),
         ]);
 
         const load = {
@@ -192,9 +197,19 @@ describe("규칙 기록 읽기", () => {
         };
         expect(log.loads).toEqual([
           { ...load, again: false },
-          { ...load, again: true },
+          { ...load, file: null, again: true },
         ]);
       });
+    });
+  });
+
+  describe("언제 판정했는지 모른다고 적은 줄이 있는 경우", () => {
+    test("깨진 줄이 아니라 읽지 않는 종류로 센다", async () => {
+      const log = await readLines([judgeLine({ at: null }), judgeLine()]);
+
+      expect(log.judgments).toHaveLength(1);
+      expect(log.brokenLines).toBe(0);
+      expect(log.unreadKinds).toEqual([{ kind: "때를 모르는 판정", lines: 1 }]);
     });
   });
 

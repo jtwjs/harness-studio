@@ -19,6 +19,7 @@ import {
   type RecordDirs,
   sampleRecords,
   signalLine,
+  stageLine,
   type ToolResult,
   toolResult,
   toolUse,
@@ -131,9 +132,10 @@ describe("상태 경로", () => {
         join(dirs.hookLog, "2026-12.tsv"),
         `broken\n${hookLine({ track: "sample-track", extra: ["later"] })}\n`,
       );
+      writeFileSync(dirs.workLog, `broken\n${stageLine()}\n`);
 
       expect(await status()).toMatchObject({
-        brokenLines: 2,
+        brokenLines: 3,
         unreadKinds: [{ kind: "관측", lines: 3 }],
         widerHookLines: 1,
       });
