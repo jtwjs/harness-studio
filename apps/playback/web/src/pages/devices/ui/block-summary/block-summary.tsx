@@ -12,6 +12,8 @@ interface BlockSummaryProps {
   days: PeriodDays;
   /** 아래 표에 막은 프로젝트의 칸이 있다. */
   hasProjects: boolean;
+  /** 상세 칸이 열려 자리가 좁다. */
+  isDetailOpen: boolean;
   /** 받는 중이면 `null`이다. */
   received: {
     /** 기간의 마지막 날이다. */
@@ -23,10 +25,13 @@ interface BlockSummaryProps {
 export const BlockSummary = ({
   days,
   hasProjects,
+  isDetailOpen,
   received,
 }: BlockSummaryProps) => {
   const isWide = useIsWideWindow();
-  const slotMinutes = slotMinutesOf(days, { isNarrow: !isWide });
+  const slotMinutes = slotMinutesOf(days, {
+    isNarrow: !isWide || isDetailOpen,
+  });
   const blocks = received && hookBlocks(received.list.rows);
 
   return (

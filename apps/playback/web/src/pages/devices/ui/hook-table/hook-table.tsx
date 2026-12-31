@@ -1,7 +1,7 @@
 import { useState } from "react";
 
 import { dayAt } from "@/entities/day";
-import { hookWord, type SortOrder } from "@/entities/rule";
+import type { SortOrder } from "@/entities/rule";
 import type { PeriodDays, RuleRow, RulesResponse } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { useElementWidth } from "@/shared/model/element-width";
@@ -10,8 +10,13 @@ import type { Project } from "@/widgets/app-shell";
 
 import { slotMinutesOf } from "../../model/block-bars";
 import { LEAD_WIDTH, NAME_WIDTH, tailWidth } from "../../model/hook-columns";
-import { hasNeverRun, hookGroups, quietWords } from "../../model/hook-groups";
-import { hookKeyOf } from "../../model/hook-key";
+import {
+  hasNeverRun,
+  hookGroups,
+  projectNameIn,
+  quietWords,
+} from "../../model/hook-groups";
+import { hookKeyOf, hookNameOf } from "../../model/hook-key";
 import { hookRowMover, type RowStep } from "../../model/hook-row-mover";
 import { hookScale } from "../../model/hook-scale";
 import { BlockedHead } from "../blocked-head";
@@ -35,9 +40,6 @@ const scrollToSelected = (scroller: HTMLElement | null) => {
       row.offsetTop - (scroller.clientHeight - row.offsetHeight) / 2;
   }
 };
-
-const nameOf = ({ kind, id }: RuleRow) =>
-  kind === "hook-outside" ? "하네스 밖의 훅" : hookWord(id);
 
 interface HookTableProps {
   list: RulesResponse;
@@ -72,7 +74,9 @@ export const HookTable = ({
   const isNarrow = !useIsWideWindow();
   const hasProjects = isHarnessList && !isNarrow;
   const tail = tailWidth({ isNarrow, hasProjects });
-  const slotMinutes = slotMinutesOf(days, { isNarrow });
+  const slotMinutes = slotMinutesOf(days, {
+    isNarrow: isNarrow || selectedHook !== undefined,
+  });
   const scale = hookScale(list, { days, day, slotMinutes, width });
   const isPast = day < dayAt(Date.parse(list.measured.readAt));
 
@@ -87,15 +91,14 @@ export const HookTable = ({
     selectedHook,
     onHookPick,
   });
-  const projectNameOf = (project: string) =>
-    projects.find(({ key }) => key === project)?.name ?? project;
+  const projectNameOf = (project: string) => projectNameIn(projects, project);
 
   const rowPropsOf = (row: RuleRow) => {
     const hook = hookKeyOf(row) ?? row.id;
 
     return {
       hook,
-      name: nameOf(row),
+      name: hookNameOf(row),
       isNamed: row.kind === "hook",
       isSelected: hook === selectedHook,
       onPick: () => onHookPick(hook),

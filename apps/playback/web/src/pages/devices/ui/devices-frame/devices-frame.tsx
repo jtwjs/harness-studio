@@ -12,6 +12,8 @@ interface DevicesFrameProps {
     days: PeriodDays;
     /** 표에 막은 프로젝트의 칸이 있다. */
     hasProjects: boolean;
+    /** 받고 나면 상세 칸이 열린다. */
+    isDetailOpen: boolean;
   };
   children?: ReactNode;
 }

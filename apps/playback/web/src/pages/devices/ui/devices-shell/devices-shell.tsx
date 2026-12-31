@@ -21,6 +21,7 @@ interface DevicesShellProps
       | "isHarness"
       | "title"
       | "headSlot"
+      | "detail"
       | "isListPending"
       | "children"
       | "onListRetry"
@@ -79,6 +80,6 @@ const KEY_GUIDE = {
     { name: "초점이 있는 것 누르기", keys: ["Enter"] },
     { name: "위아래 줄로 옮기기", keys: ["↑", "↓"] },
     { name: "앞뒤 막대로 옮기기", keys: ["←", "→"] },
-    { name: "창 닫기", keys: ["Esc"] },
+    { name: "상세나 창 닫기", keys: ["Esc"] },
   ],
 };

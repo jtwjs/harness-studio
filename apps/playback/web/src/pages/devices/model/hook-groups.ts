@@ -67,6 +67,12 @@ export const quietWords = (
 export const hasNeverRun = ({ ran }: RuleRow): boolean =>
   ran !== null && "value" in ran && ran.value === 0;
 
+/** 목록에 없는 프로젝트면 열쇠를 그대로 준다. */
+export const projectNameIn = (
+  projects: { key: string; name: string }[],
+  project: string,
+): string => projects.find(({ key }) => key === project)?.name ?? project;
+
 /** 가장 많이 막은 프로젝트 하나와 나머지의 합이다. */
 export const projectWords = (
   { byProject }: RuleRow,

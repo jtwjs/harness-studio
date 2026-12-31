@@ -26,6 +26,7 @@ export const DevicesPage = ({ project, search }: DevicesPageProps) => {
         loading={{
           days: search.days ?? DEFAULT_DAYS,
           hasProjects: hasProjectColumn(project, search),
+          isDetailOpen: search.hook !== undefined,
         }}
       />
     ),

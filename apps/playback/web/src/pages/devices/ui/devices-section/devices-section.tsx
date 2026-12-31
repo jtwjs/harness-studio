@@ -64,6 +64,7 @@ export const DevicesSection = ({
       <BlockSummary
         days={days}
         hasProjects={hasProjects}
+        isDetailOpen={search.hook !== undefined}
         received={{ day, list: query.data }}
       />
       <HookTable

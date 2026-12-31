@@ -10,11 +10,13 @@ import { failureReason, type Project } from "@/widgets/app-shell";
 
 import { DEFAULT_DAYS, type DevicesSearch } from "../../model/devices-search";
 import { hasProjectColumn } from "../../model/hook-columns";
+import { hookRowId } from "../../model/hook-row-mover";
 import { useDevicesAddress } from "../../model/use-devices-address";
 import { useReceivedList } from "../../model/use-received-list";
 import { DevicesFrame } from "../devices-frame";
 import { DevicesSection } from "../devices-section";
 import { DevicesShell } from "../devices-shell";
+import { HookDetail } from "../hook-detail";
 
 interface OpenedDevicesProps extends Pick<
   ComponentProps<typeof DevicesShell>,
@@ -50,11 +52,12 @@ export const OpenedDevices = ({
     addressDay: search.day,
     listedDay,
   });
-  const { isPending, today } = useReceivedList({
+  const { isPending, today, selected } = useReceivedList({
     project,
     days,
     day,
     listedDay,
+    hook: search.hook,
   });
 
   const pickDays = (picked: PeriodDays) => {
@@ -67,6 +70,9 @@ export const OpenedDevices = ({
     if (search.hook === undefined) openView(picked);
     else replaceView(picked);
   };
+
+  const closeDetail = () =>
+    replaceView({ ...search, hook: undefined, scene: undefined });
 
   return (
     <DevicesShell
@@ -84,6 +90,24 @@ export const OpenedDevices = ({
           onDayOpen={(next) => openPeriod({ days: search.days, day: next })}
         />
       }
+      detail={
+        search.hook !== undefined && selected
+          ? {
+              id: search.hook,
+              ownerId: hookRowId(search.hook),
+              content: (
+                <HookDetail
+                  key={search.hook}
+                  listed={selected}
+                  period={{ days, lastDay: day, project }}
+                  projects={projects}
+                  onClose={closeDetail}
+                />
+              ),
+              onClose: closeDetail,
+            }
+          : undefined
+      }
       isListPending={isPending}
       onListRetry={onListRetry}
     >
@@ -91,7 +115,11 @@ export const OpenedDevices = ({
         key={`${project} ${days} ${day}`}
         pendingFallback={
           <DevicesFrame
-            loading={{ days, hasProjects: hasProjectColumn(project, search) }}
+            loading={{
+              days,
+              hasProjects: hasProjectColumn(project, search),
+              isDetailOpen: search.hook !== undefined,
+            }}
           />
         }
         rejectedFallback={({ error, reset, isRetrying }) => (

@@ -1,8 +1,8 @@
 import type { ReactNode } from "react";
 
 import { NO_COUNT_WORDS } from "@/entities/day";
-import { formatBlockedRate, type SortColumn } from "@/entities/rule";
-import type { Ratio, RuleRow } from "@/shared/api";
+import type { SortColumn } from "@/entities/rule";
+import type { RuleRow } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { formatCount } from "@/shared/lib/format-count";
 import { NoValue } from "@/shared/ui/no-value";
@@ -12,7 +12,8 @@ import { projectWords } from "../../model/hook-groups";
 import type { HookScale } from "../../model/hook-scale";
 import { CountValue } from "../count-value";
 import { HookPlot } from "../hook-plot";
-import { NoRecordBar } from "../no-record-bar";
+import { RateValue } from "../rate-value";
+import { RatioValue } from "../ratio-value";
 
 interface BlockedHookCellsProps {
   row: RuleRow;
@@ -59,7 +60,7 @@ export const BlockedHookCells = ({
         role="cell"
         className={cn("flex shrink-0 items-center", DRIFTED_WIDTH)}
       >
-        {row.drifted && <DriftedValue drifted={row.drifted} />}
+        {row.drifted && <RatioValue ratio={row.drifted} />}
       </div>
       {isNamed ? (
         <HookPlot row={row} scale={scale} />
@@ -87,45 +88,5 @@ export const BlockedHookCells = ({
         </div>
       ))}
     </>
-  );
-};
-
-const DriftedValue = ({ drifted }: { drifted: Ratio }) => {
-  if ("none" in drifted) {
-    return drifted.none === "no-record" ? (
-      <NoRecordBar className="w-10" />
-    ) : (
-      <NoValue>{NO_COUNT_WORDS[drifted.none]}</NoValue>
-    );
-  }
-
-  return (
-    <span className="font-mono text-value-small whitespace-nowrap text-ink-mute">
-      <span
-        className={cn(
-          "text-value",
-          drifted.part > 0 && "font-semibold text-ink",
-        )}
-      >
-        {formatCount(drifted.part)}
-      </span>
-      {`/${formatCount(drifted.whole)}`}
-    </span>
-  );
-};
-
-const RateValue = ({ rate }: { rate: Ratio }) => {
-  if ("none" in rate) {
-    return rate.none === "no-record" ? (
-      <NoRecordBar className="w-9" />
-    ) : (
-      <NoValue>{NO_COUNT_WORDS[rate.none]}</NoValue>
-    );
-  }
-
-  return (
-    <span className="font-mono text-value text-ink">
-      {formatBlockedRate(rate)}
-    </span>
   );
 };
