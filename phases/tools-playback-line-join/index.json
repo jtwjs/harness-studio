@@ -70,6 +70,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "테스트 5ab4f78. 규칙 판정이 짚은 어김 가운데 일곱 규칙을 고친다. 보이는 동작은 그대로다"
+    },
+    {
+      "step": 11,
+      "name": "open-whole-work",
+      "status": "pending",
+      "summary": "테스트 fe35baa"
     }
   ]
 }
