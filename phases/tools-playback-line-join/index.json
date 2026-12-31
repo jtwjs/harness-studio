@@ -14,16 +14,18 @@
     {
       "step": 2,
       "name": "made-records",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "만든 기록으로 봤다. 덧붙인 행동이 0.31~1.01초에 보이고(여섯 번, 목표 3초), 연 뒤에도 기록이 바뀌지 않았다. 1440과 720, 두 판에서 옆으로 넘치지 않고 승인된 그림과 짜임이 같다"
     },
     {
       "step": 3,
       "name": "real-records",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "진짜 기록의 바쁜 날 셋을 봤다. 켜고 첫 하루까지 1.3초(목표 5초), 행동 수와 날짜 띠의 수가 사흘 다 같다. 확대 한 번이 593~906ms에서 201~481ms로 줄었다. 하루 전체를 굴릴 때의 멈춤 최대 805~972ms가 남는다"
     },
     {
       "step": 4,
