@@ -1,8 +1,10 @@
 export { dayQueries } from "./api/day-queries.ts";
 export {
   DEVICE_WORDS,
+  NO_COUNT_WORDS,
   STAGE_SOURCE_WORDS,
   STAGE_WORDS,
+  UNKNOWN_WORK_WORD,
 } from "./config/day-words.ts";
 export { type ActivityLevel, activityLevel } from "./model/activity-level.ts";
 export { activityWords } from "./model/activity-words.ts";

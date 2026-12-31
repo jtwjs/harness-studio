@@ -22,6 +22,7 @@ export const STATUS_WORDS = {
   watching: { word: "관찰 중", mark: "neutral" },
 } as const satisfies Record<StatusKey, MarkedWord>;
 
+export const BLOCKED_WORD = "막힘";
 export const AGAIN_WORD = "또 막힘";
 
 export const NEXT_WORDS = {
