@@ -91,7 +91,14 @@ const colocatedTest = {
   create: (context) => ({
     Program: (node) => {
       const target = context.filename.replace(/\.test\.tsx?$/, "");
-      if (existsSync(`${target}.ts`) || existsSync(`${target}.tsx`)) return;
+      // app.<화면>.test.tsx는 app.tsx의 테스트다.
+      const targets = [target, target.replace(/\.[a-z-]+$/, "")];
+      if (
+        targets.some((path) =>
+          [".ts", ".tsx"].some((extension) => existsSync(path + extension)),
+        )
+      )
+        return;
       context.report({
         node,
         message: "테스트는 검증 대상과 같은 폴더에 같은 이름으로 둔다",
@@ -179,7 +186,10 @@ export default defineConfig(
     },
   },
   {
-    files: [`${WEB_SRC}/**/*.test.{ts,tsx}`],
+    files: [
+      `${WEB_SRC}/**/*.test.{ts,tsx}`,
+      `${WEB_SRC}/app/test/**/*.{ts,tsx}`,
+    ],
     rules: {
       "boundaries/dependencies": [
         "error",
