@@ -27,6 +27,7 @@ const playbackWith = (tempRoots: string[] = []) =>
       hookLogDir: dirs.hookLog,
       sessionLogDir: dirs.sessions,
       workLogFile: dirs.workLog,
+      outsideHooksFile: join(dir, "outside-hooks.txt"),
       harnessDir: null,
       dataDir: join(dir, "data"),
       tempRoots,

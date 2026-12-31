@@ -53,6 +53,15 @@ describe("막힌 결과의 글에서 막은 훅 가르기", () => {
       });
     });
 
+    it("토막은 긴 안내 글의 뒤쪽에 있어도 찾는다", () => {
+      const text = blockedText(
+        "command hook 5",
+        `${"예시 ".repeat(200)}따로 둔 예시`,
+      );
+
+      expect(readBlockedBy(text, ["따로 둔 예시"])).toEqual({ via: "outside" });
+    });
+
     it.each(["[sample-guard] 막음: 예시", "🚫 [sample-guard] 차단됨: 예시"])(
       "글 머리의 이름을 낸다: %s",
       (message) => {

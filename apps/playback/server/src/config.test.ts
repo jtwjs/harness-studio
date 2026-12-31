@@ -135,6 +135,7 @@ describe("폴더 상태 가르기", () => {
     hookLogDir: makeDir("hook-log"),
     sessionLogDir: makeDir("sessions"),
     workLogFile: join(root, "work-log.jsonl"),
+    outsideHooksFile: join(root, "outside-hooks.txt"),
     harnessDir: null,
     dataDir: join(root, "data"),
     tempRoots: [],

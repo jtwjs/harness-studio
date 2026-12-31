@@ -463,6 +463,17 @@ describe("세션 기록의 색인", () => {
       }
     });
 
+    it("안내 글의 파일을 읽지 못하면 없는 것처럼 열린다", async () => {
+      mkdirSync(join(root, "outside-hooks.txt"));
+      const file = writeLines("sess-0001", [
+        toolResult({ content: blockedText(`${PHRASE} 안내 글`) }),
+      ]);
+      const index = await openIn(dataDir);
+      await index.refreshAll([file]);
+
+      expect(blockedByOf(index, file)).toEqual([{ via: "unknown" }]);
+    });
+
     it("훅 파일의 이름과 어디의 훅인지는 다시 켜도 같고 경로는 두지 않는다", async () => {
       const file = writeLines("sess-0001", [
         toolResult({
