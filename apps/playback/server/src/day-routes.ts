@@ -19,9 +19,11 @@ import { buildPeriod } from "./model/period-works.ts";
 import { nameProjects, placeSessions } from "./model/projects.ts";
 import {
   dayRangeOf,
+  findBlockers,
   gatherCalls,
   periodRangeOf,
   type RangeRecords,
+  readLinkedRange,
 } from "./model/range-records.ts";
 import { buildWorkStages } from "./model/work-stages.ts";
 import {
@@ -549,18 +551,11 @@ export const createDayReader = (settings: Settings) => {
     return [...dayAgents, ...(await readAgents(others))];
   };
 
-  const readRecords = async (
+  const readProjectRecords = async (
     logs: Logs,
-    key: string,
+    { project, projects }: { project: Project; projects: Project[] },
     fromMs: number,
-  ): Promise<
-    | Omit<RangeRecords, "range">
-    | Extract<ApiErrorKey, "not-found" | "unreadable">
-  > => {
-    const found = await findProject(logs, key);
-    if (typeof found === "string") return found;
-    const { project, projects } = found;
-
+  ): Promise<Omit<RangeRecords, "range">> => {
     const [titles, baseBranches] = await Promise.all([
       titlesOf(config, project.clone),
       readBaseBranches(project.clone),
@@ -578,6 +573,14 @@ export const createDayReader = (settings: Settings) => {
       judgments: judgmentsOf(project, projects, logs.ruleLog.judgments),
       now: now(),
     };
+  };
+
+  const readRecords = async (logs: Logs, key: string, fromMs: number) => {
+    const found = await findProject(logs, key);
+
+    return typeof found === "string"
+      ? found
+      : readProjectRecords(logs, found, fromMs);
   };
 
   return {
@@ -620,6 +623,41 @@ export const createDayReader = (settings: Settings) => {
       return typeof records === "string"
         ? records
         : buildDay({ ...records, project: key, day });
+    },
+    /** `key`가 `null`이면 모든 프로젝트다. 프로젝트 이름의 차례다. */
+    readRanges: async (
+      logs: Logs,
+      key: string | null,
+      range: RangeRecords["range"],
+    ): Promise<
+      | { project: string; read: ReturnType<typeof readLinkedRange> }[]
+      | Extract<ApiErrorKey, "not-found" | "unreadable">
+    > => {
+      const projects = await findProjects(logs);
+      if (projects === null) return "unreadable";
+      const chosen = projects.filter(
+        ({ row }) => key === null || row.key === key,
+      );
+      if (key !== null && chosen.length === 0) return "not-found";
+
+      const found = await mapInBatches(chosen, async (project) => ({
+        project: project.row.key,
+        records: await readProjectRecords(
+          logs,
+          { project, projects },
+          range.fromMs,
+        ),
+      }));
+      const blockersOf = findBlockers({
+        files: found.flatMap(({ records }) => records.files),
+        denies: logs.ruleLog.denies,
+        hookLines: logs.hookLog.lines,
+      });
+
+      return found.map(({ project, records }) => ({
+        project,
+        read: readLinkedRange({ ...records, range, blockersOf }),
+      }));
     },
     /** `lastDay`는 `isDay`를 지난 글자다. 전체 색인이 끝나기를 기다리지 않는다. */
     readPeriod: async (

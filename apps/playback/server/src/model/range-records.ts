@@ -134,9 +134,9 @@ const resultsByCall = (files: ReadFile[]): Map<string, ResultEvent> =>
     ({ call }) => call,
   );
 
-const blockedResultsIn = (files: ReadFile[]): BlockedResult[] =>
+const blockedResultsIn = (files: AgentFile[]): BlockedResult[] =>
   files.flatMap(({ session, events }) =>
-    events.flatMap((event) =>
+    (events ?? []).flatMap((event) =>
       event.kind === "result" && event.blockedBy !== null
         ? [
             {
@@ -164,6 +164,16 @@ export const createBlockersOf = (sources: BlockSources) => {
     }));
 };
 
+type BlockersOf = ReturnType<typeof createBlockersOf>;
+
+/** 여러 프로젝트의 파일을 함께 넘기면 막힘을 한 번만 잇는다. */
+export const findBlockers = ({
+  files,
+  denies,
+  hookLines,
+}: Pick<RangeRecords, "files" | "denies" | "hookLines">): BlockersOf =>
+  createBlockersOf({ denies, hookLines, results: blockedResultsIn(files) });
+
 export type BlockLink = {
   message: CallEvent["message"];
   blocks: (Blocker & { again: boolean })[];
@@ -177,7 +187,7 @@ const nextCallOf = ({ next }: Pick<BlockLink, "next">) =>
 
 const linkBlocks = (
   calls: OwnedCall[],
-  blockersOf: (call: string) => Blocker[],
+  blockersOf: BlockersOf,
   now: Date,
 ): Map<string, BlockLink> => {
   const blocked = calls.flatMap(({ call, event, file }) => {
@@ -383,16 +393,16 @@ export type RangeRecords = {
  * `calls` · `ownLines` · `blockLinks` · `mergedKeys` · `runningKeys`는 범위 밖의 행동까지 본 것이고, 나머지는 범위 안의 것이다.
  * `unread`는 못 읽은 기록마다 그것을 적을 작업이다.
  */
-export const readRange = ({
+export const readLinkedRange = ({
   range,
   files,
-  denies,
+  blockersOf,
   hookLines,
   titles,
   baseBranches,
   judgments,
   now,
-}: RangeRecords) => {
+}: Omit<RangeRecords, "denies"> & { blockersOf: BlockersOf }) => {
   const { readFiles, calls, ownLines, trackOfCall } = gatherCalls(
     files,
     hookLines,
@@ -405,15 +415,7 @@ export const readRange = ({
     baseBranches,
     day: range,
   });
-  const blockLinks = linkBlocks(
-    calls,
-    createBlockersOf({
-      denies,
-      hookLines,
-      results: blockedResultsIn(readFiles),
-    }),
-    now,
-  );
+  const blockLinks = linkBlocks(calls, blockersOf, now);
 
   const actions = calls
     .filter((call) => isIn(range, call))
@@ -457,3 +459,6 @@ export const readRange = ({
     ...findWorkStates(calls, results, workOf, now),
   };
 };
+
+export const readRange = (records: RangeRecords) =>
+  readLinkedRange({ ...records, blockersOf: findBlockers(records) });
