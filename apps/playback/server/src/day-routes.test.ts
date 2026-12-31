@@ -43,7 +43,12 @@ import type {
   StatusResponse,
   WorkStagesResponse,
 } from "./contract.ts";
+import { createDayReader } from "./day-routes.ts";
+import { readLogs } from "./logs.ts";
+import { gatherHookDrift } from "./model/hook-drift.ts";
+import { dayRangeOf } from "./model/range-records.ts";
 import { createPlayback } from "./routes.ts";
+import { openSessionIndex } from "./sources/session-index.ts";
 import { context } from "./test/bdd.ts";
 
 const NOW = new Date(2026, 11, 20, 12);
@@ -70,28 +75,27 @@ type Settings = {
   wait?: () => Promise<void>;
 };
 
-const playbackWith = ({
+const settingsWith = ({
   sessionLogDir = dirs.sessions,
   tempRoots = [],
   harnessDir = null,
   dataDir = join(dir, "data"),
-  wait,
-}: Settings = {}) =>
-  createPlayback({
-    config: {
-      ruleLogDir: dirs.ruleLog,
-      hookLogDir: dirs.hookLog,
-      sessionLogDir,
-      workLogFile: dirs.workLog,
-      outsideHooksFile: join(dir, "outside-hooks.txt"),
-      harnessDir,
-      dataDir,
-      tempRoots,
-    },
-    home: join(dir, "home"),
-    now: () => NOW,
-    ...(wait && { wait }),
-  });
+}: Settings = {}) => ({
+  config: {
+    ruleLogDir: dirs.ruleLog,
+    hookLogDir: dirs.hookLog,
+    sessionLogDir,
+    workLogFile: dirs.workLog,
+    outsideHooksFile: join(dir, "outside-hooks.txt"),
+    harnessDir,
+    dataDir,
+    tempRoots,
+  },
+  home: join(dir, "home"),
+  now: () => NOW,
+});
+const playbackWith = ({ wait, ...settings }: Settings = {}) =>
+  createPlayback({ ...settingsWith(settings), ...(wait && { wait }) });
 const handlerWith = (settings?: Settings) => playbackWith(settings).handle;
 
 const ask = async <Body>(path: string, handler = handlerWith()) => {
@@ -1779,6 +1783,62 @@ describe("기간 경로", () => {
         { status: 400, body: { error: "bad-request" } },
         { status: 404, body: { error: "not-found" } },
       ]);
+    });
+  });
+});
+
+describe("프로젝트마다의 기간 기록", () => {
+  const readRanges = async (project: string | null, settings?: Settings) => {
+    const deps = settingsWith(settings);
+    const index = await openSessionIndex({ ...deps, repoRoots: [] });
+
+    return createDayReader({ ...deps, index }).readRanges(
+      await readLogs(deps.config),
+      project,
+      dayRangeOf(DAY),
+    );
+  };
+  const driftsOf = async (project: string | null) => {
+    const ranges = await readRanges(project);
+    if (typeof ranges === "string") throw new Error(ranges);
+
+    return ranges.map((range) => ({
+      project: range.project,
+      drifts: Object.fromEntries(
+        gatherHookDrift(range.read).map(({ hook, drifted, seen }) => [
+          hook,
+          [drifted.size, seen.size],
+        ]),
+      ),
+    }));
+  };
+  const SHOP = {
+    project: "sample-shop",
+    drifts: {
+      "sample-guard": [0, 3],
+      "sample-name-guard": [1, 1],
+      "sample-scope-guard": [0, 1],
+    },
+  };
+  const NOTES = {
+    project: "sample-notes",
+    drifts: { "sample-guard": [0, 1] },
+  };
+
+  it("같은 트랙 이름의 작업이 두 프로젝트에 있어도 프로젝트마다 따로 낸다", async () => {
+    expect(await driftsOf(null)).toEqual([NOTES, SHOP]);
+  });
+
+  it("프로젝트를 고르면 그 프로젝트만 낸다", async () => {
+    expect(await driftsOf("sample-shop")).toEqual([SHOP]);
+  });
+
+  context("프로젝트를 모르거나 세션 기록 폴더를 읽지 못하는 경우", () => {
+    it("까닭을 낸다", async () => {
+      expect(await readRanges("no-such-project")).toBe("not-found");
+      expect(await readRanges(null, { sessionLogDir: null })).toBe(
+        "unreadable",
+      );
     });
   });
 });
