@@ -1,8 +1,10 @@
-import { useQuery } from "@tanstack/react-query";
+import { useIsFetching, useQuery } from "@tanstack/react-query";
 import { X } from "lucide-react";
 import { type ComponentProps, type ReactNode, useState } from "react";
 
+import { dayQueries } from "@/entities/day";
 import { ruleQueries } from "@/entities/rule";
+import { useRetryNoteFocus } from "@/shared/model/retry-focus";
 import { Dialog } from "@/shared/ui/dialog";
 import { IconButton } from "@/shared/ui/icon-button";
 import { Kbd } from "@/shared/ui/kbd";
@@ -72,9 +74,21 @@ export const ProjectShell = ({
   const { isProblemClosed, onProblemClose } = useClosedNotice();
   const problem =
     status.data && !isProblemClosed && problemWords(status.data.index);
-  const { bandRef, mainRef, expectClose } = useNoticeFocus(
+  const { bandRef, mainRef, focusLeft, expectClose } = useNoticeFocus(
     [...missing, ...(problem ? ["index-problem"] : [])].join(" "),
   );
+  const isListFetching =
+    useIsFetching({ queryKey: dayQueries.projects().queryKey }) > 0;
+  const { retryRef: listRetryRef, expectRetry: expectListRetry } =
+    useRetryNoteFocus({
+      isFetching: isListFetching,
+      onReceivedFocus: focusLeft,
+    });
+  const { retryRef: folderRetryRef, expectRetry: expectFolderRetry } =
+    useRetryNoteFocus({
+      isFetching: status.isFetching,
+      onReceivedFocus: focusLeft,
+    });
   const building = status.data && buildingWords(status.data.index);
 
   const failedFolders = status.isError ? undefined : null;
@@ -87,6 +101,14 @@ export const ProjectShell = ({
   const closeProblem = () => {
     expectClose();
     onProblemClose();
+  };
+  const retryList = () => {
+    expectListRetry();
+    onListRetry?.();
+  };
+  const retryFolders = () => {
+    expectFolderRetry();
+    void status.refetch();
   };
   const notices = [
     ...missing.map((value) => ({
@@ -103,7 +125,11 @@ export const ProjectShell = ({
           {
             id: "stale",
             text: "프로젝트 목록을 다시 받지 못했다. 앞의 목록이다",
-            action: <LinkButton onClick={onListRetry}>다시 시도</LinkButton>,
+            action: (
+              <LinkButton ref={listRetryRef} onClick={retryList}>
+                다시 시도
+              </LinkButton>
+            ),
           },
         ]
       : []),
@@ -113,7 +139,7 @@ export const ProjectShell = ({
             id: "folders",
             text: `읽은 폴더를 받지 못했다. ${failureReason(status.error)}`,
             action: (
-              <LinkButton onClick={() => void status.refetch()}>
+              <LinkButton ref={folderRetryRef} onClick={retryFolders}>
                 다시 시도
               </LinkButton>
             ),

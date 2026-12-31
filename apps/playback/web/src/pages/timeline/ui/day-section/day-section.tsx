@@ -3,6 +3,10 @@ import { Navigate } from "@tanstack/react-router";
 import type { ComponentProps } from "react";
 
 import { dayQueries, formatMoment, shortDay } from "@/entities/day";
+import {
+  useFocusRetryPlace,
+  useRetryNoteFocus,
+} from "@/shared/model/retry-focus";
 import { LinkButton } from "@/shared/ui/link-button";
 
 import { missingValues } from "../../model/missing-values";
@@ -55,6 +59,11 @@ export const DaySection = ({
   const { replaceView } = useTimelineAddress();
   const { data, dataUpdatedAt, isError, isFetching, refetch } =
     useSuspenseQuery(dayQueries.day(project, day));
+  const focusTimeline = useFocusRetryPlace();
+  const { retryRef, expectRetry } = useRetryNoteFocus({
+    isFetching,
+    onReceivedFocus: () => focusTimeline?.(),
+  });
   useFloorFocus({
     isAsked: isFloorAsked,
     hasFloor: data.actions.length > 0 && opened !== null,
@@ -63,6 +72,10 @@ export const DaySection = ({
   const missing = missingValues(data, search);
   const isLoading = isFetching && !isRefreshing;
 
+  const retry = () => {
+    expectRetry();
+    void refetch();
+  };
   const notice = (
     <div
       role="status"
@@ -77,7 +90,9 @@ export const DaySection = ({
       {isError && !isLoading && (
         <>
           <span>{`마지막 ${formatMoment(dataUpdatedAt)}`}</span>
-          <LinkButton onClick={() => void refetch()}>다시 시도</LinkButton>
+          <LinkButton ref={retryRef} onClick={retry}>
+            다시 시도
+          </LinkButton>
         </>
       )}
     </div>

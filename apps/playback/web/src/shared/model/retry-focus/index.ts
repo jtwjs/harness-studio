@@ -1,5 +1,7 @@
 export {
   RetryPlaceContext,
-  useRetryFocus,
+  useFocusRetryPlace,
   useRetryPlace,
-} from "./use-retry-focus.ts";
+} from "./retry-place.ts";
+export { useRetryFocus } from "./use-retry-focus.ts";
+export { useRetryNoteFocus } from "./use-retry-note-focus.ts";
