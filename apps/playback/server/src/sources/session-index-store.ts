@@ -3,6 +3,7 @@ import { chmodSync, closeSync, mkdirSync, openSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { type Config, dataFolderState } from "../config.ts";
 import type { MadeKey, StatusResponse } from "../contract.ts";
+import type { BlockedBy } from "./blocked-by.ts";
 import {
   factsFrom,
   type FirstFacts,
@@ -77,6 +78,7 @@ const SCHEMA = [
     made TEXT,
     failed INTEGER,
     user_decided INTEGER,
+    blocked_by TEXT,
     branch TEXT,
     folder TEXT,
     PRIMARY KEY (file, line_start, nth)
@@ -103,6 +105,12 @@ const readMade = (text: string): MadeKey[] =>
     .split(" ")
     .flatMap((word) => MADE_KEYS.find((made) => made === word) ?? []);
 
+const writeBlockedBy = (blockedBy: BlockedBy | null) =>
+  blockedBy && JSON.stringify(blockedBy);
+
+const readBlockedBy = (text: string | null) =>
+  text === null ? null : (JSON.parse(text) as BlockedBy);
+
 type PlaceColumns = { branch: string | null; folder: string | null };
 type EventRow =
   | ({
@@ -121,6 +129,7 @@ type EventRow =
       made: string;
       failed: number;
       user_decided: number;
+      blocked_by: string | null;
     }
   | ({ kind: "user"; at_ms: number } & PlaceColumns);
 
@@ -132,6 +141,7 @@ const NO_COLUMNS = {
   made: null,
   failed: null,
   user_decided: null,
+  blocked_by: null,
   branch: null,
   folder: null,
 };
@@ -158,6 +168,7 @@ const rowOf = (event: SessionEvent): EventRow => {
         made: writeMade(event.recorded),
         failed: Number(event.failed),
         user_decided: Number(event.userDecided),
+        blocked_by: writeBlockedBy(event.blockedBy),
       };
     case "user":
       return {
@@ -189,6 +200,7 @@ const eventOf = (row: EventRow): SessionEvent => {
         call: row.call,
         failed: row.failed === 1,
         userDecided: row.user_decided === 1,
+        blockedBy: readBlockedBy(row.blocked_by),
         recorded: readMade(row.made),
         atMs: row.at_ms,
       };
@@ -360,9 +372,9 @@ export const createIndexQueries = (db: Database) => {
   );
   const addEvent = db.query(
     `INSERT INTO events (file, line_start, nth, kind, at_ms, call, message, tool,
-       target_name, made, failed, user_decided, branch, folder)
+       target_name, made, failed, user_decided, blocked_by, branch, folder)
      VALUES ($file, $lineStart, $nth, $kind, $at_ms, $call, $message, $tool,
-       $target_name, $made, $failed, $user_decided, $branch, $folder)`,
+       $target_name, $made, $failed, $user_decided, $blocked_by, $branch, $folder)`,
   );
   const addNote = db.query<null, LineNote & { file: number }>(
     `INSERT INTO notes (file, line_start, kind, value)
