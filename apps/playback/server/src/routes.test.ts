@@ -397,7 +397,13 @@ describe("펼친 장면의 글 경로", () => {
   const writeSession = (lines: string[]) => {
     writeFileSync(
       join(dirs.sessions, "sample-repo", `${SESSION}.jsonl`),
-      lines.map((line) => `${line}\n`).join(""),
+      lines
+        .map((line) => {
+          const cwd = join(dirs.repos, "sample-repo");
+
+          return `${JSON.stringify({ ...JSON.parse(line), cwd })}\n`;
+        })
+        .join(""),
     );
   };
   const writeDenies = (rules: string[]) => {
