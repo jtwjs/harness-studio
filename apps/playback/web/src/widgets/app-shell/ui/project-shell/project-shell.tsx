@@ -4,6 +4,7 @@ import { type ComponentProps, type ReactNode, useState } from "react";
 
 import { dayQueries } from "@/entities/day";
 import { ruleQueries } from "@/entities/rule";
+import type { MissingValue } from "@/shared/model/missing-values";
 import { useRetryNoteFocus } from "@/shared/model/retry-focus";
 import { Dialog } from "@/shared/ui/dialog";
 import { IconButton } from "@/shared/ui/icon-button";
@@ -15,9 +16,8 @@ import { useClosedNotice } from "../../model/closed-notice";
 import { failureReason } from "../../model/failure-reason";
 import { buildingWords, problemWords } from "../../model/index-words";
 import type { Project } from "../../model/latest-project";
-import type { MissingValue } from "../../model/missing-value";
 import { readFolders, unreadRuleLogWords } from "../../model/read-folders";
-import type { ScreenTab } from "../../model/shell-link";
+import type { ScreenKey, ScreenTab } from "../../model/shell-link";
 import { useNoticeFocus } from "../../model/use-notice-focus";
 import { AppShell } from "../app-shell";
 import { SessionPlaces } from "../session-places";
@@ -26,6 +26,7 @@ const MISSING_WORDS = {
   project: "프로젝트를",
   work: "작업을",
   action: "행동을",
+  hook: "훅을",
 };
 
 const INDEX_POLL_MS = 2000;
@@ -34,6 +35,9 @@ interface ProjectShellProps {
   /** 아직 받지 못했으면 `null`이다. */
   projects: Project[] | null;
   currentProject: string | null;
+  harnessHref: string;
+  /** 프로젝트가 아니라 Harness를 열었다. */
+  isHarness?: boolean;
   /** 연 프로젝트가 없을 때의 화면 이름이다. */
   title?: string;
   tabs: ScreenTab[];
@@ -41,12 +45,15 @@ interface ProjectShellProps {
   headSlot?: ReactNode;
   /** 기록에서 찾지 못해 주소에서 뺀 값이다. */
   missing: MissingValue[];
+  /** 본문의 목록을 처음 받는 중이다. */
+  isListPending?: boolean;
   keyGuide: KeyGuideContent;
   detail?: ComponentProps<typeof AppShell>["detail"];
   children: ReactNode;
   hrefOf: (project: string) => string;
+  onHarnessOpen: () => void;
   onProjectOpen: (project: string) => void;
-  onTabOpen: (tab: string) => void;
+  onTabOpen: (tab: ScreenKey) => void;
   onMissingClose: (value: MissingValue) => void;
   /** 목록을 다시 받다 실패해 앞의 목록을 보이는 중일 때만 준다. */
   onListRetry?: () => void;
@@ -55,14 +62,18 @@ interface ProjectShellProps {
 export const ProjectShell = ({
   projects,
   currentProject,
+  harnessHref,
+  isHarness = false,
   title,
   tabs,
   headSlot,
   missing,
+  isListPending = false,
   keyGuide,
   detail,
   children,
   hrefOf,
+  onHarnessOpen,
   onProjectOpen,
   onTabOpen,
   onMissingClose,
@@ -92,8 +103,10 @@ export const ProjectShell = ({
       isFetching: status.isFetching,
       onReceivedFocus: focusLeft,
     });
+  const isOpened =
+    currentProject !== null || (isHarness && Boolean(projects?.length));
   const unreadRuleLog =
-    status.data && currentProject !== null && unreadRuleLogWords(status.data);
+    status.data && isOpened && unreadRuleLogWords(status.data);
   const building = status.data && buildingWords(status.data.index);
 
   const failedFolders = status.isError ? undefined : null;
@@ -138,7 +151,7 @@ export const ProjectShell = ({
           },
         ]
       : []),
-    ...(status.isError && currentProject !== null
+    ...(status.isError && isOpened
       ? [
           {
             id: "folders",
@@ -152,6 +165,9 @@ export const ProjectShell = ({
         ]
       : []),
     ...(unreadRuleLog ? [{ id: "rule-log", text: unreadRuleLog }] : []),
+    ...(isListPending && status.data?.reading
+      ? [{ id: "reading", text: "읽는 중" }]
+      : []),
     ...(building
       ? [
           {
@@ -188,6 +204,8 @@ export const ProjectShell = ({
           })) ?? null
         }
         currentProject={currentProject}
+        harnessHref={harnessHref}
+        isHarness={isHarness}
         title={title}
         tabs={tabs}
         headSlot={headSlot}
@@ -198,6 +216,7 @@ export const ProjectShell = ({
         folders={folders}
         folderSlot={projects && <SessionPlaces projects={projects} />}
         detail={detail}
+        onHarnessOpen={onHarnessOpen}
         onProjectOpen={onProjectOpen}
         onTabOpen={onTabOpen}
         onKeyGuideOpen={() => setIsGuideOpen(true)}

@@ -40,11 +40,11 @@ flowchart LR
 
 ## 4. 계약: 쓰는 쪽과 읽는 쪽
 
-| 계약            | 쓰는 쪽         | 읽는 쪽  | 자리                                                                                                                 |
-| --------------- | --------------- | -------- | -------------------------------------------------------------------------------------------------------------------- |
-| 기간의 답       | 서버            | 화면     | 타입은 `contract.ts`의 `PeriodResponse`, 화면의 검사는 `shared/api/schemas.ts`                                       |
-| 화면의 주소     | 화면 · 타임라인 | 화면     | 읽는 쪽은 `pages/works/model/works-search.ts`, 타임라인이 만드는 곳은 `pages/timeline/model/use-timeline-address.ts` |
-| 타임라인의 링크 | [작업]의 상세   | 타임라인 | `pages/works/ui/work-detail/`, 읽는 쪽은 `pages/timeline/model/timeline-search.ts`                                   |
+| 계약            | 쓰는 쪽               | 읽는 쪽  | 자리                                                                                                                 |
+| --------------- | --------------------- | -------- | -------------------------------------------------------------------------------------------------------------------- |
+| 기간의 답       | 서버                  | 화면     | 타입은 `contract.ts`의 `PeriodResponse`, 화면의 검사는 `shared/api/schemas.ts`                                       |
+| 화면의 주소     | 화면 · 다른 화면의 탭 | 화면     | 읽는 쪽은 `pages/works/model/works-search.ts`, 다른 화면의 탭이 만드는 곳은 `widgets/app-shell/model/screen-tabs.ts` |
+| 타임라인의 링크 | [작업]의 상세         | 타임라인 | `pages/works/ui/work-detail/`, 읽는 쪽은 `pages/timeline/model/timeline-search.ts`                                   |
 
 기간의 답이 받는 길이는 정해진 셋뿐이다. 아무 길이나 받으면 화면에 칸을 나눌 규칙이 없다.
 

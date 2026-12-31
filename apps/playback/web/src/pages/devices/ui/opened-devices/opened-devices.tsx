@@ -1,0 +1,106 @@
+import { type ComponentProps, useState } from "react";
+
+import { PeriodPicker, useChangeEvents, useOpenedDay } from "@/entities/day";
+import { ruleQueries } from "@/entities/rule";
+import type { PeriodDays } from "@/shared/api";
+import { AsyncBoundary } from "@/shared/ui/async-boundary";
+import { Message } from "@/shared/ui/message";
+import { RetryButton } from "@/shared/ui/retry-button";
+import { failureReason, type Project } from "@/widgets/app-shell";
+
+import { DEFAULT_DAYS, type DevicesSearch } from "../../model/devices-search";
+import { useDevicesAddress } from "../../model/use-devices-address";
+import { useReceivedList } from "../../model/use-received-list";
+import { DevicesFrame } from "../devices-frame";
+import { DevicesSection } from "../devices-section";
+import { DevicesShell } from "../devices-shell";
+
+interface OpenedDevicesProps extends Pick<
+  ComponentProps<typeof DevicesShell>,
+  "onListRetry"
+> {
+  projects: Project[];
+  /** `null`이면 모든 프로젝트다. */
+  project: string | null;
+  /** 마지막 행동이 있는 날이다. */
+  lastDay: string | null;
+  /** 목록을 받은 날이다. */
+  listedDay: string;
+  search: DevicesSearch;
+}
+
+export const OpenedDevices = ({
+  projects,
+  project,
+  lastDay,
+  listedDay,
+  search,
+  onListRetry,
+}: OpenedDevicesProps) => {
+  const [carriedHook, setCarriedHook] = useState<string>();
+  const { openPeriod, replaceView } = useDevicesAddress();
+  const { isRefreshing } = useChangeEvents({
+    project,
+    queryKey: ruleQueries.all(),
+  });
+  const { days = DEFAULT_DAYS } = search;
+  const day = useOpenedDay({
+    project: { key: project, lastDay },
+    addressDay: search.day,
+    listedDay,
+  });
+  const { isPending, today } = useReceivedList({
+    project,
+    days,
+    day,
+    listedDay,
+  });
+
+  const pickDays = (picked: PeriodDays) => {
+    setCarriedHook(search.hook);
+    replaceView({ ...search, days: picked });
+  };
+
+  return (
+    <DevicesShell
+      projects={projects}
+      currentProject={project}
+      isHarness={project === null}
+      days={search.days}
+      day={day}
+      headSlot={
+        <PeriodPicker
+          days={days}
+          day={day}
+          today={today}
+          onDaysPick={pickDays}
+          onDayOpen={(next) => openPeriod({ days: search.days, day: next })}
+        />
+      }
+      isListPending={isPending}
+      onListRetry={onListRetry}
+    >
+      <AsyncBoundary
+        key={`${project} ${days} ${day}`}
+        pendingFallback={<DevicesFrame isLoading />}
+        rejectedFallback={({ error, reset, isRetrying }) => (
+          <Message
+            place="page"
+            title="장치의 목록을 받지 못했다"
+            lines={[failureReason(error)]}
+            action={<RetryButton isRetrying={isRetrying} onRetry={reset} />}
+          />
+        )}
+      >
+        <DevicesSection
+          project={project}
+          days={days}
+          day={day}
+          search={search}
+          carriedHook={carriedHook}
+          isRefreshing={isRefreshing}
+        />
+      </AsyncBoundary>
+    </DevicesShell>
+  );
+};

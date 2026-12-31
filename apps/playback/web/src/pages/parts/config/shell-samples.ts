@@ -13,7 +13,12 @@ export const PROJECT_SAMPLES = [
 ];
 
 export const TAB_SAMPLES = [
-  { key: "timeline", name: "타임라인", href: "/parts", isCurrent: true },
+  {
+    key: "timeline" as const,
+    name: "타임라인",
+    href: "/parts",
+    isCurrent: true,
+  },
 ];
 
 export const FOLDER_SAMPLE = {

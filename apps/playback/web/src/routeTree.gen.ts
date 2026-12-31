@@ -10,12 +10,24 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as DevicesRouteImport } from './routes/devices'
+import { Route as PProjectDevicesRouteImport } from './routes/p.$project.devices'
 import { Route as PProjectTimelineRouteImport } from './routes/p.$project.timeline'
 import { Route as PProjectWorksRouteImport } from './routes/p.$project.works'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const DevicesRoute = DevicesRouteImport.update({
+  id: '/devices',
+  path: '/devices',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const PProjectDevicesRoute = PProjectDevicesRouteImport.update({
+  id: '/p/$project/devices',
+  path: '/p/$project/devices',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PProjectTimelineRoute = PProjectTimelineRouteImport.update({
@@ -31,30 +43,54 @@ const PProjectWorksRoute = PProjectWorksRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/devices': typeof DevicesRoute
+  '/p/$project/devices': typeof PProjectDevicesRoute
   '/p/$project/timeline': typeof PProjectTimelineRoute
   '/p/$project/works': typeof PProjectWorksRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/devices': typeof DevicesRoute
+  '/p/$project/devices': typeof PProjectDevicesRoute
   '/p/$project/timeline': typeof PProjectTimelineRoute
   '/p/$project/works': typeof PProjectWorksRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/devices': typeof DevicesRoute
+  '/p/$project/devices': typeof PProjectDevicesRoute
   '/p/$project/timeline': typeof PProjectTimelineRoute
   '/p/$project/works': typeof PProjectWorksRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/p/$project/timeline' | '/p/$project/works'
+  fullPaths:
+    | '/'
+    | '/devices'
+    | '/p/$project/devices'
+    | '/p/$project/timeline'
+    | '/p/$project/works'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/p/$project/timeline' | '/p/$project/works'
-  id: '__root__' | '/' | '/p/$project/timeline' | '/p/$project/works'
+  to:
+    | '/'
+    | '/devices'
+    | '/p/$project/devices'
+    | '/p/$project/timeline'
+    | '/p/$project/works'
+  id:
+    | '__root__'
+    | '/'
+    | '/devices'
+    | '/p/$project/devices'
+    | '/p/$project/timeline'
+    | '/p/$project/works'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  DevicesRoute: typeof DevicesRoute
+  PProjectDevicesRoute: typeof PProjectDevicesRoute
   PProjectTimelineRoute: typeof PProjectTimelineRoute
   PProjectWorksRoute: typeof PProjectWorksRoute
 }
@@ -66,6 +102,20 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/devices': {
+      id: '/devices'
+      path: '/devices'
+      fullPath: '/devices'
+      preLoaderRoute: typeof DevicesRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/p/$project/devices': {
+      id: '/p/$project/devices'
+      path: '/p/$project/devices'
+      fullPath: '/p/$project/devices'
+      preLoaderRoute: typeof PProjectDevicesRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/p/$project/timeline': {
@@ -87,6 +137,8 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  DevicesRoute: DevicesRoute,
+  PProjectDevicesRoute: PProjectDevicesRoute,
   PProjectTimelineRoute: PProjectTimelineRoute,
   PProjectWorksRoute: PProjectWorksRoute,
 }

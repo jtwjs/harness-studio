@@ -1,0 +1,33 @@
+import { DEVICE_WORDS, DeviceMark, NO_COUNT_WORDS } from "@/entities/day";
+import type { Count } from "@/shared/api";
+import { formatCount } from "@/shared/lib/format-count";
+import { Skeleton } from "@/shared/ui/skeleton";
+
+interface KindLineProps {
+  /** 받는 중이면 `null`이다. */
+  blocks: Count | null;
+}
+
+export const KindLine = ({ blocks }: KindLineProps) => (
+  <div className="flex flex-wrap items-center gap-x-4 rounded-lg border border-line bg-surface p-4">
+    <p className="flex h-7 items-center gap-2 text-body font-semibold text-ink">
+      <DeviceMark device="hook" />
+      <span>{DEVICE_WORDS.hook}</span>
+      {blocks ? <BlockValue blocks={blocks} /> : <Skeleton width={28} />}
+    </p>
+    <p className="text-label text-ink-mute">
+      게이트 막음과 규칙 위반은 아직 이 화면에서 볼 수 없다
+    </p>
+  </div>
+);
+
+const BlockValue = ({ blocks }: { blocks: Count }) =>
+  "value" in blocks ? (
+    <span className="font-mono text-value font-semibold">
+      {formatCount(blocks.value)}
+    </span>
+  ) : (
+    <span className="text-label font-normal text-ink-mute">
+      {NO_COUNT_WORDS[blocks.none]}
+    </span>
+  );

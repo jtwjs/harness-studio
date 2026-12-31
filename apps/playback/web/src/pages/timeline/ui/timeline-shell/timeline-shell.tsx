@@ -1,6 +1,12 @@
 import type { ComponentProps } from "react";
 
-import { ProjectShell, screenTabs } from "@/widgets/app-shell";
+import {
+  harnessLink,
+  ProjectShell,
+  type ScreenKey,
+  screenLink,
+  screenTabs,
+} from "@/widgets/app-shell";
 
 import { useTimelineAddress } from "../../model/use-timeline-address";
 import { LegendEntry } from "../legend-entry";
@@ -14,7 +20,7 @@ interface TimelineShellProps extends Pick<
   | "children"
   | "onListRetry"
 > {
-  /** [작업]이 이어받을 날이다. 아직 모르면 없다. */
+  /** [작업]과 [장치]가 이어받을 날이다. 아직 모르면 없다. */
   day: string | undefined;
 }
 
@@ -23,19 +29,18 @@ export const TimelineShell = ({
   day,
   ...shell
 }: TimelineShellProps) => {
-  const {
-    missing,
-    hrefOf,
-    worksHrefOf,
-    openProject,
-    openWorks,
-    dismissMissing,
-  } = useTimelineAddress();
+  const { missing, hrefOf, linkHrefOf, openProject, openLink, dismissMissing } =
+    useTimelineAddress();
 
-  const openTab = (tab: string) => {
-    if (currentProject === null) return;
-    if (tab === "works") openWorks(currentProject, day);
-    else openProject(currentProject);
+  const tabLink = (project: string, screen: ScreenKey) =>
+    screenLink({
+      project,
+      screen,
+      search: screen === "timeline" ? {} : { day },
+    });
+
+  const openTab = (screen: ScreenKey) => {
+    if (currentProject !== null) openLink(tabLink(currentProject, screen));
   };
 
   return (
@@ -45,14 +50,15 @@ export const TimelineShell = ({
       tabs={
         currentProject === null
           ? []
-          : screenTabs("timeline", {
-              timeline: hrefOf(currentProject),
-              works: worksHrefOf(currentProject, day),
-            })
+          : screenTabs("timeline", (screen) =>
+              linkHrefOf(tabLink(currentProject, screen)),
+            )
       }
       missing={missing}
       keyGuide={KEY_GUIDE}
+      harnessHref={linkHrefOf(harnessLink())}
       hrefOf={hrefOf}
+      onHarnessOpen={() => openLink(harnessLink())}
       onProjectOpen={openProject}
       onTabOpen={openTab}
       onMissingClose={dismissMissing}
