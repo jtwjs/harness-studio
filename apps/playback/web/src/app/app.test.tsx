@@ -4198,6 +4198,7 @@ describe("[작업]의 키", () => {
     expect(words).toContain("게이트의막음은아직세지않는다");
     expect(words).toContain("↑");
     expect(words).toContain("↓");
+    expect(words).toContain("앞뒤막대로옮기기←→");
   });
 
   test("타임라인의 창에서도 게이트를 세지 않는다고 읽는다", async () => {

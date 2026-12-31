@@ -928,6 +928,67 @@ describe("세션 파일을 고친 때가 그 세션이 일한 때와 다른 경�
     });
   });
 
+  describe("같은 브랜치에서 일한 다른 세션이 전날 끝난 경우", () => {
+    test("오늘의 작업이 앞날에서 이어졌다고 낸다", async () => {
+      writeSessions([
+        {
+          project: "p",
+          session: "first",
+          lines: [worked("first", "toolu_first", at(19, 10), "docs/guide")],
+        },
+        {
+          project: "p",
+          session: "second",
+          lines: [worked("second", "toolu_second", at(20, 10), "docs/guide")],
+        },
+      ]);
+      touch(sessionFile("p", "first"), at(19, 10));
+      touch(sessionFile("p", "second"), at(20, 10));
+      const { handle, readAhead } = playbackWith();
+      await readAhead();
+
+      const { works, actions } = await dayOf(
+        `/api/projects/sample-shop/days/${TODAY}`,
+        handle,
+      );
+
+      expect(
+        works.map(({ key, continuesBefore }) => [key, continuesBefore]),
+      ).toEqual([["b:docs/guide", true]]);
+      expect(actions.map(({ call }) => call)).toEqual(["toolu_second"]);
+    });
+  });
+
+  describe("기준 브랜치에서 일한 다른 세션이 전날 끝난 경우", () => {
+    test("세션마다 다른 작업이라 이어졌다고 하지 않는다", async () => {
+      writeSessions([
+        {
+          project: "p",
+          session: "first",
+          lines: [worked("first", "toolu_first", at(19, 10), "main")],
+        },
+        {
+          project: "p",
+          session: "second",
+          lines: [worked("second", "toolu_second", at(20, 10), "main")],
+        },
+      ]);
+      touch(sessionFile("p", "first"), at(19, 10));
+      touch(sessionFile("p", "second"), at(20, 10));
+      const { handle, readAhead } = playbackWith();
+      await readAhead();
+
+      const { works } = await dayOf(
+        `/api/projects/sample-shop/days/${TODAY}`,
+        handle,
+      );
+
+      expect(
+        works.map(({ key, continuesBefore }) => [key, continuesBefore]),
+      ).toEqual([["s:second", false]]);
+    });
+  });
+
   describe("어제 일한 세션에 오늘 글만 붙은 경우", () => {
     test("마지막으로 일한 날은 다른 세션이 오늘 일한 날이다", async () => {
       writeSessions([
