@@ -2,6 +2,7 @@ import type { Ref } from "react";
 
 import type { PeriodResponse } from "@/shared/api";
 
+import { rowMover } from "../../model/row-mover";
 import type { TableScale } from "../../model/table-scale";
 import { BaseRow } from "../base-row";
 import { TableCard } from "../table-card";
@@ -27,6 +28,7 @@ export const DayTable = ({
   onWorkPick,
 }: DayTableProps) => {
   const rowY = works.length > ROOMY_ROWS ? CROWDED_ROW_Y : ROW_Y;
+  const moveRow = rowMover({ works, selectedWork, onWorkPick });
 
   return (
     <TableCard
@@ -47,6 +49,7 @@ export const DayTable = ({
           isFramed
           isSelected={work.key === selectedWork}
           onPick={() => onWorkPick(work.key)}
+          onMove={(step) => moveRow(work.key, step)}
         />
       ))}
     </TableCard>

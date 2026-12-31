@@ -12,6 +12,7 @@ import {
   type WorkGroupKey,
 } from "../../config/work-groups";
 import { totalOf } from "../../model/period-bars";
+import { rowMover } from "../../model/row-mover";
 import type { TableScale } from "../../model/table-scale";
 import { groupWorks, type WorkGroup } from "../../model/work-groups";
 import { TableCard } from "../table-card";
@@ -48,9 +49,11 @@ export const GroupTable = ({
   const drifted = groups.filter(({ key }) => key === "drifted");
   const foldable = groups.filter(({ key }) => key !== "drifted");
   const opened = foldable.filter(({ key }) => openKeys.includes(key));
+  const shownWorks = [...drifted, ...opened].flatMap((group) => group.works);
   const baseBlocks = totalOf(scale.barsOf(base), "hook");
   const isRecorded = baseBlocks !== null;
 
+  const moveRow = rowMover({ works: shownWorks, selectedWork, onWorkPick });
   const toggle = (key: WorkGroupKey) =>
     setOpenKeys((keys) =>
       keys.includes(key) ? keys.filter((open) => open !== key) : [...keys, key],
@@ -66,6 +69,7 @@ export const GroupTable = ({
         isFramed={days !== 30}
         isSelected={work.key === selectedWork}
         onPick={() => onWorkPick(work.key)}
+        onMove={(step) => moveRow(work.key, step)}
       />
     ));
 
@@ -75,7 +79,7 @@ export const GroupTable = ({
         <GroupName key={group.key} group={group} />
       ))}
       rowY={ROW_Y}
-      rowCount={[...drifted, ...opened].flatMap((group) => group.works).length}
+      rowCount={shownWorks.length}
       footY={FOOT_Y}
       measureRef={measureRef}
       startsAtEnd={days === 30}

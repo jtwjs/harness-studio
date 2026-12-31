@@ -1,5 +1,5 @@
 import { ChevronRight } from "lucide-react";
-import type { ReactNode } from "react";
+import type { KeyboardEvent, ReactNode } from "react";
 
 import type { PeriodWork } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
@@ -8,6 +8,7 @@ import { formatCount } from "@/shared/lib/format-count";
 import type { Device } from "../../config/devices";
 import { driftReasons } from "../../model/drift-reasons";
 import { totalOf } from "../../model/period-bars";
+import { type RowStep, rowStepOf } from "../../model/row-mover";
 import type { TableScale } from "../../model/table-scale";
 import { workRowId } from "../../model/work-row-id";
 import { BlockCount } from "../block-count";
@@ -28,6 +29,7 @@ interface WorkRowProps {
   isFramed: boolean;
   isSelected: boolean;
   onPick: () => void;
+  onMove: (step: RowStep) => void;
 }
 
 export const WorkRow = ({
@@ -38,9 +40,20 @@ export const WorkRow = ({
   isFramed,
   isSelected,
   onPick,
+  onMove,
 }: WorkRowProps) => {
   const bars = scale.barsOf(work);
   const reasons = driftReasons(work);
+
+  const handleKeyDown = (event: KeyboardEvent) => {
+    if (event.altKey || event.ctrlKey || event.metaKey) return;
+
+    const step = rowStepOf(event.key);
+    if (step === undefined) return;
+
+    event.preventDefault();
+    onMove(step);
+  };
 
   return (
     <div
@@ -71,7 +84,8 @@ export const WorkRow = ({
                 " · ",
               )}
               onClick={onPick}
-              className="flex min-w-0 cursor-pointer items-center gap-1 text-heading text-ink outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent-ink"
+              onKeyDown={handleKeyDown}
+              className="flex min-w-0 cursor-pointer scroll-my-4 items-center gap-1 text-heading text-ink outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent-ink"
             >
               <span
                 className={cn(

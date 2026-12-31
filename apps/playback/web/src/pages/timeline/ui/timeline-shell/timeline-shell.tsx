@@ -83,6 +83,7 @@ const KEY_GUIDE = {
       <li>
         <LegendEntry kind="merged" />
       </li>
+      <li>게이트의 막음은 아직 세지 않는다</li>
     </ul>
   ),
 };
