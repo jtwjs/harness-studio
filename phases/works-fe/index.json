@@ -42,9 +42,16 @@
     {
       "step": 6,
       "name": "works-keys",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 e4ab0ef · 93cdf3c(기다리는 한도) · 구현 87a4b3c. 줄을 위아래 화살표로 옮긴다. 도움말에 읽는 법 두 줄. 첫 판정에서 타임라인의 키 테스트 둘이 한도를 넘겨 실패했고, 한도를 늘린 뒤 판정 둘 0. 손으로 오래 누르는 것은 안 봤다"
+    },
+    {
+      "step": 7,
+      "name": "branch-continues",
       "status": "pending",
       "tdd": true,
-      "summary": "테스트 e4ab0ef"
+      "summary": "테스트 d577ff8"
     }
   ]
 }
