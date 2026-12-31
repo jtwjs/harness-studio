@@ -14,15 +14,16 @@
     {
       "step": 2,
       "name": "works-route",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 c4f3e56"
+      "summary": "테스트 c4f3e56 · 구현 92db95f · 249530d. [작업] 탭과 기간 고르기. 묶음은 공통 448kB · 같이 받는 것 134kB · 타임라인 130kB · [작업] 6kB. 판정 둘 0. 밝은 판과 진짜 기록은 안 봤다"
     },
     {
       "step": 3,
       "name": "period-chart",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 4c18e44"
     },
     {
       "step": 4,
