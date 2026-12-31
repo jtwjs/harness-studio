@@ -16,6 +16,11 @@ export type RowStatus = Pick<RuleRow, "status" | "reason">;
 
 export const NO_RECORD: { none: NoCountKey } = { none: "no-record" };
 
+export const firstMsOf = (lines: { atMs: number }[]): number | null =>
+  lines.length === 0
+    ? null
+    : lines.reduce((first, { atMs }) => Math.min(first, atMs), Infinity);
+
 export const factOf = ({ session }: SessionLine, sessions: SessionFacts) =>
   session === null ? undefined : sessions.get(session);
 

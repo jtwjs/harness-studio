@@ -39,13 +39,18 @@ const ASKING_TOOL = "AskUserQuestion";
 
 const isoOf = (ms: number) => new Date(ms).toISOString();
 
-export const dayRangeOf = (day: string): Range => {
-  const from = new Date(`${day}T00:00:00`);
-  const to = new Date(from);
+/** `lastDay`로 끝나는 `days`일이다. */
+export const periodRangeOf = (lastDay: string, days: number): Range => {
+  const last = new Date(`${lastDay}T00:00:00`);
+  const from = new Date(last);
+  from.setDate(from.getDate() - days + 1);
+  const to = new Date(last);
   to.setDate(to.getDate() + 1);
 
   return { fromMs: from.getTime(), toMs: to.getTime() };
 };
+
+export const dayRangeOf = (day: string): Range => periodRangeOf(day, 1);
 
 const isIn = ({ fromMs, toMs }: Range, { atMs }: { atMs: number }) =>
   atMs >= fromMs && atMs < toMs;
