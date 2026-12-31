@@ -19,7 +19,16 @@ export const HOOK_ROW: Row = {
   judgments: null,
   violationRate: null,
   noSession: 1,
-  daily: [{ day: "2026-12-29", blocked: 3 }],
+  group: "not-drifted",
+  drifted: { part: 0, whole: 12 },
+  blockedAt: [
+    "2026-12-29T03:10:00.000Z",
+    "2026-12-29T03:40:00.000Z",
+    "2026-12-29T05:02:00.000Z",
+  ],
+  guessed: 0,
+  byProject: [{ project: "sample-project", blocked: 3 }],
+  blockedEver: { value: 4 },
   test: { blocked: 1, judged: 0 },
 };
 
@@ -38,7 +47,12 @@ export const RULE_ROW: Row = {
   judgments: { violated: 0, kept: 5, notApplicable: 0, unknown: 0 },
   violationRate: { part: 0, whole: 5 },
   noSession: 0,
-  daily: [],
+  group: null,
+  drifted: null,
+  blockedAt: [],
+  guessed: 0,
+  byProject: [],
+  blockedEver: null,
   test: { blocked: 0, judged: 0 },
 };
 
@@ -55,7 +69,9 @@ export const UNKNOWN_HOOK_ROW: Row = {
   unseen: { none: "no-record" },
   blockedRate: { none: "no-record" },
   noSession: 0,
-  daily: [],
+  group: null,
+  drifted: null,
+  blockedEver: null,
 };
 
 export const SCENE: Scene = {
@@ -64,7 +80,11 @@ export const SCENE: Scene = {
   repo: "sample-repo",
   branch: "sample-branch",
   session: "sample-session",
+  project: "sample-project",
+  work: { key: "sample-work", name: "sample-work", track: null },
   tool: "Bash",
+  targetName: null,
+  guessed: false,
   ruleValue: "sample-hook/sample-pattern",
   pattern: "sample-pattern",
   together: 1,

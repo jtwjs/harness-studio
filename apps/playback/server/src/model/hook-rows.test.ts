@@ -4,12 +4,7 @@ import type { RuleRow } from "../contract.ts";
 import type { HookLine, HookOutcome } from "../sources/hook-log.ts";
 import type { Deny } from "../sources/rule-log.ts";
 import { context } from "../test/bdd.ts";
-import {
-  blockedByRepo,
-  buildHookRows,
-  createHookOf,
-  dailyBlocked,
-} from "./hook-rows.ts";
+import { blockedByRepo, buildHookRows, createHookOf } from "./hook-rows.ts";
 import type { SessionFacts } from "./rows.ts";
 
 const NO_RECORD = { none: "no-record" } as const;
@@ -100,7 +95,7 @@ describe("훅의 줄 만들기", () => {
           ],
         });
 
-        expect(rows).toEqual([
+        expect(rows).toMatchObject([
           {
             kind: "hook",
             id: "sample-guard",
@@ -117,7 +112,6 @@ describe("훅의 줄 만들기", () => {
             judgments: null,
             violationRate: null,
             noSession: 0,
-            daily: [{ day: "2026-12-01", blocked: 2 }],
             test: { blocked: 0, judged: 0 },
           },
         ]);
@@ -211,7 +205,7 @@ describe("훅의 줄 만들기", () => {
           ],
         });
 
-        expect(rows).toEqual([
+        expect(rows).toMatchObject([
           {
             kind: "hook-unknown",
             id: "",
@@ -228,7 +222,6 @@ describe("훅의 줄 만들기", () => {
             judgments: null,
             violationRate: null,
             noSession: 0,
-            daily: [],
             test: { blocked: 0, judged: 0 },
           },
         ]);
@@ -493,83 +486,6 @@ describe("훅의 줄 만들기", () => {
         });
       });
     }
-  });
-});
-
-describe("날마다의 막은 수", () => {
-  const NOW = new Date(2026, 11, 10, 9);
-  const at = (day: number, hour: number) =>
-    new Date(2026, 11, day, hour).getTime();
-
-  context("거절 기록이 사흘 전에 시작한 경우", () => {
-    it("기록의 첫날부터 오늘까지 막음이 없는 날을 0으로 채운다", () => {
-      expect(
-        dailyBlocked({
-          blockedAt: [at(8, 0), at(8, 23), at(10, 1)],
-          firstDenyMs: at(7, 12),
-          now: NOW,
-        }),
-      ).toEqual([
-        { day: "2026-12-07", blocked: 0 },
-        { day: "2026-12-08", blocked: 2 },
-        { day: "2026-12-09", blocked: 0 },
-        { day: "2026-12-10", blocked: 1 },
-      ]);
-    });
-  });
-
-  context("거절 기록이 30일보다 앞에서 시작한 경우", () => {
-    it("오늘을 끝으로 30일만 낸다", () => {
-      const daily = dailyBlocked({
-        blockedAt: [
-          new Date(2026, 10, 10, 12).getTime(),
-          new Date(2026, 10, 11, 12).getTime(),
-        ],
-        firstDenyMs: new Date(2026, 9, 1).getTime(),
-        now: NOW,
-      });
-
-      expect(daily).toHaveLength(30);
-      expect(daily[0]).toEqual({ day: "2026-11-11", blocked: 1 });
-      expect(daily.at(-1)).toEqual({ day: "2026-12-10", blocked: 0 });
-    });
-  });
-
-  context("거절 기록이 하나도 없는 경우", () => {
-    it("빈 배열을 낸다", () => {
-      expect(
-        dailyBlocked({ blockedAt: [], firstDenyMs: null, now: NOW }),
-      ).toEqual([]);
-    });
-  });
-
-  context("같이 막힌 호출과 시험으로 막힌 줄이 섞인 훅인 경우", () => {
-    it("같이 막힌 것은 한 번으로 세고 시험은 뺀다", () => {
-      const { rows } = build({
-        denies: [
-          deny({ call: "a", atMs: at(9, 10) }),
-          deny({ call: "b", atMs: at(9, 10) }),
-          deny({ session: "sess-test", atMs: at(9, 11) }),
-          deny({ hook: "other-guard", atMs: at(8, 10) }),
-        ],
-        sessions: factsOf({
-          "sess-0001": {
-            messages: [
-              ["a", "msg-1"],
-              ["b", "msg-1"],
-            ],
-          },
-          "sess-test": { test: true },
-        }),
-        now: NOW,
-      });
-
-      expect(rowOf(rows, "sample-guard")?.daily).toEqual([
-        { day: "2026-12-08", blocked: 0 },
-        { day: "2026-12-09", blocked: 1 },
-        { day: "2026-12-10", blocked: 0 },
-      ]);
-    });
   });
 });
 

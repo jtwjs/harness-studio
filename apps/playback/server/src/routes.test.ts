@@ -661,6 +661,30 @@ describe("경로 가르기", () => {
       status: 400,
       error: "bad-request",
     },
+    {
+      when: "기간의 마지막 날이 없는 목록",
+      path: "/api/rules?days=7",
+      status: 400,
+      error: "bad-request",
+    },
+    {
+      when: "기간의 길이가 없는 목록",
+      path: "/api/rules?lastDay=2026-12-20",
+      status: 400,
+      error: "bad-request",
+    },
+    {
+      when: "모르는 길이의 기간",
+      path: "/api/rules?days=8&lastDay=2026-12-20",
+      status: 400,
+      error: "bad-request",
+    },
+    {
+      when: "없는 날을 끝으로 둔 훅의 상세",
+      path: "/api/rules/hook/repeat-guard?days=7&lastDay=2026-02-30",
+      status: 400,
+      error: "bad-request",
+    },
   ];
 
   for (const { when, path, ...expected } of refused) {
