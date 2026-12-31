@@ -144,6 +144,20 @@ export const periodHandlers = {
     http.get(pathOf(response.project, response.days, response.lastDay), () =>
       HttpResponse.json(response),
     ),
+  /** 어느 프로젝트와 기간이나 비어 있다. */
+  everyPeriod: () =>
+    http.get<{ project: string; days: string; lastDay: string }>(
+      "/api/projects/:project/periods/:days/:lastDay",
+      ({ params: { project, days, lastDay } }) => {
+        const period = ([1, 7, 30] as const).find(
+          (each) => String(each) === days,
+        );
+
+        return period === undefined
+          ? HttpResponse.json({ error: "bad-request" }, { status: 400 })
+          : HttpResponse.json(emptyPeriod(project, period, lastDay));
+      },
+    ),
   failedPeriod: (project: string, days: PeriodDays, lastDay: string) =>
     http.get(pathOf(project, days, lastDay), () =>
       HttpResponse.json({ error: "unreadable" }, { status: 500 }),

@@ -25,6 +25,7 @@ import {
   sampleProjects,
   sampleStages,
 } from "@/entities/day/api/day.msw.ts";
+import { periodHandlers, samplePeriod } from "@/entities/day/api/period.msw.ts";
 import { formatClock, formatClockSeconds, formatMoment } from "@/entities/day";
 import { ruleHandlers } from "@/entities/rule/api/rule.msw.ts";
 import type {
@@ -42,6 +43,7 @@ const LAST_DAY = "2026-12-01";
 const DAY_BEFORE = "2026-11-30";
 const SHOP = "/p/sample-shop/timeline";
 const NOTES = "/p/sample-notes/timeline";
+const WORKS = "/p/sample-shop/works";
 
 const folder = (
   key: StatusResponse["folders"][number]["key"],
@@ -237,6 +239,9 @@ beforeEach(() => {
     serveEmptyDay("sample-shop", DAY_BEFORE),
     serveEmptyDay("sample-notes", "2026-11-28"),
     dayHandlers.everyActivity(),
+    periodHandlers.period(samplePeriod),
+    periodHandlers.period({ ...samplePeriod, days: 7 }),
+    periodHandlers.everyPeriod(),
     dayHandlers.noStages(),
     dayHandlers.everyActionSource(command("sample run")),
     ruleHandlers.source("list-08", firstSource),
@@ -312,7 +317,7 @@ describe("프로젝트가 여럿인 기록", () => {
     await openAt(SHOP);
     await findScreen("sample-shop");
 
-    expect(tabs()).toEqual(["타임라인"]);
+    expect(tabs()).toEqual(["타임라인", "작업"]);
   });
 
   describe("못 읽은 기록 폴더가 있는 경우", () => {
@@ -3426,6 +3431,190 @@ describe("주소에 담긴 값", () => {
       expect(
         screen.getByText("주소의 작업을 기록에서 찾지 못했다"),
       ).toBeDefined();
+    });
+  });
+});
+
+describe("[작업]에서 기간을 고르는 화면", () => {
+  const periodGroup = () => screen.findByRole("group", { name: "기간" });
+  const pickPeriod = async (name: string) =>
+    userEvent.click(within(await periodGroup()).getByRole("button", { name }));
+  const pickedPeriod = async () =>
+    within(await periodGroup())
+      .getAllByRole("button", { pressed: true })
+      .map(({ textContent }) => textContent);
+  const findWorks = () =>
+    screen.findByRole("region", { name: "작업의 목록", busy: false });
+  const openTab = async (name: string) =>
+    userEvent.click(
+      within(await screen.findByRole("navigation", { name: "화면" })).getByRole(
+        "link",
+        { name },
+      ),
+    );
+
+  describe("앞날을 연 타임라인에서 [작업] 탭으로 갔다가 돌아온 경우", () => {
+    test("두 화면이 같은 날을 이어받는다", async () => {
+      await openAt(`${SHOP}?day=${DAY_BEFORE}`);
+      await screen.findByText("11-30에 한 작업 없음");
+      await openTab("작업");
+
+      await waitFor(() => {
+        expect(window.location.pathname).toBe(WORKS);
+      });
+      expect(searchValue("day")).toBe(DAY_BEFORE);
+      expect(await pickedPeriod()).toEqual(["하루"]);
+      expect(tabs()).toEqual(["타임라인", "작업"]);
+
+      await openTab("타임라인");
+      await waitFor(() => {
+        expect(window.location.pathname).toBe(SHOP);
+      });
+      expect(searchValue("day")).toBe(DAY_BEFORE);
+    });
+  });
+
+  describe("프로젝트가 여럿인 기록에서 다른 프로젝트를 누른 경우", () => {
+    test("그 프로젝트의 [작업]을 연다", async () => {
+      await openAt(`${WORKS}?day=${DAY_BEFORE}`);
+      await findScreen("sample-shop");
+      await userEvent.click(screen.getByRole("link", { name: "sample-notes" }));
+
+      expect(await findScreen("sample-notes")).toBeDefined();
+      expect(window.location.pathname).toBe("/p/sample-notes/works");
+      expect(await screen.findByText("11-28에 한 작업 없음")).toBeDefined();
+    });
+  });
+
+  describe("주소에 기간과 날이 없는 경우", () => {
+    test("작업이 있던 마지막 날 하루를 열고, 그 뒤로는 가지 못한다", async () => {
+      await openAt(WORKS);
+
+      expect(await findWorks()).toBeDefined();
+      expect(await pickedPeriod()).toEqual(["하루"]);
+      expect(screen.getByText("12-01")).toBeDefined();
+      expect(isDisabled("뒤 기간")).toBe(true);
+      expect(isDisabled("앞 기간")).toBe(false);
+    });
+  });
+
+  describe("7일로 바꾸고 앞으로 간 경우", () => {
+    test("기간은 지금 주소를 갈고, 앞으로 가기는 새 주소로 쌓는다", async () => {
+      await openAt(WORKS);
+      await findWorks();
+      const opened = window.history.length;
+      await pickPeriod("7일");
+      await waitFor(() => {
+        expect(searchValue("days")).toBe("7");
+      });
+      expect(window.history.length).toBe(opened);
+      expect(await screen.findByText("11-25 – 12-01")).toBeDefined();
+
+      await press("앞 기간");
+      await waitFor(() => {
+        expect(searchValue("day")).toBe("2026-11-24");
+      });
+      expect(window.history.length).toBe(opened + 1);
+      expect(searchValue("days")).toBe("7");
+      expect(await screen.findByText("11-18 – 11-24")).toBeDefined();
+      expect(isDisabled("뒤 기간")).toBe(false);
+    });
+  });
+
+  describe("기간과 작업이 적힌 주소를 연 경우", () => {
+    test("그대로 두고, 하루로 바꾸면 작업은 남는다", async () => {
+      await openAt(`${WORKS}?days=7&day=${LAST_DAY}&work=work-list`);
+      await findWorks();
+      expect(await pickedPeriod()).toEqual(["7일"]);
+      expect(searchValue("work")).toBe("work-list");
+      expect(screen.queryByText(/찾지 못했다/)).toBeNull();
+
+      await pickPeriod("하루");
+      await waitFor(async () => {
+        expect(await pickedPeriod()).toEqual(["하루"]);
+      });
+      expect(searchValue("days")).not.toBe("7");
+      expect(searchValue("work")).toBe("work-list");
+    });
+  });
+
+  describe("답에 없는 작업과 꼴이 틀린 기간이 적힌 주소인 경우", () => {
+    test("작업은 주소에서 빼고 알리며, 기간은 하루다", async () => {
+      await openAt(`${WORKS}?days=3&day=${LAST_DAY}&work=no-such`);
+
+      expect(
+        await screen.findByText("주소의 작업을 기록에서 찾지 못했다"),
+      ).toBeDefined();
+      expect(searchValue("work")).toBeNull();
+      expect(await pickedPeriod()).toEqual(["하루"]);
+    });
+  });
+
+  describe("작업이 없는 7일을 고른 경우", () => {
+    test("고른 기간을 쓰고, 단추를 누르면 마지막 작업이 있는 날로 끝나는 7일을 연다", async () => {
+      await openAt(`${WORKS}?days=7&day=2026-11-20`);
+      expect(
+        await screen.findByText("11-14 – 11-20에 한 작업 없음"),
+      ).toBeDefined();
+      await press("마지막 작업이 있는 날로");
+
+      expect(await screen.findByText("11-25 – 12-01")).toBeDefined();
+      expect(searchValue("days")).toBe("7");
+      expect(await findWorks()).toBeDefined();
+    });
+  });
+
+  describe("기록이 하나도 없는 프로젝트인 경우", () => {
+    test("한 작업이 없다고 쓰고 갈 날의 단추를 두지 않는다", async () => {
+      await openAt("/p/sample-empty/works");
+
+      expect(await screen.findByText("12-01에 한 작업 없음")).toBeDefined();
+      expect(
+        screen.queryByRole("button", { name: "마지막 작업이 있는 날로" }),
+      ).toBeNull();
+    });
+  });
+
+  describe("답을 받지 못한 경우", () => {
+    test("까닭을 보이고, 다시 시도하면 목록을 보인다", async () => {
+      server.use(periodHandlers.failedPeriod("sample-shop", 1, LAST_DAY));
+      await openAt(WORKS);
+      expect(
+        await screen.findByText("작업의 목록을 받지 못했다"),
+      ).toBeDefined();
+      expect(screen.getByText("서버가 기록을 읽지 못했다.")).toBeDefined();
+      server.use(periodHandlers.period(samplePeriod));
+      await press("다시 시도");
+
+      expect(await findWorks()).toBeDefined();
+    });
+  });
+
+  describe("창으로 돌아와 다시 받다 실패한 경우", () => {
+    test("앞의 값을 두고 받은 때와 「다시 시도」를 보인다", async () => {
+      await openAt(WORKS);
+      await findWorks();
+      server.use(periodHandlers.failedPeriod("sample-shop", 1, LAST_DAY));
+      act(() => {
+        window.dispatchEvent(new Event("focus"));
+      });
+
+      expect(await screen.findByText(/^마지막 \d/)).toBeDefined();
+      expect(screen.getByRole("button", { name: "다시 시도" })).toBeDefined();
+      expect(await findWorks()).toBeDefined();
+    });
+  });
+
+  describe("답을 기다리는 경우", () => {
+    test("받는 중이라고 알리고 기간은 고를 수 있다", async () => {
+      server.use(periodHandlers.silentPeriod("sample-shop", 1, LAST_DAY));
+      await openAt(WORKS);
+
+      expect(
+        await screen.findByRole("region", { name: "작업의 목록", busy: true }),
+      ).toBeDefined();
+      await pickPeriod("7일");
+      expect(await findWorks()).toBeDefined();
     });
   });
 });
