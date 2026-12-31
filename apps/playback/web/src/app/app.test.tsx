@@ -3927,3 +3927,181 @@ describe("[작업]의 표", () => {
     });
   });
 });
+
+describe("[작업]의 상세", () => {
+  const openWork = async (work: string, search = "") => {
+    await openAt(`${WORKS}?work=${work}${search}`);
+    const detail = await findDetail();
+    await within(detail).findByRole("button", { name: "닫기" });
+
+    return detail;
+  };
+  const linesOf = (detail: HTMLElement) =>
+    within(detail).getAllByRole("listitem").map(plainText);
+
+  describe("한 훅에 세 번 이어 막힌 뒤 통과했고 머지한 작업인 경우", () => {
+    test("이름과 수, 막힌 차례가 한 줄로 보인다", async () => {
+      const detail = await openWork("work-list");
+      const words = plainText(detail);
+
+      expect(
+        within(detail).getByRole("heading", { name: "목록에 거르기 더하기" }),
+      ).toBeDefined();
+      expect(words).toContain("shop-list");
+      expect(words).toContain("12-0109:30–10:40");
+      expect(words).toContain("앞날에서이어짐");
+      expect(words).not.toContain("뒷날로이어짐");
+      expect(words).toContain("머지함·1시간10분·지시2·행동12·커밋1");
+      expect(words).toContain("훅막음3");
+      expect(words).toContain("또막힘2번");
+      const [line, ...rest] = linesOf(detail);
+      expect(rest).toEqual([]);
+      expect(line).toContain("09:42");
+      expect(line).toContain("sample-guard");
+      expect(line).toContain("Edit·3번·4분사이");
+      expect(line).toMatch(/또막힘→또막힘→통과$/);
+    });
+
+    test("막힌 때를 누르면 그 날의 타임라인에서 그 행동이 열린다", async () => {
+      const detail = await openWork("work-list");
+      await userEvent.click(
+        within(detail).getByRole("link", { name: /09:42/ }),
+      );
+
+      await waitFor(() => {
+        expect(window.location.pathname).toBe(SHOP);
+      });
+      expect(searchValue("day")).toBe(LAST_DAY);
+      expect(searchValue("action")).toBe("list-08");
+      expect(
+        await within(await findDetail()).findByRole("button", { name: "닫기" }),
+      ).toBeDefined();
+    });
+
+    test("「타임라인에서 보기」를 누르면 그 작업이 골라진 타임라인이 열린다", async () => {
+      const detail = await openWork("work-list");
+      await userEvent.click(
+        within(detail).getByRole("link", { name: "타임라인에서 보기" }),
+      );
+
+      await waitFor(() => {
+        expect(window.location.pathname).toBe(SHOP);
+      });
+      expect(searchValue("day")).toBe(LAST_DAY);
+      expect(searchValue("work")).toBe("work-list");
+      expect(
+        await screen.findByRole("button", {
+          name: /^작업 고르기.*목록에 거르기 더하기/,
+        }),
+      ).toBeDefined();
+    });
+  });
+
+  describe("막힌 뒤 규칙 열여섯을 위반한 작업인 경우", () => {
+    test("때의 차례로 섞고, 위반은 넷만 보이다가 누르면 다 보인다", async () => {
+      const detail = await openWork("work-cart");
+      expect(plainText(detail)).toContain("끝남추정");
+      const [run = "", judged = ""] = linesOf(detail);
+      expect(run).toMatch(/막힘→실패$/);
+      expect(judged).toContain("11:20");
+      expect(judged).toContain("규칙판정");
+      expect(judged).toContain("판정한대상구현");
+      expect(judged).toContain("위반16");
+      expect(within(detail).getAllByText(/^sample-rule-/)).toHaveLength(4);
+
+      await userEvent.click(
+        within(detail).getByRole("button", { name: "12개 더" }),
+      );
+      expect(within(detail).getAllByText(/^sample-rule-/)).toHaveLength(16);
+    });
+
+    test("판정의 때를 누르면 그 때가 가운데인 타임라인이 열린다", async () => {
+      const detail = await openWork("work-cart");
+      await userEvent.click(
+        within(detail).getByRole("link", { name: /11:20/ }),
+      );
+
+      await waitFor(() => {
+        expect(window.location.pathname).toBe(SHOP);
+      });
+      expect(searchValue("at")).toBe(
+        String(new Date("2026-12-01T11:20:00").getTime()),
+      );
+    });
+  });
+
+  describe("끝을 다르게 맺은 막힘인 경우", () => {
+    test("다른 장치에 막힌 것과 기록이 없는 것을 가른다", async () => {
+      const [other, passed] = linesOf(await openWork("work-order"));
+      expect(other).toMatch(/막힘→다른장치에막힘$/);
+      expect(passed).toMatch(/막힘→통과$/);
+      cleanup();
+
+      expect(linesOf(await openWork("work-login"))).toEqual([
+        expect.stringMatching(/막힘→기록없음$/),
+      ]);
+    });
+  });
+
+  describe("막힘도 위반도 없고 아직 도는 작업인 경우", () => {
+    test("없다고 쓰고 뒷날로 이어진다고 알린다", async () => {
+      const words = plainText(await openWork("work-notes"));
+
+      expect(words).toContain("도는중");
+      expect(words).toContain("뒷날로이어짐");
+      expect(words).toContain("막힘과위반없음");
+    });
+  });
+
+  describe("7일에서 연 경우", () => {
+    test("막힌 때에 날도 쓴다", async () => {
+      const [line] = linesOf(await openWork("work-list", "&days=7"));
+
+      expect(line).toContain("12-0109:42");
+    });
+  });
+
+  describe("접힌 묶음의 작업이 적힌 7일의 주소인 경우", () => {
+    test("그 묶음을 펴 두고, 닫으면 초점이 그 줄로 간다", async () => {
+      const detail = await openWork("work-search", "&days=7");
+      const row = await screen.findByRole("button", {
+        name: /^찾기 칸 넓히기/,
+      });
+      const fold = (name: RegExp) =>
+        screen.getByRole("button", { name }).getAttribute("aria-expanded");
+
+      expect(fold(/^막혔지만 또 막히지 않음/)).toBe("true");
+      expect(fold(/^막힘 없음/)).toBe("false");
+      expect(row.closest("[role=row]")?.getAttribute("aria-selected")).toBe(
+        "true",
+      );
+
+      await userEvent.click(
+        within(detail).getByRole("button", { name: "닫기" }),
+      );
+      await waitFor(() => {
+        expect(document.activeElement).toBe(row);
+      });
+    });
+  });
+
+  test("닫으면 주소에서 빠지고 초점이 그 줄로 돌아간다", async () => {
+    await openAt(WORKS);
+    const row = await screen.findByRole("button", {
+      name: /^장바구니 합계 고치기/,
+    });
+    await userEvent.click(row);
+    const detail = await findDetail();
+    await userEvent.click(
+      await within(detail).findByRole("button", { name: "닫기" }),
+    );
+
+    await waitFor(() => {
+      expect(searchValue("work")).toBeNull();
+    });
+    expect(screen.queryByRole("complementary", { name: "상세" })).toBeNull();
+    expect(document.activeElement).toBe(
+      screen.getByRole("button", { name: /^장바구니 합계 고치기/ }),
+    );
+  });
+});
