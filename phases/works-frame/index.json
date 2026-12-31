@@ -16,7 +16,8 @@
       "name": "split-screens",
       "status": "pending",
       "tdd": false,
-      "summary": "테스트 c3bd081 (TDD 아님: 빌드 출력이 판정한다)"
+      "summary": "테스트 c3bd081 (TDD 아님: 빌드 출력이 판정한다)",
+      "error_message": "tests_pass 1번째: 138개 실패. 라우터 플러그인이 import.meta.hot에 남긴 컴포넌트가 vi.resetModules 뒤에도 남아 옛 모듈을 부른다"
     },
     {
       "step": 3,

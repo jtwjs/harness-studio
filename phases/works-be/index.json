@@ -16,7 +16,7 @@
       "name": "block-runs",
       "status": "pending",
       "tdd": true,
-      "summary": "테스트 64c1b77"
+      "summary": "테스트 ce6a287 (처음 64c1b77. 결과 없이 끝난 막힘을 더했다)"
     },
     {
       "step": 3,
