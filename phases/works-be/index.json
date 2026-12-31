@@ -21,15 +21,16 @@
     {
       "step": 3,
       "name": "period-works",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 dec2df8"
+      "summary": "테스트 dec2df8 · 구현 687a93e. 고른 기간의 작업과 수를 낸다. 판정 둘 0. 실제 기록의 하루 40개의 값이 옛 코드와 모두 같다"
     },
     {
       "step": 4,
       "name": "period-route",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 4384a08"
     }
   ]
 }

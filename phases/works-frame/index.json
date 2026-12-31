@@ -22,15 +22,16 @@
     {
       "step": 3,
       "name": "retry-focus",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 79bf8a6"
+      "summary": "테스트 79bf8a6 · 구현 5060f37. 「다시 시도」 뒤 잃은 초점을 되돌린다. 경계는 요소를 그리지 않고 내용이 자리를 알린다(step 글과 다르고 받았다). 판정 둘 0. 경계를 안 거치는 「다시 시도」 넷이 남았다"
     },
     {
       "step": 4,
       "name": "fold-labels",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 7ef0390"
     }
   ]
 }

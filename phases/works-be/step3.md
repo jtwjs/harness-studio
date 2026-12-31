@@ -20,7 +20,7 @@
 - `apps/playback/server/src/model/period-works.ts`의 `buildPeriod`: `buildDay`와 같은 기록에 `days`와 `lastDay`를 받아 `Omit<PeriodResponse, "measured">`를 준다. 범위는 `lastDay`로 끝나는 `days`일이고 이 컴퓨터의 시간대로 가른다
 - 종류가 `session`인 작업은 `works`에 넣지 않고 `base`에 모은다
 - `state`: 머지한 행동이 있으면 `merged`, 마지막 행동 뒤 문턱(`RUNNING_WITHIN_MS`) 안이면 `running`, 그 밖은 `ended`다
-- `endedAt`은 기간 안의 마지막 행동의 결과가 온 때이고, 결과가 없으면 부른 때다. `commits`는 만든 것에 `commit`이 든 행동의 수다
+- `endedAt`은 기간 안의 행동이 끝난 때 가운데 가장 늦은 것이고, 결과가 없는 행동은 부른 때로 본다. step 4에서 고친다. `commits`는 만든 것에 `commit`이 든 행동의 수다
 - 게이트의 막음은 세지 않는다
 - `recordedFrom`은 거절 줄과 판정 줄의 가장 이른 때다. `activity.ts`가 쓰는 첫날과 같은 자리에서 낸다
 - 고정할 규칙(CLAUDE.md 🔴 CRITICAL): 「**생성물(계약 생성 타입 · 계약 스냅샷 등)은 손으로 고치지 않고 재생성으로만** 고친다」 · 「**훅 끄기 금지** (`HUSKY=0` · `core.hooksPath` 바꾸기 등)」 · 「**공개 레포다.** 사람 이름 · 회사 식별자 · 개인 기록 원문 · 비밀값 · 참고한 자료의 이름을 커밋(커밋되는 파일과 메시지)과 PR에 넣지 않는다」

@@ -19,7 +19,7 @@
 ## 작업
 
 - `BoardFold`에 `hasText`를 더한다. 바로 앞에 글을 보인 틈의 가운데와 `FOLD_LABEL_X`보다 가까우면 `false`다
-- `time-ruler.tsx`는 `hasText`가 `false`면 글자 없이 좁은 띠만 두고, 올리면 길이를 풍선으로 보인다. 있는 `Tooltip`을 쓴다
+- `time-ruler.tsx`는 `hasText`가 `false`면 글자 없이 좁은 띠만 둔다. 풍선은 `stage-board.tsx`의 접은 틈에 단다. 거기 올리면 길이가 보인다. 있는 `Tooltip`을 쓴다
 - 고정할 규칙(CLAUDE.md 🔴 CRITICAL): 「**생성물(계약 생성 타입 · 계약 스냅샷 등)은 손으로 고치지 않고 재생성으로만** 고친다」 · 「**훅 끄기 금지** (`HUSKY=0` · `core.hooksPath` 바꾸기 등)」 · 「**공개 레포다.** 사람 이름 · 회사 식별자 · 개인 기록 원문 · 비밀값 · 참고한 자료의 이름을 커밋(커밋되는 파일과 메시지)과 PR에 넣지 않는다」
 - 멈춤: .claude/rules/frontend.md: 「남이 쓴 글(사용자 입력 · 외부 응답 · 로그)을 거르지 않고 HTML로 넣는다」
 - 예상 냄새: 없음: 있는 꼴(`flags`의 `hasText`)을 따른다
