@@ -2,12 +2,9 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Navigate } from "@tanstack/react-router";
 import type { ComponentProps } from "react";
 
-import { dayQueries, formatMoment, shortDay } from "@/entities/day";
-import {
-  useFocusRetryPlace,
-  useRetryNoteFocus,
-} from "@/shared/model/retry-focus";
+import { dayQueries, shortDay } from "@/entities/day";
 import { LinkButton } from "@/shared/ui/link-button";
+import { RefetchNote, useRefetchNote } from "@/widgets/app-shell";
 
 import { missingValues } from "../../model/missing-values";
 import type { OpenedView } from "../../model/opened-view";
@@ -57,45 +54,23 @@ export const DaySection = ({
   onFloorFocus,
 }: DaySectionProps) => {
   const { replaceView } = useTimelineAddress();
-  const { data, dataUpdatedAt, isError, isFetching, refetch } =
-    useSuspenseQuery(dayQueries.day(project, day));
-  const focusTimeline = useFocusRetryPlace();
-  const { retryRef, expectRetry } = useRetryNoteFocus({
-    isFetching,
-    onReceivedFocus: () => focusTimeline?.(),
-  });
+  const query = useSuspenseQuery(dayQueries.day(project, day));
+  const { data } = query;
+  const note = useRefetchNote({ query, isRefreshing });
   useFloorFocus({
     isAsked: isFloorAsked,
     hasFloor: data.actions.length > 0 && opened !== null,
     onFocus: onFloorFocus,
   });
   const missing = missingValues(data, search);
-  const isLoading = isFetching && !isRefreshing;
-
-  const retry = () => {
-    expectRetry();
-    void refetch();
-  };
   const notice = (
-    <div
-      role="status"
-      className="flex shrink-0 items-center gap-2 text-label text-ink-mute not-empty:h-8"
-    >
+    <RefetchNote {...note}>
       {data.unreadAgentFiles > 0 && (
         <span className="text-ink">
           {`못 읽은 에이전트 기록 ${data.unreadAgentFiles}`}
         </span>
       )}
-      {isLoading && <span>받는 중</span>}
-      {isError && !isLoading && (
-        <>
-          <span>{`마지막 ${formatMoment(dataUpdatedAt)}`}</span>
-          <LinkButton ref={retryRef} onClick={retry}>
-            다시 시도
-          </LinkButton>
-        </>
-      )}
-    </div>
+    </RefetchNote>
   );
 
   return (

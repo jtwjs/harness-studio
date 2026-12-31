@@ -1,5 +1,5 @@
 import type { PeriodDays } from "@/shared/api";
-import { shiftDay } from "./calendar-day.ts";
+import { shiftDay, shortDay } from "./calendar-day.ts";
 
 const DAY_MINUTES = 24 * 60;
 const SLOT_MINUTES: Record<PeriodDays, number> = {
@@ -21,6 +21,24 @@ export const movePeriod = (
   days: PeriodDays,
   step: 1 | -1,
 ): string => shiftDay(lastDay, days * step);
+
+/** 기록을 읽은 날을 넘지 않는다. 뒤로 갈 기간이 없으면 `null`이다. */
+export const laterPeriod = (
+  lastDay: string,
+  days: PeriodDays,
+  readDay: string,
+): string | null => {
+  if (lastDay >= readDay) return null;
+
+  const moved = movePeriod(lastDay, days, 1);
+
+  return moved > readDay ? readDay : moved;
+};
+
+export const periodWords = (lastDay: string, days: PeriodDays): string =>
+  days === 1
+    ? shortDay(lastDay)
+    : `${shortDay(shiftDay(lastDay, 1 - days))} – ${shortDay(lastDay)}`;
 
 /** 이 컴퓨터의 시간대로 그날 0시에서 `minutes`분 뒤의 시계가 가리키는 때다. */
 const clockMs = (day: string, minutes: number): number =>

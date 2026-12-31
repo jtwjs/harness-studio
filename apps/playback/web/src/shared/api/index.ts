@@ -8,6 +8,7 @@ export type {
   DayAction,
   DayCount,
   DayResponse,
+  Measured,
   NextKey,
   NoCountKey,
   PeriodDays,
