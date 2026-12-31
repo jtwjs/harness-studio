@@ -4,7 +4,7 @@ import type { RuleRow } from "../contract.ts";
 import type { HookLine, HookOutcome } from "../sources/hook-log.ts";
 import type { Deny } from "../sources/rule-log.ts";
 import { context } from "../test/bdd.ts";
-import { blockedByRepo, buildHookRows, createHookOf } from "./hook-rows.ts";
+import { buildHookRows, createHookOf } from "./hook-rows.ts";
 
 const NO_RECORD = { none: "no-record" } as const;
 const AT = "2026-12-01T10:00:00+09:00";
@@ -730,35 +730,5 @@ describe("고른 기간과 프로젝트의 훅의 줄", () => {
         guessed: 1,
       });
     });
-  });
-});
-
-describe("레포마다의 막은 수", () => {
-  it("한 메시지에서 같이 막힌 것은 한 번으로 세고 시험은 빼고 레포 이름의 차례로 낸다", () => {
-    const counts = blockedByRepo({
-      denies: [
-        deny({ call: "a" }),
-        deny({ call: "b" }),
-        deny({ session: "sess-0002" }),
-        deny({ session: "sess-test" }),
-      ],
-      sessions: factsOf({
-        "sess-0001": {
-          messages: [
-            ["a", "msg-1"],
-            ["b", "msg-1"],
-          ],
-        },
-        "sess-0002": {},
-        "sess-test": { test: true },
-      }),
-      repoOf: ({ repo, session }) =>
-        session === "sess-0002" ? "another-repo" : repo,
-    });
-
-    expect(counts).toEqual([
-      { repo: "another-repo", blocked: { value: 1 }, judgments: null },
-      { repo: "sample-repo", blocked: { value: 1 }, judgments: null },
-    ]);
   });
 });

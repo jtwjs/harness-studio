@@ -540,6 +540,288 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
       });
     });
   });
+
+  context("세션 기록의 폴더를 읽지 못하는 경우", () => {
+    it("프로젝트를 가를 수 없으니 거절을 모두 세고, 어긋난 작업은 기록 없음이다", async () => {
+      rmSync(dirs.sessions, { recursive: true });
+      const list = await listOf(LAST_WEEK);
+
+      expect(list.noProjectBlocks).toBe(0);
+      expect(rowIn(list, "name-guard")).toMatchObject({
+        blocked: { value: 4 },
+        drifted: { none: "no-record" },
+      });
+    });
+  });
+
+  describe("훅의 상세", () => {
+    const readDetail = async (path: string) => {
+      const { handle, readAhead } = playbackWith();
+      await readAhead();
+
+      return ask(path, handle);
+    };
+    const detailOf = async (path: string) =>
+      (await readDetail(`/api/rules/${path}`)).body as RuleDetailResponse;
+    const addSession = (part: ReturnType<typeof sessionOf>) => {
+      appendFileSync(
+        join(dirs.ruleLog, "2026-12.jsonl"),
+        part.ruleLog.map((line) => `${line}\n`).join(""),
+      );
+      for (const { project, session, lines } of part.sessions) {
+        writeFileSync(
+          join(dirs.sessions, project, `${session}.jsonl`),
+          lines.map((line) => `${line}\n`).join(""),
+        );
+      }
+    };
+
+    it("고른 기간의 장면을 프로젝트 · 작업과 같이 새것부터 내고, 줄은 목록의 것과 같다", async () => {
+      const body = await detailOf(`hook/name-guard?${LAST_WEEK}`);
+
+      expect(
+        body.scenes.map(({ call, project, work, nth, next, nextPattern }) => ({
+          call,
+          project,
+          work: work?.name,
+          nth,
+          next,
+          nextPattern,
+        })),
+      ).toEqual([
+        {
+          call: "n1",
+          project: NOTES,
+          work: "feature/a",
+          nth: 1,
+          next: "success",
+          nextPattern: null,
+        },
+        {
+          call: "a2",
+          project: SHOP,
+          work: "feature/a",
+          nth: 2,
+          next: "success",
+          nextPattern: null,
+        },
+        {
+          call: "a1",
+          project: SHOP,
+          work: "feature/a",
+          nth: 1,
+          next: "blocked-again",
+          nextPattern: "pattern-a",
+        },
+      ]);
+      expect(body.row).toEqual(
+        rowIn(await listOf(LAST_WEEK), "name-guard") as typeof body.row,
+      );
+      expect(body.nextCounts).toEqual([
+        { next: "blocked-again", blocked: 1 },
+        { next: "success", blocked: 2 },
+      ]);
+      expect(body.patterns).toEqual([{ pattern: "pattern-a", blocked: 3 }]);
+    });
+
+    it("프로젝트마다의 막음과 어긋난 작업을 막음이 많은 것부터 낸다", async () => {
+      const { byProject } = await detailOf(`hook/name-guard?${LAST_WEEK}`);
+
+      expect(byProject).toEqual([
+        { project: SHOP, blocked: 2, drifted: { part: 1, whole: 1 } },
+        { project: NOTES, blocked: 1, drifted: { part: 0, whole: 1 } },
+      ]);
+    });
+
+    it("돌기만 한 프로젝트도 막음 0으로 낸다", async () => {
+      const { scenes, byProject } = await detailOf(
+        `hook/quiet-hook?${LAST_WEEK}`,
+      );
+
+      expect(scenes).toEqual([]);
+      expect(byProject).toEqual([
+        { project: SHOP, blocked: 0, drifted: { part: 0, whole: 1 } },
+      ]);
+    });
+
+    it("한 메시지에서 같이 막힌 호출은 장면이 저마다 있고 막음은 한 번이다", async () => {
+      const { row, scenes } = await detailOf(`hook/scope-guard?${LAST_WEEK}`);
+
+      expect(row.blocked).toEqual({ value: 1 });
+      expect(scenes.map(({ together, nth }) => [together, nth])).toEqual([
+        [3, 1],
+        [3, 1],
+        [3, 1],
+      ]);
+    });
+
+    it("고른 프로젝트의 것만 내고, 그 프로젝트에 없던 훅은 없다고 답한다", async () => {
+      const { scenes, byProject } = await detailOf(
+        `hook/name-guard?project=${NOTES}&${LAST_WEEK}`,
+      );
+
+      expect(scenes.map(({ call }) => call)).toEqual(["n1"]);
+      expect(byProject).toEqual([
+        { project: NOTES, blocked: 1, drifted: { part: 0, whole: 1 } },
+      ]);
+      expect(
+        await readDetail(
+          `/api/rules/hook/old-guard?project=${NOTES}&${LAST_WEEK}`,
+        ),
+      ).toEqual({ status: 404, body: { error: "not-found" } });
+    });
+
+    it("「하네스 밖의 훅」은 장면만 내고, 가를 수 없는 수는 비운다", async () => {
+      const body = await detailOf(`hook-outside?${LAST_WEEK}`);
+
+      expect(body).toMatchObject({
+        row: { kind: "hook-outside", blocked: { value: 1 } },
+        byProject: null,
+        patterns: null,
+        nextCounts: null,
+      });
+      expect(body.scenes).toMatchObject([
+        {
+          call: "n3",
+          repo: NOTES,
+          project: NOTES,
+          tool: "Bash",
+          targetName: null,
+          ruleValue: "",
+          pattern: "",
+          next: "success",
+        },
+      ]);
+    });
+
+    it("거절 줄이 없는 장면도 펼친 글을 낸다", async () => {
+      const { status, body } = await readDetail("/api/scenes/n3/source");
+
+      expect(status).toBe(200);
+      expect(body).toMatchObject({
+        call: "n3",
+        blocked: { kind: "command" },
+        next: { kind: "command" },
+        results: [{ ruleValue: "", next: "success", nextPattern: null }],
+      });
+    });
+
+    context("부른 번호가 없는 거절 줄과 1초 뒤의 막힌 결과가 있는 경우", () => {
+      beforeEach(() => {
+        const linked = sessionOf(NOTES, "notes-b", "feature/b", [
+          {
+            calls: ["linked"],
+            at: december(18, 0),
+            refusedWith: "[name-guard] 예시",
+          },
+          { calls: ["after-linked"], at: december(18, 5) },
+        ]);
+        addSession({
+          ...linked,
+          ruleLog: [
+            denyLine({
+              t: new Date(december(18, 0).getTime() - 1000).toISOString(),
+              repo: NOTES,
+              session: "notes-b",
+              call: undefined,
+              hook: undefined,
+              rule: "lone-pattern",
+            }),
+          ],
+        });
+      });
+
+      it("결과로 훅을 알아내고 그 행동의 다음 차례를 낸다", async () => {
+        const { row, scenes } = await detailOf(`hook/name-guard?${LAST_WEEK}`);
+
+        expect(row.blocked).toEqual({ value: 4 });
+        expect(scenes[0]).toMatchObject({
+          call: "linked",
+          ruleValue: "lone-pattern",
+          pattern: "lone-pattern",
+          next: "success",
+        });
+        expect(namesIn(await listOf(LAST_WEEK))).not.toContain("hook-unknown");
+      });
+
+      it("그 장면을 펼친 글도 낸다", async () => {
+        const { status, body } = await readDetail("/api/scenes/linked/source");
+
+        expect(status).toBe(200);
+        expect(body).toMatchObject({
+          results: [{ ruleValue: "lone-pattern", next: "success" }],
+        });
+      });
+    });
+
+    context("긴 경로의 파일을 고치다 막히고 셸 명령도 막힌 경우", () => {
+      it("파일은 끝 이름만, 셸은 도구 이름만 내고 원문은 답에 없다", async () => {
+        const cwd = join(dir, "repos", NOTES);
+        const line = {
+          sessionId: "notes-c",
+          cwd,
+          gitBranch: "feature/c",
+        };
+        const calls = [
+          {
+            call: "edited",
+            tool: "Edit",
+            input: { file_path: "/secret-folder/deep/cart.ts" },
+            at: december(18, 0),
+          },
+          {
+            call: "shell",
+            tool: "Bash",
+            input: { command: "sample-secret-command --all" },
+            at: december(18, 1),
+          },
+        ];
+        addSession({
+          hookLog: [],
+          ruleLog: calls.map(({ call, tool, at }) =>
+            denyLine({
+              t: at.toISOString(),
+              repo: NOTES,
+              session: "notes-c",
+              call,
+              tool,
+              hook: "path-guard",
+              rule: "path-guard/pattern-a",
+            }),
+          ),
+          sessions: [
+            {
+              project: NOTES,
+              session: "notes-c",
+              lines: calls.flatMap(({ at, ...used }) => [
+                toolUse({
+                  ...line,
+                  ...used,
+                  message: `msg_${used.call}`,
+                  timestamp: at.toISOString(),
+                }),
+                toolResult({
+                  ...line,
+                  call: used.call,
+                  failed: true,
+                  timestamp: at.toISOString(),
+                }),
+              ]),
+            },
+          ],
+        });
+        const body = await detailOf(`hook/path-guard?${LAST_WEEK}`);
+
+        expect(
+          body.scenes.map(({ tool, targetName }) => [tool, targetName]),
+        ).toEqual([
+          ["Bash", null],
+          ["Edit", "cart.ts"],
+        ]);
+        expect(JSON.stringify(body)).not.toMatch(/secret/);
+      });
+    });
+  });
 });
 
 describe("상세 경로", () => {
@@ -553,7 +835,14 @@ describe("상세 경로", () => {
     ]);
     expect(body.patterns).toEqual([{ pattern: "pattern-a", blocked: 2 }]);
     expect(body).toMatchObject({
-      byRepo: [{ repo: "sample-repo", blocked: { value: 2 }, judgments: null }],
+      byRepo: [],
+      byProject: [
+        {
+          project: "sample-repo",
+          blocked: 2,
+          drifted: { part: 1, whole: 1 },
+        },
+      ],
       row: { judgments: null, violationRate: null },
       violationRateByWork: null,
       pairs: [],
@@ -562,15 +851,14 @@ describe("상세 경로", () => {
   });
 
   context("거절 줄의 레포 이름이 작업 폴더의 것과 다른 경우", () => {
-    it("장면과 레포마다의 수에 같은 이름을 낸다", async () => {
+    it("장면에 작업 폴더의 레포 이름을 낸다", async () => {
       appendFileSync(
         join(dirs.ruleLog, "2026-12.jsonl"),
         `${denyLine({ session: "sess-0001", repo: "other-name", hook: "renamed-guard", rule: "renamed-guard/pattern-a" })}\n`,
       );
-      const { scenes, byRepo } = await detail("hook/renamed-guard");
+      const { scenes } = await detail("hook/renamed-guard");
 
       expect(scenes.map(({ repo }) => repo)).toEqual(["sample-repo"]);
-      expect(byRepo.map(({ repo }) => repo)).toEqual(["sample-repo"]);
     });
   });
 

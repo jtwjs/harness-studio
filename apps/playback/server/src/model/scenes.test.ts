@@ -1,10 +1,13 @@
 import { describe, expect, it } from "bun:test";
 import type { NextKey, Scene } from "../contract.ts";
 import type { Deny } from "../sources/rule-log.ts";
-import type { SessionEvent, SessionEvents } from "../sources/session-log.ts";
+import type { HookLine } from "../sources/hook-log.ts";
+import type { SessionEvent } from "../sources/session-log.ts";
 import { context } from "../test/bdd.ts";
+import { type BlockedResult, gatherBlocks } from "./blocks.ts";
+import { createCallReader, gatherCalls } from "./range-records.ts";
 import type { SessionFacts } from "./rows.ts";
-import { buildScenes, patternCounts } from "./scenes.ts";
+import { buildScenes, countNexts, patternCounts } from "./scenes.ts";
 
 const NOW = new Date("2026-12-01T12:00:00+09:00");
 const minutesAgo = (minutes: number) => NOW.getTime() - minutes * 60_000;
@@ -25,19 +28,40 @@ const deny = (over: Partial<Deny> = {}): Deny => ({
   ...over,
 });
 
-const rowOf = ({ hook, rule }: Deny) =>
-  hook ?? (rule.startsWith("sample-guard") ? "sample-guard" : "");
+/** 규칙 값이 훅의 이름뿐인 거절 줄은 훅 기록에 그 이름이 있어야 잇는다. */
+const RAN: HookLine = {
+  at: "2026-12-01T09:00:00",
+  atMs: minutesAgo(180),
+  repo: "sample-repo",
+  hook: "sample-guard",
+  outcome: "passed",
+  word: "pass",
+  session: null,
+  test: false,
+  call: null,
+  branch: null,
+  stage: null,
+  stageBy: null,
+  mainRepo: null,
+  track: null,
+};
 
-const call = (id: string, message: string): SessionEvent => ({
+const call = (
+  id: string,
+  message: string,
+  used: { tool: string; targetName: string | null } = {
+    tool: "Bash",
+    targetName: null,
+  },
+): SessionEvent => ({
   kind: "call",
   call: id,
   message,
-  tool: "Bash",
   atMs: 0,
   branch: "feature/sample",
   folder: "/work/sample-repo",
-  targetName: null,
   tried: [],
+  ...used,
 });
 const result = (id: string, failed = false): SessionEvent => ({
   kind: "result",
@@ -55,51 +79,90 @@ const typed: SessionEvent = {
   folder: "/work/sample-repo",
 };
 
-const session = (events: SessionEvent[], lastMinutesAgo = 60) => ({
-  events,
-  lastMs: minutesAgo(lastMinutesAgo),
-  brokenLines: 0,
-});
+/** 마지막 행동의 때로 아직 도는 중인지를 정한다. */
+const session = (events: SessionEvent[], lastMinutesAgo = 60) =>
+  events.map((event) => ({ ...event, atMs: minutesAgo(lastMinutesAgo) }));
 
-const buildAll = (input: {
+type Input = {
   denies?: Deny[];
-  /** 다른 줄에 든 거절 줄이다. */
+  /** 고른 줄이나 기간에 들지 않은 거절 줄이다. */
   others?: Deny[];
-  events?: SessionEvents | null;
+  results?: BlockedResult[];
+  events?: SessionEvent[] | null;
   /** 같은 세션의 다른 파일이다. */
-  otherFiles?: SessionEvents[];
-  test?: boolean;
-}) => {
-  const {
-    denies = [deny()],
-    others = [],
-    events = null,
-    otherFiles = [],
-    test = false,
-  } = input;
-  const files = [...otherFiles, ...(events ? [events] : [])];
-  const messageOf = new Map(
-    files
-      .flatMap((file) => file.events)
-      .flatMap((event) =>
-        event.kind === "call" ? [[event.call, event.message] as const] : [],
-      ),
-  );
-
-  const facts: SessionFacts = new Map(
-    events ? [["sess-0001", { test, messageOf }]] : [],
-  );
-
-  return buildScenes({
-    denies,
-    rowOf,
-    sessions: new Map([["sess-0001", files]]),
-    facts,
-    denyOfCall: Map.groupBy([...denies, ...others], (line) => line.call ?? ""),
-    now: NOW,
-  });
+  otherFiles?: SessionEvent[][];
 };
-const build = (input: Parameters<typeof buildAll>[0]) => buildAll(input).scenes;
+
+const prepare = ({
+  denies = [deny()],
+  others = [],
+  results = [],
+  events = null,
+  otherFiles = [],
+}: Input) => {
+  const files = [...otherFiles, ...(events ? [events] : [])];
+  const facts: SessionFacts = new Map(
+    events
+      ? [
+          [
+            "sess-0001",
+            {
+              test: false,
+              messageOf: new Map(
+                files
+                  .flat()
+                  .flatMap((event) =>
+                    event.kind === "call"
+                      ? [[event.call, event.message] as const]
+                      : [],
+                  ),
+              ),
+            },
+          ],
+        ]
+      : [],
+  );
+  const blocks = gatherBlocks({
+    denies: [...denies, ...others],
+    hookLines: [RAN],
+    results,
+  });
+  const { calls } = gatherCalls(
+    files.map((own, index) => ({
+      session: "sess-0001",
+      agent: `agent-${index}`,
+      delegated: null,
+      events: own,
+    })),
+    [],
+  );
+
+  return {
+    counted: blocks.filter((block) => !others.includes(block.deny as Deny)),
+    blocks,
+    facts,
+    callOf: createCallReader(
+      [
+        {
+          project: "sample-shop",
+          read: {
+            calls,
+            actions: [{ call: "blocked", work: "b:feature/sample" }],
+            works: [
+              {
+                key: "b:feature/sample",
+                name: "목록에 거르기 더하기",
+                track: "sample-track",
+              },
+            ],
+          },
+        },
+      ],
+      NOW,
+    ),
+  };
+};
+const build = (input: Input) => buildScenes(prepare(input));
 
 const BLOCKED = [call("blocked", "msg-1"), result("blocked", true)];
 
@@ -117,7 +180,15 @@ describe("막힌 장면 만들기", () => {
           repo: "sample-repo",
           branch: "feature/sample",
           session: "sess-0001",
+          project: "sample-shop",
+          work: {
+            key: "b:feature/sample",
+            name: "목록에 거르기 더하기",
+            track: "sample-track",
+          },
           tool: "Bash",
+          targetName: null,
+          guessed: false,
           ruleValue: "sample-guard/pattern-a",
           pattern: "pattern-a",
           together: 1,
@@ -131,6 +202,112 @@ describe("막힌 장면 만들기", () => {
       ]);
     });
   });
+
+  context("파일을 고치다 막힌 경우", () => {
+    it("파일의 끝 이름을 낸다", () => {
+      const [scene] = build({
+        denies: [deny({ tool: "Edit" })],
+        events: session([
+          call("blocked", "msg-1", { tool: "Edit", targetName: "cart.ts" }),
+        ]),
+      });
+
+      expect(scene).toMatchObject({ tool: "Edit", targetName: "cart.ts" });
+    });
+  });
+
+  context("거절 줄이 없고 막힌 결과만 있는 경우", () => {
+    const outside = (id: string): BlockedResult => ({
+      session: "sess-0001",
+      call: id,
+      atMs: Date.parse("2026-12-01T10:00:00+09:00"),
+      blockedBy: { via: "outside" },
+    });
+
+    it("도구와 브랜치를 행동에서 읽고 막은 패턴을 비운다", () => {
+      const scenes = build({
+        denies: [],
+        results: [outside("blocked")],
+        events: session([...BLOCKED, call("next", "msg-2"), result("next")]),
+      });
+
+      expect(scenes).toMatchObject([
+        {
+          call: "blocked",
+          at: "2026-12-01T01:00:00.000Z",
+          branch: "feature/sample",
+          session: "sess-0001",
+          tool: "Bash",
+          ruleValue: "",
+          pattern: "",
+          next: "success",
+        },
+      ]);
+    });
+
+    context("다음 행동도 하네스 밖의 훅에 막힌 경우", () => {
+      it("또 막힘으로 낸다", () => {
+        const scenes = build({
+          denies: [],
+          results: [outside("blocked"), outside("next")],
+          events: session([
+            ...BLOCKED,
+            call("next", "msg-2"),
+            result("next", true),
+          ]),
+        });
+
+        expect(
+          Object.fromEntries(scenes.map((scene) => [scene.call, scene.next])),
+        ).toEqual({ blocked: "blocked-again", next: "none" });
+      });
+    });
+  });
+
+  context("안내 글로 훅을 가른 막힘인 경우", () => {
+    it("추정이라고 표시한다", () => {
+      const [scene] = build({
+        denies: [],
+        results: [
+          {
+            session: "sess-0001",
+            call: "blocked",
+            atMs: 0,
+            blockedBy: { via: "text", hook: "sample-guard" },
+          },
+        ],
+        events: session(BLOCKED),
+      });
+
+      expect(scene?.guessed).toBe(true);
+    });
+  });
+
+  context(
+    "훅 둘이 같이 막았고 다음 행동은 그 가운데 하나에만 막힌 경우",
+    () => {
+      it("그 훅은 또 막힘, 다른 훅은 다른 장치에 막힘이다", () => {
+        const scenes = build({
+          denies: [deny(), deny({ hook: "other-guard", rule: "other-guard" })],
+          others: [deny({ call: "next" })],
+          events: session([
+            ...BLOCKED,
+            call("next", "msg-2"),
+            result("next", true),
+          ]),
+        });
+
+        expect(
+          Object.fromEntries(
+            scenes.map(({ ruleValue, next }) => [ruleValue, next]),
+          ),
+        ).toEqual({
+          "sample-guard/pattern-a": "blocked-again",
+          "other-guard": "blocked-other",
+        });
+      });
+    },
+  );
 
   context("한 세션의 파일이 여럿인 경우", () => {
     it("다음 행동과 같이 낸 호출을 막힌 호출이 든 파일에서만 찾는다", () => {
@@ -205,6 +382,18 @@ describe("막힌 장면 만들기", () => {
         });
       },
     );
+
+    context("같은 훅의 앞선 막힘이 고른 기간 밖인 경우", () => {
+      it("그것까지 센 번째를 낸다", () => {
+        const scenes = build({
+          denies: [at("10:20", { call: "second" })],
+          others: [at("10:00", { call: "first" })],
+          events: session([call("first", "msg-1"), call("second", "msg-2")]),
+        });
+
+        expect(nthByCall(scenes)).toEqual([["second", 2]]);
+      });
+    });
 
     context("두 세션에서 막힌 경우", () => {
       it("세션마다 처음부터 센다", () => {
@@ -481,7 +670,7 @@ describe("막힌 장면 만들기", () => {
   context(
     "한 메시지에서 두 호출이 같은 훅에 막히고 그중 하나는 거절 줄이 둘인 경우",
     () => {
-      it("호출마다 한 번씩만 같이 막힌 수에 센다", () => {
+      it("장면은 호출마다 하나이고 같이 막힌 수는 둘이다", () => {
         const scenes = build({
           denies: [
             deny(),
@@ -503,7 +692,6 @@ describe("막힌 장면 만들기", () => {
         ).toEqual([
           [2, 1],
           [2, 1],
-          [2, 1],
         ]);
       });
     },
@@ -515,14 +703,6 @@ describe("막힌 장면 만들기", () => {
         together: 1,
         alongside: null,
       });
-    });
-  });
-
-  context("시험 세션의 장면인 경우", () => {
-    it("목록에 넣고 시험 표시를 붙인다", () => {
-      const scenes = build({ events: session(BLOCKED), test: true });
-
-      expect(scenes.map((scene) => scene.test)).toEqual([true]);
     });
   });
 
@@ -558,7 +738,7 @@ describe("직후 결과마다의 수", () => {
     const cases: {
       when: string;
       newer: "before-typed" | "after-typed";
-      events: SessionEvents;
+      events: SessionEvent[];
       next: NextKey;
     }[] = [
       {
@@ -584,14 +764,16 @@ describe("직후 결과마다의 수", () => {
     for (const { when, newer, events, next } of cases) {
       context(when, () => {
         it(`${next} 하나로 센다`, () => {
-          const { nextCounts } = buildAll({
+          const { callOf, ...prepared } = prepare({
             denies: ["before-typed", "after-typed"].map((id) =>
               deny({ call: id, atMs: id === newer ? 2 : 1 }),
             ),
             events,
           });
 
-          expect(nextCounts).toEqual([{ next, blocked: 1 }]);
+          expect(countNexts({ ...prepared, followUpOf: callOf })).toEqual([
+            { next, blocked: 1 },
+          ]);
         });
       });
     }
@@ -599,40 +781,30 @@ describe("직후 결과마다의 수", () => {
 });
 
 describe("상세마다의 막은 수", () => {
-  it("같은 메시지의 같은 상세는 한 번, 다른 상세는 저마다 한 번 세고 시험은 뺀다", () => {
-    const counts = patternCounts({
+  it("같은 메시지의 같은 상세는 한 번, 다른 상세는 저마다 한 번 센다", () => {
+    const { blocks, facts } = prepare({
       denies: [
         deny({ call: "a" }),
         deny({ call: "b" }),
-        deny({ call: "b", rule: "sample-guard/pattern-b" }),
+        deny({ call: "b2", rule: "sample-guard/pattern-b" }),
         deny({ call: "c" }),
         deny({ call: "d", rule: "sample-guard" }),
         deny({ call: "f", rule: "sample-guard", hook: null }),
         deny({ call: null, rule: "sample-guard/pattern-c" }),
         deny({ call: null, rule: "sample-guard/pattern-c" }),
         deny({ call: null, rule: "sample-guard/pattern-c" }),
-        deny({ call: "e", session: "sess-test" }),
       ],
-      rowOf,
-      facts: new Map([
-        [
-          "sess-0001",
-          {
-            test: false,
-            messageOf: new Map([
-              ["a", "msg-1"],
-              ["b", "msg-1"],
-              ["c", "msg-2"],
-              ["d", "msg-3"],
-              ["f", "msg-4"],
-            ]),
-          },
-        ],
-        ["sess-test", { test: true, messageOf: new Map() }],
+      events: session([
+        call("a", "msg-1"),
+        call("b", "msg-1"),
+        call("b2", "msg-1"),
+        call("c", "msg-2"),
+        call("d", "msg-3"),
+        call("f", "msg-4"),
       ]),
     });
 
-    expect(counts).toEqual([
+    expect(patternCounts({ blocks, facts })).toEqual([
       { pattern: "pattern-c", blocked: 3 },
       { pattern: "", blocked: 2 },
       { pattern: "pattern-a", blocked: 2 },
