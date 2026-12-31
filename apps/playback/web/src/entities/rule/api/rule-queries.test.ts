@@ -1,4 +1,4 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, it } from "vitest";
 import {
   createQueryClient,
   type RuleDetailResponse,
@@ -7,6 +7,7 @@ import {
   type StatusResponse,
 } from "@/shared/api";
 import { server } from "@/shared/msw/server.ts";
+import { context } from "@/shared/test/bdd.ts";
 import {
   HOOK_ROW as ROW,
   SCENE,
@@ -260,8 +261,8 @@ const receiveSource = (source: SceneSourceResponse) => {
 };
 
 describe("계약이 정한 값이 하나도 빠짐없이 든 답", () => {
-  describe("화면이 그 답을 받은 경우", () => {
-    test("모든 값을 받아들인다", async () => {
+  context("화면이 그 답을 받은 경우", () => {
+    it("모든 값을 받아들인다", async () => {
       server.use(
         ruleHandlers.list(RULES),
         ruleHandlers.hookDetail(HOOK, DETAIL),

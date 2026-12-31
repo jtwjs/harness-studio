@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
@@ -9,6 +9,7 @@ import {
   userText,
   writeRecords,
 } from "../../fixtures/records.ts";
+import { context } from "../test/bdd.ts";
 import {
   findSessionFiles,
   findSubagentFiles,
@@ -87,8 +88,8 @@ describe("세션 기록 읽기", () => {
     writeText(lines.map((line) => `${line}\n`).join(""));
 
   describe("세션 파일 찾기", () => {
-    describe("프로젝트 폴더가 둘이고 서브에이전트의 기록이 섞인 경우", () => {
-      test("세션 번호마다 그 파일의 경로를 내고 서브에이전트의 기록은 뺀다", async () => {
+    context("프로젝트 폴더가 둘이고 서브에이전트의 기록이 섞인 경우", () => {
+      it("세션 번호마다 그 파일의 경로를 내고 서브에이전트의 기록은 뺀다", async () => {
         const dirs = writeRecords(root, {
           ruleLog: [],
           hookLog: [],
@@ -116,8 +117,8 @@ describe("세션 기록 읽기", () => {
       });
     });
 
-    describe("폴더가 없는 경우", () => {
-      test("예외 없이 빈 표를 낸다", async () => {
+    context("폴더가 없는 경우", () => {
+      it("예외 없이 빈 표를 낸다", async () => {
         const files = await findSessionFiles(join(root, "nowhere"));
 
         expect(files.size).toBe(0);
@@ -126,8 +127,8 @@ describe("세션 기록 읽기", () => {
   });
 
   describe("서브에이전트의 파일 찾기", () => {
-    describe("기록이 아닌 파일과 하위 폴더가 섞인 경우", () => {
-      test("바로 아래의 기록 파일만 이름 차례로 낸다", async () => {
+    context("기록이 아닌 파일과 하위 폴더가 섞인 경우", () => {
+      it("바로 아래의 기록 파일만 이름 차례로 낸다", async () => {
         const subagents = join(root, "sess-0001", "subagents");
         mkdirSync(join(subagents, "deeper"), { recursive: true });
         for (const name of [
@@ -146,8 +147,8 @@ describe("세션 기록 읽기", () => {
       });
     });
 
-    describe("서브에이전트가 없는 세션인 경우", () => {
-      test("빈 배열을 낸다", async () => {
+    context("서브에이전트가 없는 세션인 경우", () => {
+      it("빈 배열을 낸다", async () => {
         expect(await findSubagentFiles(join(root, "sess-0001.jsonl"))).toEqual(
           [],
         );
@@ -156,21 +157,24 @@ describe("세션 기록 읽기", () => {
   });
 
   describe("세션이 시작한 작업 폴더와 지시문 파일", () => {
-    describe("작업 폴더가 없는 줄 뒤에 서로 다른 작업 폴더의 줄이 있는 경우", () => {
-      test("작업 폴더가 있는 첫 줄의 값을 낸다", async () => {
-        const file = writeLines([
-          userText({ cwd: undefined }),
-          "{not json",
-          toolUse({ cwd: "/work/first" }),
-          toolUse({ cwd: "/work/second" }),
-        ]);
+    context(
+      "작업 폴더가 없는 줄 뒤에 서로 다른 작업 폴더의 줄이 있는 경우",
+      () => {
+        it("작업 폴더가 있는 첫 줄의 값을 낸다", async () => {
+          const file = writeLines([
+            userText({ cwd: undefined }),
+            "{not json",
+            toolUse({ cwd: "/work/first" }),
+            toolUse({ cwd: "/work/second" }),
+          ]);
 
-        expect((await readFirstFacts(file)).startFolder).toBe("/work/first");
-      });
-    });
+          expect((await readFirstFacts(file)).startFolder).toBe("/work/first");
+        });
+      },
+    );
 
-    describe("사람이 친 첫 글에 글 파일의 경로가 있는 경우", () => {
-      test("처음 나온 경로에서 파일의 이름만 내고 글은 내지 않는다", async () => {
+    context("사람이 친 첫 글에 글 파일의 경로가 있는 경우", () => {
+      it("처음 나온 경로에서 파일의 이름만 내고 글은 내지 않는다", async () => {
         const file = writeLines([
           toolUse(),
           userText({
@@ -186,22 +190,25 @@ describe("세션 기록 읽기", () => {
       });
     });
 
-    describe("글 파일의 경로가 사람이 친 둘째 글이나 사람이 치지 않은 글에만 있는 경우", () => {
-      test("지시문 파일의 이름을 비워 낸다", async () => {
-        const file = writeLines([
-          withKeys(userText({ content: "/work/docs/meta.md" }), {
-            isMeta: true,
-          }),
-          userText({ content: "sample text" }),
-          userText({ content: "/work/docs/brief-sample.md" }),
-        ]);
+    context(
+      "글 파일의 경로가 사람이 친 둘째 글이나 사람이 치지 않은 글에만 있는 경우",
+      () => {
+        it("지시문 파일의 이름을 비워 낸다", async () => {
+          const file = writeLines([
+            withKeys(userText({ content: "/work/docs/meta.md" }), {
+              isMeta: true,
+            }),
+            userText({ content: "sample text" }),
+            userText({ content: "/work/docs/brief-sample.md" }),
+          ]);
 
-        expect((await readFirstFacts(file)).briefName).toBeNull();
-      });
-    });
+          expect((await readFirstFacts(file)).briefName).toBeNull();
+        });
+      },
+    );
 
-    describe("작업 폴더가 있는 줄이 없거나 파일이 없는 경우", () => {
-      test("빈 값을 낸다", async () => {
+    context("작업 폴더가 있는 줄이 없거나 파일이 없는 경우", () => {
+      it("빈 값을 낸다", async () => {
         const file = writeLines([userText({ cwd: undefined })]);
         const nothing = { startFolder: null, briefName: null };
 
@@ -214,8 +221,8 @@ describe("세션 기록 읽기", () => {
   });
 
   describe("행동의 차례", () => {
-    describe("호출과 결과와 사람이 친 줄이 있는 경우", () => {
-      test("파일의 줄 차례로 내고 글은 담지 않는다", async () => {
+    context("호출과 결과와 사람이 친 줄이 있는 경우", () => {
+      it("파일의 줄 차례로 내고 글은 담지 않는다", async () => {
         const file = writeLines([
           toolUse(),
           toolResult(),
@@ -236,8 +243,8 @@ describe("세션 기록 읽기", () => {
       });
     });
 
-    describe("한 메시지의 호출 둘이 두 줄로 나뉘어 적힌 경우", () => {
-      test("두 호출이 같은 메시지 번호를 가진다", async () => {
+    context("한 메시지의 호출 둘이 두 줄로 나뉘어 적힌 경우", () => {
+      it("두 호출이 같은 메시지 번호를 가진다", async () => {
         const file = writeLines([
           toolUse(),
           toolResult(),
@@ -253,8 +260,8 @@ describe("세션 기록 읽기", () => {
       });
     });
 
-    describe("같은 호출이 요청 사본 줄이나 되풀이된 줄에 또 실린 경우", () => {
-      test("에이전트 줄의 앞의 것 하나만 센다", async () => {
+    context("같은 호출이 요청 사본 줄이나 되풀이된 줄에 또 실린 경우", () => {
+      it("에이전트 줄의 앞의 것 하나만 센다", async () => {
         const file = writeLines([
           copiedToolUse(),
           toolUse(),
@@ -270,8 +277,8 @@ describe("세션 기록 읽기", () => {
       });
     });
 
-    describe("모르는 종류의 줄과 모르는 키가 섞인 경우", () => {
-      test("모르는 줄은 버리고 모르는 키는 두고 읽는다", async () => {
+    context("모르는 종류의 줄과 모르는 키가 섞인 경우", () => {
+      it("모르는 줄은 버리고 모르는 키는 두고 읽는다", async () => {
         const file = writeLines([
           JSON.stringify({ type: "brand-new", at: 1 }),
           withKeys(toolUse(), { brandNew: 1 }),
@@ -290,8 +297,8 @@ describe("세션 기록 읽기", () => {
     const eventOf = async (line: string) =>
       (await readSession(writeLines([line])))?.events[0];
 
-    describe("브랜치와 작업 폴더가 줄에 있거나 없는 경우", () => {
-      test("그 줄의 값을 내고 없으면 빈 값을 낸다", async () => {
+    context("브랜치와 작업 폴더가 줄에 있거나 없는 경우", () => {
+      it("그 줄의 값을 내고 없으면 빈 값을 낸다", async () => {
         const place = { gitBranch: "feature/a", cwd: "/work/other" };
         const noPlace = { gitBranch: undefined, cwd: undefined };
         const placed = { branch: "feature/a", folder: "/work/other" };
@@ -304,8 +311,8 @@ describe("세션 기록 읽기", () => {
       });
     });
 
-    describe("도구에 준 값에 파일의 경로가 있는 경우", () => {
-      test("경로는 버리고 파일의 이름만 낸다", async () => {
+    context("도구에 준 값에 파일의 경로가 있는 경우", () => {
+      it("경로는 버리고 파일의 이름만 낸다", async () => {
         const inputs = [
           { file_path: "/work/sample-repo/a.ts" },
           { notebook_path: "/work/sample-repo/b.ipynb" },
@@ -326,8 +333,8 @@ describe("세션 기록 읽기", () => {
       });
     });
 
-    describe("셸 명령에 파일의 경로가 든 경우", () => {
-      test("대상의 이름을 빈 값으로 두고 명령을 담지 않는다", async () => {
+    context("셸 명령에 파일의 경로가 든 경우", () => {
+      it("대상의 이름을 빈 값으로 두고 명령을 담지 않는다", async () => {
         const event = await eventOf(
           toolUse({ tool: "Bash", input: { command: "cat /work/a.ts" } }),
         );
@@ -338,8 +345,8 @@ describe("세션 기록 읽기", () => {
   });
 
   describe("행동으로 만든 것", () => {
-    describe("커밋과 PR의 명령을 부른 경우", () => {
-      test("명령이 만들려는 것의 종류만 내고 명령은 담지 않는다", async () => {
+    context("커밋과 PR의 명령을 부른 경우", () => {
+      it("명령이 만들려는 것의 종류만 내고 명령은 담지 않는다", async () => {
         const file = writeLines([
           toolUse({ input: { command: "git commit -m sample-words" } }),
           toolUse({
@@ -357,8 +364,8 @@ describe("세션 기록 읽기", () => {
       });
     });
 
-    describe("셸이 아닌 도구에 준 글에 그 명령이 든 경우", () => {
-      test("만들려는 것으로 보지 않는다", async () => {
+    context("셸이 아닌 도구에 준 글에 그 명령이 든 경우", () => {
+      it("만들려는 것으로 보지 않는다", async () => {
         const file = writeLines([
           toolUse({
             tool: "Write",
@@ -372,8 +379,8 @@ describe("세션 기록 읽기", () => {
       });
     });
 
-    describe("결과에 만든 것이 적힌 경우", () => {
-      test("그 종류를 낸다", async () => {
+    context("결과에 만든 것이 적힌 경우", () => {
+      it("그 종류를 낸다", async () => {
         const pr = (action: string) => ({
           pr: { action, number: 7, url: "https://example.com/pr/7" },
         });
@@ -409,8 +416,8 @@ describe("세션 기록 읽기", () => {
       return event?.kind === "result" && event.userDecided;
     };
 
-    describe("사용자가 허락하거나 거절한 결과인 경우", () => {
-      test("사용자가 정했다고 낸다", async () => {
+    context("사용자가 허락하거나 거절한 결과인 경우", () => {
+      it("사용자가 정했다고 낸다", async () => {
         for (const permissionDecision of [
           { decision: "accept", source: "user_temporary" },
           { decision: "accept", source: "user_permanent" },
@@ -421,8 +428,8 @@ describe("세션 기록 읽기", () => {
       });
     });
 
-    describe("설정이나 훅이 정했거나 정한 곳을 읽을 수 없는 결과인 경우", () => {
-      test("사용자가 정하지 않았다고 낸다", async () => {
+    context("설정이나 훅이 정했거나 정한 곳을 읽을 수 없는 결과인 경우", () => {
+      it("사용자가 정하지 않았다고 낸다", async () => {
         for (const permissionDecision of [
           { decision: "accept", source: "config" },
           { decision: "reject", source: "hook" },
@@ -449,8 +456,8 @@ describe("세션 기록 읽기", () => {
       return file;
     };
 
-    describe("정보 파일에 부른 번호가 있는 경우", () => {
-      test("그 번호를 낸다", async () => {
+    context("정보 파일에 부른 번호가 있는 경우", () => {
+      it("그 번호를 낸다", async () => {
         const file = writeAgent(
           JSON.stringify({
             agentType: "sample",
@@ -463,8 +470,8 @@ describe("세션 기록 읽기", () => {
       });
     });
 
-    describe("정보 파일이 없거나 깨졌거나 번호가 없는 경우", () => {
-      test("빈 값을 낸다", async () => {
+    context("정보 파일이 없거나 깨졌거나 번호가 없는 경우", () => {
+      it("빈 값을 낸다", async () => {
         expect(await readDelegatingCall(writeAgent())).toBeNull();
         expect(await readDelegatingCall(writeAgent("{not json"))).toBeNull();
         expect(await readDelegatingCall(writeAgent("{}"))).toBeNull();
@@ -476,8 +483,8 @@ describe("세션 기록 읽기", () => {
     const eventsOf = async (line: string) =>
       (await readSession(writeLines([line])))?.events;
 
-    describe("사람이 쳤다는 표시가 있거나 표시가 없는 옛 글인 경우", () => {
-      test("사람이 친 줄로 읽는다", async () => {
+    context("사람이 쳤다는 표시가 있거나 표시가 없는 옛 글인 경우", () => {
+      it("사람이 친 줄로 읽는다", async () => {
         const byHuman = withKeys(userText(), { origin: { kind: "human" } });
 
         expect(await eventsOf(byHuman)).toEqual([sampleUser]);
@@ -487,14 +494,14 @@ describe("세션 기록 읽기", () => {
       });
     });
 
-    describe("에이전트가 일하는 동안 사람이 친 글인 경우", () => {
-      test("사람이 친 줄로 읽는다", async () => {
+    context("에이전트가 일하는 동안 사람이 친 글인 경우", () => {
+      it("사람이 친 줄로 읽는다", async () => {
         expect(await eventsOf(queuedText("human"))).toEqual([sampleUser]);
       });
     });
 
-    describe("사람이 일을 끊은 표시이거나 사람이 친 명령인 경우", () => {
-      test("사람이 친 줄로 읽는다", async () => {
+    context("사람이 일을 끊은 표시이거나 사람이 친 명령인 경우", () => {
+      it("사람이 친 줄로 읽는다", async () => {
         const texts = [
           "[Request interrupted by user]",
           "<command-name>/sample</command-name>",
@@ -507,8 +514,8 @@ describe("세션 기록 읽기", () => {
       });
     });
 
-    describe("사람이 치지 않은 글인 경우", () => {
-      test("버린다", async () => {
+    context("사람이 치지 않은 글인 경우", () => {
+      it("버린다", async () => {
         const lines = [
           userText({ isMeta: true }),
           withKeys(userText(), { isCompactSummary: true }),
@@ -531,8 +538,8 @@ describe("세션 기록 읽기", () => {
   });
 
   describe("깨진 줄", () => {
-    describe("읽을 수 없는 줄과 꼭 있어야 할 값이 없는 줄이 섞인 경우", () => {
-      test("나머지를 읽고 건너뛴 수 3을 낸다", async () => {
+    context("읽을 수 없는 줄과 꼭 있어야 할 값이 없는 줄이 섞인 경우", () => {
+      it("나머지를 읽고 건너뛴 수 3을 낸다", async () => {
         const file = writeLines([
           "{not json",
           toolUse({ timestamp: "not a time" }),
@@ -548,8 +555,8 @@ describe("세션 기록 읽기", () => {
       });
     });
 
-    describe("마지막 줄이 줄바꿈 없이 끊겨 있는 경우", () => {
-      test("쓰는 중인 줄로 보고 세지 않는다", async () => {
+    context("마지막 줄이 줄바꿈 없이 끊겨 있는 경우", () => {
+      it("쓰는 중인 줄로 보고 세지 않는다", async () => {
         const session = await readSession(
           writeText(`${toolUse()}\n{"type":"user","mess`),
         );
@@ -559,8 +566,8 @@ describe("세션 기록 읽기", () => {
       });
     });
 
-    describe("한글이 든 줄 하나가 몇 메가바이트인 경우", () => {
-      test("글자가 잘리지 않고 앞뒤 줄도 그대로 읽는다", async () => {
+    context("한글이 든 줄 하나가 몇 메가바이트인 경우", () => {
+      it("글자가 잘리지 않고 앞뒤 줄도 그대로 읽는다", async () => {
         const long = "가".repeat(1_000_000);
         const file = writeLines([
           toolUse({ call: "앞" }),
@@ -579,8 +586,8 @@ describe("세션 기록 읽기", () => {
       });
     });
 
-    describe("파일이 없는 경우", () => {
-      test("행동이 없는 세션과 갈리게 빈 값을 낸다", async () => {
+    context("파일이 없는 경우", () => {
+      it("행동이 없는 세션과 갈리게 빈 값을 낸다", async () => {
         expect(await readSession(join(root, "nowhere.jsonl"))).toBeNull();
         expect(await readSession(writeText(""))).toEqual({
           events: [],

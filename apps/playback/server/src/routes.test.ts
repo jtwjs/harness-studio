@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
 import {
   appendFileSync,
   chmodSync,
@@ -33,6 +33,7 @@ import type {
   StatusResponse,
 } from "./contract.ts";
 import { createPlayback } from "./routes.ts";
+import { context } from "./test/bdd.ts";
 
 const NOW = new Date(2026, 11, 20, 12);
 
@@ -88,7 +89,7 @@ afterEach(() => {
 });
 
 describe("상태 경로", () => {
-  test("읽은 기록의 상태와 목록에 넣지 않은 훅을 낸다", async () => {
+  it("읽은 기록의 상태와 목록에 넣지 않은 훅을 낸다", async () => {
     const body = await status();
 
     expect(body.folders.map(({ key, state }) => [key, state])).toEqual([
@@ -115,8 +116,8 @@ describe("상태 경로", () => {
     });
   });
 
-  describe("깨진 줄과 읽지 않는 종류의 줄과 칸이 더 있는 줄이 섞인 경우", () => {
-    test("저마다 따로 센 수를 낸다", async () => {
+  context("깨진 줄과 읽지 않는 종류의 줄과 칸이 더 있는 줄이 섞인 경우", () => {
+    it("저마다 따로 센 수를 낸다", async () => {
       appendFileSync(
         join(dirs.ruleLog, "2026-12.jsonl"),
         [
@@ -142,8 +143,8 @@ describe("상태 경로", () => {
     });
   });
 
-  describe("출처가 없는 옛 줄과 출처가 적힌 줄이 섞인 경우", () => {
-    test("출처가 적힌 줄은 훅의 줄과 수에서 빼고 출처마다 센 수를 낸다", async () => {
+  context("출처가 없는 옛 줄과 출처가 적힌 줄이 섞인 경우", () => {
+    it("출처가 적힌 줄은 훅의 줄과 수에서 빼고 출처마다 센 수를 낸다", async () => {
       const before = await rules();
       const lineFrom = (origin: string, over: Parameters<typeof hookLine>[0]) =>
         hookLine({ word: "blocked", extra: ["call-sample", origin], ...over });
@@ -168,8 +169,8 @@ describe("상태 경로", () => {
     });
   });
 
-  describe("지운 훅의 막음 · 통과 · 거절 줄이 옛 기록에 있는 경우", () => {
-    test("목록과 상태에 나오지 않고 다른 수도 그대로다", async () => {
+  context("지운 훅의 막음 · 통과 · 거절 줄이 옛 기록에 있는 경우", () => {
+    it("목록과 상태에 나오지 않고 다른 수도 그대로다", async () => {
       const before = { rows: (await rules()).rows, status: await status() };
       appendFileSync(
         join(dirs.hookLog, "2026-12.tsv"),
@@ -189,8 +190,8 @@ describe("상태 경로", () => {
     });
   });
 
-  describe("규칙 기록 폴더에 읽을 권한이 없는 파일이 있는 경우", () => {
-    test("읽히는 파일을 그대로 세고 못 읽은 파일의 수를 낸다", async () => {
+  context("규칙 기록 폴더에 읽을 권한이 없는 파일이 있는 경우", () => {
+    it("읽히는 파일을 그대로 세고 못 읽은 파일의 수를 낸다", async () => {
       const locked = join(dirs.ruleLog, "2026-11.jsonl");
       writeFileSync(locked, `${denyLine()}\n`);
       chmodSync(locked, 0);
@@ -204,8 +205,8 @@ describe("상태 경로", () => {
     });
   });
 
-  describe("세션이 일한 레포의 폴더가 지워진 경우", () => {
-    test("그 레포의 이름을 내고 판정 줄은 그대로 센다", async () => {
+  context("세션이 일한 레포의 폴더가 지워진 경우", () => {
+    it("그 레포의 이름을 내고 판정 줄은 그대로 센다", async () => {
       rmSync(join(dirs.repos, "sample-repo"), { recursive: true });
 
       expect((await status()).unreadableRepos).toEqual(["sample-repo"]);
@@ -216,8 +217,8 @@ describe("상태 경로", () => {
     });
   });
 
-  describe("규칙 기록 폴더를 설정하지 않은 경우", () => {
-    test("설정하지 않았다고 내고 훅의 막은 횟수는 기록 없음으로 낸다", async () => {
+  context("규칙 기록 폴더를 설정하지 않은 경우", () => {
+    it("설정하지 않았다고 내고 훅의 막은 횟수는 기록 없음으로 낸다", async () => {
       const handler = handlerWith([], null);
       const { folders } = await status(handler);
       const { row } = await detail("hook/passing-hook", handler);
@@ -234,36 +235,38 @@ describe("상태 경로", () => {
 });
 
 describe("서버를 켠 뒤 미리 읽기", () => {
-  test("읽는 동안 상태는 기다리지 않고 읽는 중이라고 내고, 다 읽으면 아니라고 낸다", async () => {
-    const pipe = join(
-      dirs.sessions,
-      "sample-repo",
-      "sess-0010",
-      "subagents",
-      "agent-slow.jsonl",
-    );
-    Bun.spawnSync(["mkfifo", pipe]);
-    const { handle, readAhead } = playbackWith();
-    const ahead = readAhead();
+  context("다 읽기 전에 상태를 물은 경우", () => {
+    it("기다리지 않고 읽는 중이라고 내고, 다 읽은 뒤에는 아니라고 낸다", async () => {
+      const pipe = join(
+        dirs.sessions,
+        "sample-repo",
+        "sess-0010",
+        "subagents",
+        "agent-slow.jsonl",
+      );
+      Bun.spawnSync(["mkfifo", pipe]);
+      const { handle, readAhead } = playbackWith();
+      const ahead = readAhead();
 
-    const during = await Promise.race([
-      status(handle),
-      Bun.sleep(2000).then(() => null),
-    ]);
-    const writer = openSync(pipe, constants.O_RDWR | constants.O_NONBLOCK);
-    await Bun.sleep(50);
-    closeSync(writer);
-    rmSync(pipe);
+      const during = await Promise.race([
+        status(handle),
+        Bun.sleep(2000).then(() => null),
+      ]);
+      const writer = openSync(pipe, constants.O_RDWR | constants.O_NONBLOCK);
+      await Bun.sleep(50);
+      closeSync(writer);
+      rmSync(pipe);
 
-    expect(during).toMatchObject({ reading: true, undividedLines: 0 });
+      expect(during).toMatchObject({ reading: true, undividedLines: 0 });
 
-    await ahead;
+      await ahead;
 
-    expect((await status(handle)).reading).toBe(false);
+      expect((await status(handle)).reading).toBe(false);
+    });
   });
 
-  describe("기록 폴더가 없는 경우", () => {
-    test("던지지 않는다", async () => {
+  context("기록 폴더가 없는 경우", () => {
+    it("던지지 않는다", async () => {
       rmSync(dir, { recursive: true, force: true });
 
       expect(await playbackWith().readAhead()).toBeUndefined();
@@ -271,81 +274,85 @@ describe("서버를 켠 뒤 미리 읽기", () => {
   });
 });
 
-describe("미리 읽기가 실패한 경우", () => {
-  describe("설정을 읽다 예외가 난 경우", () => {
-    test("던지지 않고 예외의 이름만 적으며, 상태는 읽는 중에 머물지 않는다", async () => {
-      const error = spyOn(console, "error").mockImplementation(() => undefined);
-      let isBroken = true;
-      const { handle, readAhead } = createPlayback({
-        config: {
-          get ruleLogDir() {
-            if (isBroken) throw new TypeError("/home/sample/rule-log");
-            return dirs.ruleLog;
+describe("미리 읽은 기록", () => {
+  context("미리 읽기가 실패한 경우", () => {
+    context("설정을 읽다 예외가 난 경우", () => {
+      it("던지지 않고 예외의 이름만 적으며, 상태는 읽는 중에 머물지 않는다", async () => {
+        const error = spyOn(console, "error").mockImplementation(
+          () => undefined,
+        );
+        let isBroken = true;
+        const { handle, readAhead } = createPlayback({
+          config: {
+            get ruleLogDir() {
+              if (isBroken) throw new TypeError("/home/sample/rule-log");
+              return dirs.ruleLog;
+            },
+            hookLogDir: dirs.hookLog,
+            sessionLogDir: dirs.sessions,
+            workLogFile: dirs.workLog,
+            harnessDir: null,
+            dataDir: join(dir, "data"),
+            tempRoots: [],
           },
-          hookLogDir: dirs.hookLog,
-          sessionLogDir: dirs.sessions,
-          workLogFile: dirs.workLog,
-          harnessDir: null,
-          dataDir: join(dir, "data"),
-          tempRoots: [],
-        },
-        home: join(dir, "home"),
-        now: () => NOW,
+          home: join(dir, "home"),
+          now: () => NOW,
+        });
+        await readAhead();
+        isBroken = false;
+        const logged = error.mock.calls;
+        error.mockRestore();
+
+        expect(logged).toEqual([["TypeError"]]);
+        expect((await status(handle)).reading).toBe(false);
       });
-      await readAhead();
-      isBroken = false;
-      const logged = error.mock.calls;
-      error.mockRestore();
+    });
 
-      expect(logged).toEqual([["TypeError"]]);
-      expect((await status(handle)).reading).toBe(false);
+    context("서브에이전트의 파일을 읽을 권한이 없는 경우", () => {
+      it("그 장면만 기록 없음으로 낸다", async () => {
+        chmodSync(
+          join(
+            dirs.sessions,
+            "sample-repo",
+            "sess-0010",
+            "subagents",
+            "agent-a.jsonl",
+          ),
+          0,
+        );
+        const { handle, readAhead } = playbackWith();
+        await readAhead();
+        const { scenes } = await detail("hook/subagent-guard", handle);
+        const nextOf = new Map(scenes.map(({ call, next }) => [call, next]));
+
+        expect((await status(handle)).reading).toBe(false);
+        expect(nextOf.get("toolu_sess-0010_a1_1")).toBe("no-record");
+        expect(nextOf.get("toolu_sess-0010_1_1")).toBe("success");
+      });
     });
   });
 
-  describe("서브에이전트의 파일을 읽을 권한이 없는 경우", () => {
-    test("그 장면만 기록 없음으로 낸다", async () => {
-      chmodSync(
-        join(
-          dirs.sessions,
-          "sample-repo",
-          "sess-0010",
-          "subagents",
-          "agent-a.jsonl",
-        ),
-        0,
+  context("세션 기록이 자란 경우", () => {
+    it("같은 서버의 다음 답에 새 행동이 든다", async () => {
+      const { handle } = playbackWith();
+      const nextOf = async () =>
+        (await detail("hook/subagent-guard", handle)).scenes.find(
+          ({ call }) => call === "toolu_sess-0010_a1_1",
+        )?.next;
+      const agent = join(
+        dirs.sessions,
+        "sample-repo",
+        "sess-0010",
+        "subagents",
+        "agent-a.jsonl",
       );
-      const { handle, readAhead } = playbackWith();
-      await readAhead();
-      const { scenes } = await detail("hook/subagent-guard", handle);
-      const nextOf = new Map(scenes.map(({ call, next }) => [call, next]));
+      const lines = readFileSync(agent, "utf8").split("\n");
+      writeFileSync(agent, `${lines.slice(0, 4).join("\n")}\n`);
+      const before = await nextOf();
+      appendFileSync(agent, lines.slice(4).join("\n"));
 
-      expect((await status(handle)).reading).toBe(false);
-      expect(nextOf.get("toolu_sess-0010_a1_1")).toBe("no-record");
-      expect(nextOf.get("toolu_sess-0010_1_1")).toBe("success");
+      expect([before, await nextOf()]).toEqual(["none", "failure"]);
     });
-  });
-});
-
-describe("세션 기록이 자란 경우", () => {
-  test("같은 서버의 다음 답에 새 행동이 든다", async () => {
-    const { handle } = playbackWith();
-    const nextOf = async () =>
-      (await detail("hook/subagent-guard", handle)).scenes.find(
-        ({ call }) => call === "toolu_sess-0010_a1_1",
-      )?.next;
-    const agent = join(
-      dirs.sessions,
-      "sample-repo",
-      "sess-0010",
-      "subagents",
-      "agent-a.jsonl",
-    );
-    const lines = readFileSync(agent, "utf8").split("\n");
-    writeFileSync(agent, `${lines.slice(0, 4).join("\n")}\n`);
-    const before = await nextOf();
-    appendFileSync(agent, lines.slice(4).join("\n"));
-
-    expect([before, await nextOf()]).toEqual(["none", "failure"]);
   });
 });
 
@@ -413,7 +420,7 @@ describe("펼친 장면의 글 경로", () => {
     writeDenies(["text-guard/pattern-a"]);
   });
 
-  test("막힌 명령과 보인 글과 다음에 부른 명령을 낸다", async () => {
+  it("막힌 명령과 보인 글과 다음에 부른 명령을 낸다", async () => {
     writeSession([
       blockedCall(),
       said,
@@ -443,19 +450,21 @@ describe("펼친 장면의 글 경로", () => {
     });
   });
 
-  test("보인 글이 조각의 목록이면 줄바꿈으로 잇는다", async () => {
-    const body = await sourceOf([
-      blockedCall(),
-      resultLine(BLOCKED, true, 59, [
-        { type: "text", text: "앞 조각" },
-        { type: "text", text: "뒤 조각" },
-      ]),
-    ]);
+  context("보인 글이 조각의 목록인 경우", () => {
+    it("줄바꿈으로 잇는다", async () => {
+      const body = await sourceOf([
+        blockedCall(),
+        resultLine(BLOCKED, true, 59, [
+          { type: "text", text: "앞 조각" },
+          { type: "text", text: "뒤 조각" },
+        ]),
+      ]);
 
-    expect(body.said).toEqual(piece("앞 조각\n뒤 조각"));
+      expect(body.said).toEqual(piece("앞 조각\n뒤 조각"));
+    });
   });
 
-  test("서브에이전트에서 막힌 호출은 그 서브에이전트의 다음 행동을 낸다", async () => {
+  it("서브에이전트에서 막힌 호출은 그 서브에이전트의 다음 행동을 낸다", async () => {
     const { body } = await ask("/api/scenes/toolu_sess-0010_a1_2/source");
 
     expect(body).toMatchObject({
@@ -474,7 +483,7 @@ describe("펼친 장면의 글 경로", () => {
       return response?.headers.get("cache-control");
     };
 
-    test("글이 든 응답에만 붙인다", async () => {
+    it("글이 든 응답에만 붙인다", async () => {
       writeSession([blockedCall(), said]);
 
       expect(await cacheOf(PATH)).toBe("no-store");
@@ -482,8 +491,8 @@ describe("펼친 장면의 글 경로", () => {
     });
   });
 
-  describe("막힌 결과의 줄이 없는 경우", () => {
-    test("보인 글은 없다고 내고 두 행동은 낸다", async () => {
+  context("막힌 결과의 줄이 없는 경우", () => {
+    it("보인 글은 없다고 내고 두 행동은 낸다", async () => {
       const body = await sourceOf([blockedCall(), nextCall()]);
 
       expect(body).toMatchObject({
@@ -494,7 +503,7 @@ describe("펼친 장면의 글 경로", () => {
     });
   });
 
-  describe("막힌 뒤에 한 행동이 없는 경우", () => {
+  context("막힌 뒤에 한 행동이 없는 경우", () => {
     const cases: {
       when: string;
       lines: string[];
@@ -519,7 +528,7 @@ describe("펼친 장면의 글 경로", () => {
     ];
 
     for (const { when, lines, none } of cases) {
-      test(`${when} 까닭을 ${none}으로 낸다`, async () => {
+      it(`${when} 까닭을 ${none}으로 낸다`, async () => {
         expect(await sourceOf(lines)).toMatchObject({
           blocked: { command: piece("echo first") },
           said: piece("막은 까닭의 글"),
@@ -530,8 +539,8 @@ describe("펼친 장면의 글 경로", () => {
     }
   });
 
-  describe("상세를 부른 뒤 세션에 새 호출과 성공한 결과가 붙은 경우", () => {
-    test("다음 행동의 글과 바뀐 직후 결과를 같이 낸다", async () => {
+  context("상세를 부른 뒤 세션에 새 호출과 성공한 결과가 붙은 경우", () => {
+    it("다음 행동의 글과 바뀐 직후 결과를 같이 낸다", async () => {
       const handler = handlerWith();
       writeSession([blockedCall(), said]);
       const before = await detail("hook/text-guard", handler);
@@ -550,8 +559,8 @@ describe("펼친 장면의 글 경로", () => {
     });
   });
 
-  describe("한 호출을 규칙 둘이 막은 경우", () => {
-    test("직후 결과를 규칙 값마다 낸다", async () => {
+  context("한 호출을 규칙 둘이 막은 경우", () => {
+    it("직후 결과를 규칙 값마다 낸다", async () => {
       writeDenies(["other-text-guard/pattern-b"]);
       appendFileSync(
         join(dirs.ruleLog, "2026-12.jsonl"),
@@ -579,23 +588,25 @@ describe("펼친 장면의 글 경로", () => {
     });
   });
 
-  test("거절 줄에 없는 부른 번호는 세션 기록에 있어도 404로 답한다", async () => {
+  it("거절 줄에 없는 부른 번호는 세션 기록에 있어도 404로 답한다", async () => {
     expect(await ask("/api/scenes/toolu_sess-0001_end/source")).toEqual({
       status: 404,
       body: { error: "not-found" },
     });
   });
 
-  test("막힌 호출이 세션 기록에 없으면 읽지 못했다고 답한다", async () => {
-    writeSession([nextCall()]);
+  context("막힌 호출이 세션 기록에 없는 경우", () => {
+    it("읽지 못했다고 답한다", async () => {
+      writeSession([nextCall()]);
 
-    expect(await ask(PATH)).toEqual({
-      status: 500,
-      body: { error: "unreadable" },
+      expect(await ask(PATH)).toEqual({
+        status: 500,
+        body: { error: "unreadable" },
+      });
     });
   });
 
-  test("앞뒤로 다른 장면을 불러도 서버 로그에 글을 쓰지 않는다", async () => {
+  it("앞뒤로 다른 장면을 불러도 서버 로그에 글을 쓰지 않는다", async () => {
     writeSession([blockedCall(), said, nextCall()]);
     await ask(PATH);
     await ask("/api/scenes/toolu_sess-0001_1_1/source");
@@ -610,7 +621,7 @@ describe("펼친 장면의 글 경로", () => {
 });
 
 describe("경로 가르기", () => {
-  test("화면의 경로는 맡지 않는다", async () => {
+  it("화면의 경로는 맡지 않는다", async () => {
     const response = await handlerWith()(new Request("http://127.0.0.1:4310/"));
 
     expect(response).toBeNull();
@@ -649,8 +660,8 @@ describe("경로 가르기", () => {
   ];
 
   for (const { when, path, ...expected } of refused) {
-    describe(`${when}인 경우`, () => {
-      test(`${expected.status}로 답한다`, async () => {
+    context(`${when}인 경우`, () => {
+      it(`${expected.status}로 답한다`, async () => {
         expect(await ask(path)).toEqual({
           status: expected.status,
           body: { error: expected.error },
@@ -659,8 +670,8 @@ describe("경로 가르기", () => {
     });
   }
 
-  describe("읽는 요청이 아닌 경우", () => {
-    test("400으로 답한다", async () => {
+  context("읽는 요청이 아닌 경우", () => {
+    it("400으로 답한다", async () => {
       expect(await ask("/api/rules", { method: "POST" })).toEqual({
         status: 400,
         body: { error: "bad-request" },
@@ -668,13 +679,13 @@ describe("경로 가르기", () => {
     });
   });
 
-  test("주소의 글자를 풀어 훅을 찾는다", async () => {
+  it("주소의 글자를 풀어 훅을 찾는다", async () => {
     expect((await detail("hook/repeat%2Dguard")).row.id).toBe("repeat-guard");
   });
 });
 
 describe("남기지 않는 것", () => {
-  test("서버 로그에 이름과 부른 번호와 명령을 쓰지 않는다", async () => {
+  it("서버 로그에 이름과 부른 번호와 명령을 쓰지 않는다", async () => {
     await detail("hook/repeat-guard");
     await ask("/api/scenes/toolu_sess-0001_1_1/source");
     const logged = JSON.stringify(log.mock.calls);
@@ -685,7 +696,7 @@ describe("남기지 않는 것", () => {
     expect(logged).not.toContain("echo sample");
   });
 
-  test("자료 폴더 밖에는 어느 파일도 쓰지 않는다", async () => {
+  it("자료 폴더 밖에는 어느 파일도 쓰지 않는다", async () => {
     const outside = () =>
       readdirSync(dir, { recursive: true, encoding: "utf8" })
         .filter((name) => name !== "data" && !name.startsWith("data/"))

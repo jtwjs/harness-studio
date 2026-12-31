@@ -1,5 +1,5 @@
 import { Database } from "bun:sqlite";
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import {
   chmodSync,
   existsSync,
@@ -11,6 +11,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { readConfig } from "../config.ts";
+import { context } from "../test/bdd.ts";
 import { openIndexStore } from "./session-index-store.ts";
 
 const shapeOf = (db: Database) =>
@@ -41,8 +42,8 @@ describe("색인을 두는 파일", () => {
       repoRoots,
     });
 
-  describe("앞에 만든 파일의 표가 지금 꼴과 다른 경우", () => {
-    test("버리고 지금 꼴로 다시 만든다", () => {
+  context("앞에 만든 파일의 표가 지금 꼴과 다른 경우", () => {
+    it("버리고 지금 꼴로 다시 만든다", () => {
       const first = open();
       const shape = shapeOf(first.db);
       first.db.close();
@@ -66,8 +67,8 @@ describe("색인을 두는 파일", () => {
     });
   });
 
-  describe("이미 있는 자료 폴더인 경우", () => {
-    test("폴더의 권한은 그대로 두고 색인 파일만 본인이 읽게 한다", () => {
+  context("이미 있는 자료 폴더인 경우", () => {
+    it("폴더의 권한은 그대로 두고 색인 파일만 본인이 읽게 한다", () => {
       mkdirSync(dataDir);
       chmodSync(dataDir, 0o755);
       open().db.close();
@@ -77,8 +78,8 @@ describe("색인을 두는 파일", () => {
     });
   });
 
-  describe("자료 폴더가 레포 안인 경우", () => {
-    test("파일을 만들지 않고 메모리에 연다", () => {
+  context("자료 폴더가 레포 안인 경우", () => {
+    it("파일을 만들지 않고 메모리에 연다", () => {
       const { db, problem } = open([root]);
 
       expect(problem).toBe("inside-repo");

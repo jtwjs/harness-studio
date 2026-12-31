@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import {
   appendFileSync,
   chmodSync,
@@ -22,6 +22,7 @@ import {
   writeRecords,
 } from "../../fixtures/records.ts";
 import { readConfig } from "../config.ts";
+import { context } from "../test/bdd.ts";
 import { openSessionIndex } from "./session-index.ts";
 import {
   findSessionFiles,
@@ -93,8 +94,8 @@ describe("세션 기록의 색인", () => {
       .eventsOf(file)
       ?.events.flatMap((event) => (event.kind === "call" ? event.call : []));
 
-  describe("맞춘 적이 없는 파일인 경우", () => {
-    test("값이 없다", async () => {
+  context("맞춘 적이 없는 파일인 경우", () => {
+    it("값이 없다", async () => {
       const index = await openIn(dataDir);
       const file = writeLines("sess-0001", [firstCall]);
 
@@ -104,8 +105,8 @@ describe("세션 기록의 색인", () => {
     });
   });
 
-  describe("맡긴 에이전트까지 든 여러 날의 기록인 경우", () => {
-    test("파일을 바로 읽은 값과 같고, 다시 켜도 같다", async () => {
+  context("맡긴 에이전트까지 든 여러 날의 기록인 경우", () => {
+    it("파일을 바로 읽은 값과 같고, 다시 켜도 같다", async () => {
       const dirs = writeRecords(
         root,
         dayRecords(new Date(2026, 11, 20, 12), join(root, "repos")),
@@ -124,8 +125,8 @@ describe("세션 기록의 색인", () => {
     });
   });
 
-  describe("색인을 만든 뒤 세션 기록에 줄이 붙은 경우", () => {
-    test("다시 켜면 붙은 줄의 행동이 들고, 색인을 지우고 다시 만든 값과 같다", async () => {
+  context("색인을 만든 뒤 세션 기록에 줄이 붙은 경우", () => {
+    it("다시 켜면 붙은 줄의 행동이 들고, 색인을 지우고 다시 만든 값과 같다", async () => {
       const file = writeLines("sess-0001", [firstCall]);
       await (await openIn(dataDir)).refreshAll([file]);
       appendFileSync(
@@ -168,7 +169,7 @@ describe("세션 기록의 색인", () => {
       ]).toEqual(grown);
     });
 
-    test("이미 읽은 앞부분은 다시 읽지 않는다", async () => {
+    it("이미 읽은 앞부분은 다시 읽지 않는다", async () => {
       const farApart = Array.from({ length: 400 }, () =>
         JSON.stringify({ type: "summary", text: "x".repeat(200) }),
       );
@@ -189,8 +190,8 @@ describe("세션 기록의 색인", () => {
     });
   });
 
-  describe("마지막 줄이 줄바꿈 없이 끝난 경우", () => {
-    test("마저 써진 뒤에도 그 줄의 행동은 하나다", async () => {
+  context("마지막 줄이 줄바꿈 없이 끝난 경우", () => {
+    it("마저 써진 뒤에도 그 줄의 행동은 하나다", async () => {
       for (const written of [secondCall.length, 40]) {
         const file = writeSession(
           `sess-${written}`,
@@ -212,8 +213,8 @@ describe("세션 기록의 색인", () => {
     });
   });
 
-  describe("이미 읽은 기록이 다른 글로 바뀐 경우", () => {
-    test("앞의 행동을 버리고 처음부터 읽는다", async () => {
+  context("이미 읽은 기록이 다른 글로 바뀐 경우", () => {
+    it("앞의 행동을 버리고 처음부터 읽는다", async () => {
       const other = toolUse({ call: "toolu_sample_0003" });
       const changes = [
         `${firstCall}\n`.replace("toolu_sample_0001", "toolu_sample_0003"),
@@ -236,8 +237,8 @@ describe("세션 기록의 색인", () => {
     });
   });
 
-  describe("크기도 고친 때도 그대로인 경우", () => {
-    test("다시 켜도 파일을 읽지 않고 색인의 값을 쓴다", async () => {
+  context("크기도 고친 때도 그대로인 경우", () => {
+    it("다시 켜도 파일을 읽지 않고 색인의 값을 쓴다", async () => {
       const readAt = new Date("2026-12-01T02:00:00.000Z");
       const file = writeLines("sess-0001", [firstCall]);
       utimesSync(file, readAt, readAt);
@@ -253,8 +254,8 @@ describe("세션 기록의 색인", () => {
     });
   });
 
-  describe("색인에 든 기록 파일을 지운 경우", () => {
-    test("다시 켜면 그 파일의 행동이 빠진다", async () => {
+  context("색인에 든 기록 파일을 지운 경우", () => {
+    it("다시 켜면 그 파일의 행동이 빠진다", async () => {
       const kept = writeLines("sess-0001", [firstCall]);
       const removed = writeLines("sess-0002", [secondCall]);
       await (await openIn(dataDir)).refreshAll([kept, removed]);
@@ -271,8 +272,8 @@ describe("세션 기록의 색인", () => {
     });
   });
 
-  describe("읽던 파일을 읽을 수 없게 된 경우", () => {
-    test("앞의 값을 버리고, 나머지 파일은 그대로 읽는다", async () => {
+  context("읽던 파일을 읽을 수 없게 된 경우", () => {
+    it("앞의 값을 버리고, 나머지 파일은 그대로 읽는다", async () => {
       const lost = writeLines("sess-0001", [firstCall]);
       const kept = writeLines("sess-0002", [secondCall]);
       const index = await openIn(dataDir);
@@ -287,8 +288,8 @@ describe("세션 기록의 색인", () => {
     });
   });
 
-  describe("같은 부른 번호가 두 파일에 있는 경우", () => {
-    test("가장 이른 때 하나와 그 파일을 낸다", async () => {
+  context("같은 부른 번호가 두 파일에 있는 경우", () => {
+    it("가장 이른 때 하나와 그 파일을 낸다", async () => {
       const later = writeLines("sess-0001", [
         toolUse({ call: "toolu_sample_0001", timestamp: SECOND_AT }),
       ]);
@@ -306,8 +307,8 @@ describe("세션 기록의 색인", () => {
     });
   });
 
-  describe("같은 파일을 한꺼번에 여러 번 맞춘 경우", () => {
-    test("행동은 한 번만 든다", async () => {
+  context("같은 파일을 한꺼번에 여러 번 맞춘 경우", () => {
+    it("행동은 한 번만 든다", async () => {
       const file = writeLines("sess-0001", [firstCall, secondCall]);
       const index = await openIn(dataDir);
       await Promise.all([
@@ -323,8 +324,8 @@ describe("세션 기록의 색인", () => {
     });
   });
 
-  describe("전체를 맞추기 앞과 뒤인 경우", () => {
-    test("앞에는 만드는 중이고, 끝나면 읽은 파일의 수와 함께 다 된 것이다", async () => {
+  context("전체를 맞추기 앞과 뒤인 경우", () => {
+    it("앞에는 만드는 중이고, 끝나면 읽은 파일의 수와 함께 다 된 것이다", async () => {
       const files = [
         writeLines("sess-0001", [firstCall]),
         writeLines("sess-0002", [secondCall]),
@@ -349,8 +350,8 @@ describe("세션 기록의 색인", () => {
     });
   });
 
-  describe("긴 글이 든 기록으로 색인을 만든 경우", () => {
-    test("행동의 이름과 때는 있고 글은 어느 파일에도 없다", async () => {
+  context("긴 글이 든 기록으로 색인을 만든 경우", () => {
+    it("행동의 이름과 때는 있고 글은 어느 파일에도 없다", async () => {
       const texts = {
         command: `sample-command ${"가".repeat(3000)}`,
         result: `sample-result ${"나".repeat(3000)}`,
@@ -410,8 +411,8 @@ describe("세션 기록의 색인", () => {
     });
   });
 
-  describe("자료 폴더가 아직 없는 경우", () => {
-    test("본인만 읽게 폴더와 파일을 만든다", async () => {
+  context("자료 폴더가 아직 없는 경우", () => {
+    it("본인만 읽게 폴더와 파일을 만든다", async () => {
       const file = writeLines("sess-0001", [firstCall]);
       const index = await openIn(dataDir);
       await index.refreshAll([file]);
@@ -425,8 +426,8 @@ describe("세션 기록의 색인", () => {
     });
   });
 
-  describe("색인 파일이 깨진 경우", () => {
-    test("버리고 다시 만든다", async () => {
+  context("색인 파일이 깨진 경우", () => {
+    it("버리고 다시 만든다", async () => {
       const file = writeLines("sess-0001", [firstCall]);
       await (await openIn(dataDir)).refreshAll([file]);
       closeAll();
@@ -441,8 +442,8 @@ describe("세션 기록의 색인", () => {
     });
   });
 
-  describe("한 자료 폴더를 두 서버가 연 경우", () => {
-    test("둘 다 파일에 두고 같은 값을 낸다", async () => {
+  context("한 자료 폴더를 두 서버가 연 경우", () => {
+    it("둘 다 파일에 두고 같은 값을 낸다", async () => {
       const files = [
         writeLines("sess-0001", [firstCall]),
         writeLines("sess-0002", [secondCall]),
@@ -458,8 +459,8 @@ describe("세션 기록의 색인", () => {
     });
   });
 
-  describe("자료 폴더에 색인을 둘 수 없는 경우", () => {
-    test("까닭을 주고, 폴더를 만들지 않고, 메모리에서 같은 값을 낸다", async () => {
+  context("자료 폴더에 색인을 둘 수 없는 경우", () => {
+    it("까닭을 주고, 폴더를 만들지 않고, 메모리에서 같은 값을 낸다", async () => {
       const file = writeLines("sess-0001", [firstCall, secondCall]);
       const repo = join(root, "repo");
       const locked = join(root, "locked");

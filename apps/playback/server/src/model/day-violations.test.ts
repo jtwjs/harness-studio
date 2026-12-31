@@ -1,5 +1,6 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, it } from "bun:test";
 import type { Judgment } from "../sources/rule-log.ts";
+import { context } from "../test/bdd.ts";
 import { findViolations } from "./day-violations.ts";
 
 const DAY_MS = Date.UTC(2026, 11, 1);
@@ -52,8 +53,8 @@ const worksOf = (judgments: Judgment[]) =>
   violationsOf(judgments).map(({ work }) => work);
 
 describe("그날의 규칙 위반", () => {
-  describe("계획과 구현의 어김에 다른 결과의 판정이 섞인 경우", () => {
-    test("어김만 때의 차례로 낸다", () => {
+  context("계획과 구현의 어김에 다른 결과의 판정이 섞인 경우", () => {
+    it("어김만 때의 차례로 낸다", () => {
       const found = violationsOf([
         judged(9, { stage: "계획", rule: "later-rule" }),
         judged(6, { result: "지킴" }),
@@ -84,8 +85,8 @@ describe("그날의 규칙 위반", () => {
     });
   });
 
-  describe("브랜치로 작업을 알 수 없는 경우", () => {
-    test("그 세션이 판정까지 마지막으로 한 행동의 작업에 붙인다", () => {
+  context("브랜치로 작업을 알 수 없는 경우", () => {
+    it("그 세션이 판정까지 마지막으로 한 행동의 작업에 붙인다", () => {
       expect(
         worksOf([
           judged(5, { branch: null }),
@@ -95,7 +96,7 @@ describe("그날의 규칙 위반", () => {
       ).toEqual(["b:feature/a", "b:feature/b", "b:feature/c"]);
     });
 
-    test("세션을 모르거나 그 앞에 한 행동이 없으면 비운다", () => {
+    it("세션을 모르거나 그 앞에 한 행동이 없으면 비운다", () => {
       expect(
         worksOf([
           judged(0, { branch: null }),
@@ -105,8 +106,8 @@ describe("그날의 규칙 위반", () => {
     });
   });
 
-  describe("찾은 작업이 그날에 없는 경우", () => {
-    test("다른 작업에 붙이지 않고 비운다", () => {
+  context("찾은 작업이 그날에 없는 경우", () => {
+    it("다른 작업에 붙이지 않고 비운다", () => {
       expect(
         worksOf([
           judged(5, { branch: "feature/a2" }),

@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -9,6 +9,7 @@ import {
   writeRecords,
 } from "../fixtures/records.ts";
 import { measuredOf, readLogs } from "./logs.ts";
+import { context } from "./test/bdd.ts";
 
 const NOW = new Date(2026, 11, 20, 12);
 
@@ -40,7 +41,7 @@ afterEach(() => {
 });
 
 describe("기록을 센 범위", () => {
-  test("두 기록을 합친 가장 이른 때와 가장 늦은 때를 낸다", async () => {
+  it("두 기록을 합친 가장 이른 때와 가장 늦은 때를 낸다", async () => {
     const { from, to, readAt } = await measuredWith({
       ruleLog: [
         denyLine({ t: "2026-12-03T10:00:00+09:00" }),
@@ -57,8 +58,8 @@ describe("기록을 센 범위", () => {
     expect(readAt).toBe(NOW.toISOString());
   });
 
-  describe("두 기록에 줄이 하나도 없는 경우", () => {
-    test("범위를 비워 낸다", async () => {
+  context("두 기록에 줄이 하나도 없는 경우", () => {
+    it("범위를 비워 낸다", async () => {
       expect(await measuredWith({ ruleLog: [], hookLog: [] })).toMatchObject({
         from: null,
         to: null,

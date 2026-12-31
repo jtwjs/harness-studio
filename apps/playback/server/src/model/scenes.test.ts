@@ -1,7 +1,8 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, it } from "bun:test";
 import type { NextKey, Scene } from "../contract.ts";
 import type { Deny } from "../sources/rule-log.ts";
 import type { SessionEvent, SessionEvents } from "../sources/session-log.ts";
+import { context } from "../test/bdd.ts";
 import type { SessionFacts } from "./rows.ts";
 import { buildScenes, patternCounts } from "./scenes.ts";
 
@@ -102,8 +103,8 @@ const build = (input: Parameters<typeof buildAll>[0]) => buildAll(input).scenes;
 const BLOCKED = [call("blocked", "msg-1"), result("blocked", true)];
 
 describe("막힌 장면 만들기", () => {
-  describe("혼자 낸 호출이 막히고 다음 호출이 성공한 경우", () => {
-    test("장면의 칸을 모두 채워 낸다", () => {
+  context("혼자 낸 호출이 막히고 다음 호출이 성공한 경우", () => {
+    it("장면의 칸을 모두 채워 낸다", () => {
       const scenes = build({
         events: session([...BLOCKED, call("next", "msg-2"), result("next")]),
       });
@@ -130,8 +131,8 @@ describe("막힌 장면 만들기", () => {
     });
   });
 
-  describe("한 세션의 파일이 여럿인 경우", () => {
-    test("다음 행동과 같이 낸 호출을 막힌 호출이 든 파일에서만 찾는다", () => {
+  context("한 세션의 파일이 여럿인 경우", () => {
+    it("다음 행동과 같이 낸 호출을 막힌 호출이 든 파일에서만 찾는다", () => {
       const [scene] = build({
         otherFiles: [
           session([
@@ -151,8 +152,8 @@ describe("막힌 장면 만들기", () => {
       expect(scene).toMatchObject({ next: "failure", alongside: 0 });
     });
 
-    describe("막힌 호출이 든 파일은 끝났고 다른 파일만 돌고 있는 경우", () => {
-      test("도는 중으로 내지 않는다", () => {
+    context("막힌 호출이 든 파일은 끝났고 다른 파일만 돌고 있는 경우", () => {
+      it("도는 중으로 내지 않는다", () => {
         const [scene] = build({
           otherFiles: [session([call("parent", "msg-9")], 1)],
           events: session(BLOCKED, 60),
@@ -173,36 +174,39 @@ describe("막힌 장면 만들기", () => {
     const nthByCall = (scenes: Scene[]) =>
       scenes.map(({ call: id, nth }) => [id, nth]);
 
-    describe("한 훅이 세 번 막았고 둘째는 한 메시지의 호출 둘이 같이 막힌 경우", () => {
-      test("같이 막힌 장면에는 같은 번째를, 세션 번호가 없는 장면에는 없음을 낸다", () => {
-        const scenes = build({
-          denies: [
-            at("10:20", { call: "third" }),
-            at("10:10", { call: "second-a" }),
-            at("10:00", { call: "first" }),
-            at("10:10", { call: "second-b", rule: "sample-guard/pattern-b" }),
-            at("10:05", { call: "no-session", session: null }),
-          ],
-          events: session([
-            call("first", "msg-1"),
-            call("second-a", "msg-2"),
-            call("second-b", "msg-2"),
-            call("third", "msg-3"),
-          ]),
+    context(
+      "한 훅이 세 번 막았고 둘째는 한 메시지의 호출 둘이 같이 막힌 경우",
+      () => {
+        it("같이 막힌 장면에는 같은 번째를, 세션 번호가 없는 장면에는 없음을 낸다", () => {
+          const scenes = build({
+            denies: [
+              at("10:20", { call: "third" }),
+              at("10:10", { call: "second-a" }),
+              at("10:00", { call: "first" }),
+              at("10:10", { call: "second-b", rule: "sample-guard/pattern-b" }),
+              at("10:05", { call: "no-session", session: null }),
+            ],
+            events: session([
+              call("first", "msg-1"),
+              call("second-a", "msg-2"),
+              call("second-b", "msg-2"),
+              call("third", "msg-3"),
+            ]),
+          });
+
+          expect(nthByCall(scenes)).toEqual([
+            ["third", 3],
+            ["second-a", 2],
+            ["second-b", 2],
+            ["no-session", null],
+            ["first", 1],
+          ]);
         });
+      },
+    );
 
-        expect(nthByCall(scenes)).toEqual([
-          ["third", 3],
-          ["second-a", 2],
-          ["second-b", 2],
-          ["no-session", null],
-          ["first", 1],
-        ]);
-      });
-    });
-
-    describe("두 세션에서 막힌 경우", () => {
-      test("세션마다 처음부터 센다", () => {
+    context("두 세션에서 막힌 경우", () => {
+      it("세션마다 처음부터 센다", () => {
         const scenes = build({
           denies: [
             at("10:00", { call: "one" }),
@@ -217,8 +221,8 @@ describe("막힌 장면 만들기", () => {
       });
     });
 
-    describe("어느 훅인지 모르는 줄에 규칙 값 둘이 섞인 경우", () => {
-      test("규칙 값마다 따로 센다", () => {
+    context("어느 훅인지 모르는 줄에 규칙 값 둘이 섞인 경우", () => {
+      it("규칙 값마다 따로 센다", () => {
         const unknown = (time: string, id: string, rule: string) =>
           at(time, { call: id, rule, hook: null });
         const scenes = build({
@@ -273,8 +277,8 @@ describe("막힌 장면 만들기", () => {
     ];
 
     for (const { when, over, pattern } of cases) {
-      describe(when, () => {
-        test(`「${pattern}」를 낸다`, () => {
+      context(when, () => {
+        it(`「${pattern}」를 낸다`, () => {
           expect(build({ denies: [deny(over)] })[0]?.pattern).toBe(pattern);
         });
       });
@@ -408,15 +412,15 @@ describe("막힌 장면 만들기", () => {
     ];
 
     for (const { when, input, expected } of cases) {
-      describe(when, () => {
-        test(`${expected.next}로 낸다`, () => {
+      context(when, () => {
+        it(`${expected.next}로 낸다`, () => {
           expect(build(input)[0]).toMatchObject(expected);
         });
       });
     }
 
-    describe("어느 훅인지 모르는 줄인 경우", () => {
-      test("규칙 값이 같은 막힘만 또 막힘으로 본다", () => {
+    context("어느 훅인지 모르는 줄인 경우", () => {
+      it("규칙 값이 같은 막힘만 또 막힘으로 본다", () => {
         const unknown = (id: string, rule: string) =>
           deny({ call: id, rule, hook: null });
         const events = session([
@@ -446,60 +450,66 @@ describe("막힌 장면 만들기", () => {
     });
   });
 
-  describe("같은 메시지에서 낸 호출이 둘 더 있고 하나는 성공하고 하나는 다른 훅에 막힌 경우", () => {
-    test("같이 낸 호출로 세고 다음 행동으로 보지 않는다", () => {
-      const scenes = build({
-        others: [deny({ call: "beside-blocked", hook: "other-guard" })],
-        events: session([
-          call("blocked", "msg-1"),
-          result("blocked", true),
-          call("beside-passed", "msg-1"),
-          call("beside-blocked", "msg-1"),
-          result("beside-passed"),
-          result("beside-blocked", true),
-          call("next", "msg-2"),
-          result("next", true),
-        ]),
+  context(
+    "같은 메시지에서 낸 호출이 둘 더 있고 하나는 성공하고 하나는 다른 훅에 막힌 경우",
+    () => {
+      it("같이 낸 호출로 세고 다음 행동으로 보지 않는다", () => {
+        const scenes = build({
+          others: [deny({ call: "beside-blocked", hook: "other-guard" })],
+          events: session([
+            call("blocked", "msg-1"),
+            result("blocked", true),
+            call("beside-passed", "msg-1"),
+            call("beside-blocked", "msg-1"),
+            result("beside-passed"),
+            result("beside-blocked", true),
+            call("next", "msg-2"),
+            result("next", true),
+          ]),
+        });
+
+        expect(scenes[0]).toMatchObject({
+          together: 1,
+          alongside: 2,
+          next: "failure",
+        });
       });
+    },
+  );
 
-      expect(scenes[0]).toMatchObject({
-        together: 1,
-        alongside: 2,
-        next: "failure",
+  context(
+    "한 메시지에서 두 호출이 같은 훅에 막히고 그중 하나는 거절 줄이 둘인 경우",
+    () => {
+      it("호출마다 한 번씩만 같이 막힌 수에 센다", () => {
+        const scenes = build({
+          denies: [
+            deny(),
+            deny({ rule: "sample-guard/pattern-b" }),
+            deny({ call: "second" }),
+          ],
+          events: session([
+            call("blocked", "msg-1"),
+            call("second", "msg-1"),
+            call("passed", "msg-1"),
+            result("blocked", true),
+            result("second", true),
+            result("passed"),
+          ]),
+        });
+
+        expect(
+          scenes.map(({ together, alongside }) => [together, alongside]),
+        ).toEqual([
+          [2, 1],
+          [2, 1],
+          [2, 1],
+        ]);
       });
-    });
-  });
+    },
+  );
 
-  describe("한 메시지에서 두 호출이 같은 훅에 막히고 그중 하나는 거절 줄이 둘인 경우", () => {
-    test("호출마다 한 번씩만 같이 막힌 수에 센다", () => {
-      const scenes = build({
-        denies: [
-          deny(),
-          deny({ rule: "sample-guard/pattern-b" }),
-          deny({ call: "second" }),
-        ],
-        events: session([
-          call("blocked", "msg-1"),
-          call("second", "msg-1"),
-          call("passed", "msg-1"),
-          result("blocked", true),
-          result("second", true),
-          result("passed"),
-        ]),
-      });
-
-      expect(
-        scenes.map(({ together, alongside }) => [together, alongside]),
-      ).toEqual([
-        [2, 1],
-        [2, 1],
-        [2, 1],
-      ]);
-    });
-  });
-
-  describe("세션 기록이 없는 경우", () => {
-    test("같이 막힌 수는 1로, 같이 낸 수는 모름으로 낸다", () => {
+  context("세션 기록이 없는 경우", () => {
+    it("같이 막힌 수는 1로, 같이 낸 수는 모름으로 낸다", () => {
       expect(build({ events: null })[0]).toMatchObject({
         together: 1,
         alongside: null,
@@ -507,16 +517,16 @@ describe("막힌 장면 만들기", () => {
     });
   });
 
-  describe("시험 세션의 장면인 경우", () => {
-    test("목록에 넣고 시험 표시를 붙인다", () => {
+  context("시험 세션의 장면인 경우", () => {
+    it("목록에 넣고 시험 표시를 붙인다", () => {
       const scenes = build({ events: session(BLOCKED), test: true });
 
       expect(scenes.map((scene) => scene.test)).toEqual([true]);
     });
   });
 
-  describe("장면이 여럿인 경우", () => {
-    test("나중에 막힌 것부터 놓는다", () => {
+  context("장면이 여럿인 경우", () => {
+    it("나중에 막힌 것부터 놓는다", () => {
       const scenes = build({
         denies: [
           deny({ call: "first", atMs: 1 }),
@@ -535,7 +545,7 @@ describe("막힌 장면 만들기", () => {
 });
 
 describe("직후 결과마다의 수", () => {
-  describe("한 메시지에서 같이 막힌 두 장면의 결과가 서로 다른 경우", () => {
+  context("한 메시지에서 같이 막힌 두 장면의 결과가 서로 다른 경우", () => {
     const typedBetween = [
       call("before-typed", "msg-1"),
       call("after-typed", "msg-1"),
@@ -571,8 +581,8 @@ describe("직후 결과마다의 수", () => {
     ];
 
     for (const { when, newer, events, next } of cases) {
-      describe(when, () => {
-        test(`${next} 하나로 센다`, () => {
+      context(when, () => {
+        it(`${next} 하나로 센다`, () => {
           const { nextCounts } = buildAll({
             denies: ["before-typed", "after-typed"].map((id) =>
               deny({ call: id, atMs: id === newer ? 2 : 1 }),
@@ -588,7 +598,7 @@ describe("직후 결과마다의 수", () => {
 });
 
 describe("상세마다의 막은 수", () => {
-  test("같은 메시지의 같은 상세는 한 번, 다른 상세는 저마다 한 번 세고 시험은 뺀다", () => {
+  it("같은 메시지의 같은 상세는 한 번, 다른 상세는 저마다 한 번 세고 시험은 뺀다", () => {
     const counts = patternCounts({
       denies: [
         deny({ call: "a" }),

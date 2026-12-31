@@ -1,5 +1,6 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, it } from "vitest";
 import { createViewport } from "./view-window.ts";
+import { context } from "@/shared/test/bdd.ts";
 
 const minutes = (count: number) => count * 60_000;
 const span = (start: number, end: number) => ({
@@ -15,13 +16,13 @@ describe("타임라인의 보이는 창", () => {
   const minutesOf = (view: typeof opened) =>
     Math.round((viewport.lengthMs(view) / 60_000) * 100) / 100;
 
-  describe("5분을 보고 있는 경우", () => {
-    test("5분이 폭을 채운다", () => {
+  context("5분을 보고 있는 경우", () => {
+    it("5분이 폭을 채운다", () => {
       expect(opened).toEqual({ centerMs: minutes(9), minuteX: 100 });
       expect(minutesOf(opened)).toBe(5);
     });
 
-    test("넓히면 정한 길이를 하나씩 지나 1분에서 멈추고 가운데의 때를 지킨다", () => {
+    it("넓히면 정한 길이를 하나씩 지나 1분에서 멈추고 가운데의 때를 지킨다", () => {
       const two = viewport.zoomIn(opened);
       const one = viewport.zoomIn(two);
 
@@ -31,7 +32,7 @@ describe("타임라인의 보이는 창", () => {
       expect(one.centerMs).toBe(minutes(9));
     });
 
-    test("좁히면 하루 전체에서 멈추고 가운데의 때를 지킨다", () => {
+    it("좁히면 하루 전체에서 멈추고 가운데의 때를 지킨다", () => {
       const day = viewport.zoomOut(opened);
 
       expect(day.minuteX).toBeCloseTo(viewport.fitDay().minuteX);
@@ -40,8 +41,8 @@ describe("타임라인의 보이는 창", () => {
     });
   });
 
-  describe("정한 길이가 아닌 길이를 보고 있는 경우", () => {
-    test("바로 옆의 정한 길이로 간다", () => {
+  context("정한 길이가 아닌 길이를 보고 있는 경우", () => {
+    it("바로 옆의 정한 길이로 간다", () => {
       const three = viewport.openAt(minutes(9), minutes(3));
 
       expect(minutesOf(viewport.zoomIn(three))).toBe(2);
@@ -49,8 +50,8 @@ describe("타임라인의 보이는 창", () => {
     });
   });
 
-  describe("한 화면에 맞추는 경우", () => {
-    test("접은 틈까지 하루가 폭에 꼭 들고 한가운데를 본다", () => {
+  context("한 화면에 맞추는 경우", () => {
+    it("접은 틈까지 하루가 폭에 꼭 들고 한가운데를 본다", () => {
       const day = viewport.fitDay();
       const scale = viewport.scaleOf(day);
 
@@ -58,7 +59,7 @@ describe("타임라인의 보이는 창", () => {
       expect(scale.toX(day.centerMs)).toBeCloseTo(250);
     });
 
-    test("접은 틈이 많은 하루도 폭에 든다", () => {
+    it("접은 틈이 많은 하루도 폭에 든다", () => {
       const spans = Array.from({ length: 20 }, (_, index) =>
         span(index * 10, index * 10 + 1),
       );
@@ -68,8 +69,8 @@ describe("타임라인의 보이는 창", () => {
     });
   });
 
-  describe("작업 하나의 때에 맞추는 경우", () => {
-    test("그 때의 처음과 끝이 폭의 양 끝에 온다", () => {
+  context("작업 하나의 때에 맞추는 경우", () => {
+    it("그 때의 처음과 끝이 폭의 양 끝에 온다", () => {
       for (const range of [span(8, 15), span(0, 10)]) {
         const view = viewport.fitRange(range);
         const scale = viewport.scaleOf(view);
@@ -80,7 +81,7 @@ describe("타임라인의 보이는 창", () => {
       }
     });
 
-    test("1분보다 짧으면 1분을 보인다", () => {
+    it("1분보다 짧으면 1분을 보인다", () => {
       const view = viewport.fitRange({
         startMs: minutes(9),
         endMs: minutes(9) + 2000,
@@ -91,21 +92,21 @@ describe("타임라인의 보이는 창", () => {
     });
   });
 
-  describe("바닥을 끄는 경우", () => {
-    test("오른쪽으로 끌면 그만큼 앞의 때를 보고, 접은 틈은 접은 폭으로 지난다", () => {
+  context("바닥을 끄는 경우", () => {
+    it("오른쪽으로 끌면 그만큼 앞의 때를 보고, 접은 틈은 접은 폭으로 지난다", () => {
       expect(viewport.panBy(opened, 100).centerMs).toBeCloseTo(minutes(8));
       expect(viewport.panBy(opened, 140).centerMs).toBeCloseTo(minutes(2));
       expect(viewport.panBy(opened, -100).centerMs).toBeCloseTo(minutes(10));
     });
 
-    test("하루의 처음과 끝에서 멈춘다", () => {
+    it("하루의 처음과 끝에서 멈춘다", () => {
       expect(viewport.panBy(opened, 9999).centerMs).toBeCloseTo(0);
       expect(viewport.panBy(opened, -9999).centerMs).toBeCloseTo(minutes(15));
     });
   });
 
-  describe("주소의 값이 하루를 벗어난 경우", () => {
-    test("하루 안의 가까운 때와 볼 수 있는 길이로 연다", () => {
+  context("주소의 값이 하루를 벗어난 경우", () => {
+    it("하루 안의 가까운 때와 볼 수 있는 길이로 연다", () => {
       const view = viewport.openAt(minutes(99), minutes(999));
 
       expect(view.centerMs).toBe(minutes(15));

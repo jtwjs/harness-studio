@@ -1,4 +1,5 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { context } from "@/shared/test/bdd.ts";
 import { render } from "@/shared/test/render.tsx";
 
 const stubSystemTheme = (theme: "light" | "dark") => {
@@ -28,8 +29,8 @@ describe("판을 바꾼 적이 없는 사용자", () => {
     vi.unstubAllGlobals();
   });
 
-  describe("시스템이 어두운 판인 경우", () => {
-    test("화면을 열면 어두운 판으로 보인다", async () => {
+  context("시스템이 어두운 판인 경우", () => {
+    it("화면을 열면 어두운 판으로 보인다", async () => {
       stubSystemTheme("dark");
 
       await openApp();
@@ -38,8 +39,8 @@ describe("판을 바꾼 적이 없는 사용자", () => {
     });
   });
 
-  describe("시스템이 밝은 판인 경우", () => {
-    test("화면을 열면 밝은 판으로 보인다", async () => {
+  context("시스템이 밝은 판인 경우", () => {
+    it("화면을 열면 밝은 판으로 보인다", async () => {
       stubSystemTheme("light");
 
       await openApp();

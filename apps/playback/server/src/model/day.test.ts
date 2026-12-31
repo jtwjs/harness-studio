@@ -1,7 +1,8 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, it } from "bun:test";
 import type { HookLine } from "../sources/hook-log.ts";
 import type { Deny, Judgment } from "../sources/rule-log.ts";
 import type { SessionEvent } from "../sources/session-log.ts";
+import { context } from "../test/bdd.ts";
 import { buildDay } from "./day.ts";
 
 type Input = Parameters<typeof buildDay>[0];
@@ -130,7 +131,7 @@ const blocksOf = (files: File[], over: Partial<Input>) =>
   );
 
 describe("고른 하루", () => {
-  describe("본 에이전트와 맡긴 에이전트가 같이 일한 경우", () => {
+  context("본 에이전트와 맡긴 에이전트가 같이 일한 경우", () => {
     const day = build(
       [
         file([
@@ -158,7 +159,7 @@ describe("고른 하루", () => {
       },
     );
 
-    test("모든 행동을 부른 때의 차례로, 화면이 쓸 값과 같이 낸다", () => {
+    it("모든 행동을 부른 때의 차례로, 화면이 쓸 값과 같이 낸다", () => {
       const common = {
         work: "t:sample",
         failed: false,
@@ -221,7 +222,7 @@ describe("고른 하루", () => {
       ]);
     });
 
-    test("작업의 이름과 그날의 값을 낸다", () => {
+    it("작업의 이름과 그날의 값을 낸다", () => {
       expect({ ...day, actions: [] }).toEqual({
         actions: [],
         project: "sample-repo",
@@ -247,8 +248,8 @@ describe("고른 하루", () => {
     });
   });
 
-  describe("커밋과 PR을 만들려 한 행동의 결과가 저마다 다른 경우", () => {
-    test("실패하지 않고 끝난 것만 만든 것으로 내고 명령과 결과를 합친다", () => {
+  context("커밋과 PR을 만들려 한 행동의 결과가 저마다 다른 경우", () => {
+    it("실패하지 않고 끝난 것만 만든 것으로 내고 명령과 결과를 합친다", () => {
       const day = build([
         file([
           call("done", 1, { tried: ["commit"] }),
@@ -275,35 +276,38 @@ describe("고른 하루", () => {
     });
   });
 
-  describe("이어 연 세션의 파일에 앞 세션의 줄이 때까지 그대로 복사된 경우", () => {
-    const main = { branch: "main" };
-    const first = file([typed(0), call("a", 1, main)]);
-    const resumed = file([typed(0), call("a", 1, main), call("b", 6, main)], {
-      session: "sess-2",
-      agent: "sess-2",
-    });
+  context(
+    "이어 연 세션의 파일에 앞 세션의 줄이 때까지 그대로 복사된 경우",
+    () => {
+      const main = { branch: "main" };
+      const first = file([typed(0), call("a", 1, main)]);
+      const resumed = file([typed(0), call("a", 1, main), call("b", 6, main)], {
+        session: "sess-2",
+        agent: "sess-2",
+      });
 
-    test("더 늦게까지 이어진 파일의 것 하나만 세고, 지시도 한 번만 낸다", () => {
-      for (const files of [
-        [first, resumed],
-        [resumed, first],
-      ]) {
-        const day = build(files);
+      it("더 늦게까지 이어진 파일의 것 하나만 세고, 지시도 한 번만 낸다", () => {
+        for (const files of [
+          [first, resumed],
+          [resumed, first],
+        ]) {
+          const day = build(files);
 
-        expect(
-          day.actions.map(({ call, agent, work }) => [call, agent, work]),
-        ).toEqual([
-          ["a", "sess-2", "s:sess-2"],
-          ["b", "sess-2", "s:sess-2"],
-        ]);
-        expect(day.works).toHaveLength(1);
-        expect(day.instructions).toEqual([{ work: "s:sess-2", at: iso(0) }]);
-      }
-    });
-  });
+          expect(
+            day.actions.map(({ call, agent, work }) => [call, agent, work]),
+          ).toEqual([
+            ["a", "sess-2", "s:sess-2"],
+            ["b", "sess-2", "s:sess-2"],
+          ]);
+          expect(day.works).toHaveLength(1);
+          expect(day.instructions).toEqual([{ work: "s:sess-2", at: iso(0) }]);
+        }
+      });
+    },
+  );
 
-  describe("맡긴 에이전트의 파일에 본 에이전트의 행동이 복사된 경우", () => {
-    test("맡긴 에이전트가 더 늦게까지 일했어도 본 에이전트의 것으로 센다", () => {
+  context("맡긴 에이전트의 파일에 본 에이전트의 행동이 복사된 경우", () => {
+    it("맡긴 에이전트가 더 늦게까지 일했어도 본 에이전트의 것으로 센다", () => {
       const { actions } = build([
         helper("helper-1", "ask", [call("a", 1), call("h", 9)]),
         file([call("a", 1), call("ask", 2, { tool: "Agent" })]),
@@ -317,7 +321,7 @@ describe("고른 하루", () => {
     });
   });
 
-  describe("자정을 넘겨 일한 경우", () => {
+  context("자정을 넘겨 일한 경우", () => {
     const lastMinute = (NEXT_DAY_MS - DAY_MS) / 60_000;
     const files = [
       file([
@@ -328,14 +332,14 @@ describe("고른 하루", () => {
       ]),
     ];
 
-    test("그날 부른 행동만 내고, 앞뒤로 이어진다고 알린다", () => {
+    it("그날 부른 행동만 내고, 앞뒤로 이어진다고 알린다", () => {
       expect(callsOf(files)).toEqual(["first", "last"]);
       expect(build(files).works).toMatchObject([
         { continuesBefore: true, continuesAfter: true },
       ]);
     });
 
-    test("단계는 앞날의 행동에서 잇고, 단계 기록이 있는지는 그날의 줄로만 본다", () => {
+    it("단계는 앞날의 행동에서 잇고, 단계 기록이 있는지는 그날의 줄로만 본다", () => {
       const day = build(files, {
         hookLines: [hookLine("before", -1, { stage: "리뷰" })],
       });
@@ -348,8 +352,8 @@ describe("고른 하루", () => {
     });
   });
 
-  describe("단계가 「모름」이라고 적힌 줄만 있는 날인 경우", () => {
-    test("단계 기록이 있는 날로 본다", () => {
+  context("단계가 「모름」이라고 적힌 줄만 있는 날인 경우", () => {
+    it("단계 기록이 있는 날로 본다", () => {
       const day = build([file([call("a", 1)])], {
         hookLines: [hookLine("a", 1, { stage: "모름" })],
       });
@@ -357,7 +361,7 @@ describe("고른 하루", () => {
       expect(day.hasStageRecord).toBe(true);
     });
 
-    test("이 프로젝트의 행동이 아닌 줄이면 없는 날로 본다", () => {
+    it("이 프로젝트의 행동이 아닌 줄이면 없는 날로 본다", () => {
       const day = build([file([call("a", 1)])], {
         hookLines: [hookLine("elsewhere", 1, { stage: "구현" })],
       });
@@ -366,8 +370,8 @@ describe("고른 하루", () => {
     });
   });
 
-  describe("사용자를 기다린 행동인 경우", () => {
-    test("사용자가 정한 행동과 묻는 도구의 행동을 표시한다", () => {
+  context("사용자를 기다린 행동인 경우", () => {
+    it("사용자가 정한 행동과 묻는 도구의 행동을 표시한다", () => {
       const { actions } = build([
         file([
           call("allowed", 1),
@@ -390,8 +394,8 @@ describe("고른 하루", () => {
     });
   });
 
-  describe("사용자의 지시가 있는 경우", () => {
-    test("그 뒤 처음 한 행동의 작업에 붙이고, 뒤가 없으면 앞의 작업에 붙인다", () => {
+  context("사용자의 지시가 있는 경우", () => {
+    it("그 뒤 처음 한 행동의 작업에 붙이고, 뒤가 없으면 앞의 작업에 붙인다", () => {
       const { instructions } = build([
         file([
           typed(-5),
@@ -416,8 +420,8 @@ describe("고른 하루", () => {
 describe("훅에 막힌 행동", () => {
   const one = [file([...denied("a", 1), call("b", 2)])];
 
-  describe("거절 줄이 있거나, 거절 줄 없이 훅 기록에만 막음이 있는 경우", () => {
-    test("거절 줄의 훅을 쓰고, 없을 때만 훅 기록의 훅을 쓴다", () => {
+  context("거절 줄이 있거나, 거절 줄 없이 훅 기록에만 막음이 있는 경우", () => {
+    it("거절 줄의 훅을 쓰고, 없을 때만 훅 기록의 훅을 쓴다", () => {
       const line = hookLine("a", 1, {
         hook: "other-guard",
         outcome: "blocked",
@@ -432,16 +436,16 @@ describe("훅에 막힌 행동", () => {
     });
   });
 
-  describe("프로젝트가 만든 훅이 막은 경우", () => {
-    test("막음으로 넣지 않는다", () => {
+  context("프로젝트가 만든 훅이 막은 경우", () => {
+    it("막음으로 넣지 않는다", () => {
       expect(
         blocksOf(one, { denies: [deny("a", { origin: "project" })] }),
       ).toEqual([]);
     });
   });
 
-  describe("한 행동을 훅 둘이 막고 한 훅이 두 번 적힌 경우", () => {
-    test("훅마다 하나씩 낸다", () => {
+  context("한 행동을 훅 둘이 막고 한 훅이 두 번 적힌 경우", () => {
+    it("훅마다 하나씩 낸다", () => {
       expect(
         blocksOf(one, {
           denies: [
@@ -457,47 +461,50 @@ describe("훅에 막힌 행동", () => {
     });
   });
 
-  describe("같은 메시지에서 둘이 막히고, 다른 에이전트도 막힌 뒤, 새 메시지의 첫 행동이 또 막힌 경우", () => {
-    const day = build(
-      [
-        file([
-          call("a", 1, { message: "together" }),
-          call("a-2", 1, { message: "together" }),
-          result("a", 2, { failed: true }),
-          result("a-2", 2, { failed: true }),
-          ...denied("b", 4),
-          call("c", 5),
-          result("c", 6),
-        ]),
-        helper("helper-1", "a", denied("h", 3)),
-      ],
-      { denies: ["a", "a-2", "h", "b"].map((id) => deny(id)) },
-    );
-
-    test("또 막힘은 하나다", () => {
-      expect(
-        day.actions.flatMap(({ call, blocks }) =>
-          blocks.some(({ again }) => again) ? [call] : [],
-        ),
-      ).toEqual(["b"]);
-      expect(day.works.map(({ drifted }) => drifted)).toEqual([true]);
-    });
-
-    test("막힌 행동마다 같은 에이전트가 새 메시지에서 처음 부른 행동을 가리킨다", () => {
-      expect(day.actions.map(({ call, nextCall }) => [call, nextCall])).toEqual(
+  context(
+    "같은 메시지에서 둘이 막히고, 다른 에이전트도 막힌 뒤, 새 메시지의 첫 행동이 또 막힌 경우",
+    () => {
+      const day = build(
         [
+          file([
+            call("a", 1, { message: "together" }),
+            call("a-2", 1, { message: "together" }),
+            result("a", 2, { failed: true }),
+            result("a-2", 2, { failed: true }),
+            ...denied("b", 4),
+            call("c", 5),
+            result("c", 6),
+          ]),
+          helper("helper-1", "a", denied("h", 3)),
+        ],
+        { denies: ["a", "a-2", "h", "b"].map((id) => deny(id)) },
+      );
+
+      it("또 막힘은 하나다", () => {
+        expect(
+          day.actions.flatMap(({ call, blocks }) =>
+            blocks.some(({ again }) => again) ? [call] : [],
+          ),
+        ).toEqual(["b"]);
+        expect(day.works.map(({ drifted }) => drifted)).toEqual([true]);
+      });
+
+      it("막힌 행동마다 같은 에이전트가 새 메시지에서 처음 부른 행동을 가리킨다", () => {
+        expect(
+          day.actions.map(({ call, nextCall }) => [call, nextCall]),
+        ).toEqual([
           ["a", "b"],
           ["a-2", "b"],
           ["h", null],
           ["b", "c"],
           ["c", null],
-        ],
-      );
-    });
-  });
+        ]);
+      });
+    },
+  );
 
-  describe("막힌 뒤 사용자가 지시하고 그다음 행동이 막힌 경우", () => {
-    test("규칙 화면의 장면처럼 다음 행동을 비우고 또 막힘으로 보지 않는다", () => {
+  context("막힌 뒤 사용자가 지시하고 그다음 행동이 막힌 경우", () => {
+    it("규칙 화면의 장면처럼 다음 행동을 비우고 또 막힘으로 보지 않는다", () => {
       const { actions } = build(
         [file([...denied("a", 1), typed(2), ...denied("b", 3)])],
         { denies: [deny("a"), deny("b")] },
@@ -512,8 +519,8 @@ describe("훅에 막힌 행동", () => {
     });
   });
 
-  describe("다음 행동이 다른 훅에 막혔거나, 한 번 통과한 뒤에 막힌 경우", () => {
-    test("또 막힘이 아니고 작업이 어긋나지 않았다", () => {
+  context("다음 행동이 다른 훅에 막혔거나, 한 번 통과한 뒤에 막힌 경우", () => {
+    it("또 막힘이 아니고 작업이 어긋나지 않았다", () => {
       const files = [
         file([
           ...denied("a", 1),
@@ -537,8 +544,8 @@ describe("훅에 막힌 행동", () => {
     });
   });
 
-  describe("전날 막히고 고른 날의 첫 행동이 또 막힌 경우", () => {
-    test("또 막힘으로 본다", () => {
+  context("전날 막히고 고른 날의 첫 행동이 또 막힌 경우", () => {
+    it("또 막힘으로 본다", () => {
       expect(
         blocksOf([file([...denied("a", -1), ...denied("b", 1)])], {
           denies: [deny("a"), deny("b")],
@@ -558,8 +565,8 @@ describe("도는 작업", () => {
     result(id, minute + 1),
   ];
 
-  describe("두 작업 가운데 하나만 마지막 행동 뒤 10분이 안 지난 경우", () => {
-    test("그 작업만 돈다", () => {
+  context("두 작업 가운데 하나만 마지막 행동 뒤 10분이 안 지난 경우", () => {
+    it("그 작업만 돈다", () => {
       const files = [
         file([...work("a", 1, "feature/a"), ...work("b", 20, "feature/b")]),
       ];
@@ -575,16 +582,16 @@ describe("도는 작업", () => {
     });
   });
 
-  describe("부른 지 오래됐지만 결과가 방금 온 경우", () => {
-    test("돈다", () => {
+  context("부른 지 오래됐지만 결과가 방금 온 경우", () => {
+    it("돈다", () => {
       const files = [file([call("a", 1), result("a", 30)])];
 
       expect(runningOf(files, 35)).toEqual([["b:feature/a", true]]);
     });
   });
 
-  describe("고른 날 뒤에도 이어서 일하고 있는 경우", () => {
-    test("돈다", () => {
+  context("고른 날 뒤에도 이어서 일하고 있는 경우", () => {
+    it("돈다", () => {
       const files = [file([call("a", 1), call("next", 2 * 24 * 60)])];
 
       expect(runningOf(files, 2 * 24 * 60 + 5)).toEqual([
@@ -593,8 +600,8 @@ describe("도는 작업", () => {
     });
   });
 
-  describe("방금까지 일했지만 머지한 행동이 있는 경우", () => {
-    test("돌지 않는다", () => {
+  context("방금까지 일했지만 머지한 행동이 있는 경우", () => {
+    it("돌지 않는다", () => {
       const files = [
         file([
           call("merge", 1, { tool: "Bash", tried: ["merge"] }),
@@ -631,37 +638,40 @@ describe("규칙 위반", () => {
     );
   const files = [file([call("a", 1), call("b", 2, { branch: "feature/b" })])];
 
-  describe("그날의 어김 둘과, 어김이 아닌 판정과 다른 날의 어김이 섞인 경우", () => {
-    const judgments = [
-      judged(9, { rule: "later-rule", stage: "계획" }),
-      judged(5),
-      judged(6, { result: "지킴" }),
-      judged(6, { result: "해당없음" }),
-      judged(6, { result: "모름" }),
-      judged(-5),
-      judged(24 * 60),
-    ];
+  context(
+    "그날의 어김 둘과, 어김이 아닌 판정과 다른 날의 어김이 섞인 경우",
+    () => {
+      const judgments = [
+        judged(9, { rule: "later-rule", stage: "계획" }),
+        judged(5),
+        judged(6, { result: "지킴" }),
+        judged(6, { result: "해당없음" }),
+        judged(6, { result: "모름" }),
+        judged(-5),
+        judged(24 * 60),
+      ];
 
-    test("그날의 어김만 때의 차례로, 브랜치의 작업에 붙여 낸다", () => {
-      expect(violationsOf(judgments, files)).toEqual([
-        ["b:feature/a", "implement", iso(5), "sample-rule"],
-        ["b:feature/a", "plan", iso(9), "later-rule"],
-      ]);
-    });
+      it("그날의 어김만 때의 차례로, 브랜치의 작업에 붙여 낸다", () => {
+        expect(violationsOf(judgments, files)).toEqual([
+          ["b:feature/a", "implement", iso(5), "sample-rule"],
+          ["b:feature/a", "plan", iso(9), "later-rule"],
+        ]);
+      });
 
-    test("그 작업만 어긋났다고 하고, 훅 막음에는 더하지 않는다", () => {
-      const { works, actions } = build(files, { judgments });
+      it("그 작업만 어긋났다고 하고, 훅 막음에는 더하지 않는다", () => {
+        const { works, actions } = build(files, { judgments });
 
-      expect(works.map(({ key, drifted }) => [key, drifted])).toEqual([
-        ["b:feature/a", true],
-        ["b:feature/b", false],
-      ]);
-      expect(actions.flatMap(({ blocks }) => blocks)).toEqual([]);
-    });
-  });
+        expect(works.map(({ key, drifted }) => [key, drifted])).toEqual([
+          ["b:feature/a", true],
+          ["b:feature/b", false],
+        ]);
+        expect(actions.flatMap(({ blocks }) => blocks)).toEqual([]);
+      });
+    },
+  );
 
-  describe("한 번 부른 판정에서 같은 규칙의 어김이 두 자리에 난 경우", () => {
-    test("하나로 내고, 뒤의 판정에서 지켰어도 남긴다", () => {
+  context("한 번 부른 판정에서 같은 규칙의 어김이 두 자리에 난 경우", () => {
+    it("하나로 내고, 뒤의 판정에서 지켰어도 남긴다", () => {
       const twice = [
         judged(5, { call: "same" }),
         judged(5, { call: "same" }),
@@ -672,24 +682,27 @@ describe("규칙 위반", () => {
     });
   });
 
-  describe("트랙을 아는 브랜치와 그 브랜치에서 갈라진 브랜치의 판정인 경우", () => {
-    test("트랙의 작업에 붙인다", () => {
-      const over = {
-        hookLines: [hookLine("a", 1, { track: "sample-track" })],
-      };
+  context(
+    "트랙을 아는 브랜치와 그 브랜치에서 갈라진 브랜치의 판정인 경우",
+    () => {
+      it("트랙의 작업에 붙인다", () => {
+        const over = {
+          hookLines: [hookLine("a", 1, { track: "sample-track" })],
+        };
 
-      expect(
-        violationsOf(
-          [judged(5), judged(6, { branch: "feature/a--part" })],
-          files,
-          over,
-        ).map(([work]) => work),
-      ).toEqual(["t:sample-track", "t:sample-track"]);
-    });
-  });
+        expect(
+          violationsOf(
+            [judged(5), judged(6, { branch: "feature/a--part" })],
+            files,
+            over,
+          ).map(([work]) => work),
+        ).toEqual(["t:sample-track", "t:sample-track"]);
+      });
+    },
+  );
 
-  describe("브랜치가 없거나 기준 브랜치인 경우", () => {
-    test("그 세션이 판정 앞에 마지막으로 한 행동의 작업에 붙인다", () => {
+  context("브랜치가 없거나 기준 브랜치인 경우", () => {
+    it("그 세션이 판정 앞에 마지막으로 한 행동의 작업에 붙인다", () => {
       const judgments = [
         judged(1.5, { branch: null }),
         judged(5, { branch: "main" }),
@@ -706,8 +719,8 @@ describe("규칙 위반", () => {
     });
   });
 
-  describe("이름이 비슷할 뿐인 브랜치이거나, 작업이 그날에 없는 경우", () => {
-    test("작업을 비워 낸다", () => {
+  context("이름이 비슷할 뿐인 브랜치이거나, 작업이 그날에 없는 경우", () => {
+    it("작업을 비워 낸다", () => {
       const other = [
         file([
           call("old", -30, { branch: "feature/old" }),
@@ -730,8 +743,8 @@ describe("규칙 위반", () => {
 });
 
 describe("읽지 못한 에이전트 기록", () => {
-  describe("맡긴 에이전트 둘 가운데 하나를 읽지 못한 경우", () => {
-    test("읽은 행동은 내고, 못 읽은 수를 그날과 맡긴 작업에 적는다", () => {
+  context("맡긴 에이전트 둘 가운데 하나를 읽지 못한 경우", () => {
+    it("읽은 행동은 내고, 못 읽은 수를 그날과 맡긴 작업에 적는다", () => {
       const day = build([
         file([
           call("a", 1, { branch: "feature/other" }),
@@ -752,8 +765,8 @@ describe("읽지 못한 에이전트 기록", () => {
     });
   });
 
-  describe("맡긴 행동을 모르거나, 그날 일하지 않은 세션의 것인 경우", () => {
-    test("그날 일한 세션의 것만 그 세션의 첫 작업에 적는다", () => {
+  context("맡긴 행동을 모르거나, 그날 일하지 않은 세션의 것인 경우", () => {
+    it("그날 일한 세션의 것만 그 세션의 첫 작업에 적는다", () => {
       const day = build([
         file([call("a", 1), call("b", 2, { branch: "feature/b" })]),
         helper("helper-1", null, null),

@@ -1,9 +1,10 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { copiedToolUse, toolResult, toolUse } from "../fixtures/records.ts";
 import { readActionSource } from "./action-source.ts";
+import { context } from "./test/bdd.ts";
 
 const CALL = "toolu_source";
 
@@ -26,7 +27,7 @@ afterEach(() => {
 });
 
 describe("행동 하나의 원문", () => {
-  test("그 행동의 원문만 내고 앞뒤 행동과 도구의 결과는 싣지 않는다", async () => {
+  it("그 행동의 원문만 내고 앞뒤 행동과 도구의 결과는 싣지 않는다", async () => {
     const source = await read([
       toolUse({ call: "toolu_before", input: { command: "echo before" } }),
       toolUse({ call: CALL, input: { command: "echo own" } }),
@@ -41,7 +42,7 @@ describe("행동 하나의 원문", () => {
     });
   });
 
-  test("파일 고치기는 고치기 전과 고친 뒤를 저마다 8,000자에서 자른다", async () => {
+  it("파일 고치기는 고치기 전과 고친 뒤를 저마다 8,000자에서 자른다", async () => {
     const source = await read([
       toolUse({
         call: CALL,
@@ -66,8 +67,8 @@ describe("행동 하나의 원문", () => {
     });
   });
 
-  describe("그 행동이 파일에 없거나 파일이 없는 경우", () => {
-    test("읽지 못했다고 낸다", async () => {
+  context("그 행동이 파일에 없거나 파일이 없는 경우", () => {
+    it("읽지 못했다고 낸다", async () => {
       expect(await read([toolUse({ call: "toolu_other" })])).toBe("unreadable");
       expect(await readActionSource(join(dir, "gone.jsonl"), CALL)).toBe(
         "unreadable",

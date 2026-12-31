@@ -1,8 +1,9 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, it } from "bun:test";
 import { factsOf } from "../../fixtures/session-facts.ts";
 import type { RuleRow } from "../contract.ts";
 import type { HookLine, HookOutcome } from "../sources/hook-log.ts";
 import type { Deny } from "../sources/rule-log.ts";
+import { context } from "../test/bdd.ts";
 import {
   blockedByRepo,
   buildHookRows,
@@ -82,47 +83,50 @@ const rowOf = (rows: RuleRow[], id: string) =>
   rows.find((row) => row.kind === "hook" && row.id === id);
 
 describe("훅의 줄 만들기", () => {
-  describe("한 훅이 대상을 열 번 보고 두 번 막았고 건너뛴 줄 다섯과 시험 줄 하나가 섞인 경우", () => {
-    test("돈 횟수 10과 막은 횟수 2와 건너뛴 수 5를 낸다", () => {
-      const { rows } = build({
-        denies: [deny(), deny({ session: "sess-0002" })],
-        hookLines: [
-          ...hookLines(6, "passed"),
-          ...hookLines(1, "asked"),
-          ...hookLines(1, "noticed"),
-          ...hookLines(2, "blocked"),
-          ...hookLines(5, "skipped"),
-          ...hookLines(3, "unseen"),
-          ...hookLines(1, "passed", { session: null, test: true }),
-        ],
+  context(
+    "한 훅이 대상을 열 번 보고 두 번 막았고 건너뛴 줄 다섯과 시험 줄 하나가 섞인 경우",
+    () => {
+      it("돈 횟수 10과 막은 횟수 2와 건너뛴 수 5를 낸다", () => {
+        const { rows } = build({
+          denies: [deny(), deny({ session: "sess-0002" })],
+          hookLines: [
+            ...hookLines(6, "passed"),
+            ...hookLines(1, "asked"),
+            ...hookLines(1, "noticed"),
+            ...hookLines(2, "blocked"),
+            ...hookLines(5, "skipped"),
+            ...hookLines(3, "unseen"),
+            ...hookLines(1, "passed", { session: null, test: true }),
+          ],
+        });
+
+        expect(rows).toEqual([
+          {
+            kind: "hook",
+            id: "sample-guard",
+            strength: null,
+            status: "again-across-sessions",
+            reason: { key: "again-across-sessions", n: 2 },
+            blocked: { value: 2 },
+            againInSession: { value: 0 },
+            sessions: { value: 2 },
+            ran: { value: 10 },
+            skipped: { value: 5 },
+            unseen: { value: 3 },
+            blockedRate: { part: 2, whole: 10 },
+            judgments: null,
+            violationRate: null,
+            noSession: 0,
+            daily: [{ day: "2026-12-01", blocked: 2 }],
+            test: { blocked: 0, judged: 0 },
+          },
+        ]);
       });
+    },
+  );
 
-      expect(rows).toEqual([
-        {
-          kind: "hook",
-          id: "sample-guard",
-          strength: null,
-          status: "again-across-sessions",
-          reason: { key: "again-across-sessions", n: 2 },
-          blocked: { value: 2 },
-          againInSession: { value: 0 },
-          sessions: { value: 2 },
-          ran: { value: 10 },
-          skipped: { value: 5 },
-          unseen: { value: 3 },
-          blockedRate: { part: 2, whole: 10 },
-          judgments: null,
-          violationRate: null,
-          noSession: 0,
-          daily: [{ day: "2026-12-01", blocked: 2 }],
-          test: { blocked: 0, judged: 0 },
-        },
-      ]);
-    });
-  });
-
-  describe("훅 기록에 그 훅의 줄이 없는 경우", () => {
-    test("돈 횟수와 비율을 0이 아니라 기록 없음으로 낸다", () => {
+  context("훅 기록에 그 훅의 줄이 없는 경우", () => {
+    it("돈 횟수와 비율을 0이 아니라 기록 없음으로 낸다", () => {
       const { rows } = build({ denies: [deny()] });
 
       expect(rowOf(rows, "sample-guard")).toMatchObject({
@@ -135,8 +139,8 @@ describe("훅의 줄 만들기", () => {
     });
   });
 
-  describe("규칙 기록에서 읽은 줄이 하나도 없는 경우", () => {
-    test("막은 횟수를 기록 없음으로 내고 한 번도 안 걸렸다고 하지 않는다", () => {
+  context("규칙 기록에서 읽은 줄이 하나도 없는 경우", () => {
+    it("막은 횟수를 기록 없음으로 내고 한 번도 안 걸렸다고 하지 않는다", () => {
       const { rows } = build({
         hookLines: hookLines(3, "passed"),
         hasRuleLog: false,
@@ -154,24 +158,27 @@ describe("훅의 줄 만들기", () => {
   });
 
   describe("거절 줄을 훅에 잇기", () => {
-    describe("한 줄은 훅 이름 키로, 다른 줄은 규칙 값으로 같은 훅을 가리키는 경우", () => {
-      test("훅 한 줄에 막은 횟수 2를 내고 훅 모름 줄은 없다", () => {
-        const { rows } = build({
-          denies: [
-            deny({ rule: "sample-pattern-id", hook: "sample-guard" }),
-            deny({ rule: "sample-guard", hook: null }),
-          ],
+    context(
+      "한 줄은 훅 이름 키로, 다른 줄은 규칙 값으로 같은 훅을 가리키는 경우",
+      () => {
+        it("훅 한 줄에 막은 횟수 2를 내고 훅 모름 줄은 없다", () => {
+          const { rows } = build({
+            denies: [
+              deny({ rule: "sample-pattern-id", hook: "sample-guard" }),
+              deny({ rule: "sample-guard", hook: null }),
+            ],
+          });
+
+          expect(rows.map(({ kind, id }) => [kind, id])).toEqual([
+            ["hook", "sample-guard"],
+          ]);
+          expect(rows[0]?.blocked).toEqual({ value: 2 });
         });
+      },
+    );
 
-        expect(rows.map(({ kind, id }) => [kind, id])).toEqual([
-          ["hook", "sample-guard"],
-        ]);
-        expect(rows[0]?.blocked).toEqual({ value: 2 });
-      });
-    });
-
-    describe("훅 이름 키가 없고 규칙 값에 훅 이름과 상세가 같이 든 경우", () => {
-      test("빗금 앞의 이름으로 잇는다", () => {
+    context("훅 이름 키가 없고 규칙 값에 훅 이름과 상세가 같이 든 경우", () => {
+      it("빗금 앞의 이름으로 잇는다", () => {
         const { rows } = build({
           denies: [
             deny({ rule: "other-guard/pattern-a", hook: null }),
@@ -183,8 +190,8 @@ describe("훅의 줄 만들기", () => {
       });
     });
 
-    describe("규칙 값이 훅 기록에만 나온 훅 이름인 경우", () => {
-      test("그 훅에 잇는다", () => {
+    context("규칙 값이 훅 기록에만 나온 훅 이름인 경우", () => {
+      it("그 훅에 잇는다", () => {
         const { rows } = build({
           denies: [deny({ rule: "sample-guard", hook: null })],
           hookLines: hookLines(1, "blocked"),
@@ -195,8 +202,8 @@ describe("훅의 줄 만들기", () => {
       });
     });
 
-    describe("어느 훅의 것인지 알 수 없는 거절 줄이 둘인 경우", () => {
-      test("훅 모름 한 줄에 막은 횟수만 낸다", () => {
+    context("어느 훅의 것인지 알 수 없는 거절 줄이 둘인 경우", () => {
+      it("훅 모름 한 줄에 막은 횟수만 낸다", () => {
         const { rows } = build({
           denies: [
             deny({ rule: "pattern-id-a", hook: null }),
@@ -228,8 +235,8 @@ describe("훅의 줄 만들기", () => {
       });
     });
 
-    describe("플러그인의 것이 아닌 훅이 막은 줄인 경우", () => {
-      test("어느 줄에도 세지 않는다", () => {
+    context("플러그인의 것이 아닌 훅이 막은 줄인 경우", () => {
+      it("어느 줄에도 세지 않는다", () => {
         const project = deny({ origin: "project", hook: "project-hook" });
         const { rows } = build({ denies: [project] });
 
@@ -242,64 +249,70 @@ describe("훅의 줄 만들기", () => {
   });
 
   describe("막힘을 세기", () => {
-    describe("한 세션에서 다른 메시지로 상세가 다르게 두 번, 다른 세션에서 한 번 막은 경우", () => {
-      test("다시 막힌 횟수 1과 막힌 세션 수 2를 따로 낸다", () => {
-        const { rows } = build({
-          denies: [
-            deny({ call: "a" }),
-            deny({ call: "b", rule: "sample-guard/pattern-b" }),
-            deny({ call: "c", session: "sess-0002" }),
-          ],
-          sessions: factsOf({
-            "sess-0001": {
-              messages: [
-                ["a", "msg-1"],
-                ["b", "msg-2"],
-              ],
-            },
-            "sess-0002": { messages: [["c", "msg-3"]] },
-          }),
-        });
+    context(
+      "한 세션에서 다른 메시지로 상세가 다르게 두 번, 다른 세션에서 한 번 막은 경우",
+      () => {
+        it("다시 막힌 횟수 1과 막힌 세션 수 2를 따로 낸다", () => {
+          const { rows } = build({
+            denies: [
+              deny({ call: "a" }),
+              deny({ call: "b", rule: "sample-guard/pattern-b" }),
+              deny({ call: "c", session: "sess-0002" }),
+            ],
+            sessions: factsOf({
+              "sess-0001": {
+                messages: [
+                  ["a", "msg-1"],
+                  ["b", "msg-2"],
+                ],
+              },
+              "sess-0002": { messages: [["c", "msg-3"]] },
+            }),
+          });
 
-        expect(rowOf(rows, "sample-guard")).toMatchObject({
-          blocked: { value: 3 },
-          againInSession: { value: 1 },
-          sessions: { value: 2 },
+          expect(rowOf(rows, "sample-guard")).toMatchObject({
+            blocked: { value: 3 },
+            againInSession: { value: 1 },
+            sessions: { value: 2 },
+          });
         });
-      });
-    });
+      },
+    );
 
-    describe("한 메시지에서 셋이 같이 막히고 메시지를 모르는 줄이 둘 있는 경우", () => {
-      test("같이 막힌 셋은 한 번으로, 모르는 줄은 줄마다 한 번으로 센다", () => {
-        const { rows } = build({
-          denies: [
-            deny({ call: "a" }),
-            deny({ call: "b", rule: "sample-guard/pattern-b" }),
-            deny({ call: "c" }),
-            deny({ call: null }),
-            deny({ call: "not-in-session" }),
-          ],
-          sessions: factsOf({
-            "sess-0001": {
-              messages: [
-                ["a", "msg-1"],
-                ["b", "msg-1"],
-                ["c", "msg-1"],
-              ],
-            },
-          }),
+    context(
+      "한 메시지에서 셋이 같이 막히고 메시지를 모르는 줄이 둘 있는 경우",
+      () => {
+        it("같이 막힌 셋은 한 번으로, 모르는 줄은 줄마다 한 번으로 센다", () => {
+          const { rows } = build({
+            denies: [
+              deny({ call: "a" }),
+              deny({ call: "b", rule: "sample-guard/pattern-b" }),
+              deny({ call: "c" }),
+              deny({ call: null }),
+              deny({ call: "not-in-session" }),
+            ],
+            sessions: factsOf({
+              "sess-0001": {
+                messages: [
+                  ["a", "msg-1"],
+                  ["b", "msg-1"],
+                  ["c", "msg-1"],
+                ],
+              },
+            }),
+          });
+
+          expect(rowOf(rows, "sample-guard")).toMatchObject({
+            blocked: { value: 3 },
+            againInSession: { value: 2 },
+            sessions: { value: 1 },
+          });
         });
+      },
+    );
 
-        expect(rowOf(rows, "sample-guard")).toMatchObject({
-          blocked: { value: 3 },
-          againInSession: { value: 2 },
-          sessions: { value: 1 },
-        });
-      });
-    });
-
-    describe("세션 칸이 없는 거절 줄이 있는 경우", () => {
-      test("막은 횟수에는 넣고 세션으로 세는 수에는 넣지 않는다", () => {
+    context("세션 칸이 없는 거절 줄이 있는 경우", () => {
+      it("막은 횟수에는 넣고 세션으로 세는 수에는 넣지 않는다", () => {
         const { rows } = build({
           denies: [deny(), deny({ session: null }), deny({ session: null })],
         });
@@ -315,8 +328,8 @@ describe("훅의 줄 만들기", () => {
   });
 
   describe("시험 가르기", () => {
-    describe("임시 폴더에서 시작한 세션의 거절 줄이 섞인 경우", () => {
-      test("시험으로 따로 세고 기본 수에 넣지 않는다", () => {
+    context("임시 폴더에서 시작한 세션의 거절 줄이 섞인 경우", () => {
+      it("시험으로 따로 세고 기본 수에 넣지 않는다", () => {
         const { rows, undividedLines } = build({
           denies: [
             deny(),
@@ -336,49 +349,55 @@ describe("훅의 줄 만들기", () => {
       });
     });
 
-    describe("세션 기록이 없어 시험인지 가리지 못하는 거절 줄이 있는 경우", () => {
-      test("기본 수에 넣고 가리지 못한 줄로 센다", () => {
-        const { rows, undividedLines } = build({
-          denies: [
-            deny(),
-            deny({ session: "sess-gone" }),
-            deny({ session: null }),
-          ],
-        });
+    context(
+      "세션 기록이 없어 시험인지 가리지 못하는 거절 줄이 있는 경우",
+      () => {
+        it("기본 수에 넣고 가리지 못한 줄로 센다", () => {
+          const { rows, undividedLines } = build({
+            denies: [
+              deny(),
+              deny({ session: "sess-gone" }),
+              deny({ session: null }),
+            ],
+          });
 
-        expect(rowOf(rows, "sample-guard")?.blocked).toEqual({ value: 3 });
-        expect(undividedLines).toBe(2);
-      });
-    });
+          expect(rowOf(rows, "sample-guard")?.blocked).toEqual({ value: 3 });
+          expect(undividedLines).toBe(2);
+        });
+      },
+    );
   });
 
   describe("목록에 넣지 않는 훅", () => {
-    describe("기록만 남기는 훅과 호출을 보지 않는 훅과 호출을 막는 훅의 줄이 있는 경우", () => {
-      test("막는 훅만 줄로 내고 나머지는 이름과 줄 수를 따로 낸다", () => {
-        const { rows, offListHooks } = build({
-          hookLines: [
-            ...hookLines(2, "passed", { hook: "rule-log-observe" }),
-            ...hookLines(1, "passed", {
-              hook: "rule-log-observe",
-              session: null,
-              test: true,
-            }),
-            ...hookLines(3, "passed", { hook: "auto-format" }),
-            ...hookLines(4, "passed"),
-          ],
+    context(
+      "기록만 남기는 훅과 호출을 보지 않는 훅과 호출을 막는 훅의 줄이 있는 경우",
+      () => {
+        it("막는 훅만 줄로 내고 나머지는 이름과 줄 수를 따로 낸다", () => {
+          const { rows, offListHooks } = build({
+            hookLines: [
+              ...hookLines(2, "passed", { hook: "rule-log-observe" }),
+              ...hookLines(1, "passed", {
+                hook: "rule-log-observe",
+                session: null,
+                test: true,
+              }),
+              ...hookLines(3, "passed", { hook: "auto-format" }),
+              ...hookLines(4, "passed"),
+            ],
+          });
+
+          expect(rows.map(({ id }) => id)).toEqual(["sample-guard"]);
+          expect(rows[0]?.ran).toEqual({ value: 4 });
+          expect(offListHooks).toEqual([
+            { name: "auto-format", lines: 3, inTable: true },
+            { name: "rule-log-observe", lines: 2, inTable: true },
+          ]);
         });
+      },
+    );
 
-        expect(rows.map(({ id }) => id)).toEqual(["sample-guard"]);
-        expect(rows[0]?.ran).toEqual({ value: 4 });
-        expect(offListHooks).toEqual([
-          { name: "auto-format", lines: 3, inTable: true },
-          { name: "rule-log-observe", lines: 2, inTable: true },
-        ]);
-      });
-    });
-
-    describe("표에 없지만 기록만 남기는 훅의 이름 꼴인 경우", () => {
-      test("표에 없는 이름이라는 표시를 붙여 따로 낸다", () => {
+    context("표에 없지만 기록만 남기는 훅의 이름 꼴인 경우", () => {
+      it("표에 없는 이름이라는 표시를 붙여 따로 낸다", () => {
         const { rows, offListHooks } = build({
           hookLines: hookLines(1, "unseen", { hook: "rule-log-brand-new" }),
         });
@@ -390,8 +409,8 @@ describe("훅의 줄 만들기", () => {
       });
     });
 
-    describe("표에 있는 훅이 막았다는 거절 줄이 있는 경우", () => {
-      test("빼지 않고 여느 훅처럼 한 줄로 낸다", () => {
+    context("표에 있는 훅이 막았다는 거절 줄이 있는 경우", () => {
+      it("빼지 않고 여느 훅처럼 한 줄로 낸다", () => {
         const { rows, offListHooks } = build({
           denies: [deny({ rule: "auto-format", hook: "auto-format" })],
           hookLines: hookLines(1, "blocked", { hook: "auto-format" }),
@@ -466,8 +485,8 @@ describe("훅의 줄 만들기", () => {
     ];
 
     for (const { when, input, status, reason } of cases) {
-      describe(when, () => {
-        test(`${String(status)} 갈래로 낸다`, () => {
+      context(when, () => {
+        it(`${String(status)} 갈래로 낸다`, () => {
           const { rows } = build(input);
 
           expect(rowOf(rows, "sample-guard")).toMatchObject({ status, reason });
@@ -482,8 +501,8 @@ describe("날마다의 막은 수", () => {
   const at = (day: number, hour: number) =>
     new Date(2026, 11, day, hour).getTime();
 
-  describe("거절 기록이 사흘 전에 시작한 경우", () => {
-    test("기록의 첫날부터 오늘까지 막음이 없는 날을 0으로 채운다", () => {
+  context("거절 기록이 사흘 전에 시작한 경우", () => {
+    it("기록의 첫날부터 오늘까지 막음이 없는 날을 0으로 채운다", () => {
       expect(
         dailyBlocked({
           blockedAt: [at(8, 0), at(8, 23), at(10, 1)],
@@ -499,8 +518,8 @@ describe("날마다의 막은 수", () => {
     });
   });
 
-  describe("거절 기록이 30일보다 앞에서 시작한 경우", () => {
-    test("오늘을 끝으로 30일만 낸다", () => {
+  context("거절 기록이 30일보다 앞에서 시작한 경우", () => {
+    it("오늘을 끝으로 30일만 낸다", () => {
       const daily = dailyBlocked({
         blockedAt: [
           new Date(2026, 10, 10, 12).getTime(),
@@ -516,16 +535,16 @@ describe("날마다의 막은 수", () => {
     });
   });
 
-  describe("거절 기록이 하나도 없는 경우", () => {
-    test("빈 배열을 낸다", () => {
+  context("거절 기록이 하나도 없는 경우", () => {
+    it("빈 배열을 낸다", () => {
       expect(
         dailyBlocked({ blockedAt: [], firstDenyMs: null, now: NOW }),
       ).toEqual([]);
     });
   });
 
-  describe("같이 막힌 호출과 시험으로 막힌 줄이 섞인 훅인 경우", () => {
-    test("같이 막힌 것은 한 번으로 세고 시험은 뺀다", () => {
+  context("같이 막힌 호출과 시험으로 막힌 줄이 섞인 훅인 경우", () => {
+    it("같이 막힌 것은 한 번으로 세고 시험은 뺀다", () => {
       const { rows } = build({
         denies: [
           deny({ call: "a", atMs: at(9, 10) }),
@@ -555,7 +574,7 @@ describe("날마다의 막은 수", () => {
 });
 
 describe("레포마다의 막은 수", () => {
-  test("한 메시지에서 같이 막힌 것은 한 번으로 세고 시험은 빼고 레포 이름의 차례로 낸다", () => {
+  it("한 메시지에서 같이 막힌 것은 한 번으로 세고 시험은 빼고 레포 이름의 차례로 낸다", () => {
     const counts = blockedByRepo({
       denies: [
         deny({ call: "a" }),

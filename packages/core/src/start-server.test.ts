@@ -1,5 +1,6 @@
-import { afterEach, describe, expect, spyOn, test } from "bun:test";
+import { afterEach, describe, expect, it, spyOn } from "bun:test";
 import { startServer } from "./start-server.ts";
+import { context } from "./test/bdd.ts";
 
 type Handle = Parameters<typeof startServer>[0]["handle"];
 
@@ -23,25 +24,25 @@ describe("startServer", () => {
     server = undefined;
   });
 
-  test("/health에 상태 ok로 답한다", async () => {
+  it("/health에 상태 ok로 답한다", async () => {
     const response = await ask("/health");
 
     expect(response.status).toBe(200);
     expect(await response.json()).toEqual({ status: "ok" });
   });
 
-  test("없는 경로에는 404로 답한다", async () => {
+  it("없는 경로에는 404로 답한다", async () => {
     const response = await ask("/missing");
 
     expect(response.status).toBe(404);
   });
 
-  test("이 컴퓨터에서만 접속할 수 있는 주소에 묶인다", () => {
+  it("이 컴퓨터에서만 접속할 수 있는 주소에 묶인다", () => {
     expect(start().hostname).toBe("127.0.0.1");
   });
 
-  describe("앱이 응답을 낸 경우", () => {
-    test("그 응답을 돌려준다", async () => {
+  context("앱이 응답을 낸 경우", () => {
+    it("그 응답을 돌려준다", async () => {
       start((request) =>
         Promise.resolve(Response.json({ path: new URL(request.url).pathname })),
       );
@@ -53,15 +54,15 @@ describe("startServer", () => {
     });
   });
 
-  test("앱이 맡지 않은 경로는 처음부터 있던 경로로 간다", async () => {
+  it("앱이 맡지 않은 경로는 처음부터 있던 경로로 간다", async () => {
     start(() => null);
 
     expect((await ask("/health")).status).toBe(200);
     expect((await ask("/missing")).status).toBe(404);
   });
 
-  describe("앱의 응답이 10초 넘게 걸리는 경우", () => {
-    test("연결을 끊지 않고 그 응답을 돌려준다", async () => {
+  context("앱의 응답이 10초 넘게 걸리는 경우", () => {
+    it("연결을 끊지 않고 그 응답을 돌려준다", async () => {
       start(async () => {
         await Bun.sleep(14_000);
 
@@ -74,8 +75,8 @@ describe("startServer", () => {
     }, 30_000);
   });
 
-  describe("앱이 예외를 던진 경우", () => {
-    test("500으로 답하고 예외의 글을 내보내지 않는다", async () => {
+  context("앱이 예외를 던진 경우", () => {
+    it("500으로 답하고 예외의 글을 내보내지 않는다", async () => {
       const log = spyOn(console, "error").mockImplementation(() => undefined);
       start(() => Promise.reject(new TypeError("secret-path")));
 
@@ -91,11 +92,11 @@ describe("startServer", () => {
   });
 
   describe("요청이 온 곳을 보기", () => {
-    test("출처 머리가 없는 요청은 받는다", async () => {
+    it("출처 머리가 없는 요청은 받는다", async () => {
       expect((await ask("/health")).status).toBe(200);
     });
 
-    test("서버 자신의 주소가 적힌 요청은 받고 다른 출처에 열어 주는 머리는 붙이지 않는다", async () => {
+    it("서버 자신의 주소가 적힌 요청은 받고 다른 출처에 열어 주는 머리는 붙이지 않는다", async () => {
       const { port } = start();
 
       for (const host of [`127.0.0.1:${port}`, `localhost:${port}`]) {
@@ -109,8 +110,8 @@ describe("startServer", () => {
       }
     });
 
-    describe("호스트 이름이 서버 자신의 주소가 아닌 경우", () => {
-      test("403으로 거절한다", async () => {
+    context("호스트 이름이 서버 자신의 주소가 아닌 경우", () => {
+      it("403으로 거절한다", async () => {
         const { port } = start();
         const response = await ask("/health", {
           Host: `rebound.example:${port}`,
@@ -121,8 +122,8 @@ describe("startServer", () => {
       });
     });
 
-    describe("출처가 서버 자신의 주소가 아닌 경우", () => {
-      test("403으로 거절한다", async () => {
+    context("출처가 서버 자신의 주소가 아닌 경우", () => {
+      it("403으로 거절한다", async () => {
         for (const origin of ["https://other.example", "null"]) {
           const response = await ask("/health", { Origin: origin });
 
@@ -132,8 +133,8 @@ describe("startServer", () => {
       });
     });
 
-    describe("출처의 포트만 다른 경우", () => {
-      test("403으로 거절한다", async () => {
+    context("출처의 포트만 다른 경우", () => {
+      it("403으로 거절한다", async () => {
         const { port } = start();
         const response = await ask("/health", {
           Origin: `http://127.0.0.1:${(port ?? 0) + 1}`,
@@ -143,7 +144,7 @@ describe("startServer", () => {
       });
     });
 
-    test("거절한 요청은 앱이 넘긴 경로까지 가지 않는다", async () => {
+    it("거절한 요청은 앱이 넘긴 경로까지 가지 않는다", async () => {
       const seen: string[] = [];
       start((request) => {
         seen.push(request.url);

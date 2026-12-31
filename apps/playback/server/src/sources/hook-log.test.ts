@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import {
   chmodSync,
   mkdirSync,
@@ -9,6 +9,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { hookLine, writeRecords } from "../../fixtures/records.ts";
+import { context } from "../test/bdd.ts";
 import {
   type HookLine,
   type HookOutcome,
@@ -97,8 +98,8 @@ describe("훅 기록 읽기", () => {
   };
 
   describe("줄의 칸", () => {
-    describe("일곱 칸인 옛 줄인 경우", () => {
-      test("상세 칸의 글을 담지 않고 없는 칸을 빈 값으로 읽으며, 깨진 줄이나 더 있는 줄로 세지 않는다", async () => {
+    context("일곱 칸인 옛 줄인 경우", () => {
+      it("상세 칸의 글을 담지 않고 없는 칸을 빈 값으로 읽으며, 깨진 줄이나 더 있는 줄로 세지 않는다", async () => {
         const log = await readLines([hookLine()]);
 
         expect(log.lines).toEqual([sampleLine]);
@@ -107,8 +108,8 @@ describe("훅 기록 읽기", () => {
       });
     });
 
-    describe("아는 열네 칸 뒤에 칸이 하나 더 있는 경우", () => {
-      test("아는 칸을 읽고 칸이 더 있는 줄의 수 1을 낸다", async () => {
+    context("아는 열네 칸 뒤에 칸이 하나 더 있는 경우", () => {
+      it("아는 칸을 읽고 칸이 더 있는 줄의 수 1을 낸다", async () => {
         const context = {
           call: "toolu_sample_0001",
           branch: "feature/a",
@@ -129,16 +130,16 @@ describe("훅 기록 읽기", () => {
       });
     });
 
-    describe("트랙 칸이 「모름」이고 나머지 새 칸이 빈 경우", () => {
-      test("모두 빈 값으로 읽는다", async () => {
+    context("트랙 칸이 「모름」이고 나머지 새 칸이 빈 경우", () => {
+      it("모두 빈 값으로 읽는다", async () => {
         const log = await readLines([hookLine({ track: "모름" })]);
 
         expect(log.lines).toEqual([sampleLine]);
       });
     });
 
-    describe("세션 칸이 없는 옛 줄이거나 세션 칸이 빈 경우", () => {
-      test("세션을 빈 값으로 읽고 깨진 줄로 세지 않는다", async () => {
+    context("세션 칸이 없는 옛 줄이거나 세션 칸이 빈 경우", () => {
+      it("세션을 빈 값으로 읽고 깨진 줄로 세지 않는다", async () => {
         const log = await readLines([
           hookLine({ session: undefined }),
           hookLine({ session: "" }),
@@ -151,8 +152,8 @@ describe("훅 기록 읽기", () => {
       });
     });
 
-    describe("세션 칸이 시험 표시인 경우", () => {
-      test("시험 줄로 가르고 세션은 빈 값으로 둔다", async () => {
+    context("세션 칸이 시험 표시인 경우", () => {
+      it("시험 줄로 가르고 세션은 빈 값으로 둔다", async () => {
         const log = await readLines([hookLine({ session: "test" })]);
 
         expect(log.lines).toEqual([
@@ -161,8 +162,8 @@ describe("훅 기록 읽기", () => {
       });
     });
 
-    describe("칸이 모자란 줄과 시각을 읽을 수 없는 줄이 섞인 경우", () => {
-      test("나머지를 읽고 건너뛴 수 2를 낸다", async () => {
+    context("칸이 모자란 줄과 시각을 읽을 수 없는 줄이 섞인 경우", () => {
+      it("나머지를 읽고 건너뛴 수 2를 낸다", async () => {
         const log = await readLines([
           hookLine(),
           "2026-12-01T10:00:00\tsample-repo\tsample-guard",
@@ -179,8 +180,8 @@ describe("훅 기록 읽기", () => {
     const outcomes = Object.keys(WORDS) as HookOutcome[];
 
     for (const outcome of outcomes) {
-      describe(`${outcome} 묶음의 낱말인 경우`, () => {
-        test("그 묶음으로 가른다", async () => {
+      context(`${outcome} 묶음의 낱말인 경우`, () => {
+        it("그 묶음으로 가른다", async () => {
           const words = WORDS[outcome];
           const log = await readLines(words.map((word) => hookLine({ word })));
 
@@ -191,8 +192,8 @@ describe("훅 기록 읽기", () => {
       });
     }
 
-    describe("표에 없는 낱말인 경우", () => {
-      test("못 본 줄로 가른다", async () => {
+    context("표에 없는 낱말인 경우", () => {
+      it("못 본 줄로 가른다", async () => {
         const log = await readLines([
           hookLine({ word: "unlisted" }),
           hookLine({ word: "passing" }),
@@ -208,8 +209,8 @@ describe("훅 기록 읽기", () => {
       });
     });
 
-    describe("건너뜀인데 상세 칸의 글이 오류 한 낱말인 경우", () => {
-      test("못 본 줄로 가른다", async () => {
+    context("건너뜀인데 상세 칸의 글이 오류 한 낱말인 경우", () => {
+      it("못 본 줄로 가른다", async () => {
         const log = await readLines([
           hookLine({ word: "skip", detail: "error" }),
         ]);
@@ -218,18 +219,21 @@ describe("훅 기록 읽기", () => {
       });
     });
 
-    describe("건너뜀이고 상세 칸의 글에 오류라는 낱말이 섞여 있기만 한 경우", () => {
-      test("건너뛴 줄로 가른다", async () => {
-        const log = await readLines([
-          hookLine({ word: "skip", detail: "no error pattern file" }),
-        ]);
+    context(
+      "건너뜀이고 상세 칸의 글에 오류라는 낱말이 섞여 있기만 한 경우",
+      () => {
+        it("건너뛴 줄로 가른다", async () => {
+          const log = await readLines([
+            hookLine({ word: "skip", detail: "no error pattern file" }),
+          ]);
 
-        expect(log.lines.map((line) => line.outcome)).toEqual(["skipped"]);
-      });
-    });
+          expect(log.lines.map((line) => line.outcome)).toEqual(["skipped"]);
+        });
+      },
+    );
 
-    describe("대상을 본 줄인지 묻는 경우", () => {
-      test("통과 · 막음 · 물음 · 알림만 대상을 본 줄이다", () => {
+    context("대상을 본 줄인지 묻는 경우", () => {
+      it("통과 · 막음 · 물음 · 알림만 대상을 본 줄이다", () => {
         const outcomesThatSaw = outcomes.filter((outcome) =>
           sawTarget(outcome),
         );
@@ -245,8 +249,8 @@ describe("훅 기록 읽기", () => {
   });
 
   describe("파일", () => {
-    describe("달마다 파일이 나뉘어 있고 다른 꼴의 파일이 섞인 경우", () => {
-      test("기록 파일만 이름 차례로 읽고 처음과 마지막 시각을 낸다", async () => {
+    context("달마다 파일이 나뉘어 있고 다른 꼴의 파일이 섞인 경우", () => {
+      it("기록 파일만 이름 차례로 읽고 처음과 마지막 시각을 낸다", async () => {
         const november = "2026-11-30T23:00:00";
         const december = "2026-12-02T08:00:00";
         const dirs = writeRecords(root, {
@@ -266,8 +270,8 @@ describe("훅 기록 읽기", () => {
       });
     });
 
-    describe("마지막 줄이 줄바꿈 없이 칸이 모자란 채 끊겨 있는 경우", () => {
-      test("쓰는 중인 줄로 보고 세지 않는다", async () => {
+    context("마지막 줄이 줄바꿈 없이 칸이 모자란 채 끊겨 있는 경우", () => {
+      it("쓰는 중인 줄로 보고 세지 않는다", async () => {
         const log = await readText(`${hookLine()}\n2026-12-01T10:00:01\tsam`);
 
         expect(log.lines).toHaveLength(1);
@@ -275,8 +279,8 @@ describe("훅 기록 읽기", () => {
       });
     });
 
-    describe("읽을 권한이 없는 파일 하나와 읽히는 파일 하나가 있는 경우", () => {
-      test("읽히는 파일의 줄을 읽고 못 읽은 파일의 수 1을 낸다", async () => {
+    context("읽을 권한이 없는 파일 하나와 읽히는 파일 하나가 있는 경우", () => {
+      it("읽히는 파일의 줄을 읽고 못 읽은 파일의 수 1을 낸다", async () => {
         const dir = rawDir();
         const locked = join(dir, "2026-11.tsv");
         writeFileSync(locked, `${hookLine()}\n`);
@@ -291,8 +295,8 @@ describe("훅 기록 읽기", () => {
       });
     });
 
-    describe("폴더가 없는 경우", () => {
-      test("예외 없이 빈 기록을 낸다", async () => {
+    context("폴더가 없는 경우", () => {
+      it("예외 없이 빈 기록을 낸다", async () => {
         const log = await readHookLog(join(root, "nowhere"));
 
         expect(log).toEqual({

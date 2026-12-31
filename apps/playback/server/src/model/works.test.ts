@@ -1,4 +1,5 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, it } from "bun:test";
+import { context } from "../test/bdd.ts";
 import { groupWorks } from "./works.ts";
 
 type Input = Parameters<typeof groupWorks>[0];
@@ -31,8 +32,8 @@ const keysOf = (calls: Call[], over: Partial<Input> = {}) =>
   Object.fromEntries(group(calls, over).workOf);
 
 describe("한 프로젝트의 행동", () => {
-  describe("트랙을 모르는 세션 둘이 같은 브랜치에서 일한 경우", () => {
-    test("맡긴 에이전트의 행동까지 작업 하나로 묶는다", () => {
+  context("트랙을 모르는 세션 둘이 같은 브랜치에서 일한 경우", () => {
+    it("맡긴 에이전트의 행동까지 작업 하나로 묶는다", () => {
       const { workOf, works } = group([
         call("a", 1),
         call("b", 2, { session: "sess-2" }),
@@ -55,8 +56,8 @@ describe("한 프로젝트의 행동", () => {
     });
   });
 
-  describe("맡긴 행동을 못 찾는 경우", () => {
-    test("그 행동의 브랜치로 묶는다", () => {
+  context("맡긴 행동을 못 찾는 경우", () => {
+    it("그 행동의 브랜치로 묶는다", () => {
       expect(
         keysOf([
           call("a", 1, { delegated: { by: null } }),
@@ -66,8 +67,8 @@ describe("한 프로젝트의 행동", () => {
     });
   });
 
-  describe("트랙이 같고 브랜치가 다른 세션 둘인 경우", () => {
-    test("작업 하나로 묶는다", () => {
+  context("트랙이 같고 브랜치가 다른 세션 둘인 경우", () => {
+    it("작업 하나로 묶는다", () => {
       expect(
         keysOf(
           [call("a", 1), call("b", 2, { session: "sess-2", branch: "x" })],
@@ -82,8 +83,8 @@ describe("한 프로젝트의 행동", () => {
     });
   });
 
-  describe("트랙이 적히지 않은 행동이 섞인 경우", () => {
-    test("같은 세션의 같은 브랜치에서 가까운 앞의 트랙을 쓰고, 앞이 없으면 뒤의 것을 쓴다", () => {
+  context("트랙이 적히지 않은 행동이 섞인 경우", () => {
+    it("같은 세션의 같은 브랜치에서 가까운 앞의 트랙을 쓰고, 앞이 없으면 뒤의 것을 쓴다", () => {
       expect(
         keysOf(
           [
@@ -114,8 +115,8 @@ describe("한 프로젝트의 행동", () => {
     });
   });
 
-  describe("기준 브랜치에서 일한 세션 둘인 경우", () => {
-    test("세션마다 한 줄이고 세션이라고 표시한다", () => {
+  context("기준 브랜치에서 일한 세션 둘인 경우", () => {
+    it("세션마다 한 줄이고 세션이라고 표시한다", () => {
       const { works } = group([
         call("a", 1, { branch: "main" }),
         call("b", 2, { branch: "main", session: "sess-2" }),
@@ -135,8 +136,8 @@ describe("한 프로젝트의 행동", () => {
     });
   });
 
-  describe("브랜치를 모르거나 브랜치 없이 연 폴더인 경우", () => {
-    test("다른 세션과 합치지 않고 세션 번호를 이름으로 쓴다", () => {
+  context("브랜치를 모르거나 브랜치 없이 연 폴더인 경우", () => {
+    it("다른 세션과 합치지 않고 세션 번호를 이름으로 쓴다", () => {
       const { works } = group([
         call("a", 1, { branch: null }),
         call("b", 2, { branch: "HEAD", session: "sess-2" }),
@@ -151,8 +152,8 @@ describe("한 프로젝트의 행동", () => {
     });
   });
 
-  describe("갈라 나온 브랜치의 앞 이름이 기록에 있거나 없는 경우", () => {
-    test("있으면 그 작업에 넣고 없으면 따로 둔다", () => {
+  context("갈라 나온 브랜치의 앞 이름이 기록에 있거나 없는 경우", () => {
+    it("있으면 그 작업에 넣고 없으면 따로 둔다", () => {
       expect(
         keysOf([
           call("a-be", 1, { branch: "feature/a--be", session: "sess-2" }),
@@ -168,7 +169,7 @@ describe("한 프로젝트의 행동", () => {
       });
     });
 
-    test("앞 이름의 브랜치가 트랙의 작업이면 그 트랙에 넣는다", () => {
+    it("앞 이름의 브랜치가 트랙의 작업이면 그 트랙에 넣는다", () => {
       expect(
         keysOf(
           [
@@ -183,33 +184,36 @@ describe("한 프로젝트의 행동", () => {
     });
   });
 
-  describe("이름이 적힌 트랙과 이름이 없는 트랙과 트랙을 모르는 작업인 경우", () => {
-    test("차례로 이름 · 트랙 · 브랜치를 쓴다", () => {
-      const { works } = group(
-        [
-          call("a", 1, { branch: "x" }),
-          call("b", 2, { branch: "y" }),
-          call("c", 3, { branch: "z" }),
-        ],
-        {
-          trackOfCall: new Map([
-            ["a", "named"],
-            ["b", "nameless"],
-          ]),
-          titles: new Map([["named", "만든 이름"]]),
-        },
-      );
+  context(
+    "이름이 적힌 트랙과 이름이 없는 트랙과 트랙을 모르는 작업인 경우",
+    () => {
+      it("차례로 이름 · 트랙 · 브랜치를 쓴다", () => {
+        const { works } = group(
+          [
+            call("a", 1, { branch: "x" }),
+            call("b", 2, { branch: "y" }),
+            call("c", 3, { branch: "z" }),
+          ],
+          {
+            trackOfCall: new Map([
+              ["a", "named"],
+              ["b", "nameless"],
+            ]),
+            titles: new Map([["named", "만든 이름"]]),
+          },
+        );
 
-      expect(works.map(({ name, nameFrom }) => [name, nameFrom])).toEqual([
-        ["만든 이름", "title"],
-        ["nameless", "track"],
-        ["z", "branch"],
-      ]);
-    });
-  });
+        expect(works.map(({ name, nameFrom }) => [name, nameFrom])).toEqual([
+          ["만든 이름", "title"],
+          ["nameless", "track"],
+          ["z", "branch"],
+        ]);
+      });
+    },
+  );
 
-  describe("고른 날의 밖에도 행동이 있는 경우", () => {
-    test("그날의 작업만 내고 앞뒤로 이어지는지 알린다", () => {
+  context("고른 날의 밖에도 행동이 있는 경우", () => {
+    it("그날의 작업만 내고 앞뒤로 이어지는지 알린다", () => {
       const { works } = group(
         [
           call("a-1", 50),

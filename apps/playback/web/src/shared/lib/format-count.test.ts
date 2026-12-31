@@ -1,8 +1,8 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, it } from "vitest";
 import { formatCount } from "./format-count.ts";
 
 describe("수를 글로 쓰기", () => {
-  test.each([
+  it.each([
     [0, "0"],
     [999, "999"],
     [1204, "1,204"],

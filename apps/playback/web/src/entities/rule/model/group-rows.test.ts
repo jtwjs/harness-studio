@@ -1,4 +1,5 @@
-import { describe, expect, test } from "vitest";
+import { describe, expect, it } from "vitest";
+import { context } from "@/shared/test/bdd.ts";
 import {
   HOOK_ROW,
   RULE_ROW,
@@ -38,8 +39,8 @@ describe("상태가 여럿이고 훅과 문서 규칙이 섞인 목록", () => {
     UNKNOWN_HOOK_ROW,
   ]);
 
-  describe("상태로 묶은 경우", () => {
-    test("묶음이 받은 상태의 차례로 놓인다", () => {
+  context("상태로 묶은 경우", () => {
+    it("묶음이 받은 상태의 차례로 놓인다", () => {
       expect(groups.map(({ status }) => status)).toEqual([
         "again-in-session",
         "never-hit",
@@ -47,7 +48,7 @@ describe("상태가 여럿이고 훅과 문서 규칙이 섞인 목록", () => {
       ]);
     });
 
-    test("훅과 어긴 문서 규칙은 줄로 남고, 어김이 없는 문서 규칙은 접을 것에 든다", () => {
+    it("훅과 어긴 문서 규칙은 줄로 남고, 어김이 없는 문서 규칙은 접을 것에 든다", () => {
       expect(
         groups.map(({ rows, folded }) => ({
           rows: rows.map(({ id }) => id),
@@ -60,15 +61,15 @@ describe("상태가 여럿이고 훅과 문서 규칙이 섞인 목록", () => {
       ]);
     });
 
-    test("훅 미상은 어느 묶음에도 없고 따로 나온다", () => {
+    it("훅 미상은 어느 묶음에도 없고 따로 나온다", () => {
       expect(unknownHook).toEqual(UNKNOWN_HOOK_ROW);
     });
   });
 });
 
 describe("훅 미상이 없는 목록", () => {
-  describe("상태로 묶은 경우", () => {
-    test("훅 미상의 자리가 비어 있다", () => {
+  context("상태로 묶은 경우", () => {
+    it("훅 미상의 자리가 비어 있다", () => {
       expect(groupRows([AGAIN_HOOK]).unknownHook).toBeNull();
     });
   });

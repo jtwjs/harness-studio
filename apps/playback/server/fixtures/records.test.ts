@@ -1,4 +1,4 @@
-import { describe, expect, test } from "bun:test";
+import { describe, expect, it } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
@@ -65,7 +65,7 @@ describe.skipIf(definitions === null)(
   () => {
     const known = definitions as Definitions["records"];
 
-    test("규칙 기록의 줄은 그 종류에 있는 칸만 쓴다", () => {
+    it("규칙 기록의 줄은 그 종류에 있는 칸만 쓴다", () => {
       const lines = [
         denyLine(),
         judgeLine(),
@@ -82,7 +82,7 @@ describe.skipIf(definitions === null)(
       }
     });
 
-    test("작업 기록의 줄은 있는 칸과 종류만 쓴다", () => {
+    it("작업 기록의 줄은 있는 칸과 종류만 쓴다", () => {
       const { keys, values } = known["work-log"];
 
       for (const line of [trackLine(), stageLine()]) {
@@ -91,7 +91,7 @@ describe.skipIf(definitions === null)(
       }
     });
 
-    test("훅 기록의 줄은 칸의 차례가 같고, 결과 낱말의 묶음도 같다", async () => {
+    it("훅 기록의 줄은 칸의 차례가 같고, 결과 낱말의 묶음도 같다", async () => {
       const { columns, results } = known["hook-log"];
       const cells = hookLine({
         at: "t",
