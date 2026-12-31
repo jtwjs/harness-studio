@@ -80,8 +80,14 @@
     {
       "step": 12,
       "name": "parallel-and-running",
+      "status": "completed",
+      "summary": "테스트 ed976fb. 같이 부른 행동은 앞에서 갈라져 이어지고, 도는 작업을 처음 열면 「도는 중」 글까지 화면에 든다. 때가 달라 한 줄에 나란히 놓인 것은 선이 앞 네모에 가린다"
+    },
+    {
+      "step": 13,
+      "name": "judged-rules",
       "status": "pending",
-      "summary": "테스트 c2d50bf"
+      "summary": "테스트 770281e"
     }
   ]
 }
