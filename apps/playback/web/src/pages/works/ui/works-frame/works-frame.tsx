@@ -27,7 +27,7 @@ export const WorksFrame = ({
       tabIndex={-1}
       aria-label="작업의 목록"
       aria-busy={isLoading}
-      className="flex flex-col gap-4 outline-none"
+      className="flex min-h-0 flex-1 flex-col gap-4 pb-2 outline-none"
     >
       {isLoading ? <WorksSkeleton /> : children}
     </section>
@@ -53,7 +53,7 @@ const WorksSkeleton = () => (
     </div>
     <div className={CARD}>
       <div className="flex h-9 items-center px-4 text-label font-medium">
-        <span className="flex w-76 shrink-0 justify-between">
+        <span className="flex w-60 shrink-0 justify-between wide:w-76">
           <span>작업</span>
           <span>막힘</span>
         </span>
@@ -61,9 +61,9 @@ const WorksSkeleton = () => (
       {NAME_WIDTHS.map((width) => (
         <div
           key={width}
-          className="flex h-12 items-center gap-6 border-t border-line px-4"
+          className="flex h-12 items-center gap-4 border-t border-line px-4 wide:gap-6"
         >
-          <span className="flex w-76 shrink-0 items-center justify-between">
+          <span className="flex w-60 shrink-0 items-center justify-between wide:w-76">
             <Skeleton width={width} />
             <Skeleton width={24} />
           </span>

@@ -370,6 +370,24 @@
   );
 }
 
+/* 운영체제가 막대를 숨기는 설정이어도 보인다. 막대 8px과 오른쪽 틈 4px이다. */
+@utility steady-scrollbar {
+  &::-webkit-scrollbar {
+    width: 12px;
+  }
+
+  &::-webkit-scrollbar-track {
+    margin-block: 4px;
+  }
+
+  &::-webkit-scrollbar-thumb {
+    border-right: 4px solid transparent;
+    border-radius: 4px 8px 8px 4px / 4px;
+    background: var(--surface) padding-box;
+    box-shadow: inset 0 0 0 1px var(--line-control);
+  }
+}
+
 @utility focus-inset {
   &:focus-visible {
     outline-offset: -2px;

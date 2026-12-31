@@ -85,6 +85,7 @@ export const OpenedWorks = ({
           carriedWork={carriedWork}
           isRefreshing={isRefreshing}
           onDayOpen={openDay}
+          onWorkPick={(work) => replaceView(project.key, { ...search, work })}
         />
       </AsyncBoundary>
     </WorksShell>

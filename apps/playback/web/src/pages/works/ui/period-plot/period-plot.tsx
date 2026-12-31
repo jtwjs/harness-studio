@@ -7,9 +7,14 @@ import { Tooltip } from "@/shared/ui/tooltip";
 
 import { DEVICES, NO_RECORD } from "../../config/devices";
 import { barWords, rangeWords, unknownWorkWords } from "../../model/bar-words";
-import { hasNoRecord, type PeriodBar } from "../../model/period-bars";
-import { slotAxis, slotTicks } from "../../model/slot-axis";
-import { stackBars } from "../../model/stacked-bars";
+import { hasNoRecord, mostOf, type PeriodBar } from "../../model/period-bars";
+import {
+  comeSlots,
+  type SlotAxis,
+  slotAxis,
+  slotTicks,
+} from "../../model/slot-axis";
+import { BarStack } from "../bar-stack";
 import { DeviceCount } from "../device-count";
 
 const PLOT_Y = 72;
@@ -23,9 +28,7 @@ interface PeriodPlotProps {
 }
 
 export const PeriodPlot = ({ bars, days, readAt }: PeriodPlotProps) => {
-  const comeCount = bars.filter(
-    ({ startMs }) => startMs <= Date.parse(readAt),
-  ).length;
+  const comeCount = comeSlots(bars, readAt);
   const lastIndex = Math.max(comeCount - 1, 0);
   const [index, setIndex] = useState(lastIndex);
   const [isHovered, setIsHovered] = useState(false);
@@ -81,7 +84,7 @@ export const PeriodPlot = ({ bars, days, readAt }: PeriodPlotProps) => {
         onPointerMove={pointAt}
         onPointerLeave={() => setIsHovered(false)}
       >
-        {axis && width !== null && (
+        {axis && (
           <>
             {isReading && (
               <span
@@ -89,13 +92,7 @@ export const PeriodPlot = ({ bars, days, readAt }: PeriodPlotProps) => {
                 style={axis.columnOf(index)}
               />
             )}
-            <Bars
-              bars={bars}
-              days={days}
-              axis={axis}
-              width={width}
-              comeCount={comeCount}
-            />
+            <Bars bars={bars} days={days} axis={axis} comeCount={comeCount} />
             {bar && (
               <Tooltip
                 side="right"
@@ -133,30 +130,19 @@ export const PeriodPlot = ({ bars, days, readAt }: PeriodPlotProps) => {
 interface BarsProps {
   bars: PeriodBar[];
   days: PeriodDays;
-  axis: ReturnType<typeof slotAxis>;
-  width: number;
+  axis: SlotAxis;
   /** 이미 온 칸의 수다. */
   comeCount: number;
 }
 
-const Bars = ({ bars, days, axis, width, comeCount }: BarsProps) => {
-  const counts = bars.map(({ hook, rule }) => ({
-    hook: hook ?? 0,
-    rule: rule ?? 0,
-  }));
-  const heights = stackBars(counts, {
-    height: FLOOR_Y,
-    most: Math.max(...counts.map(({ hook, rule }) => hook + rule)),
-  });
+const Bars = ({ bars, days, axis, comeCount }: BarsProps) => {
   const unrecorded = bars.filter(hasNoRecord).length;
   const isAllUnrecorded = unrecorded === bars.length;
-  const recordedX = isAllUnrecorded ? width : axis.leftOf(unrecorded);
-  const comeX = comeCount === bars.length ? width : axis.leftOf(comeCount);
 
   return (
     <svg
       aria-hidden
-      width={width}
+      width={axis.width}
       height={PLOT_Y}
       shapeRendering="crispEdges"
       className="absolute inset-0"
@@ -170,45 +156,23 @@ const Bars = ({ bars, days, axis, width, comeCount }: BarsProps) => {
             className="stroke-line"
           />
         ))}
-      {heights.map(({ hook, rule }, index) => (
-        <g key={index}>
-          {rule > 0 && (
-            <rect
-              x={axis.leftOf(index)}
-              y={FLOOR_Y - rule}
-              width={axis.barX}
-              height={rule}
-              className="fill-device-rule"
-            />
-          )}
-          {hook > 0 && (
-            <rect
-              x={axis.leftOf(index)}
-              y={FLOOR_Y - rule - hook}
-              width={axis.barX}
-              height={hook}
-              className="fill-device-hook"
-            />
-          )}
-        </g>
-      ))}
-      {recordedX < comeX && (
-        <path
-          d={`M${recordedX} ${FLOOR_Y + 0.5}H${comeX}`}
-          className="stroke-ink"
-        />
-      )}
-      {comeX < width && !isAllUnrecorded && (
-        <path
-          d={`M${Math.max(comeX, recordedX)} ${FLOOR_Y + 0.5}H${width}`}
-          strokeDasharray="2 3"
-          className="stroke-base-future"
-        />
-      )}
+      <BarStack
+        bars={bars}
+        axis={axis}
+        floorY={FLOOR_Y}
+        height={FLOOR_Y}
+        most={mostOf(bars)}
+        comeCount={comeCount}
+        floor="ink"
+      />
       {unrecorded > 0 && (
         <rect
           y={FLOOR_Y - NO_RECORD_Y}
-          width={isAllUnrecorded ? width : Math.max(recordedX - 2, 0)}
+          width={
+            isAllUnrecorded
+              ? axis.width
+              : Math.max(axis.leftOf(unrecorded) - 2, 0)
+          }
           height={NO_RECORD_Y}
           rx={2}
           className="fill-base-none"

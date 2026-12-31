@@ -67,6 +67,9 @@
 | `WorksFrame`([작업]의 본문 자리와 뼈대) | `Day-screen` | `pages/works/ui/works-frame/` |
 | `PeriodChart` · `PeriodPlot`(막히거나 위반한 때) | `Day-screen` | `pages/works/ui/period-chart/` · `pages/works/ui/period-plot/` |
 | `DeviceCount`(장치의 색과 수 한 줄) | `Day-screen` | `pages/works/ui/device-count/` |
+| `WorksTable`(하루의 `DayTable`과 여러 날의 `GroupTable`) | `Day-screen` | `pages/works/ui/works-table/` · `pages/works/ui/day-table/` · `pages/works/ui/group-table/` |
+| `WorkRow` · `BaseRow`(작업의 줄 · 기준 브랜치의 줄) | `Day-screen` | `pages/works/ui/work-row/` · `pages/works/ui/base-row/` |
+| `BarStack` · `RowPlot`(쌓은 막대와 바닥선 · 줄의 그림) | `Day-screen` | `pages/works/ui/bar-stack/` · `pages/works/ui/row-plot/` |
 | `RefetchNote`(받는 중 · 마지막으로 받은 때) | `Line-screen` · `Day-screen` | `widgets/app-shell/ui/refetch-note/` |
 
 ### 새 부품
@@ -77,7 +80,7 @@
 | --- | --- | --- | --- |
 | 작은 탭 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 종류 고르기 | | `Parts-light` · `Parts-dark` | 아직 없음 |
-| 시간 막대 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | [작업]의 위 그래프는 `PeriodPlot`. 표의 줄은 아직 없음 |
+| 시간 막대 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | [작업]은 `PeriodPlot`과 `RowPlot`. 다른 화면의 것은 아직 없음 |
 | 바닥선 아래 눈금 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 합친 막힘 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 비율(분수 · 막대 · 네모) | | `Parts-light` · `Parts-dark` | 아직 없음 |

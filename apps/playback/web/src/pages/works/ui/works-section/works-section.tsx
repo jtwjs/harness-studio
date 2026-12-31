@@ -10,6 +10,7 @@ import { hasNoRecord, periodBars } from "../../model/period-bars";
 import type { WorksSearch } from "../../model/works-search";
 import { PeriodChart } from "../period-chart";
 import { WorksFrame } from "../works-frame";
+import { WorksTable } from "../works-table";
 
 interface WorksSectionProps {
   project: Project;
@@ -22,6 +23,7 @@ interface WorksSectionProps {
   /** 기록이 바뀌어 저절로 다시 받는 중이다. 받는 중이라고 알리지 않는다. */
   isRefreshing: boolean;
   onDayOpen: (day: string) => void;
+  onWorkPick: (work: string) => void;
 }
 
 export const WorksSection = ({
@@ -32,6 +34,7 @@ export const WorksSection = ({
   carriedWork,
   isRefreshing,
   onDayOpen,
+  onWorkPick,
 }: WorksSectionProps) => {
   const query = useSuspenseQuery(dayQueries.period(project, days, day));
   const { works, base, unknownViolations, measured } = query.data;
@@ -68,6 +71,13 @@ export const WorksSection = ({
       )}
       {hasChart && (
         <PeriodChart bars={bars} days={days} readAt={measured.readAt} />
+      )}
+      {!isEmpty && (
+        <WorksTable
+          period={query.data}
+          selectedWork={search.work}
+          onWorkPick={onWorkPick}
+        />
       )}
       <RefetchNote {...note} />
     </WorksFrame>
