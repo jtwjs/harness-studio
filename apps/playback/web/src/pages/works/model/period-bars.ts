@@ -1,7 +1,10 @@
-import { countInSlots, type PeriodSlot, periodSlots } from "@/entities/day";
+import {
+  countInSlots,
+  type Device,
+  type PeriodSlot,
+  periodSlots,
+} from "@/entities/day";
 import type { PeriodResponse, PeriodWork } from "@/shared/api";
-
-import type { Device } from "../config/devices.ts";
 
 /** 기록이 시작되기 전이면 `null`이다. */
 export type DeviceCounts = Record<Device, number | null>;

@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import { DEVICE_WORDS } from "@/entities/day";
+import { DEVICE_WORDS, DeviceMark } from "@/entities/day";
 import type { PeriodDays } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { useRetryPlace } from "@/shared/model/retry-focus";
@@ -9,7 +9,6 @@ import { Skeleton } from "@/shared/ui/skeleton";
 import { DEVICES } from "../../config/devices";
 import { NAME_COLUMN, WIDE_NAME_COLUMN } from "../../config/name-column";
 import { SLOT_WORDS } from "../../model/bar-words";
-import { DeviceMark } from "../device-mark";
 
 const NAME_WIDTHS = [132, 152, 108, 72];
 const CARD = "rounded-lg border border-line bg-surface";

@@ -1,5 +1,6 @@
 export { dayQueries } from "./api/day-queries.ts";
 export {
+  type Device,
   DEVICE_WORDS,
   NO_COUNT_WORDS,
   STAGE_SOURCE_WORDS,
@@ -16,7 +17,6 @@ export {
   formatLength,
   formatMoment,
 } from "./model/format-time.ts";
-export { latestReadDay } from "./model/latest-read-day.ts";
 export {
   countInSlots,
   laterPeriod,
@@ -26,5 +26,8 @@ export {
   periodWords,
 } from "./model/period.ts";
 export { useChangeEvents } from "./model/use-change-events.ts";
+export { useLatestReadDay } from "./model/use-latest-read-day.ts";
 export { useOpenedDay } from "./model/use-opened-day.ts";
 export { type ToolKind, toolKindOf, toolWordOf } from "./model/tool-kind.ts";
+export { DeviceMark } from "./ui/device-mark";
+export { PeriodPicker } from "./ui/period-picker";

@@ -1,4 +1,4 @@
-import type { Device } from "../config/devices.ts";
+import type { Device } from "@/entities/day";
 
 const COUNT_Y = 3;
 /** 한 번뿐인 것도 이만큼은 보인다. */

@@ -1,9 +1,10 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-import { laterPeriod, movePeriod, periodWords } from "@/entities/day";
 import type { PeriodDays } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { IconButton } from "@/shared/ui/icon-button";
+
+import { laterPeriod, movePeriod, periodWords } from "../../model/period.ts";
 
 const LENGTHS: { days: PeriodDays; name: string }[] = [
   { days: 30, name: "30일" },

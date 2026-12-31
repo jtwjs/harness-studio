@@ -1,4 +1,4 @@
-import type { Device } from "../../config/devices";
+import type { Device } from "../../config/day-words.ts";
 
 const DEVICE_FILLS: Record<Device, string> = {
   hook: "fill-device-hook",
