@@ -3538,6 +3538,27 @@ describe("[작업]에서 기간을 고르는 화면", () => {
     });
   });
 
+  describe("기간을 줄여 고른 작업이 답에서 빠진 경우", () => {
+    test("주소에서 빼되, 주소가 틀렸다고 알리지 않는다", async () => {
+      server.use(
+        periodHandlers.period({
+          ...samplePeriod,
+          works: samplePeriod.works.slice(1),
+        }),
+      );
+      await openAt(`${WORKS}?days=7&day=${LAST_DAY}&work=work-list`);
+      await findWorks();
+      await pickPeriod("하루");
+
+      await waitFor(() => {
+        expect(searchValue("work")).toBeNull();
+      });
+      expect(await findWorks()).toBeDefined();
+      expect(await pickedPeriod()).toEqual(["하루"]);
+      expect(screen.queryByText(/기록에서 찾지 못했다/)).toBeNull();
+    });
+  });
+
   describe("답에 없는 작업과 꼴이 틀린 기간이 적힌 주소인 경우", () => {
     test("작업은 주소에서 빼고 알리며, 기간은 하루다", async () => {
       await openAt(`${WORKS}?days=3&day=${LAST_DAY}&work=no-such`);
@@ -3615,6 +3636,159 @@ describe("[작업]에서 기간을 고르는 화면", () => {
       ).toBeDefined();
       await pickPeriod("7일");
       expect(await findWorks()).toBeDefined();
+    });
+  });
+});
+
+describe("[작업]의 막히거나 위반한 때", () => {
+  const findPlot = () =>
+    screen.findByRole("slider", { name: "막히거나 위반한 때" });
+  const readAt = async (keys: string) => {
+    const plot = await findPlot();
+    act(() => plot.focus());
+    await userEvent.keyboard(keys);
+
+    return plot.getAttribute("aria-valuetext");
+  };
+  const totals = async () =>
+    (
+      await screen.findByRole("group", { name: "기간의 수" })
+    ).textContent.replaceAll(/\s/g, "");
+  const localIso = (text: string) => new Date(text).toISOString();
+  const recordedSince = (text: string) => ({
+    blocks: localIso(text),
+    violations: localIso(text),
+  });
+
+  describe("11시에 훅 막음 1번과 규칙 위반 16번이 있는 하루인 경우", () => {
+    test("작업과 기준 브랜치의 것을 더한 수를 보인다", async () => {
+      await openAt(WORKS);
+
+      expect(await totals()).toBe("훅막음10규칙위반16");
+      expect(screen.getByText("30분에 막대 하나")).toBeDefined();
+    });
+
+    test("막대에 올리면 때의 범위와 두 수가 풍선에 보인다", async () => {
+      await openAt(WORKS);
+      fireEvent.pointerMove(await findPlot(), {
+        clientX: (FLOOR_X / 48) * 22.5,
+        clientY: 20,
+      });
+
+      const words = plainText(await screen.findByRole("tooltip"));
+      expect(words).toContain("11:00–11:30");
+      expect(words).toContain("훅막음1");
+      expect(words).toContain("규칙위반16");
+    });
+
+    test("화살표로 칸을 옮기면 같은 것을 읽고 풍선을 연다", async () => {
+      await openAt(WORKS);
+
+      expect(await readAt("{Home}")).toBe(
+        "00:00 – 00:30 훅 막음 0 규칙 위반 0",
+      );
+      expect(await readAt(`{Home}${"{ArrowRight}".repeat(22)}`)).toBe(
+        "11:00 – 11:30 훅 막음 1 규칙 위반 16",
+      );
+      expect(plainText(await screen.findByRole("tooltip"))).toContain(
+        "11:00–11:30",
+      );
+      expect(await readAt("{ArrowLeft}")).toMatch(/^10:30 – 11:00 /);
+    });
+  });
+
+  describe("작업을 모르는 위반이 섞인 경우", () => {
+    test("수에 더하고, 풍선에 몇 번인지 따로 적는다", async () => {
+      server.use(
+        periodHandlers.period({
+          ...samplePeriod,
+          unknownViolations: [
+            {
+              stage: "plan",
+              at: localIso("2026-12-01T11:25:00"),
+              rule: "sample-rule-1",
+            },
+          ],
+        }),
+      );
+      await openAt(WORKS);
+
+      expect(await totals()).toBe("훅막음10규칙위반17");
+      expect(await readAt(`{Home}${"{ArrowRight}".repeat(22)}`)).toBe(
+        "11:00 – 11:30 훅 막음 1 규칙 위반 17 작업을 모르는 위반 1",
+      );
+    });
+  });
+
+  describe("7일의 셋째 날에 기록이 시작된 경우", () => {
+    test("그 앞의 칸은 0이 아니라 기록이 없다고 읽는다", async () => {
+      server.use(
+        periodHandlers.period({
+          ...samplePeriod,
+          days: 7,
+          recordedFrom: recordedSince("2026-11-27T00:00:00"),
+        }),
+      );
+      await openAt(`${WORKS}?days=7`);
+
+      expect(await readAt("{Home}")).toBe("11-25 00:00 – 01:00 기록 없음");
+      expect(await readAt(`{Home}${"{ArrowRight}".repeat(48)}`)).toBe(
+        "11-27 00:00 – 01:00 훅 막음 0 규칙 위반 0",
+      );
+      expect(await totals()).toBe("훅막음10규칙위반16");
+      expect(screen.getByText("한 시간에 막대 하나")).toBeDefined();
+    });
+  });
+
+  describe("30일을 고른 경우", () => {
+    test("하루에 막대 하나이고 날만 읽는다", async () => {
+      server.use(periodHandlers.period({ ...samplePeriod, days: 30 }));
+      await openAt(`${WORKS}?days=30`);
+
+      expect(await readAt("{End}")).toBe("12-01 훅 막음 10 규칙 위반 16");
+      expect(screen.getByText("하루에 막대 하나")).toBeDefined();
+    });
+  });
+
+  describe("고른 기간이 모두 기록 앞인 경우", () => {
+    test("수의 자리에 0이 아니라 「기록 없음」을 보인다", async () => {
+      server.use(
+        periodHandlers.period({
+          ...samplePeriod,
+          works: samplePeriod.works.map((work) => ({
+            ...work,
+            drifted: false,
+            runs: [],
+            violations: [],
+          })),
+          base: { ...samplePeriod.base, runs: [] },
+          recordedFrom: { blocks: null, violations: null },
+        }),
+      );
+      await openAt(WORKS);
+
+      expect(await totals()).toBe("훅막음기록없음규칙위반기록없음");
+    });
+  });
+
+  describe("막음의 기록만 있고 판정의 기록이 없는 경우", () => {
+    test("없는 쪽만 「기록 없음」이다", async () => {
+      server.use(
+        periodHandlers.period({
+          ...samplePeriod,
+          works: samplePeriod.works.map((work) => ({
+            ...work,
+            violations: [],
+          })),
+          recordedFrom: { ...samplePeriod.recordedFrom, violations: null },
+        }),
+      );
+      await openAt(WORKS);
+
+      expect(await totals()).toBe("훅막음10규칙위반기록없음");
+      expect(await readAt("{Home}")).toBe(
+        "00:00 – 00:30 훅 막음 0 규칙 위반 기록 없음",
+      );
     });
   });
 });

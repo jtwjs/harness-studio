@@ -1,5 +1,11 @@
 import { describe, expect, test } from "vitest";
-import { countInSlots, movePeriod, periodDays, periodSlots } from "./period.ts";
+import {
+  countInSlots,
+  laterPeriod,
+  movePeriod,
+  periodDays,
+  periodSlots,
+} from "./period.ts";
 
 const at = (text: string) => new Date(text).getTime();
 
@@ -30,6 +36,16 @@ describe("고른 기간", () => {
       expect(movePeriod("2026-12-15", 30, -1)).toBe("2026-11-15");
       expect(periodDays("2026-12-01", 1)).toEqual(["2026-12-01"]);
       expect(movePeriod("2026-12-01", 1, -1)).toBe("2026-11-30");
+    });
+  });
+});
+
+describe("뒤 기간", () => {
+  describe("읽은 날이 12-30인 7일인 경우", () => {
+    test("넘으면 읽은 날에서 멈추고, 읽은 날이면 갈 곳이 없다", () => {
+      expect(laterPeriod("2026-12-20", 7, "2026-12-30")).toBe("2026-12-27");
+      expect(laterPeriod("2026-12-27", 7, "2026-12-30")).toBe("2026-12-30");
+      expect(laterPeriod("2026-12-30", 7, "2026-12-30")).toBeNull();
     });
   });
 });
