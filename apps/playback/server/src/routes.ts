@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { readActionSource } from "./action-source.ts";
+import { readBlockedResults } from "./blocked-results.ts";
 import { checkFolders, type Config, realPathOf } from "./config.ts";
 import type {
   ActionSourceResponse,
@@ -206,8 +207,18 @@ const answerText = (
   return response;
 };
 
-const answerSceneSource = async ({ config, now }: Context, call: string) =>
-  answerText(await readSceneSource(await readLogs(config), call, now));
+const answerSceneSource = async (
+  { config, now, index }: Context,
+  call: string,
+) => {
+  const file = index.fileOf(call);
+  if (file !== null) await index.refresh([file]);
+  const logs = await readLogs(config);
+
+  return answerText(
+    await readSceneSource(logs, call, now, readBlockedResults(logs, index)),
+  );
+};
 
 const answerActionSource = async ({ index }: Context, call: string) => {
   const file = index.fileOf(call);
@@ -275,13 +286,17 @@ const answerRule = (asked: Asked, id: string) =>
   answerScoped(asked, (logs) => asked.rules.readRule(logs, id));
 
 const answerHook = (asked: Asked, name: string) =>
-  answerScoped(asked, (logs) => asked.rules.readHook(logs, name));
+  answerScoped(asked, (logs, scope) => asked.rules.readHook(logs, scope, name));
 
 const answerUnknownHook = (asked: Asked) =>
-  answerScoped(asked, asked.rules.readUnknownHook);
+  answerScoped(asked, (logs, scope) =>
+    asked.rules.readUnnamedHook(logs, scope, "hook-unknown"),
+  );
 
 const answerOutsideHook = (asked: Asked) =>
-  answerScoped(asked, () => Promise.resolve("not-found"));
+  answerScoped(asked, (logs, scope) =>
+    asked.rules.readUnnamedHook(logs, scope, "hook-outside"),
+  );
 
 const answerProjects = (context: Context) =>
   answerMeasured(context, async (logs) => {
@@ -537,7 +552,7 @@ export const createPlayback = (
       ...deps,
       ...opened,
       days,
-      rules: createRuleReader({ ...deps, index: opened.index }),
+      rules: createRuleReader({ ...deps, index: opened.index, days }),
       projects,
       watch: createRecordWatch({
         look: () => lookAtRecords(deps),

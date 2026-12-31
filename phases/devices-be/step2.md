@@ -9,7 +9,7 @@
 - docs/plans/playback-first-2026-12-29/PRD.md: 「상황별 동작」에서 「거절 줄이 어느 훅의 것인지」 · 「훅 이름이 어느 기록에도 없는」 · 「플러그인의 것이 아닌 훅이 막았다」로 시작하는 줄
 - .claude/rules/every-change.md: comment-hidden-only, scope-as-told · .claude/rules/typescript.md: contract-no-explicit-any, contract-any-reason, contract-validate-at-edge, contract-type-or-interface, contract-null-in-type · .claude/rules/secrets.md: secret-no-log. 첫 파일을 쓰기 전에 읽는다
 - .claude/rules/code-smells.md. 첫 파일을 쓰기 전에 읽는다
-- 고칠 것: `apps/playback/server/src/model/hook-rows.ts` · `apps/playback/server/src/model/rows.ts` · `apps/playback/server/src/model/scenes.ts`의 `ruleKeyOf` · `apps/playback/server/src/model/range-records.ts`의 `createBlockersOf`
+- 고칠 것: `apps/playback/server/src/sources/blocked-by.ts` · `apps/playback/server/src/rule-records.ts` · `apps/playback/server/src/sources/session-index.ts` · `apps/playback/server/src/sources/session-index-store.ts` · `apps/playback/server/src/model/hook-rows.ts` · `apps/playback/server/src/model/rows.ts` · `apps/playback/server/src/model/scenes.ts`의 `ruleKeyOf` · `apps/playback/server/src/model/range-records.ts`의 `createBlockersOf`
 - 지금 동작을 단언하는 테스트: `apps/playback/server/src/model/hook-rows.test.ts` · `apps/playback/server/src/model/rows.test.ts` · `apps/playback/server/src/model/scenes.test.ts` · `apps/playback/server/src/model/range-records.test.ts` · `apps/playback/server/src/rule-records.test.ts`
 
 ## 의도
@@ -23,7 +23,14 @@
   - 부른 번호가 없는 거절 줄은 세션이 같고 때의 차이가 3초 이하인 막힌 결과와 잇는다. 이미 거절 줄이 있는 부른 번호의 결과는 짝에서 뺀다. 차이가 작은 쌍부터, 같으면 결과가 거절 줄보다 늦은 쌍, 그것도 같으면 이른 거절 줄부터 잇는다. 한 줄은 한 번만 쓴다. 이은 거절 줄은 그 결과의 부른 번호를 갖는다
   - 거절 줄의 훅은 지금의 `createHookOf`로 가른다. 그래도 모르면 그 부른 번호의 훅 기록에서 결과가 막음인 줄이 하나일 때 그 훅이다. 그래도 모르면 `blockedBy`로 가른다. `origin`이 `project`면 `hook-outside`다
   - 거절 줄이 없는 부른 번호는 훅 기록의 막음(출처 칸이 빈 줄)과 `blockedBy`로 만든다. 하네스 훅이 거절 줄이나 훅 기록에 이미 있어도 `blockedBy`가 `outside`나 `own`이면 `hook-outside`를 하나 더 둔다
+  - 지운 훅의 거절이 있던 부른 번호(`removedCalls`)의 결과는 넘기지 않는다. 지운 훅의 막힘이 「훅 모름」으로 되살아나지 않게 하려는 것이다
   - `blockedBy`에서 훅으로 가는 법: `file`이고 `harness`면 그 이름, `own`과 `outside`는 `hook-outside`, `other-plugin`은 세지 않는다. `name`은 그 이름이 훅 기록이나 거절 줄에 있을 때만 그 훅이고 아니면 `hook-unknown`이다. `text`는 그 훅이고 `guessed`가 `true`다
+- `apps/playback/server/src/sources/blocked-by.ts`의 안내 글 표를 넓힌다. 실제 기록에서 하네스 훅의 막힘 절반 가까이가 「훅 모름」이 되어서다. 표를 글 머리의 `[이름]`보다 먼저 본다. 막는 패턴의 id가 `[이름]` 자리에 오는 글이 있기 때문이다
+  - `block-dangerous-bash`: `[<패턴 id>] 차단됨:` 꼴에서 id가 `protected-force-push` · `reset-hard` · `reset-hard-remote` · `protected-branch-delete` · `commit-no-verify` · `push-no-verify` · `rm-rf-root-home` · `secret-file-read`인 글. `차단됨: ` 뒤가 `rm -rf` · `main/develop force push` · `main/master/develop force push` · `보호 브랜치 강제 삭제` · `git commit --no-verify` · `비밀 파일 내용 출력` · `리뷰 체크는 리뷰가 끝날 때` · `[review-status-direct]` · `머지 명령 꼴이 다르다` · `머지 명령이 아닌 글에` · `자동 머지 조건 미충족` · `지휘 자리에서는` · `다른 세션 검사`로 시작하는 글
+  - `identifier-check`: `차단됨: ` 뒤가 `본문 파일 경로에` · `identifier-check 오류` · `한 명령 안에서 커밋을 만든 뒤` · `gh 글쓰기를`로 시작하는 글
+  - `worktree-guard`: `차단됨: 워크트리 밖에 쓰려 한다`로 시작하는 글
+- `buildHookRows`는 `results`로 막힌 결과의 목록이나 `{ none: "no-record" | "counting" }`를 받는다. 쓰지 않는 `now`는 뺀다. 거절 줄이 없는 세션의 시작 폴더와 메시지도 읽어야 시험과 같이 막힌 것이 갈린다
+- 타임라인과 [작업]에는 하네스 훅과 「훅 모름」의 막힘만 넣는다. 「하네스 밖의 훅」은 지금처럼 넣지 않는다. 날짜 띠의 막은 수에는 거절 줄도 훅 기록의 막음도 없는 막힘을 넣지 않는다
 - 「같은 훅」의 열쇠는 한 함수가 만든다. 훅은 이름, `hook-outside`는 줄 전체가 하나, `hook-unknown`은 규칙 값이고 규칙 값이 없으면 저마다 다르다
 - `buildHookRows` · `createBlockersOf`가 이 결과를 쓴다. 타임라인과 [작업]이 [장치]와 다른 막힘을 보지 않게 하려는 것이다. 막음 기록의 시작은 `firstBlockMsOf` 하나로 정한다
 - 「하네스 밖의 훅」 줄은 늘 있다. 막힘이 없으면 0, 세션 기록의 폴더를 읽지 못했으면 `no-record`, 색인을 만드는 중이면 `counting`이다. 「훅 모름」 줄은 막힘이 있을 때만 있다

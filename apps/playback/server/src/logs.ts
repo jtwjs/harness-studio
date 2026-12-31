@@ -8,6 +8,8 @@ import { findSessionFiles } from "./sources/session-log.ts";
 export type Logs = {
   ruleLog: RuleLog;
   hookLog: HookLog;
+  /** 지운 훅의 거절이 있던 부른 번호다. */
+  removedCalls: Set<string>;
   /** 세션 번호에서 본 세션 파일로 간다. */
   sessionFiles: Map<string, string>;
 };

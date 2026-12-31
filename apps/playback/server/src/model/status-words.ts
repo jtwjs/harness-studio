@@ -1,6 +1,6 @@
 import type { StatusKey } from "../contract.ts";
 
-/** 위에서부터 처음 맞는 갈래가 그 줄의 상태다. 목록의 처음 차례도 이 차례다. */
+/** 위에서부터 처음 맞는 갈래가 그 줄의 상태다. 목록에서 글 규칙의 처음 차례도 이 차례다. */
 export const STATUS_ORDER = [
   "harm-heavy",
   "again-in-session",

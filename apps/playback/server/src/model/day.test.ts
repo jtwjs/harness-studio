@@ -42,6 +42,7 @@ const result = (
   call: id,
   failed: false,
   userDecided: false,
+  blockedBy: null,
   recorded: [],
   atMs: at(minute),
   ...over,
@@ -441,6 +442,40 @@ describe("훅에 막힌 행동", () => {
       expect(
         blocksOf(one, { denies: [deny("a", { origin: "project" })] }),
       ).toEqual([]);
+    });
+  });
+
+  context("막음이 세션 기록의 막힌 결과에만 있는 경우", () => {
+    const blockedBy = {
+      via: "file",
+      hook: "sample-guard",
+      from: "harness",
+    } as const;
+    const onlyResults = (by: ResultEvent["blockedBy"]) => [
+      file(
+        ["a", "b"].flatMap((id, index) => [
+          call(id, index + 1),
+          result(id, index + 1, { failed: true, blockedBy: by }),
+        ]),
+      ),
+    ];
+
+    it("거절 줄이 있는 막힘처럼 훅과 또 막힘을 낸다", () => {
+      expect(blocksOf(onlyResults(blockedBy), {})).toEqual([
+        ["a", "sample-guard", false],
+        ["b", "sample-guard", true],
+      ]);
+    });
+
+    it("훅도 규칙 값도 모르는 막힘끼리는 또 막힘으로 보지 않는다", () => {
+      expect(blocksOf(onlyResults({ via: "unknown" }), {})).toEqual([
+        ["a", "", false],
+        ["b", "", false],
+      ]);
+    });
+
+    it("하네스 밖의 훅의 막힘은 넣지 않는다", () => {
+      expect(blocksOf(onlyResults({ via: "outside" }), {})).toEqual([]);
     });
   });
 

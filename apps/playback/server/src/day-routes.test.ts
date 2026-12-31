@@ -26,6 +26,7 @@ import {
   judgeLine,
   type RecordDirs,
   type Records,
+  toolResult,
   toolUse,
   trackLine,
   userText,
@@ -43,7 +44,13 @@ import type {
   StatusResponse,
   WorkStagesResponse,
 } from "./contract.ts";
+import { createDayReader } from "./day-routes.ts";
+import { readLogs } from "./logs.ts";
+import { gatherBlocks } from "./model/blocks.ts";
+import { gatherHookDrift } from "./model/hook-drift.ts";
+import { dayRangeOf } from "./model/range-records.ts";
 import { createPlayback } from "./routes.ts";
+import { openSessionIndex } from "./sources/session-index.ts";
 import { context } from "./test/bdd.ts";
 
 const NOW = new Date(2026, 11, 20, 12);
@@ -70,27 +77,27 @@ type Settings = {
   wait?: () => Promise<void>;
 };
 
-const playbackWith = ({
+const settingsWith = ({
   sessionLogDir = dirs.sessions,
   tempRoots = [],
   harnessDir = null,
   dataDir = join(dir, "data"),
-  wait,
-}: Settings = {}) =>
-  createPlayback({
-    config: {
-      ruleLogDir: dirs.ruleLog,
-      hookLogDir: dirs.hookLog,
-      sessionLogDir,
-      workLogFile: dirs.workLog,
-      harnessDir,
-      dataDir,
-      tempRoots,
-    },
-    home: join(dir, "home"),
-    now: () => NOW,
-    ...(wait && { wait }),
-  });
+}: Settings = {}) => ({
+  config: {
+    ruleLogDir: dirs.ruleLog,
+    hookLogDir: dirs.hookLog,
+    sessionLogDir,
+    workLogFile: dirs.workLog,
+    outsideHooksFile: join(dir, "outside-hooks.txt"),
+    harnessDir,
+    dataDir,
+    tempRoots,
+  },
+  home: join(dir, "home"),
+  now: () => NOW,
+});
+const playbackWith = ({ wait, ...settings }: Settings = {}) =>
+  createPlayback({ ...settingsWith(settings), ...(wait && { wait }) });
 const handlerWith = (settings?: Settings) => playbackWith(settings).handle;
 
 const ask = async <Body>(path: string, handler = handlerWith()) => {
@@ -693,6 +700,47 @@ describe("날마다의 수 경로", () => {
       });
     },
   );
+
+  context("부른 번호가 없는 거절 줄과 결과에만 남은 막힘이 있는 경우", () => {
+    it("거절 줄과 이은 막힘은 세고, 결과로만 아는 막힘은 세지 않는다", async () => {
+      const at = new Date(2026, 11, 19, 9);
+      const line = {
+        sessionId: "day-0001",
+        cwd: join(dir, "repos", "sample-shop"),
+        timestamp: at.toISOString(),
+      };
+      const blocked = (call: string, content: string) => [
+        toolUse({ ...line, call, message: `msg_${call}` }),
+        toolResult({ ...line, call, content }),
+      ];
+      appendFileSync(
+        sessionFile("sample-shop", "day-0001"),
+        [
+          ...blocked("linked", "[sample-name-guard] 막음: 예시"),
+          ...blocked(
+            "result-only",
+            "PreToolUse:Bash hook error: [/home/user/.claude/hooks/own-guard.sh]: 예시",
+          ),
+        ]
+          .map((text) => `${text}\n`)
+          .join(""),
+      );
+      appendFileSync(
+        join(dirs.ruleLog, "2026-12.jsonl"),
+        `${denyLine({
+          t: at.toISOString(),
+          repo: "sample-shop",
+          session: "day-0001",
+          call: undefined,
+          hook: "sample-name-guard",
+          rule: "sample-name-guard/pattern-a",
+        })}\n`,
+      );
+      const { days } = await activityOf("sample-shop", await indexed());
+
+      expect(days.find(({ day }) => day === DAY)?.blocks).toEqual({ value: 4 });
+    });
+  });
 
   context("전체 색인을 만들기 전인 경우", () => {
     it("하루를 열어 일부만 읽었어도 0이 아니라 집계 중이라고 한다", async () => {
@@ -1778,6 +1826,72 @@ describe("기간 경로", () => {
         { status: 400, body: { error: "bad-request" } },
         { status: 404, body: { error: "not-found" } },
       ]);
+    });
+  });
+});
+
+describe("프로젝트마다의 기간 기록", () => {
+  const readRanges = async (project: string | null, settings?: Settings) => {
+    const deps = settingsWith(settings);
+    const index = await openSessionIndex({ ...deps, repoRoots: [] });
+
+    const logs = await readLogs(deps.config);
+    const found = await createDayReader({ ...deps, index }).readRangesWith(
+      logs,
+      project,
+      dayRangeOf(DAY),
+      gatherBlocks({
+        denies: logs.ruleLog.denies,
+        hookLines: logs.hookLog.lines,
+        results: [],
+      }),
+    );
+
+    return typeof found === "string" ? found : found.ranges;
+  };
+  const driftsOf = async (project: string | null) => {
+    const ranges = await readRanges(project);
+    if (typeof ranges === "string") throw new Error(ranges);
+
+    return ranges.map((range) => ({
+      project: range.project,
+      drifts: Object.fromEntries(
+        gatherHookDrift(range.read).map(({ hook, drifted, seen }) => [
+          hook,
+          [drifted.size, seen.size],
+        ]),
+      ),
+    }));
+  };
+  const SHOP = {
+    project: "sample-shop",
+    drifts: {
+      "sample-guard": [0, 3],
+      "sample-name-guard": [1, 1],
+      "sample-scope-guard": [0, 1],
+    },
+  };
+  const NOTES = {
+    project: "sample-notes",
+    drifts: { "sample-guard": [0, 1] },
+  };
+
+  it("같은 트랙 이름의 작업이 두 프로젝트에 있어도 프로젝트마다 따로 낸다", async () => {
+    expect(await driftsOf(null)).toEqual([NOTES, SHOP]);
+  });
+
+  context("프로젝트 하나를 고른 경우", () => {
+    it("그 프로젝트만 낸다", async () => {
+      expect(await driftsOf("sample-shop")).toEqual([SHOP]);
+    });
+  });
+
+  context("프로젝트를 모르거나 세션 기록 폴더를 읽지 못하는 경우", () => {
+    it("까닭을 낸다", async () => {
+      expect(await readRanges("no-such-project")).toBe("not-found");
+      expect(await readRanges(null, { sessionLogDir: null })).toBe(
+        "unreadable",
+      );
     });
   });
 });
