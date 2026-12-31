@@ -44,6 +44,7 @@ const result = (id: string, failed = false): SessionEvent => ({
   call: id,
   failed,
   userDecided: false,
+  blockedBy: null,
   atMs: 0,
   recorded: [],
 });

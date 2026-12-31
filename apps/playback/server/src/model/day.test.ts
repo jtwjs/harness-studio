@@ -42,6 +42,7 @@ const result = (
   call: id,
   failed: false,
   userDecided: false,
+  blockedBy: null,
   recorded: [],
   atMs: at(minute),
   ...over,
