@@ -40,15 +40,21 @@
     {
       "step": 6,
       "name": "rest-when-hidden",
-      "status": "pending",
-      "summary": "테스트 c6f1a91"
+      "status": "completed",
+      "summary": "테스트 c6f1a91. 가려진 탭은 듣지 않고 돌아오면 다시 듣는다. 주소에 날이 없으면 처음 연 날을 지킨다"
     },
     {
       "step": 7,
       "name": "one-block-tooltip",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 c6f1a91"
+      "summary": "테스트 c6f1a91. 네모의 풍선을 올리거나 초점을 둔 네모에만 단다"
+    },
+    {
+      "step": 8,
+      "name": "work-log-kind",
+      "status": "pending",
+      "summary": "테스트 7b2f057"
     }
   ]
 }
