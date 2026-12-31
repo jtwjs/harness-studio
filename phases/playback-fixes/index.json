@@ -1,0 +1,45 @@
+{
+  "project": "harness-studio",
+  "phase": "playback-fixes",
+  "docs": "docs/plans/playback-first-2026-12-29",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "test-cleanup",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "words-to-model",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "source-boundary",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 4,
+      "name": "inner-comments",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "parent-spacing",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 6,
+      "name": "timeline-recheck",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
