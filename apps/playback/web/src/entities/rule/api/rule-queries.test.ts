@@ -344,7 +344,7 @@ describe("계약이 정한 값이 하나도 빠짐없이 든 답", () => {
   context("화면이 그 답을 받은 경우", () => {
     it("모든 값을 받아들인다", async () => {
       server.use(
-        ruleHandlers.hookDetail(HOOK, DETAIL),
+        ruleHandlers.detail(`hook/${HOOK}`, DETAIL),
         ruleHandlers.status(STATUS),
       );
       const client = createQueryClient();
@@ -357,7 +357,9 @@ describe("계약이 정한 값이 하나도 빠짐없이 든 답", () => {
       ).toEqual(DETAIL);
       expect(await client.fetchQuery(ruleQueries.status())).toEqual(STATUS);
       for (const byProject of [null, []]) {
-        server.use(ruleHandlers.hookDetail(HOOK, { ...DETAIL, byProject }));
+        server.use(
+          ruleHandlers.detail(`hook/${HOOK}`, { ...DETAIL, byProject }),
+        );
         expect(
           await createQueryClient().fetchQuery(
             ruleQueries.detail("hook", HOOK, PERIOD),

@@ -68,8 +68,31 @@ export const ruleHandlers = {
   /** 화면이 모르는 꼴로 답한다. */
   oddList: (response: Record<string, unknown>) =>
     http.get("/api/rules", () => HttpResponse.json(response)),
-  hookDetail: (id: string, response: RuleDetailResponse) =>
-    http.get(`/api/rules/hook/${id}`, () => HttpResponse.json(response)),
+  /** `path`는 `/api/rules/` 뒤의 자리다. */
+  detail: (path: string, response: RuleDetailResponse) =>
+    http.get(`/api/rules/${path}`, () => HttpResponse.json(response)),
+  /** 부를 때마다 주소의 쿼리에 맞는 답을 만든다. */
+  answeringDetail: (
+    path: string,
+    answer: (query: URLSearchParams) => RuleDetailResponse,
+  ) =>
+    http.get(`/api/rules/${path}`, ({ request }) =>
+      HttpResponse.json(answer(new URL(request.url).searchParams)),
+    ),
+  /** `released`가 끝날 때까지 답하지 않는다. */
+  heldDetail: (
+    released: Promise<void>,
+    path: string,
+    response: RuleDetailResponse,
+  ) =>
+    http.get(`/api/rules/${path}`, async () => {
+      await released;
+
+      return HttpResponse.json(response);
+    }),
+  /** 한 번만 실패한다. */
+  failedDetail: (path: string) =>
+    http.get(`/api/rules/${path}`, unreadable, { once: true }),
   source: (
     call: string,
     response: SceneSourceResponse,
