@@ -5,7 +5,7 @@
 ## 지금
 
 - 디자인 시스템: playback 앱 안에 있다. 개발 서버의 `/parts`에서 부품을 한곳에서 본다
-- 스타일의 뜻과 원칙: `.claude/design/DESIGN.md`. 값의 정본은 아래 표의 토큰 파일이다
+- 스타일의 뜻과 원칙: `.claude/design/DESIGN.md`. 값의 정본이 어디인지도 그 글의 머리에 있다
 - 캔버스 소스: `.claude/design/canvas/`
 - 부품의 바탕: shadcn/ui. 부품을 앱 안에 복사해 두고 고쳐 쓴다
 - 스타일 방식: tailwind
