@@ -9,7 +9,7 @@ interface KindLineProps {
 }
 
 export const KindLine = ({ blocks }: KindLineProps) => (
-  <div className="flex flex-wrap items-center gap-x-4 rounded-lg border border-line bg-surface p-4">
+  <div className="flex shrink-0 flex-wrap items-center gap-x-4 wide:w-62 wide:flex-col wide:items-start">
     <p className="flex h-7 items-center gap-2 text-body font-semibold text-ink">
       <DeviceMark device="hook" />
       <span>{DEVICE_WORDS.hook}</span>

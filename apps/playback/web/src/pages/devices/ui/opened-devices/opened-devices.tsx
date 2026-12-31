@@ -82,7 +82,7 @@ export const OpenedDevices = ({
     >
       <AsyncBoundary
         key={`${project} ${days} ${day}`}
-        pendingFallback={<DevicesFrame isLoading />}
+        pendingFallback={<DevicesFrame loadingDays={days} />}
         rejectedFallback={({ error, reset, isRetrying }) => (
           <Message
             place="page"

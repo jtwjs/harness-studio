@@ -1,19 +1,18 @@
 import type { ReactNode } from "react";
 
+import type { PeriodDays } from "@/shared/api";
 import { useRetryPlace } from "@/shared/model/retry-focus";
 
-import { KindLine } from "../kind-line";
+import { BlockSummary } from "../block-summary";
 
 interface DevicesFrameProps {
-  /** 받는 중이면 뼈대가 본문을 대신한다. */
-  isLoading?: boolean;
+  /** 받는 중인 기간의 길이다. 주면 뼈대가 본문을 대신한다. */
+  loadingDays?: PeriodDays;
   children?: ReactNode;
 }
 
-export const DevicesFrame = ({
-  isLoading = false,
-  children,
-}: DevicesFrameProps) => {
+export const DevicesFrame = ({ loadingDays, children }: DevicesFrameProps) => {
+  const isLoading = loadingDays !== undefined;
   const retryPlace = useRetryPlace();
 
   return (
@@ -24,7 +23,11 @@ export const DevicesFrame = ({
       aria-busy={isLoading}
       className="flex min-h-0 flex-1 flex-col gap-4 pb-2 outline-none"
     >
-      {isLoading ? <KindLine blocks={null} /> : children}
+      {isLoading ? (
+        <BlockSummary days={loadingDays} received={null} />
+      ) : (
+        children
+      )}
     </section>
   );
 };

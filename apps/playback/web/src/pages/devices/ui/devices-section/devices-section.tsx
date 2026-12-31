@@ -6,10 +6,9 @@ import type { PeriodDays } from "@/shared/api";
 import { RefetchNote, useRefetchNote } from "@/widgets/app-shell";
 
 import type { DevicesSearch } from "../../model/devices-search";
-import { hookBlocks } from "../../model/hook-blocks";
 import { hookKeyOf } from "../../model/hook-key";
+import { BlockSummary } from "../block-summary";
 import { DevicesFrame } from "../devices-frame";
-import { KindLine } from "../kind-line";
 
 interface DevicesSectionProps {
   /** `null`이면 모든 프로젝트다. */
@@ -51,7 +50,7 @@ export const DevicesSection = ({
           replace
         />
       )}
-      <KindLine blocks={hookBlocks(rows)} />
+      <BlockSummary days={days} received={{ day, list: query.data }} />
       <RefetchNote {...note} />
     </DevicesFrame>
   );
