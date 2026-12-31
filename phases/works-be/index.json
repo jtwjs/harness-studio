@@ -14,15 +14,16 @@
     {
       "step": 2,
       "name": "block-runs",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 ce6a287 (처음 64c1b77. 결과 없이 끝난 막힘을 더했다)"
+      "summary": "테스트 ce6a287 (처음 64c1b77) · 구현 a13d1e6 · 3f77df6. 이어 막힌 행동을 한 줄로 잇는다. 판정 둘 0. 실제 기록의 하루 40개의 값이 a13d1e6에서 옛 코드와 모두 같다"
     },
     {
       "step": 3,
       "name": "period-works",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 dec2df8"
     },
     {
       "step": 4,
