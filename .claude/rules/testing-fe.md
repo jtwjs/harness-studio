@@ -1,6 +1,6 @@
 ---
 paths: ["apps/playback/web/src/**/*.test.ts", "apps/playback/web/src/**/*.test.tsx", "apps/playback/web/src/**/*.stories.tsx", "apps/playback/web/e2e/**"]
-checked: 2026-12-31
+checked: 2027-01-01
 ---
 
 # FE 테스트: 자리마다 도구 하나
@@ -23,7 +23,7 @@ checked: 2026-12-31
 - **[test-render-helper]** 렌더는 `shared/test`의 `render.tsx` 헬퍼 하나로 한다. 테스트마다 프로바이더를 새로 조립하지 않는다. 조립하면 테스트끼리 다른 환경에서 돈다
 - **[test-fresh-client]** 헬퍼는 부를 때마다 새 QueryClient를 만들고 재시도를 끈다. 같이 쓰면 앞 테스트의 캐시가 남는다
 - **[test-reset-store]** zustand 전역 스토어는 테스트마다 처음 상태로 되돌린다. 안 그러면 테스트 순서에 따라 결과가 달라진다
-- **[test-query-by-role]** 쿼리는 `getByRole` → `getByLabelText` 순, 입력은 `userEvent`로 한다. 클래스명을 단언하면 스타일만 바꿔도 깨진다
+- **[test-query-by-role]** 쿼리는 `getByRole` → `getByLabelText` 순으로 한다. 역할이나 라벨로 찾을 수 없는 글(안내 문구 · 시각 · 수)은 `getByText`로 찾는다. 누르거나 입력할 것은 `getByText`로 찾지 않는다. 클릭 · 입력 · 호버 · 키보드 같은 이벤트는 `@testing-library/user-event`의 `userEvent`로 낸다. `fireEvent`는 `userEvent`에 없는 것(휠 등)에만 쓴다. `fireEvent`는 이벤트 하나만 보내서, 실제 사용자가 누를 때와 다르게 돈다. 클래스명을 단언하면 스타일만 바꿔도 깨진다
 
 ## MSW
 
