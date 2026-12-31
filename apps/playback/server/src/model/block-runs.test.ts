@@ -154,6 +154,19 @@ describe("막힌 행동을 잇는 줄", () => {
     });
   });
 
+  describe("다음 행동의 결과가 없는 채로 세션이 끝난 경우", () => {
+    test("도는 중이 아니라 결과 기록이 없다고 낸다", () => {
+      expect(
+        callsAndEnds(
+          runsOf(
+            [...refused("g-1", at(1)), callEvent("g-2", at(3))],
+            [deny("g-1", 1)],
+          ),
+        ),
+      ).toEqual([[SAMPLE_HOOK, ["g-1"], "no-record"]]);
+    });
+  });
+
   describe("이어 막히는 사이에 브랜치를 옮긴 경우", () => {
     test("작업마다 한 줄이고 자기 막힘만 있다", () => {
       expect(
