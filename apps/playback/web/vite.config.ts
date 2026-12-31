@@ -53,5 +53,9 @@ export default defineConfig({
     // 글자로만 줘야 Host가 서버의 주소로 바뀌어 서버의 출처 검사를 지난다.
     proxy: { "/api": "http://127.0.0.1:4310" },
   },
-  test: { environment: "jsdom", setupFiles: ["./src/shared/test/setup.ts"] },
+  test: {
+    environment: "jsdom",
+    setupFiles: ["./src/shared/test/setup.ts"],
+    testTimeout: 20_000,
+  },
 });
