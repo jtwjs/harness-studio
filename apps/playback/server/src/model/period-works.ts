@@ -12,7 +12,7 @@ import {
   readRange,
 } from "./range-records.ts";
 import { firstBlockMsOf, firstMsOf } from "./rows.ts";
-import { readWorkKey } from "./works.ts";
+import { trackOf } from "./works.ts";
 
 type RangeRead = ReturnType<typeof readRange>;
 type PeriodRead = RangeRead & { runs: ReturnType<typeof runBlocks> };
@@ -79,7 +79,7 @@ const buildWork = (
       key,
       name,
       nameFrom,
-      track: nameFrom === "title" ? (readWorkKey(key)?.name ?? null) : null,
+      track: trackOf({ key, nameFrom }),
       continuesBefore,
       continuesAfter,
       drifted: read.driftedKeys.has(key),

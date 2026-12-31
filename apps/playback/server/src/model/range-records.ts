@@ -1,4 +1,4 @@
-import type { DayAction, DayResponse } from "../contract.ts";
+import type { DayAction, DayResponse, PeriodWork } from "../contract.ts";
 import type { HookLine } from "../sources/hook-log.ts";
 import type { Deny, Judgment } from "../sources/rule-log.ts";
 import type { SessionEvent } from "../sources/session-log.ts";
@@ -11,7 +11,12 @@ import {
 } from "./blocks.ts";
 import { findViolations } from "./day-violations.ts";
 import { onePerVerdict } from "./rule-rows.ts";
-import { findNext, type FollowUp, isRunning } from "./scenes.ts";
+import {
+  type CallRecord,
+  findNext,
+  type FollowUp,
+  isRunning,
+} from "./scenes.ts";
 import { RUNNING_WITHIN_MS } from "./status-words.ts";
 import { groupWorks } from "./works.ts";
 
@@ -27,7 +32,7 @@ type AgentFile = {
   /** 파일의 줄 차례다. 읽지 못한 파일은 `null`이다. */
   events: SessionEvent[] | null;
 };
-type ReadFile = AgentFile & { events: SessionEvent[] };
+type ReadFile = AgentFile & { events: SessionEvent[]; lastMs: number };
 
 /** 단계는 범위 앞의 행동에서 이어받아 여기서 붙이지 않는다. */
 type RangeAction = Omit<DayAction, "stage" | "stageSource">;
@@ -71,7 +76,7 @@ const firstBy = <Item>(items: Item[], keyOf: (item: Item) => string) =>
 const callsIn = ({ events }: ReadFile) =>
   events.filter((event) => event.kind === "call");
 
-const lastMsOf = ({ events }: ReadFile) =>
+const lastMsOf = (events: SessionEvent[]) =>
   events.reduce((latest, { atMs }) => Math.max(latest, atMs), -Infinity);
 
 /** 겹친 줄을 고를 차례다. 본 에이전트의 파일이 먼저고, 그다음은 더 늦게까지 이어진 파일이다. */
@@ -79,16 +84,15 @@ const orderFiles = (files: AgentFile[]): ReadFile[] =>
   files
     .flatMap((file) => {
       if (file.events === null) return [];
-      const read = { ...file, events: file.events };
+      const { events } = file;
 
-      return [{ read, lastMs: lastMsOf(read) }];
+      return [{ ...file, events, lastMs: lastMsOf(events) }];
     })
     .sort(
       (a, b) =>
-        Number(a.read.delegated !== null) - Number(b.read.delegated !== null) ||
+        Number(a.delegated !== null) - Number(b.delegated !== null) ||
         b.lastMs - a.lastMs,
-    )
-    .map(({ read }) => read);
+    );
 
 /** 때의 차례다. */
 const ownCalls = (files: ReadFile[]): OwnedCall[] => {
@@ -165,18 +169,10 @@ export const blockersIn = (blocks: HookBlockRecord[]) => {
     }));
 };
 
-export type BlockersOf = ReturnType<typeof blockersIn>;
+type BlockersOf = ReturnType<typeof blockersIn>;
 
 export const createBlockersOf = (sources: BlockSources): BlockersOf =>
   blockersIn(gatherBlocks(sources));
-
-/** 여러 프로젝트의 파일을 함께 넘기면 막힘을 한 번만 잇는다. */
-export const findBlockers = ({
-  files,
-  denies,
-  hookLines,
-}: Pick<RangeRecords, "files" | "denies" | "hookLines">): BlockersOf =>
-  createBlockersOf({ denies, hookLines, results: blockedResultsIn(files) });
 
 export type BlockLink = {
   message: CallEvent["message"];
@@ -188,22 +184,59 @@ const nextCallOf = ({ next }: Pick<BlockLink, "next">) =>
 
 const followUpOf = ({ event, file }: OwnedCall, now: Date): FollowUp => ({
   next: findNext(file.events, event),
-  isRunning: isRunning({ lastMs: lastMsOf(file) }, now),
+  isRunning: isRunning(file, now),
 });
 
-/** 읽은 기록에 없는 행동이면 `null`이다. */
-export const createFollowUpOf = (
-  reads: { calls: OwnedCall[] }[],
+type PlacedCalls = {
+  project: string;
+  read: {
+    calls: OwnedCall[];
+    actions: Pick<DayAction, "call" | "work">[];
+    works: Pick<PeriodWork, "key" | "name" | "track">[];
+  };
+};
+
+const createWorkOf = ({ actions, works }: PlacedCalls["read"]) => {
+  const keyOf = new Map(actions.map(({ call, work }) => [call, work]));
+  const workOfKey = new Map(
+    works.map(({ key, name, track }) => [key, { key, name, track }]),
+  );
+
+  return (call: string) => workOfKey.get(keyOf.get(call) ?? "") ?? null;
+};
+
+/** 읽은 기록에 없는 행동이면 `null`이다. 범위 밖의 행동은 작업이 `null`이다. */
+export const createCallReader = (
+  ranges: PlacedCalls[],
   now: Date,
-): ((call: string) => FollowUp | null) => {
-  const ownedOf = new Map(
-    reads.flatMap(({ calls }) => calls.map((own) => [own.call, own] as const)),
+): ((call: string) => CallRecord | null) => {
+  const placedOf = new Map(
+    ranges.flatMap(({ project, read }) => {
+      const workOf = createWorkOf(read);
+
+      return read.calls.map(
+        (own) => [own.call, { own, project, workOf }] as const,
+      );
+    }),
   );
 
   return (call) => {
-    const own = ownedOf.get(call);
+    const placed = placedOf.get(call);
+    if (placed === undefined) return null;
+    const { own, project, workOf } = placed;
+    const { event, file } = own;
 
-    return own === undefined ? null : followUpOf(own, now);
+    return {
+      ...followUpOf(own, now),
+      tool: event.tool,
+      branch: event.branch,
+      targetName: event.targetName,
+      messageCalls: callsIn(file).filter(
+        ({ message }) => message === event.message,
+      ).length,
+      project,
+      work: workOf(call),
+    };
   };
 };
 
@@ -482,5 +515,15 @@ export const readLinkedRange = ({
   };
 };
 
-export const readRange = (records: RangeRecords) =>
-  readLinkedRange({ ...records, blockersOf: findBlockers(records) });
+export const readRange = (records: RangeRecords) => {
+  const { files, denies, hookLines } = records;
+
+  return readLinkedRange({
+    ...records,
+    blockersOf: createBlockersOf({
+      denies,
+      hookLines,
+      results: blockedResultsIn(files),
+    }),
+  });
+};

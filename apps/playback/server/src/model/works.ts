@@ -108,6 +108,13 @@ export const readWorkKey = (key: string): WorkKey | null => {
   return kind === undefined ? null : { kind, name: rest.join(":") };
 };
 
+/** 이름을 작업 기록에서 찾았을 때만 트랙이 있다. */
+export const trackOf = ({
+  key,
+  nameFrom,
+}: Pick<WorkName, "key" | "nameFrom">): string | null =>
+  nameFrom === "title" ? (readWorkKey(key)?.name ?? null) : null;
+
 const isJoinable = (
   branch: string | null,
   baseBranches: string[],

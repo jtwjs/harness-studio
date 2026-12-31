@@ -7,20 +7,22 @@ import type {
   PeriodDays,
   RuleDetailResponse,
   RulesResponse,
+  Scene,
   StatusResponse,
 } from "./contract.ts";
 import type { createDayReader, PlacedRanges } from "./day-routes.ts";
 import type { Logs } from "./logs.ts";
 import { gatherBlocks, type HookBlockRecord } from "./model/blocks.ts";
-import { gatherHookDrift } from "./model/hook-drift.ts";
+import { gatherHookDrift, type HookDrift } from "./model/hook-drift.ts";
 import {
-  blockedByRepo,
   buildRowsOfBlocks,
-  createHookOf,
+  detailByProject,
+  type ProjectOf,
   type ReadResults,
 } from "./model/hook-rows.ts";
 import {
-  createFollowUpOf,
+  createCallReader,
+  isIn,
   periodRangeOf,
   type Range,
 } from "./model/range-records.ts";
@@ -31,12 +33,8 @@ import {
   type SessionFacts,
 } from "./model/rows.ts";
 import { buildRuleRows } from "./model/rule-rows.ts";
-import {
-  buildScenes,
-  countNexts,
-  groupByCall,
-  patternCounts,
-} from "./model/scenes.ts";
+import { buildScenes, countNexts, patternCounts } from "./model/scenes.ts";
+import { trackOf } from "./model/works.ts";
 import { mapInBatches } from "./sources/file-memory.ts";
 import {
   findRepoRoot,
@@ -44,11 +42,7 @@ import {
   type RepoRules,
 } from "./sources/rule-files.ts";
 import { findStartFolder, type SessionIndex } from "./sources/session-index.ts";
-import {
-  findSubagentFiles,
-  type SessionEvents,
-  sessionOfFile,
-} from "./sources/session-log.ts";
+import { findSubagentFiles, sessionOfFile } from "./sources/session-log.ts";
 
 /** `lastDay`는 `isDay`를 지난 글자다. */
 export type Period = { days: PeriodDays; lastDay: string };
@@ -75,9 +69,15 @@ type Session = {
 };
 
 const EVERY_TIME: Range = { fromMs: -Infinity, toMs: Infinity };
-const EVERYTHING: RuleScope = { project: null, period: null };
-/** 어느 세션도 프로젝트를 모른다. */
-const UNPLACED: PlacedRanges = { projectOf: () => null, ranges: [] };
+
+type Placed = {
+  /** 세션 기록을 읽지 못해 가를 수 없으면 `null`이다. */
+  projectOf: ProjectOf | null;
+  /** 고른 프로젝트마다 하나다. */
+  drifts: { project: string; drifts: HookDrift[] }[];
+};
+
+const UNPLACED: Placed = { projectOf: null, drifts: [] };
 
 /** 색인을 다 만들었으면 모든 세션을, 만드는 중이면 거절된 세션만 지금 파일에 맞춘다. */
 const refreshBlocks = async (
@@ -111,26 +111,6 @@ const readBlocks = (logs: Logs, index: SessionIndex): Blocks => {
 
 const sessionsIn = (lines: { session: string | null }[]) =>
   new Set(lines.flatMap(({ session }) => session ?? []));
-
-/** 세션 파일과 서브에이전트의 파일마다 하나다. */
-const readSessionFiles = async (
-  sessionFiles: Logs["sessionFiles"],
-  sessions: Set<string>,
-  index: SessionIndex,
-): Promise<Map<string, SessionEvents[]>> =>
-  new Map(
-    await mapInBatches(
-      [...sessionFiles].filter(([id]) => sessions.has(id)),
-      async ([id, file]) => {
-        const paths = [file, ...(await findSubagentFiles(file))];
-
-        return [
-          id,
-          paths.flatMap((path) => index.eventsOf(path) ?? []),
-        ] as const;
-      },
-    ),
-  );
 
 const sessionsInLogs = ({ ruleLog, hookLog }: Logs) =>
   sessionsIn([
@@ -274,7 +254,7 @@ const createRepoOf = ({ sessions, repos }: Records): RepoOf => {
 
 const buildHooks = (
   { ruleLog, hookLog, results, blocks, facts }: Records,
-  { projectOf, ranges }: PlacedRanges,
+  { projectOf, drifts }: Placed,
   scope: { project: string | null; range: Range },
 ) =>
   buildRowsOfBlocks({
@@ -286,7 +266,7 @@ const buildHooks = (
     firstBlockMs: firstBlockMsOf(ruleLog.denies, hookLog.lines),
     projectOf,
     scope,
-    drifts: ranges.flatMap(({ read }) => gatherHookDrift(read)),
+    drifts: drifts.flatMap(({ drifts: own }) => own),
   });
 
 const buildRules = (records: Records) => {
@@ -301,13 +281,36 @@ const buildRules = (records: Records) => {
   });
 };
 
+const placedOf = ({ projectOf, ranges }: PlacedRanges): Placed => ({
+  projectOf,
+  drifts: ranges.map(({ project, read }) => ({
+    project,
+    drifts: gatherHookDrift(read),
+  })),
+});
+
+/** 기준 브랜치의 세션은 작업이 아니라 뺀다. */
+const callsOf = ({ ranges }: PlacedRanges) =>
+  ranges.map(({ project, read: { calls, actions, works } }) => ({
+    project,
+    read: {
+      calls,
+      actions,
+      works: works
+        .filter(({ kind }) => kind === "work")
+        .map((work) => ({ ...work, track: trackOf(work) })),
+    },
+  }));
+
 const isoOf = (ms: number | null) =>
   ms === null ? null : new Date(ms).toISOString();
 
 const NOT_FOR_HOOKS = {
+  byRepo: [],
+  pairs: [],
   violationRateByWork: null,
   fixedAt: "unknown",
-} as const satisfies Partial<RuleDetailResponse>;
+} satisfies Partial<RuleDetailResponse>;
 
 export const createRuleReader = (settings: Settings) => {
   const { now, index, days } = settings;
@@ -328,63 +331,61 @@ export const createRuleReader = (settings: Settings) => {
     if (read === "not-found") return read;
     if (read === "unreadable" && project !== null) return read;
 
-    const placed = read === "unreadable" ? UNPLACED : read;
+    const isPlaced = read !== "unreadable";
+    const placed = isPlaced ? placedOf(read) : UNPLACED;
     const records = await readRecords(settings, logs, found);
 
     return {
       records,
       placed,
+      range,
+      callOf: createCallReader(isPlaced ? callsOf(read) : [], now()),
       hooks: buildHooks(records, placed, { project, range }),
     };
   };
   type Hooks = Exclude<Awaited<ReturnType<typeof readHooks>>, string>;
 
   const countNextsOf = (
-    { records: { blocks, facts }, placed }: Hooks,
+    { records: { blocks, facts }, callOf }: Hooks,
     counted: HookBlockRecord[],
-  ) =>
-    countNexts({
-      counted,
-      blocks,
-      followUpOf: createFollowUpOf(
-        placed.ranges.map(({ read }) => read),
-        now(),
-      ),
-      facts,
-    });
+  ) => countNexts({ counted, blocks, followUpOf: callOf, facts });
 
-  /** 프로젝트를 모르는 거절은 줄의 수에서처럼 뺀다. */
-  const readScenes = async (
-    { records, placed: { projectOf } }: Hooks,
-    id: string,
-  ) => {
-    const { ruleLog, hookLog, sessionFiles, facts } = records;
+  /** 행동을 찾지 못한 장면도 세션으로 프로젝트를 안다. */
+  const scenesOf = (
+    { records, callOf, placed: { projectOf } }: Hooks,
+    counted: HookBlockRecord[],
+  ): Scene[] => {
+    const { blocks, facts } = records;
     const repoOf = createRepoOf(records);
-    const rowOf = createHookOf({
-      denies: ruleLog.denies,
-      hookLines: hookLog.lines,
-    });
-    const isTest = ({ session }: { session: string | null }) =>
-      facts.get(session ?? "")?.test === true;
-    const denies = ruleLog.denies.filter(
-      (deny) =>
-        rowOf(deny) === id &&
-        (projectOf(deny.session) !== null || isTest(deny)),
-    );
-    const { scenes } = buildScenes({
-      denies,
-      rowOf,
-      sessions: await readSessionFiles(sessionFiles, sessionsIn(denies), index),
-      facts,
-      denyOfCall: groupByCall(ruleLog.denies),
-      now: now(),
-    });
 
-    return {
-      scenes: scenes.map((scene) => ({ ...scene, repo: repoOf(scene) })),
-      patterns: patternCounts({ denies, rowOf, facts }),
-      byRepo: blockedByRepo({ denies, sessions: facts, repoOf }),
-    };
+    return buildScenes({ counted, blocks, facts, callOf }).map((scene) => {
+      const { session, repo } = scene;
+      const project = scene.project ?? projectOf?.(session) ?? null;
+
+      return {
+        ...scene,
+        project,
+        repo: repoOf({ session, repo: repo || (project ?? "") }),
+      };
+    });
+  };
+
+  /** 줄과 그 줄에 센 막힘이다. */
+  const findRow = (
+    { hooks }: Hooks,
+    kind: HookBlockRecord["kind"],
+    name: string,
+  ) => {
+    const isOwn = (line: { kind: string }, id: string) =>
+      line.kind === kind && id === name;
+    const row = hooks.rows.find((line) => isOwn(line, line.id));
+
+    return row === undefined
+      ? null
+      : {
+          row,
+          counted: hooks.counted.filter((line) => isOwn(line, line.hook)),
+        };
   };
 
   return {
@@ -453,38 +454,52 @@ export const createRuleReader = (settings: Settings) => {
         fixedAt: "unknown",
       };
     },
-    readHook: async (logs: Logs, name: string): Promise<FoundDetail> => {
-      const found = await readHooks(logs, EVERYTHING);
+    readHook: async (
+      logs: Logs,
+      scope: RuleScope,
+      name: string,
+    ): Promise<FoundDetail> => {
+      const found = await readHooks(logs, scope);
       if (typeof found === "string") return found;
-      const { rows, counted } = found.hooks;
-      const row = rows.find(({ kind, id }) => kind === "hook" && id === name);
-      if (row === undefined) return "not-found";
+      const own = findRow(found, "hook", name);
+      if (own === null) return "not-found";
+      const { row, counted } = own;
+      const { records, range, placed } = found;
+      const { projectOf, drifts } = placed;
 
       return {
         ...NOT_FOR_HOOKS,
-        ...(await readScenes(found, name)),
-        pairs: [],
         row,
-        byProject: [],
-        nextCounts: countNextsOf(
-          found,
-          counted.filter(({ kind, hook }) => kind === "hook" && hook === name),
-        ),
+        scenes: scenesOf(found, counted),
+        byProject:
+          projectOf === null
+            ? []
+            : detailByProject({
+                row,
+                lines: records.hookLog.lines.filter((line) =>
+                  isIn(range, line),
+                ),
+                drifts,
+                projectOf,
+              }),
+        patterns: patternCounts({ blocks: counted, facts: records.facts }),
+        nextCounts: countNextsOf(found, counted),
       };
     },
-    readUnknownHook: async (logs: Logs): Promise<FoundDetail> => {
-      const found = await readHooks(logs, EVERYTHING);
+    readUnnamedHook: async (
+      logs: Logs,
+      scope: RuleScope,
+      kind: Exclude<HookBlockRecord["kind"], "hook">,
+    ): Promise<FoundDetail> => {
+      const found = await readHooks(logs, scope);
       if (typeof found === "string") return found;
-      const row = found.hooks.rows.find(({ kind }) => kind === "hook-unknown");
-      if (row === undefined) return "not-found";
-      const { scenes } = await readScenes(found, row.id);
+      const own = findRow(found, kind, "");
+      if (own === null) return "not-found";
 
       return {
         ...NOT_FOR_HOOKS,
-        pairs: [],
-        row,
-        scenes,
-        byRepo: [],
+        row: own.row,
+        scenes: scenesOf(found, own.counted),
         byProject: null,
         patterns: null,
         nextCounts: null,

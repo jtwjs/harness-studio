@@ -2,12 +2,11 @@ import type {
   Count,
   NoCountKey,
   Ratio,
-  RepoCounts,
+  RuleDetailResponse,
   RuleRow,
   StatusResponse,
 } from "../contract.ts";
 import { type HookLine, sawTarget } from "../sources/hook-log.ts";
-import type { Deny } from "../sources/rule-log.ts";
 import {
   type BlockedResult,
   type BlockSources,
@@ -22,7 +21,6 @@ import {
   countUndivided,
   firstMsOf,
   NO_RECORD,
-  type RepoOf,
   type RowStatus,
   type SessionFacts,
   splitTests,
@@ -37,12 +35,15 @@ export { createHookOf } from "./blocks.ts";
 export type ReadResults =
   BlockedResult[] | { none: Extract<NoCountKey, "no-record" | "counting"> };
 
+/** 어느 프로젝트인지 모르는 세션이면 `null`이다. */
+export type ProjectOf = (session: string | null) => string | null;
+
 type RowContext = {
   sessions: SessionFacts;
   /** 막음 기록의 시작이다. 한 줄도 없으면 `null`이다. */
   firstBlockMs: number | null;
-  /** 어느 프로젝트인지 모르는 세션이면 `null`이다. */
-  projectOf: (session: string | null) => string | null;
+  /** 세션 기록을 읽지 못해 가를 수 없으면 `null`이다. */
+  projectOf: ProjectOf | null;
   /** `project`가 `null`이면 모든 프로젝트다. */
   scope: { project: string | null; range: Range };
 };
@@ -144,23 +145,6 @@ export const daysUntil = (last: Date): string[] =>
     ),
   );
 
-export const blockedByRepo = ({
-  denies,
-  sessions,
-  repoOf,
-}: {
-  denies: Deny[];
-  sessions: SessionFacts;
-  repoOf: RepoOf;
-}): RepoCounts[] =>
-  [...Map.groupBy(splitTests(denies, sessions).real, repoOf)]
-    .map(([repo, own]) => ({
-      repo,
-      blocked: { value: blocksOf(own, sessions).length },
-      judgments: null,
-    }))
-    .sort((a, b) => (a.repo < b.repo ? -1 : 1));
-
 const countRuns = (lines: HookLine[]): RunCounts => {
   const count = (matches: (line: HookLine) => boolean) =>
     lines.filter(matches).length;
@@ -198,7 +182,7 @@ const hookStatus = (blocks: BlockCounts | null, runs: RunCounts): RowStatus => {
 
 const countByProject = (
   blocks: Block<HookBlockRecord>[],
-  projectOf: RowContext["projectOf"],
+  projectOf: ProjectOf,
 ): RuleRow["byProject"] => {
   const projects = blocks.flatMap(({ session }) => projectOf(session) ?? []);
 
@@ -220,7 +204,8 @@ const countInScope = (
   { sessions, projectOf, scope: { range } }: RowContext,
 ) => {
   const { real, test } = splitTests(records, sessions);
-  const isKnown = ({ session }: HookBlockRecord) => projectOf(session) !== null;
+  const isKnown = ({ session }: HookBlockRecord) =>
+    projectOf === null || projectOf(session) !== null;
   const isRecorded = startMs !== null && startMs < range.toMs;
   const inRange = isRecorded ? real.filter((line) => isIn(range, line)) : [];
   const counted = inRange.filter(isKnown);
@@ -239,7 +224,7 @@ const countInScope = (
       guessed: blocks.filter(({ lines }) =>
         lines.every(({ guessed }) => guessed),
       ).length,
-      byProject: countByProject(blocks, projectOf),
+      byProject: projectOf === null ? [] : countByProject(blocks, projectOf),
       test: {
         blocked: test.filter((line) => isIn(range, line)).length,
         judged: 0,
@@ -403,7 +388,7 @@ export const buildRowsOfBlocks = ({
 }: HookRowsInput & { blocks: HookBlockRecord[] }): HookRows => {
   const { projectOf, scope } = context;
   const inProject = ({ session }: { session: string | null }) =>
-    scope.project === null || projectOf(session) === scope.project;
+    scope.project === null || projectOf?.(session) === scope.project;
   const realLines = hookLines.filter(({ test }) => !test);
   const blockingHooks = new Set(blocks.map(({ hook }) => hook));
   const isOffList = (name: string) =>
@@ -424,7 +409,8 @@ export const buildRowsOfBlocks = ({
   ]);
   const firstRunMs = firstMsOf(realLines);
   const driftsByHook = Map.groupBy(drifts, ({ hook }) => hook);
-  const hasSessions = !("none" in results && results.none === "no-record");
+  const hasSessions =
+    projectOf !== null && !("none" in results && results.none === "no-record");
 
   const found = [
     ...[...names]
@@ -461,6 +447,46 @@ export const buildRowsOfBlocks = ({
       }))
       .sort((a, b) => (a.name < b.name ? -1 : 1)),
   };
+};
+
+/** 막지 않았어도 그 훅이 돈 프로젝트는 든다. 막음을 세지 못한 기간이면 비어 있다. */
+export const detailByProject = ({
+  row,
+  lines,
+  drifts,
+  projectOf,
+}: {
+  row: RuleRow;
+  /** 고른 기간의 훅 기록이다. */
+  lines: HookLine[];
+  /** 고른 프로젝트마다 하나다. */
+  drifts: { project: string; drifts: HookDrift[] }[];
+  projectOf: ProjectOf;
+}): NonNullable<RuleDetailResponse["byProject"]> => {
+  if ("none" in row.blocked) return [];
+  const isCounted = row.drifted !== null && "part" in row.drifted;
+  const blockedOf = new Map(
+    row.byProject.map(({ project, blocked }) => [project, blocked]),
+  );
+  const ranIn = new Set(
+    lines
+      .filter(
+        ({ hook, outcome, test }) =>
+          hook === row.id && sawTarget(outcome) && !test,
+      )
+      .map(({ session }) => projectOf(session)),
+  );
+
+  return drifts
+    .filter(({ project }) => blockedOf.has(project) || ranIn.has(project))
+    .map(({ project, drifts: own }) => ({
+      project,
+      blocked: blockedOf.get(project) ?? 0,
+      drifted: isCounted
+        ? sumDrifts(own.filter(({ hook }) => hook === row.id))
+        : NO_RECORD,
+    }))
+    .sort((a, b) => b.blocked - a.blocked || (a.project < b.project ? -1 : 1));
 };
 
 export const buildHookRows = (input: HookRowsInput): HookRows => {

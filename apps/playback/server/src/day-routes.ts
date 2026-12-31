@@ -21,9 +21,7 @@ import { buildPeriod } from "./model/period-works.ts";
 import { nameProjects, placeSessions } from "./model/projects.ts";
 import {
   blockersIn,
-  type BlockersOf,
   dayRangeOf,
-  findBlockers,
   gatherCalls,
   periodRangeOf,
   type Range,
@@ -607,41 +605,6 @@ export const createDayReader = (settings: Settings) => {
       : readProjectRecords(logs, found, fromMs);
   };
 
-  /** `key`가 `null`이면 모든 프로젝트다. */
-  const readPlacedRanges = async (
-    logs: Logs,
-    key: string | null,
-    range: Range,
-    linkBlocks: (files: Agent[]) => BlockersOf,
-  ): Promise<PlacedRanges | ScopeError> => {
-    const projects = await findProjects(logs);
-    if (projects === null) return "unreadable";
-    const chosen = projects.filter(
-      ({ row }) => key === null || row.key === key,
-    );
-    if (key !== null && chosen.length === 0) return "not-found";
-
-    const found = await mapInBatches(chosen, async (project) => ({
-      project: project.row.key,
-      records: await readProjectRecords(
-        logs,
-        { project, projects },
-        range.fromMs,
-      ),
-    }));
-    const blockersOf = linkBlocks(
-      found.flatMap(({ records }) => records.files),
-    );
-
-    return {
-      projectOf: createProjectOf(projects),
-      ranges: found.map(({ project, records }) => ({
-        project,
-        read: readLinkedRange({ ...records, range, blockersOf }),
-      })),
-    };
-  };
-
   return {
     readSessionProjects,
     readProjects: async (
@@ -683,29 +646,37 @@ export const createDayReader = (settings: Settings) => {
         ? records
         : buildDay({ ...records, project: key, day });
     },
-    readRanges: async (
-      logs: Logs,
-      key: string | null,
-      range: Range,
-    ): Promise<PlacedRanges["ranges"] | ScopeError> => {
-      const found = await readPlacedRanges(logs, key, range, (files) =>
-        findBlockers({
-          files,
-          denies: logs.ruleLog.denies,
-          hookLines: logs.hookLog.lines,
-        }),
-      );
-
-      return typeof found === "string" ? found : found.ranges;
-    },
-    /** `blocks`는 이미 이은 모든 막힘이다. 다시 잇지 않는다. */
-    readRangesWith: (
+    /** `key`가 `null`이면 모든 프로젝트다. `blocks`는 이미 이은 모든 막힘이다. */
+    readRangesWith: async (
       logs: Logs,
       key: string | null,
       range: Range,
       blocks: HookBlockRecord[],
-    ): Promise<PlacedRanges | ScopeError> =>
-      readPlacedRanges(logs, key, range, () => blockersIn(blocks)),
+    ): Promise<PlacedRanges | ScopeError> => {
+      const projects = await findProjects(logs);
+      if (projects === null) return "unreadable";
+      const chosen = projects.filter(
+        ({ row }) => key === null || row.key === key,
+      );
+      if (key !== null && chosen.length === 0) return "not-found";
+      const blockersOf = blockersIn(blocks);
+
+      return {
+        projectOf: createProjectOf(projects),
+        ranges: await mapInBatches(chosen, async (project) => {
+          const records = await readProjectRecords(
+            logs,
+            { project, projects },
+            range.fromMs,
+          );
+
+          return {
+            project: project.row.key,
+            read: readLinkedRange({ ...records, range, blockersOf }),
+          };
+        }),
+      };
+    },
     /** `lastDay`는 `isDay`를 지난 글자다. 전체 색인이 끝나기를 기다리지 않는다. */
     readPeriod: async (
       logs: Logs,
