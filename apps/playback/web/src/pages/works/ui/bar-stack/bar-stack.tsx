@@ -1,3 +1,5 @@
+import { Fragment } from "react";
+
 import {
   type DeviceBar,
   hasNoRecord,
@@ -45,7 +47,7 @@ export const BarStack = ({
     <>
       {stackBars(stackCounts(bars), { height, most }).map(
         ({ hook, rule }, index) => (
-          <g key={index}>
+          <Fragment key={index}>
             {rule > 0 && (
               <rect
                 x={axis.leftOf(index)}
@@ -64,7 +66,7 @@ export const BarStack = ({
                 className="fill-device-hook"
               />
             )}
-          </g>
+          </Fragment>
         ),
       )}
       {recordedX < comeX && (
