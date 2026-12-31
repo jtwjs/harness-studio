@@ -282,6 +282,48 @@ export type DayResponse = {
   measured: Measured;
 };
 
+export type PeriodDays = 1 | 7 | 30;
+export type BlockRun = {
+  hook: string;
+  /** 처음 막힌 행동의 도구다. */
+  tool: string;
+  /** 고른 기간 안의 것이고 때의 차례다. */
+  blocks: { call: string; at: string; again: boolean }[];
+  /** 마지막 막힘의 다음 행동이다. */
+  end: Exclude<NextKey, "blocked-again" | "no-record">;
+};
+export type PeriodViolation = Omit<DayResponse["violations"][number], "work">;
+export type PeriodWork = Omit<DayWork, "kind" | "running"> & {
+  /** 이름을 작업 기록에서 찾았을 때의 트랙이다. 이름이 트랙이나 브랜치면 `null`이다. */
+  track: string | null;
+  /** `ended`는 마지막 행동 뒤 문턱 시간이 지난 것이라 추정이다. */
+  state: "running" | "merged" | "ended";
+  startedAt: string;
+  endedAt: string;
+  actions: number;
+  instructions: number;
+  commits: number;
+  runs: BlockRun[];
+  violations: PeriodViolation[];
+};
+export type PeriodResponse = {
+  project: string;
+  days: PeriodDays;
+  /** `YYYY-MM-DD`이고 이 날도 든다. */
+  lastDay: string;
+  /** 기록의 첫 줄의 때다. 이 앞의 수는 0이 아니라 「기록 없음」이다. */
+  recordedFrom: { blocks: string | null; violations: string | null };
+  /** 기간 안의 첫 행동의 차례다. 기준 브랜치의 세션은 없다. */
+  works: PeriodWork[];
+  /** 기준 브랜치에서 일한 세션을 모은 것이다. */
+  base: Pick<PeriodWork, "actions" | "runs" | "violations"> & {
+    sessions: number;
+  };
+  /** 작업을 모르는 위반이다. */
+  unknownViolations: PeriodViolation[];
+  measured: Measured;
+};
+
 /** 색인을 만드는 동안의 수는 `counting`, 기록이 시작되기 전의 날은 `no-record`다. */
 export type ActivityResponse = {
   project: string;

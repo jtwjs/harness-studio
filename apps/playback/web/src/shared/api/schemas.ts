@@ -6,6 +6,7 @@ import type {
   ApiError,
   ChangeEvent,
   DayResponse,
+  PeriodResponse,
   ProjectsResponse,
   RuleDetailResponse,
   RulesResponse,
@@ -319,6 +320,13 @@ const dayAction = z.object({
   made: z.array(z.enum(["commit", "pr", "merge"])),
 });
 
+const dayViolation = z.object({
+  work: z.string().nullable(),
+  stage: stage.extract(["plan", "implement"]),
+  at: z.string(),
+  rule: z.string(),
+});
+
 export const daySchema = matching<DayResponse>()(
   z.object({
     project: z.string(),
@@ -328,14 +336,48 @@ export const daySchema = matching<DayResponse>()(
     actions: z.array(dayAction),
     instructions: z.array(z.object({ work: z.string(), at: z.string() })),
     unreadAgentFiles: z.number(),
-    violations: z.array(
-      z.object({
-        work: z.string().nullable(),
-        stage: stage.extract(["plan", "implement"]),
-        at: z.string(),
-        rule: z.string(),
-      }),
-    ),
+    violations: z.array(dayViolation),
+    measured,
+  }),
+);
+
+const blockRun = z.object({
+  hook: z.string(),
+  tool: z.string(),
+  blocks: z.array(
+    z.object({ call: z.string(), at: z.string(), again: z.boolean() }),
+  ),
+  end: next.exclude(["blocked-again", "no-record"]),
+});
+
+const periodViolation = dayViolation.omit({ work: true });
+
+const periodWork = dayWork.omit({ kind: true, running: true }).extend({
+  track: z.string().nullable(),
+  state: z.enum(["running", "merged", "ended"]),
+  startedAt: z.string(),
+  endedAt: z.string(),
+  actions: z.number(),
+  instructions: z.number(),
+  commits: z.number(),
+  runs: z.array(blockRun),
+  violations: z.array(periodViolation),
+});
+
+export const periodSchema = matching<PeriodResponse>()(
+  z.object({
+    project: z.string(),
+    days: z.literal([1, 7, 30]),
+    lastDay: z.string(),
+    recordedFrom: z.object({
+      blocks: z.string().nullable(),
+      violations: z.string().nullable(),
+    }),
+    works: z.array(periodWork),
+    base: periodWork
+      .pick({ actions: true, runs: true, violations: true })
+      .extend({ sessions: z.number() }),
+    unknownViolations: z.array(periodViolation),
     measured,
   }),
 );

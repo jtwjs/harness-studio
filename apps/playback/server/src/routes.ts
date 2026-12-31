@@ -259,6 +259,22 @@ const answerActivity = async (
       )
     : refuse("bad-request");
 
+const PERIOD_DAYS = ["1", "7", "30"];
+
+const answerPeriod = (
+  _: Context,
+  _project: string,
+  days: string,
+  lastDay: string,
+) =>
+  Promise.resolve(
+    refuse(
+      PERIOD_DAYS.includes(days) && isDay(lastDay)
+        ? "unreadable"
+        : "bad-request",
+    ),
+  );
+
 const answerWorkStages = (context: Context, project: string, work: string) =>
   answerMeasured(context, (logs) =>
     context.days.readWorkStages(logs, project, work),
@@ -339,6 +355,11 @@ const ROUTES: Route[] = [
     shape: "/api/projects/:project/activity/:day",
     path: /^\/api\/projects\/([^/]+)\/activity\/([^/]+)$/,
     answer: answerActivity,
+  },
+  {
+    shape: "/api/projects/:project/periods/:days/:lastDay",
+    path: /^\/api\/projects\/([^/]+)\/periods\/([^/]+)\/([^/]+)$/,
+    answer: answerPeriod,
   },
   {
     shape: "/api/projects/:project/works/:work/stages",
