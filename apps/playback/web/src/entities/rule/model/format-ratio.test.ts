@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { formatBlockedRate, formatViolationRate } from "./format-ratio.ts";
 import { context } from "@/shared/test/bdd.ts";
 
-describe("위반율", () => {
+describe("위반 비율", () => {
   context("위반 6 · 지킴 44인 경우", () => {
     it("정수 %다", () => {
       expect(formatViolationRate({ part: 6, whole: 50 })).toBe("12%");
@@ -24,7 +24,7 @@ describe("막은 비율", () => {
   });
 });
 
-describe("위반율과 막은 비율", () => {
+describe("위반 비율과 막은 비율", () => {
   context("나눌 수가 0인 경우", () => {
     it("0%가 아니라 값이 없다", () => {
       expect(formatViolationRate({ part: 0, whole: 0 })).toBeNull();
