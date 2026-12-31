@@ -3888,6 +3888,8 @@ describe("[작업]의 표", () => {
 
       expect(await reasonsOf(LIST_NAME)).toEqual(["또 막힘"]);
       expect(await reasonsOf(CART_NAME)).toEqual(["규칙 위반"]);
+      expect(plainText(await rowOf(CART_NAME))).toContain("규칙위반16");
+      expect(plainText(await rowOf(LIST_NAME))).not.toContain("규칙위반");
     });
   });
 
@@ -4039,6 +4041,24 @@ describe("[작업]의 상세", () => {
 
       expect(linesOf(await openWork("work-login"))).toEqual([
         expect.stringMatching(/막힘→기록없음$/),
+      ]);
+    });
+  });
+
+  describe("막은 훅의 이름을 모르는 경우", () => {
+    test("빈칸이 아니라 「훅 모름」으로 읽는다", async () => {
+      server.use(
+        periodHandlers.period({
+          ...samplePeriod,
+          works: samplePeriod.works.map((work) => ({
+            ...work,
+            runs: work.runs.map((run) => ({ ...run, hook: "" })),
+          })),
+        }),
+      );
+
+      expect(linesOf(await openWork("work-search"))).toEqual([
+        expect.stringContaining("훅모름"),
       ]);
     });
   });
