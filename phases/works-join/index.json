@@ -20,9 +20,16 @@
     {
       "step": 3,
       "name": "real-fixes",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 613d467 · 구현 42cdde5 456f33a 83399c6 · 무변경 0 · 통과 0(서버 500, 웹 331). 진짜 기록의 7일 표의 요소 17,733 → 1,797, 30일 12,362 → 4,410. 화살표의 시간은 그대로다(가운데 27~29ms, 앞 28~31ms)"
+    },
+    {
+      "step": 4,
+      "name": "record-start",
       "status": "pending",
       "tdd": true,
-      "summary": "테스트 613d467"
+      "summary": "테스트 d9e72e7"
     }
   ]
 }
