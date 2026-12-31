@@ -8,7 +8,8 @@
       "step": 1,
       "name": "period-contract",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 4695576 (TDD 아님: 계약의 꼴만 굳힌다)"
     }
   ]
 }
