@@ -66,7 +66,7 @@
 | `PeriodPicker`(화면 머리의 기간) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/works/ui/period-picker/` |
 | `WorksFrame`([작업]의 본문 자리와 뼈대) | `Day-screen` | `pages/works/ui/works-frame/` |
 | `PeriodChart` · `PeriodPlot`(막히거나 위반한 때) | `Day-screen` | `pages/works/ui/period-chart/` · `pages/works/ui/period-plot/` |
-| `DeviceCount`(장치의 색과 수 한 줄) | `Day-screen` | `pages/works/ui/device-count/` |
+| `DeviceCount` · `DeviceMark`(장치의 색과 수 한 줄 · 색 표식) | `Day-screen` | `pages/works/ui/device-count/` · `pages/works/ui/device-mark/` |
 | `WorksTable`(하루의 `DayTable`과 여러 날의 `GroupTable`) | `Day-screen` | `pages/works/ui/works-table/` · `pages/works/ui/day-table/` · `pages/works/ui/group-table/` |
 | `WorkRow` · `BaseRow`(작업의 줄 · 기준 브랜치의 줄) | `Day-screen` | `pages/works/ui/work-row/` · `pages/works/ui/day-table/` |
 | `BarStack` · `RowPlot`(쌓은 막대와 바닥선 · 줄의 그림) | `Day-screen` | `pages/works/ui/bar-stack/` · `pages/works/ui/row-plot/` |

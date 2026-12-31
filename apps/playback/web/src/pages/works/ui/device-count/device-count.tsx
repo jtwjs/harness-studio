@@ -3,11 +3,7 @@ import { formatCount } from "@/shared/lib/format-count";
 import { NoValue } from "@/shared/ui/no-value";
 
 import { type Device, DEVICE_WORDS, NO_RECORD } from "../../config/devices";
-
-const DEVICE_FILLS: Record<Device, string> = {
-  hook: "fill-device-hook",
-  rule: "fill-device-rule",
-};
+import { DeviceMark } from "../device-mark";
 
 interface DeviceCountProps {
   device: Device;
@@ -23,16 +19,7 @@ export const DeviceCount = ({ device, count, className }: DeviceCountProps) => (
       className,
     )}
   >
-    <svg
-      aria-hidden
-      width={10}
-      height={12}
-      shapeRendering="crispEdges"
-      className="shrink-0"
-    >
-      <rect x={1} y={1} width={8} height={8} className={DEVICE_FILLS[device]} />
-      <path d="M0 10.5H10" className="stroke-ink" />
-    </svg>
+    <DeviceMark device={device} />
     <span className="text-ink-body">{DEVICE_WORDS[device]}</span>
     {count === null ? (
       <NoValue>{NO_RECORD}</NoValue>

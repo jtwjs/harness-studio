@@ -15,7 +15,7 @@ interface WorksPageProps {
 export const WorksPage = ({ project, search }: WorksPageProps) => (
   <ProjectGate
     project={project}
-    pendingBody={<WorksFrame isLoading />}
+    pendingBody={<WorksFrame loadingDays={search.days ?? 1} />}
     renderShell={(frame) => (
       <WorksShell {...frame} days={search.days} day={search.day} />
     )}

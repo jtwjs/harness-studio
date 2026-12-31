@@ -97,7 +97,7 @@ export const OpenedWorks = ({
     >
       <AsyncBoundary
         key={`${project.key} ${days} ${day}`}
-        pendingFallback={<WorksFrame isLoading />}
+        pendingFallback={<WorksFrame loadingDays={days} />}
         rejectedFallback={({ error, reset }) => (
           <Message
             place="page"
