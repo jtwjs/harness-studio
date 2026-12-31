@@ -32,7 +32,10 @@ export type DetailLine = RunLineContent | JudgedLineContent;
 const AGAIN = { words: NEXT_WORDS["blocked-again"].word, isAgain: true };
 const BLOCKED = { words: "막힘", isAgain: false };
 
-const runLine = ({ hook, tool, blocks, end }: BlockRun): RunLineContent[] => {
+const runLine = (
+  { hook, tool, blocks, end }: BlockRun,
+  index: number,
+): RunLineContent[] => {
   const [first] = blocks;
   const last = blocks.at(-1);
   if (!first || !last) return [];
@@ -43,7 +46,7 @@ const runLine = ({ hook, tool, blocks, end }: BlockRun): RunLineContent[] => {
   return [
     {
       kind: "run",
-      key: `run ${first.call} ${hook}`,
+      key: `run ${first.call} ${index}`,
       atMs,
       call: first.call,
       hook: hookWord(hook),
