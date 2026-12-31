@@ -2,6 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 
 import { dayQueries } from "@/entities/day";
 import type { DayAction } from "@/shared/api";
+import { useRetryPlace } from "@/shared/model/retry-focus";
 import { AsyncBoundary } from "@/shared/ui/async-boundary";
 import { RetryNote } from "@/shared/ui/retry-note";
 
@@ -25,13 +26,18 @@ export const StageEvidence = ({ project, action }: StageEvidenceProps) => (
 );
 
 const EvidenceLines = ({ project, action }: StageEvidenceProps) => {
+  const retryPlace = useRetryPlace();
   const { data } = useSuspenseQuery(
     dayQueries.workStages(project, action.work),
   );
 
-  return stageEvidence(data.starts, action).map((line) => (
-    <p key={line} className="text-label">
-      {line}
-    </p>
-  ));
+  return (
+    <div ref={retryPlace} tabIndex={-1} className="outline-none">
+      {stageEvidence(data.starts, action).map((line) => (
+        <p key={line} className="text-label">
+          {line}
+        </p>
+      ))}
+    </div>
+  );
 };

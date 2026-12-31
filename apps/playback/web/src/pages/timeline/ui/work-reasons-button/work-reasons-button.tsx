@@ -1,6 +1,7 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 
 import { dayQueries } from "@/entities/day";
+import { useRetryPlace } from "@/shared/model/retry-focus";
 import { AsyncBoundary } from "@/shared/ui/async-boundary";
 import { LinkButton } from "@/shared/ui/link-button";
 import { Tooltip } from "@/shared/ui/tooltip";
@@ -44,11 +45,13 @@ const ReceivedButton = ({
   isOpen,
   onToggle,
 }: WorkReasonsButtonProps) => {
+  const retryPlace = useRetryPlace();
   const { data } = useSuspenseQuery(dayQueries.workStages(project, workKey));
   if (data.starts.length === 0) return <ButtonRoom />;
 
   return (
     <LinkButton
+      ref={retryPlace}
       aria-expanded={isOpen}
       onClick={onToggle}
       className="shrink-0 font-medium"
