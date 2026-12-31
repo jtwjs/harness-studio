@@ -1967,14 +1967,19 @@ describe("기록이 바뀌었다는 알림", () => {
   describe("처음 연 범위를 그대로 보고 있는 경우", () => {
     test("범위를 두고 새 행동의 수를 알린다", async () => {
       const live = await openLive(`${SHOP}?work=work-cart`);
-      const range = (await findFloor()).getAttribute("aria-label");
+      const placeOf = (call: string) =>
+        document.getElementById(`action-${call}`)?.style.left;
+      const calls = ["cart-01", "cart-08"];
+      await findFloor();
+      const places = calls.map(placeOf);
+      expect(places).not.toContain(undefined);
       live.answer = () => HttpResponse.json(grown);
       notify(["sample-shop"]);
 
       expect(
         await screen.findByRole("button", { name: "새 행동 1개" }),
       ).toBeDefined();
-      expect((await findFloor()).getAttribute("aria-label")).toBe(range);
+      expect(calls.map(placeOf)).toEqual(places);
       expect(searchValue("at")).toBeNull();
     });
   });
