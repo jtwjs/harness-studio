@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "period-data",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 7d10022"
+      "summary": "테스트 7d10022 · 구현 fcd807f. 기간의 날과 막대 칸을 계산하고 답을 받는 쿼리를 더한다. 판정 둘 0"
     },
     {
       "step": 2,
       "name": "works-route",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 c4f3e56"
     },
     {
       "step": 3,
