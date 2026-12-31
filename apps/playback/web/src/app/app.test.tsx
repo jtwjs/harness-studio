@@ -7,6 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw/http";
 import {
   afterEach,
   beforeAll,
@@ -810,6 +811,66 @@ describe("타임라인의 날", () => {
       await waitFor(() => {
         expect(screen.queryByText(/^마지막 \d{2}-\d{2}/)).toBeNull();
       });
+    });
+  });
+});
+
+describe("「다시 시도」를 키로 누른 뒤의 초점", () => {
+  const openFailedDay = async () => {
+    server.use(dayHandlers.failedDay("sample-shop", DAY_BEFORE));
+    await openAt(`${SHOP}?day=${DAY_BEFORE}`);
+    const retry = await screen.findByRole("button", { name: "다시 시도" });
+    act(() => retry.focus());
+
+    return retry;
+  };
+
+  describe("받은 경우", () => {
+    test("받은 내용의 자리로 간다", async () => {
+      await openFailedDay();
+      server.use(serveEmptyDay("sample-shop", DAY_BEFORE));
+      await userEvent.keyboard("{Enter}");
+      const received = await screen.findByText("11-30에 한 작업 없음");
+
+      await waitFor(() => {
+        expect(document.activeElement).not.toBe(document.body);
+      });
+      expect(document.activeElement?.contains(received)).toBe(true);
+    });
+  });
+
+  describe("또 받지 못한 경우", () => {
+    test("새로 나온 「다시 시도」로 간다", async () => {
+      const pressed = await openFailedDay();
+      await userEvent.keyboard("{Enter}");
+
+      await waitFor(() => {
+        const shown = screen.getByRole("button", { name: "다시 시도" });
+        expect(shown).not.toBe(pressed);
+        expect(document.activeElement).toBe(shown);
+      });
+    });
+  });
+
+  describe("받는 동안 다른 곳으로 옮긴 경우", () => {
+    test("옮긴 곳에 그대로 둔다", async () => {
+      await openFailedDay();
+      const { promise: released, resolve: release } =
+        Promise.withResolvers<void>();
+      server.use(
+        http.get(`/api/projects/sample-shop/days/${DAY_BEFORE}`, async () => {
+          await released;
+
+          return HttpResponse.json(emptyDay("sample-shop", DAY_BEFORE));
+        }),
+      );
+      await userEvent.keyboard("{Enter}");
+      const link = screen.getByRole("link", { name: "sample-notes" });
+      act(() => link.focus());
+      release();
+
+      expect(await screen.findByText("11-30에 한 작업 없음")).toBeDefined();
+      expect(document.activeElement).toBe(link);
     });
   });
 });
