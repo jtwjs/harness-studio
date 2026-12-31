@@ -36,9 +36,9 @@
     {
       "step": 5,
       "name": "retry-notes",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 2f37061",
+      "summary": "테스트 2f37061 · 구현 0fa2b29 · 6ff7daf. 알림 셋의 「다시 시도」 뒤 초점을 되돌린다. 판정 둘 0(1번 되돌림: 답이 빠르면 안 옮겼다). 브라우저로는 안 봤다",
       "error_message": "tests_pass 1번째: 3개 실패. 답이 빨리 오면 isFetching이 true인 렌더가 없어 초점을 옮기는 effect가 안 돈다"
     }
   ]
