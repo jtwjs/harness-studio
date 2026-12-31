@@ -1128,6 +1128,45 @@ describe("작업 셋이 겹친 하루의 타임라인", () => {
     });
   });
 
+  describe("접은 틈 셋 가운데 뒤의 둘이 붙어 있는 경우", () => {
+    test("겹칠 길이는 빼고, 그 틈에 올리면 보인다", async () => {
+      const [first] = sampleDay.actions;
+      if (!first) throw new Error("견본에 행동이 없다");
+      const startMs = Date.parse(first.startedAt);
+      const actionAt = (minute: number) => ({
+        ...first,
+        call: `spread-${minute}`,
+        message: `msg-spread-${minute}`,
+        startedAt: new Date(startMs + minute * 60_000).toISOString(),
+        endedAt: new Date(startMs + (minute + 1) * 60_000).toISOString(),
+      });
+      const steady = Array.from({ length: 40 }, (_, index) => 13 + index * 4);
+      const lastMinute = 13 + 39 * 4;
+      server.use(
+        dayHandlers.day("sample-shop", LAST_DAY, {
+          ...sampleDay,
+          instructions: [],
+          actions: [0, ...steady, lastMinute + 12, lastMinute + 26].map(
+            actionAt,
+          ),
+        }),
+      );
+      await openAt(`${SHOP}?work=all`);
+      const floor = await findFloor();
+      await press("한 화면에 맞춤");
+      const hidden = await within(floor).findByRole("img", {
+        name: "접은 틈 9분",
+      });
+
+      expect(screen.getByText("8분")).toBeDefined();
+      expect(screen.getByText("7분")).toBeDefined();
+      expect(screen.queryByText("9분")).toBeNull();
+
+      await userEvent.hover(hidden);
+      expect((await screen.findByRole("tooltip")).textContent).toContain("9분");
+    });
+  });
+
   describe("단계 기록이 없는 날인 경우", () => {
     test("행동을 단계 모름에 다 보이고 여섯 단계에는 기록이 없다고 쓴다", async () => {
       server.use(
