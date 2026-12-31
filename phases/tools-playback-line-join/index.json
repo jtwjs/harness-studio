@@ -57,6 +57,12 @@
       "name": "work-log-kind",
       "status": "completed",
       "summary": "테스트 7b2f057. 작업 기록의 종류를 `kind` 칸에서 읽고, 깨진 줄 수에 작업 기록도 더한다"
+    },
+    {
+      "step": 9,
+      "name": "named-counts",
+      "status": "pending",
+      "summary": "테스트 c9a8660"
     }
   ]
 }
