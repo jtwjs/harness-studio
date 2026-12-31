@@ -61,8 +61,8 @@
     {
       "step": 9,
       "name": "named-counts",
-      "status": "pending",
-      "summary": "테스트 c9a8660"
+      "status": "completed",
+      "summary": "테스트 c9a8660. 1440에서 상세 칸이 닫혀 있으면 막힘 수의 이름을 늘 보이고, 이름을 뺀 때에도 올리거나 초점을 두면 이름이 뜬다"
     }
   ]
 }
