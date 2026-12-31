@@ -17,8 +17,12 @@ export const StageEvidence = ({ project, action }: StageEvidenceProps) => (
   <AsyncBoundary
     key={action.work}
     pendingFallback={<div aria-hidden className="h-8" />}
-    rejectedFallback={({ reset }) => (
-      <RetryNote title="단계를 적은 기록을 받지 못했다" onRetry={reset} />
+    rejectedFallback={({ reset, isRetrying }) => (
+      <RetryNote
+        title="단계를 적은 기록을 받지 못했다"
+        isRetrying={isRetrying}
+        onRetry={reset}
+      />
     )}
   >
     <EvidenceLines project={project} action={action} />

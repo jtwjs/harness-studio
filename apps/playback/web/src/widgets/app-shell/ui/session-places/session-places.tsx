@@ -3,9 +3,9 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { dayQueries } from "@/entities/day";
 import { formatCount } from "@/shared/lib/format-count";
 import { AsyncBoundary } from "@/shared/ui/async-boundary";
-import { Button } from "@/shared/ui/button";
 import { Message } from "@/shared/ui/message";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { RetryButton } from "@/shared/ui/retry-button";
 
 import { failureReason } from "../../model/failure-reason";
 import type { Project } from "../../model/latest-project";
@@ -17,8 +17,8 @@ interface SessionPlacesProps {
 export const SessionPlaces = ({ projects }: SessionPlacesProps) => (
   <AsyncBoundary
     pendingFallback={<Skeleton width={160} />}
-    rejectedFallback={({ error, reset }) => (
-      <PlacesFailure error={error} onRetry={reset} />
+    rejectedFallback={({ error, reset, isRetrying }) => (
+      <PlacesFailure error={error} isRetrying={isRetrying} onRetry={reset} />
     )}
   >
     <PlacedSessions projects={projects} />
@@ -26,14 +26,22 @@ export const SessionPlaces = ({ projects }: SessionPlacesProps) => (
 );
 
 const PlacedSessions = ({ projects }: SessionPlacesProps) => {
-  const { data, error, refetch } = useSuspenseQuery(dayQueries.places());
+  const { data, error, isFetching, refetch } = useSuspenseQuery(
+    dayQueries.places(),
+  );
   const { guessed, unknown } = data;
   const nameOf = (project: string) =>
     projects.find(({ key }) => key === project)?.name ?? project;
 
   return (
     <>
-      {error && <PlacesFailure error={error} onRetry={() => void refetch()} />}
+      {error && (
+        <PlacesFailure
+          error={error}
+          isRetrying={isFetching}
+          onRetry={() => void refetch()}
+        />
+      )}
       {guessed.length > 0 && (
         <section className="flex flex-col gap-1 text-label">
           <h3 className="font-semibold text-ink">
@@ -70,15 +78,16 @@ const PlacedSessions = ({ projects }: SessionPlacesProps) => {
 
 interface PlacesFailureProps {
   error: Error;
+  isRetrying: boolean;
   onRetry: () => void;
 }
 
-const PlacesFailure = ({ error, onRetry }: PlacesFailureProps) => (
+const PlacesFailure = ({ error, isRetrying, onRetry }: PlacesFailureProps) => (
   <Message
     place="panel"
     title="지워진 폴더의 세션을 받지 못했다"
     lines={[failureReason(error)]}
-    action={<Button onClick={onRetry}>다시 시도</Button>}
+    action={<RetryButton isRetrying={isRetrying} onRetry={onRetry} />}
     className="p-0"
   />
 );

@@ -9,6 +9,7 @@ import { AsyncBoundary } from "@/shared/ui/async-boundary";
 import { IconButton } from "@/shared/ui/icon-button";
 import { LinkButton } from "@/shared/ui/link-button";
 import { Tooltip } from "@/shared/ui/tooltip";
+import { RetryButton } from "@/shared/ui/retry-button";
 
 import { DAY_X } from "../../config/day-strip";
 import { levelsOf } from "../../model/day-levels";
@@ -158,7 +159,7 @@ export const DayStrip = ({
           <AsyncBoundary
             key={`${project} ${lastShown}`}
             pendingFallback={<Cells days={days} />}
-            rejectedFallback={({ reset }) => (
+            rejectedFallback={({ reset, isRetrying }) => (
               <>
                 <Cells days={days} />
                 <div
@@ -166,7 +167,11 @@ export const DayStrip = ({
                   className="col-span-full row-start-2 flex items-center gap-1 pt-4 text-label text-ink-mute"
                 >
                   <span>날마다의 수를 받지 못했다</span>
-                  <LinkButton onClick={reset}>다시 시도</LinkButton>
+                  <RetryButton
+                    as={LinkButton}
+                    isRetrying={isRetrying}
+                    onRetry={reset}
+                  />
                 </div>
               </>
             )}

@@ -4,8 +4,8 @@ import { formatMoment, STAGE_WORDS } from "@/entities/day";
 import type { WorkStagesResponse } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { AsyncBoundary } from "@/shared/ui/async-boundary";
-import { Button } from "@/shared/ui/button";
 import { Message } from "@/shared/ui/message";
+import { RetryButton } from "@/shared/ui/retry-button";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Tooltip } from "@/shared/ui/tooltip";
 import { failureReason, type Project, SHELL_BLEED } from "@/widgets/app-shell";
@@ -88,13 +88,13 @@ export const ProjectDay = ({
       <AsyncBoundary
         key={day}
         pendingFallback={<WaitingDay panel={reasons} />}
-        rejectedFallback={({ error, reset }) => (
+        rejectedFallback={({ error, reset, isRetrying }) => (
           <Message
             place="page"
             className="col-span-full"
             title="이 날의 기록을 받지 못했다"
             lines={[failureReason(error)]}
-            action={<Button onClick={reset}>다시 시도</Button>}
+            action={<RetryButton isRetrying={isRetrying} onRetry={reset} />}
           />
         )}
       >

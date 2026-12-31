@@ -395,7 +395,8 @@
 }
 
 @utility disabled-look {
-  &:disabled {
+  &:disabled,
+  &[aria-disabled="true"] {
     border-color: var(--line);
     color: var(--ink-faint);
     cursor: default;

@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 
 import { dayAt, dayQueries } from "@/entities/day";
 import { AsyncBoundary } from "@/shared/ui/async-boundary";
-import { Button } from "@/shared/ui/button";
 import { Message } from "@/shared/ui/message";
+import { RetryButton } from "@/shared/ui/retry-button";
 
 import { failureReason, isServerSilent } from "../../model/failure-reason";
 import { latestProject, type Project } from "../../model/latest-project";
@@ -51,7 +51,7 @@ export const ProjectGate = (props: ProjectGateProps) => {
         currentProject: project,
         children: pendingBody,
       })}
-      rejectedFallback={({ error, reset }) =>
+      rejectedFallback={({ error, reset, isRetrying }) =>
         renderShell({
           projects: [],
           currentProject: null,
@@ -60,6 +60,7 @@ export const ProjectGate = (props: ProjectGateProps) => {
             <LoadFailure
               title="프로젝트 목록을 받지 못했다"
               error={error}
+              isRetrying={isRetrying}
               onRetry={reset}
             />
           ),
@@ -91,10 +92,11 @@ const ListedProject = ({
       children: (
         <AsyncBoundary
           pendingFallback={pendingBody}
-          rejectedFallback={({ error, reset }) => (
+          rejectedFallback={({ error, reset, isRetrying }) => (
             <LoadFailure
               title="읽은 폴더를 받지 못했다"
               error={error}
+              isRetrying={isRetrying}
               onRetry={reset}
             />
           )}
@@ -130,14 +132,20 @@ interface LoadFailureProps {
   /** 서버가 답은 했을 때의 제목이다. */
   title: string;
   error: Error;
+  isRetrying: boolean;
   onRetry: () => void;
 }
 
-const LoadFailure = ({ title, error, onRetry }: LoadFailureProps) => (
+const LoadFailure = ({
+  title,
+  error,
+  isRetrying,
+  onRetry,
+}: LoadFailureProps) => (
   <Message
     place="page"
     title={isServerSilent(error) ? "서버에 닿지 못했다" : title}
     lines={[failureReason(error)]}
-    action={<Button onClick={onRetry}>다시 시도</Button>}
+    action={<RetryButton isRetrying={isRetrying} onRetry={onRetry} />}
   />
 );

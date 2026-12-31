@@ -2,8 +2,8 @@ import { createRouter, RouterProvider } from "@tanstack/react-router";
 import { lazy, Suspense } from "react";
 
 import { AsyncBoundary } from "@/shared/ui/async-boundary";
-import { Button } from "@/shared/ui/button";
 import { Message } from "@/shared/ui/message";
+import { RetryButton } from "@/shared/ui/retry-button";
 
 import { routeTree } from "../routeTree.gen";
 import { parseSearch, stringifySearch } from "./search-text";
@@ -38,12 +38,12 @@ export const App = () =>
   ) : (
     <AsyncBoundary
       pendingFallback={null}
-      rejectedFallback={({ reset }) => (
+      rejectedFallback={({ reset, isRetrying }) => (
         <Message
           place="page"
           title="화면을 그리지 못했다"
           lines={["다시 시도해도 같으면 브라우저의 콘솔에 까닭이 있다."]}
-          action={<Button onClick={reset}>다시 시도</Button>}
+          action={<RetryButton isRetrying={isRetrying} onRetry={reset} />}
         />
       )}
     >

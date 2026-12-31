@@ -5,6 +5,7 @@ import { useRetryPlace } from "@/shared/model/retry-focus";
 import { AsyncBoundary } from "@/shared/ui/async-boundary";
 import { LinkButton } from "@/shared/ui/link-button";
 import { Tooltip } from "@/shared/ui/tooltip";
+import { RetryButton } from "@/shared/ui/retry-button";
 import { failureReason } from "@/widgets/app-shell";
 
 const OPEN_WORDS = "할 일과 이유 보기";
@@ -26,8 +27,8 @@ export const WorkReasonsButton = ({
   <AsyncBoundary
     key={workKey}
     pendingFallback={<ButtonRoom />}
-    rejectedFallback={({ error, reset }) => (
-      <ReasonsFailure error={error} onRetry={reset} />
+    rejectedFallback={({ error, reset, isRetrying }) => (
+      <ReasonsFailure error={error} isRetrying={isRetrying} onRetry={reset} />
     )}
   >
     <ReceivedButton
@@ -63,10 +64,15 @@ const ReceivedButton = ({
 
 interface ReasonsFailureProps {
   error: Error;
+  isRetrying: boolean;
   onRetry: () => void;
 }
 
-const ReasonsFailure = ({ error, onRetry }: ReasonsFailureProps) => {
+const ReasonsFailure = ({
+  error,
+  isRetrying,
+  onRetry,
+}: ReasonsFailureProps) => {
   const words = `할 일과 이유를 받지 못했다. ${failureReason(error)}`;
 
   return (
@@ -77,9 +83,12 @@ const ReasonsFailure = ({ error, onRetry }: ReasonsFailureProps) => {
       <Tooltip side="bottom" content={<p className="max-w-80">{words}</p>}>
         <span className="truncate">{words}</span>
       </Tooltip>
-      <LinkButton onClick={onRetry} className="shrink-0">
-        다시 시도
-      </LinkButton>
+      <RetryButton
+        as={LinkButton}
+        isRetrying={isRetrying}
+        onRetry={onRetry}
+        className="shrink-0"
+      />
     </div>
   );
 };
