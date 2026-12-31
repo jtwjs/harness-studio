@@ -32,6 +32,13 @@
       "status": "completed",
       "tdd": true,
       "summary": "테스트 d9e72e7 · 구현 e3477d5 6b95d78 d1bfb60 · 무변경 0 · 통과 0(서버 504, 웹 336). 진짜 기록에서 막힘 없음 52개와 기록 없음 118개로 갈림. 규칙 기록의 폴더가 없으면 막음이 361번이 아니라 29번만 나오고 화면 위에 알림"
+    },
+    {
+      "step": 5,
+      "name": "review-fixes",
+      "status": "pending",
+      "tdd": true,
+      "summary": "테스트 94af5b5"
     }
   ]
 }
