@@ -1,4 +1,4 @@
-import { useEffect, useEffectEvent, useRef } from "react";
+import { useEffect, useRef } from "react";
 
 import { hasLostFocus } from "./lost-focus.ts";
 
@@ -16,19 +16,20 @@ export const useRetryNoteFocus = ({
   const isRetryingRef = useRef(false);
   const retryRef = useRef<HTMLButtonElement>(null);
 
-  const settle = useEffectEvent(() => {
+  // 답이 빠르면 받는 중인 렌더가 없다. isFetching이 바뀌는 때를 기다리지 않고 렌더마다 본다.
+  useEffect(() => {
     if (!isRetryingRef.current) return;
 
+    const retry = retryRef.current;
+    if (hasLostFocus()) {
+      if (isFetching) return;
+
+      if (retry) retry.focus({ preventScroll: true });
+      else onReceivedFocus();
+    } else if (document.activeElement === retry) return;
+
     isRetryingRef.current = false;
-    if (!hasLostFocus()) return;
-
-    if (retryRef.current) retryRef.current.focus({ preventScroll: true });
-    else onReceivedFocus();
   });
-
-  useEffect(() => {
-    if (!isFetching) settle();
-  }, [isFetching]);
 
   return {
     retryRef,
