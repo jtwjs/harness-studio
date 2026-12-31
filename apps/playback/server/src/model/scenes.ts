@@ -14,7 +14,7 @@ import { RUNNING_WITHIN_MS } from "./status-words.ts";
 type RowOf = (deny: Deny) => string | null;
 
 type CallEvent = Extract<SessionEvent, { kind: "call" }>;
-type FoundNext =
+export type FoundNext =
   | { kind: "nothing" }
   | { kind: "user" }
   | { kind: "call"; call: string; failed: boolean | null };
@@ -90,6 +90,18 @@ const whyNoNext = (
   return running ? "running" : "none";
 };
 
+/** 다음 행동이 같은 훅에 또 막히지 않았을 때의 끝이다. */
+export const endAfter = (
+  found: FoundNext,
+  { isBlocked, isRunning }: { isBlocked: boolean; isRunning: boolean },
+): Exclude<NextKey, "blocked-again"> => {
+  if (found.kind !== "call") return whyNoNext(found, isRunning);
+  if (isBlocked) return "blocked-other";
+  if (found.failed === null) return isRunning ? "running" : "no-record";
+
+  return found.failed ? "failure" : "success";
+};
+
 const nextOf = (
   deny: Deny,
   found: FoundNext,
@@ -103,19 +115,16 @@ const nextOf = (
     isRunning: boolean;
   },
 ): SceneNext => {
-  if (found.kind !== "call") return only(whyNoNext(found, isRunning));
-
-  const nextDenies = denyOfCall.get(found.call) ?? [];
+  const nextDenies =
+    found.kind === "call" ? (denyOfCall.get(found.call) ?? []) : [];
   const again = nextDenies.find(
     (other) => ruleKeyOf(other, rowOf) === ruleKeyOf(deny, rowOf),
   );
   if (again) {
     return { next: "blocked-again", nextPattern: patternOf(again, rowOf) };
   }
-  if (nextDenies.length > 0) return only("blocked-other");
-  if (found.failed === null) return only(isRunning ? "running" : "no-record");
 
-  return only(found.failed ? "failure" : "success");
+  return only(endAfter(found, { isBlocked: nextDenies.length > 0, isRunning }));
 };
 
 /** 다른 에이전트의 행동이 섞이지 않게 막힌 호출이 든 파일 하나만 본다. */
@@ -135,8 +144,10 @@ const findBlocked = (files: SessionEvents[], call: string | null) => {
   return null;
 };
 
-const isRunning = ({ lastMs }: SessionEvents, now: Date) =>
-  lastMs !== null && now.getTime() - lastMs < RUNNING_WITHIN_MS;
+export const isRunning = (
+  { lastMs }: Pick<SessionEvents, "lastMs">,
+  now: Date,
+) => lastMs !== null && now.getTime() - lastMs < RUNNING_WITHIN_MS;
 
 export const groupByCall = (denies: Deny[]): Map<string, Deny[]> =>
   Map.groupBy(

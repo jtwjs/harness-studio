@@ -290,7 +290,7 @@ export type BlockRun = {
   /** 고른 기간 안의 것이고 때의 차례다. */
   blocks: { call: string; at: string; again: boolean }[];
   /** 마지막 막힘의 다음 행동이다. */
-  end: Exclude<NextKey, "blocked-again" | "no-record">;
+  end: Exclude<NextKey, "blocked-again">;
 };
 export type PeriodViolation = Omit<DayResponse["violations"][number], "work">;
 export type PeriodWork = Omit<DayWork, "kind" | "running"> & {
