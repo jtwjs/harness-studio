@@ -23,15 +23,16 @@
     {
       "step": 3,
       "name": "hook-table",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 36515a5abd389ebe219bca1e847dc0909e58b176"
+      "summary": "테스트 36515a5abd389ebe219bca1e847dc0909e58b176 · 구현 18ee059. 훅의 표를 세 묶음과 맨 아래 두 줄로 두고, 위 그래프와 줄의 그래프를 가로로 맞췄다"
     },
     {
       "step": 4,
       "name": "hook-detail-panel",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 ba435c5c1bc1cf71307cd5ed45bf9bdbd054e5d0"
     },
     {
       "step": 5,
