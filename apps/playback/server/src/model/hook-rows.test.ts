@@ -242,12 +242,12 @@ describe("훅의 줄 만들기", () => {
   });
 
   describe("막힘을 세기", () => {
-    describe("한 세션에서 다른 메시지로 두 번, 다른 세션에서 한 번 막은 경우", () => {
+    describe("한 세션에서 다른 메시지로 상세가 다르게 두 번, 다른 세션에서 한 번 막은 경우", () => {
       test("다시 막힌 횟수 1과 막힌 세션 수 2를 따로 낸다", () => {
         const { rows } = build({
           denies: [
             deny({ call: "a" }),
-            deny({ call: "b" }),
+            deny({ call: "b", rule: "sample-guard/pattern-b" }),
             deny({ call: "c", session: "sess-0002" }),
           ],
           sessions: factsOf({

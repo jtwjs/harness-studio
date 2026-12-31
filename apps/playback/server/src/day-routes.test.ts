@@ -1269,6 +1269,7 @@ describe("전체 색인을 만드는 동안", () => {
     const old = new Date(2026, 11, 1, 10);
     utimesSync(owner, old, old);
     Bun.spawnSync(["mkfifo", pipe]);
+    utimesSync(pipe, old, old);
     const { handle, readAhead } = playbackWith();
     const ahead = readAhead();
 
