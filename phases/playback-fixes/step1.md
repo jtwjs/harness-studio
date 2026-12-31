@@ -34,7 +34,7 @@
 - `verify.format` · `verify.lint` · `verify.typecheck` 통과: `bun run format:check` · `bun run lint` · `bun run typecheck`
 - `verify.test` 통과: `bun run test`. 검증 세션이 판정한다
 - `grep -nE "http\.(get|post)\(" apps/playback/web/src/app/app.test.tsx`가 0줄이다
-- 테스트의 수가 앞과 같다
+- 테스트의 수가 앞보다 적지 않다(이름을 나누며 하나 는다)
 
 ## 검증 절차
 

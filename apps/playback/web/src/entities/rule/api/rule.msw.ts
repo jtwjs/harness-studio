@@ -22,4 +22,7 @@ export const ruleHandlers = {
     http.get(`/api/scenes/${call}/source`, () => HttpResponse.json(response)),
   status: (response: StatusResponse) =>
     http.get("/api/status", () => HttpResponse.json(response)),
+  /** 부를 때마다 `next`가 주는 답을 보낸다. */
+  changingStatus: (next: () => StatusResponse) =>
+    http.get("/api/status", () => HttpResponse.json(next())),
 };

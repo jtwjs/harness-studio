@@ -7,8 +7,15 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw/http";
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  afterEach,
+  beforeAll,
+  beforeEach,
+  describe,
+  expect,
+  test,
+  vi,
+} from "vitest";
 import {
   dayHandlers,
   sampleActivity,
@@ -133,6 +140,10 @@ const laneTexts = (board: HTMLElement) => {
 };
 const findFloor = async () =>
   within(await findBoard()).findByRole("group", { name: /^행동의 타임라인 / });
+const findBlock = async (call: string) =>
+  within(await findFloor())
+    .queryAllByRole("button")
+    .find(({ id }) => id === `action-${call}`);
 /** 타임라인에 초점이 있을 때 화면 낭독기가 읽는 행동의 이름이다. */
 const currentName = async () => {
   const id = (await findFloor()).getAttribute("aria-activedescendant");
@@ -188,6 +199,9 @@ const isDisabled = (name: string) =>
 const FLOOR_X = 1000;
 const searchValue = (name: string) =>
   new URLSearchParams(window.location.search).get(name);
+
+// 앱의 모듈을 처음 읽는 시간이 첫 테스트의 시간에 들지 않게 한다.
+beforeAll(() => import("./app.tsx"), 60_000);
 
 beforeEach(() => {
   vi.stubGlobal("matchMedia", () => ({
@@ -340,11 +354,11 @@ describe("색인의 알림", () => {
       ];
       let asked = 0;
       server.use(
-        http.get("/api/status", () => {
+        ruleHandlers.changingStatus(() => {
           const answer = answers[Math.min(asked, answers.length - 1)];
           asked += 1;
 
-          return HttpResponse.json(withIndex(answer ?? {}));
+          return withIndex(answer ?? {});
         }),
       );
       await openAt(SHOP);
@@ -398,11 +412,7 @@ describe("색인의 알림", () => {
       });
       server.use(
         ruleHandlers.status(withIndex({ problem: "denied" })),
-        http.get("/api/projects", async () => {
-          await held;
-
-          return HttpResponse.json(sampleProjects);
-        }),
+        dayHandlers.heldProjects(held, sampleProjects),
       );
       await openAt(SHOP);
       await screen.findByText(PROBLEM);
@@ -548,13 +558,7 @@ describe("프로젝트 목록을 못 쓰는 경우", () => {
 
   describe("폴더는 읽혔고 프로젝트가 없는 경우", () => {
     test("없다고 말하고, 다시 읽으면 화면이 열린다", async () => {
-      server.use(
-        http.get(
-          "/api/projects",
-          () => HttpResponse.json({ ...sampleProjects, projects: [] }),
-          { once: true },
-        ),
-      );
+      server.use(dayHandlers.noProjectsOnce());
       await openAt("/");
       expect(
         await screen.findByText("읽은 기록에 프로젝트가 없다"),
@@ -1471,22 +1475,13 @@ describe("고른 행동의 상세", () => {
   });
 
   describe("막히지 않은 행동인 경우", () => {
-    const serveSource = (onAsk: (call: string) => void) =>
-      http.get<{ call: string }>(
-        "/api/actions/:call/source",
-        ({ params: { call } }) => {
-          onAsk(call);
-
-          return HttpResponse.json({
-            call,
-            action: command("sample test --watch"),
-          });
-        },
-      );
-
     test("상세를 열 때마다 원문을 받아 한 일로 보이고, 올린 때에는 받지 않는다", async () => {
       const asked: string[] = [];
-      server.use(serveSource((call) => asked.push(call)));
+      server.use(
+        dayHandlers.everyActionSource(command("sample test --watch"), (call) =>
+          asked.push(call),
+        ),
+      );
       await openAt(`${SHOP}?work=all&${centeredAt("list-07")}`);
       const block = await within(await findFloor()).findByRole("button", {
         name: /^고치기 filter\.ts/,
@@ -1667,7 +1662,7 @@ describe("타임라인의 키", () => {
         blockId(call),
       );
     });
-    expect(document.getElementById(blockId(call))).not.toBeNull();
+    expect(await findBlock(call)).toBeDefined();
   };
 
   describe("고른 네모의 상세를 닫고 화살표와 Enter를 누른 경우", () => {
@@ -1886,20 +1881,18 @@ describe("기록이 바뀌었다는 알림", () => {
   /** 부를 때마다 `answer`를 부르고 세는 서버다. */
   const serveCounted = () => {
     const live = {
-      answer: (): Response | Promise<Response> => HttpResponse.json(running),
+      answer: (): DayResponse | null | Promise<DayResponse> => running,
       days: 0,
       activities: 0,
     };
     server.use(
-      http.get(`/api/projects/sample-shop/days/${LAST_DAY}`, () => {
+      dayHandlers.changingDay("sample-shop", LAST_DAY, () => {
         live.days += 1;
 
         return live.answer();
       }),
-      http.get(`/api/projects/sample-shop/activity/${LAST_DAY}`, () => {
+      dayHandlers.activity("sample-shop", LAST_DAY, sampleActivity, () => {
         live.activities += 1;
-
-        return HttpResponse.json(sampleActivity);
       }),
     );
 
@@ -1939,26 +1932,35 @@ describe("기록이 바뀌었다는 알림", () => {
     expect(FakeEventSource.live).toEqual([]);
   });
 
-  test("연 프로젝트가 들었을 때만 하루와 날마다의 수를 다시 받는다", async () => {
-    const live = await openLive(AT_END);
-    notify(["sample-notes"]);
-    act(() => {
-      listening().send("깨진 글");
-      listening().send(JSON.stringify({ project: "sample-shop" }));
-    });
-    await settle();
-    expect(live).toMatchObject({ days: 1, activities: 1 });
+  describe("다른 프로젝트의 알림이나 깨진 알림이 온 경우", () => {
+    test("다시 받지 않는다", async () => {
+      const live = await openLive(AT_END);
+      notify(["sample-notes"]);
+      act(() => {
+        listening().send("깨진 글");
+        listening().send(JSON.stringify({ project: "sample-shop" }));
+      });
+      await settle();
 
-    notify(["sample-notes", "sample-shop"]);
-    await waitFor(() => {
-      expect(live).toMatchObject({ days: 2, activities: 2 });
+      expect(live).toMatchObject({ days: 1, activities: 1 });
+    });
+  });
+
+  describe("연 프로젝트가 든 알림이 온 경우", () => {
+    test("하루와 날마다의 수를 다시 받는다", async () => {
+      const live = await openLive(AT_END);
+      notify(["sample-notes", "sample-shop"]);
+
+      await waitFor(() => {
+        expect(live).toMatchObject({ days: 2, activities: 2 });
+      });
     });
   });
 
   describe("하루의 끝을 보고 있는 경우", () => {
     test("새 행동이 붙으면 그 행동이 보이게 따라간다", async () => {
       const live = await openLive(AT_END);
-      live.answer = () => HttpResponse.json(grown);
+      live.answer = () => grown;
       notify(["sample-shop"]);
 
       expect(
@@ -1978,19 +1980,21 @@ describe("기록이 바뀌었다는 알림", () => {
   describe("처음 연 범위를 그대로 보고 있는 경우", () => {
     test("범위를 두고 새 행동의 수를 알린다", async () => {
       const live = await openLive(`${SHOP}?work=work-cart`);
-      const placeOf = (call: string) =>
-        document.getElementById(`action-${call}`)?.style.left;
-      const calls = ["cart-01", "cart-08"];
-      await findFloor();
-      const places = calls.map(placeOf);
+      const findPlaces = () =>
+        Promise.all(
+          ["cart-01", "cart-08"].map(
+            async (call) => (await findBlock(call))?.style.left,
+          ),
+        );
+      const places = await findPlaces();
       expect(places).not.toContain(undefined);
-      live.answer = () => HttpResponse.json(grown);
+      live.answer = () => grown;
       notify(["sample-shop"]);
 
       expect(
         await screen.findByRole("button", { name: "새 행동 1개" }),
       ).toBeDefined();
-      expect(calls.map(placeOf)).toEqual(places);
+      expect(await findPlaces()).toEqual(places);
       expect(searchValue("at")).toBeNull();
     });
   });
@@ -2001,11 +2005,10 @@ describe("기록이 바뀌었다는 알림", () => {
       const startedAt = new Date(2026, 11, 2, 0, 5).toISOString();
       const readAt = new Date(2026, 11, 2, 0, 6).toISOString();
       const live = await openLive(AT_END);
-      live.answer = () =>
-        HttpResponse.json({
-          ...running,
-          measured: { ...running.measured, readAt },
-        });
+      live.answer = () => ({
+        ...running,
+        measured: { ...running.measured, readAt },
+      });
       server.use(
         dayHandlers.day("sample-shop", nextDay, {
           ...running,
@@ -2046,18 +2049,19 @@ describe("기록이 바뀌었다는 알림", () => {
       const live = await openLive(SHOP);
       let lists = 0;
       server.use(
-        http.get("/api/projects", () => {
-          lists += 1;
-
-          return HttpResponse.json({
+        dayHandlers.projects(
+          {
             projects: sampleProjects.projects.map((project) =>
               project.key === "sample-shop"
                 ? { ...project, lastDay: nextDay }
                 : project,
             ),
             measured: { ...sampleProjects.measured, readAt },
-          });
-        }),
+          },
+          () => {
+            lists += 1;
+          },
+        ),
         serveEmptyDay("sample-shop", nextDay),
       );
       act(() => {
@@ -2124,7 +2128,7 @@ describe("기록이 바뀌었다는 알림", () => {
       const live = await openLive(
         `${SHOP}?work=work-cart&${centeredAt("cart-04")}`,
       );
-      live.answer = () => HttpResponse.json(grown);
+      live.answer = () => grown;
       notify(["sample-shop"]);
       const button = await screen.findByRole("button", {
         name: "새 행동 1개",
@@ -2147,7 +2151,7 @@ describe("기록이 바뀌었다는 알림", () => {
     test("보던 때와 고른 행동을 두고 새 행동의 수를 알린다", async () => {
       const live = await openLive(`${AT_END}&action=cart-08`);
       await findDetail();
-      live.answer = () => HttpResponse.json(grown);
+      live.answer = () => grown;
       notify(["sample-shop"]);
 
       expect(
@@ -2169,7 +2173,7 @@ describe("기록이 바뀌었다는 알림", () => {
       live.answer = async () => {
         await held;
 
-        return HttpResponse.json(running);
+        return running;
       };
       notify(["sample-shop"]);
       await waitFor(() => {
@@ -2181,7 +2185,7 @@ describe("기록이 바뀌었다는 알림", () => {
       expect(live.days).toBe(2);
       expect(screen.queryByText("받는 중")).toBeNull();
 
-      live.answer = () => HttpResponse.json(grown);
+      live.answer = () => grown;
       release();
       await waitFor(() => {
         expect(live.days).toBe(3);
@@ -2195,13 +2199,12 @@ describe("기록이 바뀌었다는 알림", () => {
   describe("다시 받기가 실패한 경우", () => {
     test("앞의 값을 두고 마지막으로 받은 때를 보이고, 다음 알림에 받으면 지운다", async () => {
       const live = await openLive(AT_END);
-      live.answer = () =>
-        HttpResponse.json({ error: "unreadable" }, { status: 500 });
+      live.answer = () => null;
       notify(["sample-shop"]);
       expect(await screen.findByText(/^마지막 \d{2}-\d{2}/)).toBeDefined();
       expect(await findFloor()).toBeDefined();
 
-      live.answer = () => HttpResponse.json(running);
+      live.answer = () => running;
       notify(["sample-shop"]);
       await waitFor(() => {
         expect(screen.queryByText(/^마지막 \d{2}-\d{2}/)).toBeNull();
@@ -2261,9 +2264,8 @@ describe("기록이 바뀌었다는 알림", () => {
 
     server.use(dayHandlers.day("sample-shop", LAST_DAY, sampleDay));
     await openAt(`${SHOP}?work=all&${centeredAt("cart-08")}`);
-    await findFloor();
-    await waitFor(() => {
-      expect(document.getElementById("action-cart-08")).not.toBeNull();
+    await waitFor(async () => {
+      expect(await findBlock("cart-08")).toBeDefined();
     });
     expect(screen.queryByText("도는 중")).toBeNull();
   });
@@ -2340,10 +2342,8 @@ describe("고른 작업의 할 일과 이유", () => {
     test("단추를 두지 않고 부르지도 않는다", async () => {
       let asked = 0;
       server.use(
-        http.get("/api/projects/:project/works/:work/stages", () => {
+        dayHandlers.noStages(() => {
           asked += 1;
-
-          return HttpResponse.json(sampleStages);
         }),
       );
       await openAt(`${SHOP}?work=all`);
@@ -2759,16 +2759,18 @@ describe("커밋과 PR의 표시", () => {
     expect(searchValue("action")).toBe("list-10");
   });
 
-  test("작업의 때에 맞추면 마지막 행동의 표시까지 바닥 안에 든다", async () => {
-    serveMade({ "list-15": ["merge"] });
-    await openAt(`${SHOP}?work=work-list`);
-    await findFloor();
-    await press("이 작업의 때에 맞춤");
-    const mark = await screen.findByRole("button", {
-      name: `머지 · ${endOf("list-15")} · 추정`,
-    });
+  describe("작업의 때에 맞춘 경우", () => {
+    test("마지막 행동의 표시까지 바닥 안에 든다", async () => {
+      serveMade({ "list-15": ["merge"] });
+      await openAt(`${SHOP}?work=work-list`);
+      await findFloor();
+      await press("이 작업의 때에 맞춤");
+      const mark = await screen.findByRole("button", {
+        name: `머지 · ${endOf("list-15")} · 추정`,
+      });
 
-    expect(Number.parseFloat(mark.style.left) + 24).toBeLessThanOrEqual(1000);
+      expect(Number.parseFloat(mark.style.left) + 24).toBeLessThanOrEqual(1000);
+    });
   });
 
   describe("같은 자리에 표시가 여럿인 경우", () => {
@@ -2979,12 +2981,7 @@ describe("타임라인의 위와 아래 줄", () => {
 
   describe("하루를 받는 동안", () => {
     test("띠는 그 자리에 남고 다른 날을 고를 수 있다", async () => {
-      server.use(
-        http.get(
-          `/api/projects/sample-shop/days/${DAY_BEFORE}`,
-          () => new Promise<never>(() => undefined),
-        ),
-      );
+      server.use(dayHandlers.silentDay("sample-shop", DAY_BEFORE));
       await openAt(SHOP);
       await findFloor();
       const strip = await findStrip();
@@ -3091,9 +3088,10 @@ describe("주소에 담긴 값", () => {
         release = resolve;
       });
       server.use(
-        http.get(`/api/projects/sample-shop/days/${LAST_DAY}`, async () => {
+        dayHandlers.changingDay("sample-shop", LAST_DAY, async () => {
           await received;
-          return HttpResponse.json(sampleDay);
+
+          return sampleDay;
         }),
       );
       await openAt(`${SHOP}?work=nowhere&action=nothing`);

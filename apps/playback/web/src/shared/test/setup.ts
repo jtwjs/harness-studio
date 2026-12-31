@@ -10,6 +10,7 @@ beforeAll(() => {
 
 afterEach(() => {
   server.resetHandlers();
+  server.events.removeAllListeners();
   FakeEventSource.opened = [];
 });
 
