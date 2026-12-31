@@ -379,9 +379,10 @@ describe("[장치]의 훅 상세", () => {
     it("표에서 뺀 돈 횟수 · 막은 비율 · 세션 안 거듭을 상세에서 보인다", async () => {
       document.documentElement.style.setProperty("--breakpoint-wide", "1024px");
       await openAt(`${HARNESS}?hook=sample-guard`);
-      await findItems(NEXTS);
+      const detail = await screen.findByRole("dialog", { name: "상세" });
+      await within(detail).findByRole("list", { name: NEXTS });
 
-      expect(await detailText()).toContain(
+      expect(plainText(detail)).toContain(
         "막음4돈횟수40막은비율7.5%세션안거듭1",
       );
     });
