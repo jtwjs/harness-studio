@@ -61,7 +61,7 @@ export const TableCard = ({
       role="row"
       className="flex h-9 shrink-0 items-center gap-4 px-4 wide:gap-6"
     >
-      <div className="flex w-60 shrink-0 items-center justify-between text-label font-medium wide:w-76">
+      <div className="flex w-67 shrink-0 items-center justify-between text-label font-medium wide:w-85">
         <span role="columnheader" className="flex items-center gap-2">
           {title}
         </span>

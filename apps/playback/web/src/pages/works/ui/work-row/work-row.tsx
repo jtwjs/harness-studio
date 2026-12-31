@@ -8,6 +8,7 @@ import { formatCount } from "@/shared/lib/format-count";
 import type { Device } from "../../config/devices";
 import { driftReasons } from "../../model/drift-reasons";
 import { type RowStep, rowStepOf } from "../../model/row-mover";
+import { splitName } from "../../model/split-name";
 import type { TableScale } from "../../model/table-scale";
 import { workRowId } from "../../model/work-row-id";
 import { BlockCount } from "../block-count";
@@ -46,6 +47,7 @@ export const WorkRow = ({
 }: WorkRowProps) => {
   const bars = scale.barsOf(work);
   const reasons = driftReasons(work);
+  const { head, tail } = splitName(work.name);
 
   const handleKeyDown = (event: KeyboardEvent) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
@@ -69,7 +71,7 @@ export const WorkRow = ({
           : "hover:bg-surface-raised",
       )}
     >
-      <div className="flex w-60 shrink-0 items-center gap-2 wide:w-76">
+      <div className="flex w-67 shrink-0 items-center gap-2 wide:w-85">
         <div
           className={cn(
             "flex min-w-0 flex-1",
@@ -82,6 +84,7 @@ export const WorkRow = ({
             <button
               id={workRowId(work.key)}
               type="button"
+              aria-label={work.name}
               title={[work.name, ...reasons.map(({ words }) => words)].join(
                 " · ",
               )}
@@ -91,11 +94,12 @@ export const WorkRow = ({
             >
               <span
                 className={cn(
-                  "truncate",
+                  "flex min-w-0 whitespace-pre",
                   !isSelected && "group-hover:underline",
                 )}
               >
-                {work.name}
+                <span className="overflow-hidden text-ellipsis">{head}</span>
+                <span className="shrink-0">{tail}</span>
               </span>
               <ChevronRight
                 aria-hidden

@@ -18,7 +18,7 @@ export const PeriodChart = ({ bars, days, readAt }: PeriodChartProps) => (
     <div
       role="group"
       aria-label="기간의 수"
-      className="flex shrink-0 gap-4 wide:w-76 wide:flex-col wide:gap-0"
+      className="flex shrink-0 gap-4 wide:w-85 wide:flex-col wide:gap-0"
     >
       {DEVICES.map((device) => (
         <DeviceCount

@@ -75,7 +75,7 @@ const BaseRow = ({ base, scale, rowY }: BaseRowProps) => {
       style={{ height: rowY }}
       className="flex shrink-0 items-center gap-4 border-t border-line px-4 wide:gap-6"
     >
-      <div className="flex w-60 shrink-0 items-center gap-2 wide:w-76">
+      <div className="flex w-67 shrink-0 items-center gap-2 wide:w-85">
         <span
           role="rowheader"
           className="flex-1 truncate text-body text-ink-mute"
