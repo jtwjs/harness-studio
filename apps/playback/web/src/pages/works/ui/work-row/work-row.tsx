@@ -98,14 +98,18 @@ export const WorkRow = ({
                   !isSelected && "group-hover:underline",
                 )}
               >
-                {/* 브라우저의 글자 찾기는 두 조각을 이어 읽지 못한다. */}
+                {/* 브라우저의 글자 찾기는 두 조각을 이어 읽지 못한다. inert가 없으면 조각도 따로 찾아져 두 번 걸린다. */}
                 <span className="absolute inset-0 overflow-hidden text-transparent">
                   {work.name}
                 </span>
-                <span aria-hidden className="overflow-hidden text-ellipsis">
+                <span
+                  inert
+                  aria-hidden
+                  className="overflow-hidden text-ellipsis"
+                >
                   {head}
                 </span>
-                <span aria-hidden className="shrink-0">
+                <span inert aria-hidden className="shrink-0">
                   {tail}
                 </span>
               </span>

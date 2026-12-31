@@ -2,4 +2,4 @@
 export const WIDE_NAME_COLUMN = "wide:w-85";
 
 /** 이름 칸의 폭이다. 이름 자리가 176px 남아야 실제 이름들이 모두 갈린다. */
-export const NAME_COLUMN = "w-67 wide:w-85";
+export const NAME_COLUMN = `w-67 ${WIDE_NAME_COLUMN}`;
