@@ -83,7 +83,7 @@ describe("[작업]에서 기간을 고르는 화면", () => {
       });
       expect(searchValue("day")).toBe(DAY_BEFORE);
       expect(await pickedPeriod()).toEqual(["하루"]);
-      expect(tabs()).toEqual(["타임라인", "작업"]);
+      expect(tabs()).toEqual(["타임라인", "작업", "장치"]);
 
       await openTab("타임라인");
       await waitFor(() => {

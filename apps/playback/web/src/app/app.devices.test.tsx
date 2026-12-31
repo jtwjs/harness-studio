@@ -1,0 +1,393 @@
+import { act, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { ruleHandlers } from "@/entities/rule/api/rule.msw.ts";
+import type { PeriodDays, RulesResponse } from "@/shared/api";
+import { server } from "@/shared/msw/server.ts";
+import { context } from "@/shared/test/bdd.ts";
+import { FakeEventSource } from "@/shared/test/event-source.ts";
+import { HOOK_ROW, RULE_ROW } from "@/shared/test/rule-samples.ts";
+import {
+  DAY_BEFORE,
+  LAST_DAY,
+  SHOP,
+  WORKS,
+  findScreen,
+  openAt,
+  plainText,
+  prepareApp,
+  press,
+  searchValue,
+  status,
+  tabs,
+} from "./test/open-app.tsx";
+
+const HARNESS = "/devices";
+const DEVICES = "/p/sample-shop/devices";
+
+const NO_JUDGMENTS = { none: "no-record" } as const;
+const RULES: RulesResponse = {
+  project: null,
+  days: 7,
+  lastDay: LAST_DAY,
+  recordedFrom: { blocks: "2026-11-05T00:00:00.000Z" },
+  nextCounts: [{ next: "success", blocked: 5 }],
+  noProjectBlocks: 0,
+  rows: [
+    HOOK_ROW,
+    {
+      ...HOOK_ROW,
+      kind: "hook-outside",
+      id: "",
+      status: null,
+      reason: null,
+      group: null,
+      drifted: null,
+      blocked: { value: 2 },
+      blockedAt: HOOK_ROW.blockedAt.slice(0, 2),
+      byProject: [{ project: "sample-shop", blocked: 2 }],
+    },
+    RULE_ROW,
+  ],
+  judgments: { must: NO_JUDGMENTS, recommended: NO_JUDGMENTS },
+  measured: {
+    from: "2026-11-05T00:00:00.000Z",
+    to: "2026-12-01T01:00:00.000Z",
+    readAt: "2026-12-01T01:01:00.000Z",
+  },
+};
+
+const DAYS = new Map<string | null, PeriodDays>([
+  ["1", 1],
+  ["7", 7],
+  ["30", 30],
+]);
+
+prepareApp();
+
+describe("[장치]를 여는 주소와 화면의 틀", () => {
+  let asked: Record<string, string>[];
+
+  beforeEach(() => {
+    asked = [];
+    server.use(
+      ruleHandlers.answeringList((query) => {
+        asked.push(Object.fromEntries(query));
+
+        return {
+          ...RULES,
+          project: query.get("project"),
+          days: DAYS.get(query.get("days")) ?? null,
+          lastDay: query.get("lastDay"),
+        };
+      }),
+    );
+  });
+
+  const findDevices = () =>
+    screen.findByRole("region", { name: "장치의 목록", busy: false });
+  const projectLinks = () =>
+    within(screen.getByRole("navigation", { name: "프로젝트" })).getAllByRole(
+      "link",
+    );
+  const openTab = async (name: string) =>
+    userEvent.click(
+      within(await screen.findByRole("navigation", { name: "화면" })).getByRole(
+        "link",
+        { name },
+      ),
+    );
+  const periodGroup = () => screen.findByRole("group", { name: "기간" });
+  const pickedPeriod = async () =>
+    within(await periodGroup())
+      .getAllByRole("button", { pressed: true })
+      .map(({ textContent }) => textContent);
+
+  context("하네스의 주소를 연 경우", () => {
+    it("모든 프로젝트의 마지막 행동이 있는 날로 끝나는 7일을 받고, 탭은 「장치」 하나다", async () => {
+      await openAt(HARNESS);
+
+      expect(await findScreen("Harness")).toBeDefined();
+      expect(await findDevices()).toBeDefined();
+      expect(tabs()).toEqual(["장치"]);
+      expect(await pickedPeriod()).toEqual(["7일"]);
+      expect(screen.getByText("11-25 – 12-01")).toBeDefined();
+      expect(asked).toEqual([{ days: "7", lastDay: LAST_DAY }]);
+    });
+
+    it("옆 메뉴의 맨 위에 「Harness」가 있고 지금 자리로 읽힌다", async () => {
+      await openAt(HARNESS);
+      await findDevices();
+      const [first, ...others] = projectLinks();
+
+      expect(first?.getAttribute("aria-label")).toBe("Harness");
+      expect(first?.textContent).toBe("H");
+      expect(first?.getAttribute("href")).toBe(HARNESS);
+      expect(first?.getAttribute("aria-current")).toBe("true");
+      expect(
+        others.filter((link) => link.hasAttribute("aria-current")),
+      ).toEqual([]);
+      expect(screen.queryByRole("link", { name: "대시보드" })).toBeNull();
+    });
+  });
+
+  context("프로젝트의 주소를 연 경우", () => {
+    it("그 프로젝트의 7일을 받고, 프로젝트의 탭 셋이 있다", async () => {
+      await openAt(DEVICES);
+
+      expect(await findScreen("sample-shop")).toBeDefined();
+      expect(await findDevices()).toBeDefined();
+      expect(tabs()).toEqual(["타임라인", "작업", "장치"]);
+      expect(asked).toEqual([
+        { days: "7", lastDay: LAST_DAY, project: "sample-shop" },
+      ]);
+    });
+  });
+
+  context("옆 메뉴에서 하네스와 프로젝트를 오간 경우", () => {
+    it("누른 곳의 [장치]가 열리고, 뒤로 가면 돌아온다", async () => {
+      await openAt(DEVICES);
+      await findDevices();
+      await userEvent.click(screen.getByRole("link", { name: "Harness" }));
+      expect(await findScreen("Harness")).toBeDefined();
+      expect(window.location.pathname).toBe(HARNESS);
+
+      await userEvent.click(screen.getByRole("link", { name: "sample-notes" }));
+      expect(await findScreen("sample-notes")).toBeDefined();
+      expect(window.location.pathname).toBe("/p/sample-notes/devices");
+
+      act(() => window.history.back());
+      expect(await findScreen("Harness")).toBeDefined();
+    });
+  });
+
+  context("타임라인에서 「Harness」를 누른 경우", () => {
+    it("하네스의 [장치]가 열린다", async () => {
+      await openAt(SHOP);
+      await findScreen("sample-shop");
+      await userEvent.click(screen.getByRole("link", { name: "Harness" }));
+
+      expect(await findDevices()).toBeDefined();
+      expect(window.location.pathname).toBe(HARNESS);
+    });
+  });
+
+  context("앞날을 연 타임라인에서 [장치]로, 다시 [작업]으로 간 경우", () => {
+    it("세 화면이 같은 날을 이어받는다", async () => {
+      await openAt(`${SHOP}?day=${DAY_BEFORE}`);
+      await findScreen("sample-shop");
+      await openTab("장치");
+      await findDevices();
+      expect(window.location.pathname).toBe(DEVICES);
+      expect(searchValue("day")).toBe(DAY_BEFORE);
+      expect(asked.at(-1)?.lastDay).toBe(DAY_BEFORE);
+
+      await openTab("작업");
+      await waitFor(() => {
+        expect(window.location.pathname).toBe(WORKS);
+      });
+      expect(searchValue("day")).toBe(DAY_BEFORE);
+    });
+  });
+
+  context("기간의 길이를 바꾸고 앞으로 간 경우", () => {
+    it("길이는 지금 주소를 갈고, 앞으로 가기는 새 주소로 쌓는다", async () => {
+      await openAt(DEVICES);
+      await findDevices();
+      const opened = window.history.length;
+      await userEvent.click(
+        within(await periodGroup()).getByRole("button", { name: "30일" }),
+      );
+      await waitFor(() => {
+        expect(searchValue("days")).toBe("30");
+      });
+      expect(window.history.length).toBe(opened);
+      await findDevices();
+
+      await press("앞 기간");
+      await waitFor(() => {
+        expect(searchValue("day")).toBe("2026-11-01");
+      });
+      expect(window.history.length).toBe(opened + 1);
+      await waitFor(() => {
+        expect(asked.at(-1)).toEqual({
+          days: "30",
+          lastDay: "2026-11-01",
+          project: "sample-shop",
+        });
+      });
+    });
+  });
+
+  context("꼴이 틀린 기간과 날이 적힌 주소인 경우", () => {
+    it("버리고 마지막 날의 7일을 연다", async () => {
+      await openAt(`${HARNESS}?days=3&day=12-01`);
+      await findDevices();
+
+      expect(asked).toEqual([{ days: "7", lastDay: LAST_DAY }]);
+    });
+  });
+
+  context("기록에 없는 프로젝트의 주소인 경우", () => {
+    it("가장 늦게까지 일한 프로젝트의 [장치]를 열고 알린다", async () => {
+      await openAt("/p/no-such/devices");
+
+      expect(await findScreen("sample-shop")).toBeDefined();
+      expect(window.location.pathname).toBe(DEVICES);
+      expect(
+        await screen.findByText("주소의 프로젝트를 기록에서 찾지 못했다"),
+      ).toBeDefined();
+    });
+  });
+
+  context("기록에 없는 훅이 적힌 주소인 경우", () => {
+    it("주소에서 빼고 알리며, 표는 보인다", async () => {
+      await openAt(`${DEVICES}?hook=no-such-hook`);
+
+      expect(
+        await screen.findByText("주소의 훅을 기록에서 찾지 못했다"),
+      ).toBeDefined();
+      expect(searchValue("hook")).toBeNull();
+      expect(await findDevices()).toBeDefined();
+    });
+  });
+
+  context("기록에 있는 줄이 적힌 주소인 경우", () => {
+    it.each(["sample-hook", "~outside"])(
+      "그대로 두고 알리지 않는다: %s",
+      async (hook) => {
+        await openAt(`${DEVICES}?hook=${hook}`);
+        await findDevices();
+
+        expect(searchValue("hook")).toBe(hook);
+        expect(screen.queryByText(/기록에서 찾지 못했다/)).toBeNull();
+      },
+    );
+  });
+
+  context("규칙과 게이트를 아직 보일 수 없는 경우", () => {
+    it("「훅 막음」만 모든 훅 줄의 수와 보이고, 나머지 둘은 고를 수 없다고 적는다", async () => {
+      await openAt(HARNESS);
+      const devices = await findDevices();
+
+      expect(plainText(devices)).toContain("훅막음5");
+      expect(
+        within(devices).getByText(
+          "게이트 막음과 규칙 위반은 아직 이 화면에서 볼 수 없다",
+        ),
+      ).toBeDefined();
+      for (const name of [/게이트 막음/, /규칙 위반/]) {
+        expect(screen.queryByRole("radio", { name })).toBeNull();
+        expect(screen.queryByRole("button", { name })).toBeNull();
+      }
+    });
+  });
+
+  context("서버가 늘 읽는 중이라고 답하는 경우", () => {
+    it("목록을 처음 받는 동안에만 「읽는 중」 띠가 있다", async () => {
+      const list = Promise.withResolvers<void>();
+      let statusAsks = 0;
+      server.use(
+        ruleHandlers.changingStatus(() => {
+          statusAsks += 1;
+
+          return { ...status, reading: true };
+        }),
+        ruleHandlers.heldList(list.promise, RULES),
+      );
+      await openAt(HARNESS);
+      expect(await screen.findByText(/^읽는 중/)).toBeDefined();
+
+      list.resolve();
+      await findDevices();
+      expect(screen.queryByText(/^읽는 중/)).toBeNull();
+
+      const again = Promise.withResolvers<void>();
+      server.use(ruleHandlers.heldList(again.promise, RULES));
+      const asksBefore = statusAsks;
+      act(() => {
+        window.dispatchEvent(new Event("focus"));
+      });
+      await waitFor(() => {
+        expect(statusAsks).toBeGreaterThan(asksBefore);
+      });
+      expect(screen.queryByText(/^읽는 중/)).toBeNull();
+      expect(await findDevices()).toBeDefined();
+      again.resolve();
+    });
+  });
+
+  context("목록을 받지 못한 경우", () => {
+    it("까닭을 보이고, 다시 시도하면 목록을 보인다", async () => {
+      server.use(ruleHandlers.failedList());
+      await openAt(HARNESS);
+
+      expect(
+        await screen.findByText("장치의 목록을 받지 못했다"),
+      ).toBeDefined();
+      expect(screen.getByText("서버가 기록을 읽지 못했다.")).toBeDefined();
+      await press("다시 시도");
+      expect(await findDevices()).toBeDefined();
+    });
+  });
+
+  context("서버가 화면이 모르는 꼴로 답한 경우", () => {
+    it("판이 다르다는 까닭과 할 일을 보이고, 받은 값을 콘솔에 쓰지 않는다", async () => {
+      const spies = (["log", "info", "warn", "error", "debug"] as const).map(
+        (level) => vi.spyOn(console, level).mockImplementation(() => {}),
+      );
+      server.use(ruleHandlers.oddList({ rows: [{ id: "sample-odd-value" }] }));
+      await openAt(HARNESS);
+
+      expect(
+        await screen.findByText(/서버와 화면의 판이 다르다/),
+      ).toBeDefined();
+      expect(screen.getByText(/서버를 다시 켠/)).toBeDefined();
+      const written = spies
+        .flatMap(({ mock }) => mock.calls.flat())
+        .map((value) =>
+          value instanceof Error
+            ? `${value.message} ${JSON.stringify(value)} ${String(value.cause)}`
+            : JSON.stringify(value),
+        )
+        .join("\n");
+      expect(written).not.toContain("sample-odd-value");
+    });
+  });
+
+  context("기록이 바뀌었다는 알림이 온 경우", () => {
+    const change = (projects: string[]) => {
+      const [source] = FakeEventSource.live;
+      if (!source) throw new Error("알림을 듣지 않는다");
+      act(() => {
+        source.connect();
+        source.send(JSON.stringify({ projects }));
+      });
+    };
+
+    it("하네스는 어느 프로젝트의 알림에나 목록을 다시 받는다", async () => {
+      await openAt(HARNESS);
+      await findDevices();
+      change(["sample-notes"]);
+
+      await waitFor(() => {
+        expect(asked).toHaveLength(2);
+      });
+    });
+
+    it("프로젝트는 자기 알림에만 다시 받는다", async () => {
+      await openAt(DEVICES);
+      await findDevices();
+      change(["sample-notes"]);
+      change(["sample-shop"]);
+
+      await waitFor(() => {
+        expect(asked).toHaveLength(2);
+      });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      expect(asked).toHaveLength(2);
+    });
+  });
+});

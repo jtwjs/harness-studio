@@ -124,6 +124,7 @@ const UNREADABLE_FILES = every<UnreadableFile>({
 });
 
 const HOOK = "sample-hook";
+const PERIOD = { days: 7, lastDay: "2026-12-29", project: null } as const;
 const CALL = "sample-call";
 const AT = "2026-12-29T05:02:00.000Z";
 const MEASURED = { from: AT, to: null, readAt: AT };
@@ -291,13 +292,53 @@ const receiveStatus = (status: StatusResponse) => {
 const receiveRules = (rules: RulesResponse) => {
   server.use(ruleHandlers.list(rules));
 
-  return createQueryClient().fetchQuery(ruleQueries.list());
+  return createQueryClient().fetchQuery(
+    ruleQueries.list({
+      days: rules.days ?? 7,
+      lastDay: rules.lastDay ?? "2026-12-29",
+      project: rules.project,
+    }),
+  );
 };
 const receiveSource = (source: SceneSourceResponse) => {
   server.use(ruleHandlers.source(CALL, source));
 
   return createQueryClient().fetchQuery(ruleQueries.source(CALL));
 };
+
+describe("고른 기간과 프로젝트의 주소", () => {
+  const askedOf = async (project: string | null) => {
+    const asked: string[] = [];
+    server.use(
+      ruleHandlers.answeringList((query) => {
+        asked.push(query.toString());
+
+        return RULES;
+      }),
+    );
+    await createQueryClient().fetchQuery(
+      ruleQueries.list({ days: 30, lastDay: "2026-12-29", project }),
+    );
+
+    return asked.map((text) => Object.fromEntries(new URLSearchParams(text)));
+  };
+
+  context("프로젝트를 고른 경우", () => {
+    it("세 값을 쿼리로 보낸다", async () => {
+      expect(await askedOf("sample/project")).toEqual([
+        { days: "30", lastDay: "2026-12-29", project: "sample/project" },
+      ]);
+    });
+  });
+
+  context("프로젝트를 고르지 않은 경우", () => {
+    it("프로젝트를 보내지 않는다", async () => {
+      expect(await askedOf(null)).toEqual([
+        { days: "30", lastDay: "2026-12-29" },
+      ]);
+    });
+  });
+});
 
 describe("계약이 정한 값이 하나도 빠짐없이 든 답", () => {
   context("화면이 그 답을 받은 경우", () => {
@@ -311,15 +352,15 @@ describe("계약이 정한 값이 하나도 빠짐없이 든 답", () => {
       for (const rules of [RULES, ...RULES_IN_PERIOD]) {
         expect(await receiveRules(rules)).toEqual(rules);
       }
-      expect(await client.fetchQuery(ruleQueries.detail("hook", HOOK))).toEqual(
-        DETAIL,
-      );
+      expect(
+        await client.fetchQuery(ruleQueries.detail("hook", HOOK, PERIOD)),
+      ).toEqual(DETAIL);
       expect(await client.fetchQuery(ruleQueries.status())).toEqual(STATUS);
       for (const byProject of [null, []]) {
         server.use(ruleHandlers.hookDetail(HOOK, { ...DETAIL, byProject }));
         expect(
           await createQueryClient().fetchQuery(
-            ruleQueries.detail("hook", HOOK),
+            ruleQueries.detail("hook", HOOK, PERIOD),
           ),
         ).toEqual({ ...DETAIL, byProject });
       }
