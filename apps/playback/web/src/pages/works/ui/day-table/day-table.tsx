@@ -1,7 +1,9 @@
 import type { Ref } from "react";
 
 import type { PeriodResponse } from "@/shared/api";
+import { cn } from "@/shared/lib/cn";
 
+import { NAME_COLUMN } from "../../config/name-column";
 import { BASE_WORDS } from "../../config/work-groups";
 import { totalOf, workCounts } from "../../model/period-bars";
 import { rowMover } from "../../model/row-mover";
@@ -75,7 +77,7 @@ const BaseRow = ({ base, scale, rowY }: BaseRowProps) => {
       style={{ height: rowY }}
       className="flex shrink-0 items-center gap-4 border-t border-line px-4 wide:gap-6"
     >
-      <div className="flex w-67 shrink-0 items-center gap-2 wide:w-85">
+      <div className={cn("flex shrink-0 items-center gap-2", NAME_COLUMN)}>
         <span
           role="rowheader"
           className="flex-1 truncate text-body text-ink-mute"

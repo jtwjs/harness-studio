@@ -6,6 +6,7 @@ import { useRetryPlace } from "@/shared/model/retry-focus";
 import { Skeleton } from "@/shared/ui/skeleton";
 
 import { DEVICE_WORDS, DEVICES } from "../../config/devices";
+import { NAME_COLUMN, WIDE_NAME_COLUMN } from "../../config/name-column";
 import { SLOT_WORDS } from "../../model/bar-words";
 import { DeviceMark } from "../device-mark";
 
@@ -38,7 +39,12 @@ export const WorksFrame = ({ loadingDays, children }: WorksFrameProps) => {
 const WorksSkeleton = ({ days }: { days: PeriodDays }) => (
   <>
     <div className={cn(CARD, "flex flex-col gap-x-6 px-4 py-3 wide:flex-row")}>
-      <ul className="flex shrink-0 gap-4 text-label wide:w-85 wide:flex-col wide:gap-0">
+      <ul
+        className={cn(
+          "flex shrink-0 gap-4 text-label wide:flex-col wide:gap-0",
+          WIDE_NAME_COLUMN,
+        )}
+      >
         {DEVICES.map((device) => (
           <li key={device} className="flex h-6 items-center gap-2">
             <DeviceMark device={device} />
@@ -60,7 +66,7 @@ const WorksSkeleton = ({ days }: { days: PeriodDays }) => (
     </div>
     <div className={CARD}>
       <div className="flex h-9 items-center px-4 text-label font-medium">
-        <span className="flex w-67 shrink-0 justify-between wide:w-85">
+        <span className={cn("flex shrink-0 justify-between", NAME_COLUMN)}>
           <span>작업</span>
           <span>막힘</span>
         </span>
@@ -70,7 +76,12 @@ const WorksSkeleton = ({ days }: { days: PeriodDays }) => (
           key={width}
           className="flex h-12 items-center gap-4 border-t border-line px-4 wide:gap-6"
         >
-          <span className="flex w-67 shrink-0 items-center justify-between wide:w-85">
+          <span
+            className={cn(
+              "flex shrink-0 items-center justify-between",
+              NAME_COLUMN,
+            )}
+          >
             <Skeleton width={width} />
             <Skeleton width={24} />
           </span>

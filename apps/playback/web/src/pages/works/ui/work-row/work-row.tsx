@@ -6,6 +6,7 @@ import { cn } from "@/shared/lib/cn";
 import { formatCount } from "@/shared/lib/format-count";
 
 import type { Device } from "../../config/devices";
+import { NAME_COLUMN } from "../../config/name-column";
 import { driftReasons } from "../../model/drift-reasons";
 import { type RowStep, rowStepOf } from "../../model/row-mover";
 import { splitName } from "../../model/split-name";
@@ -71,7 +72,7 @@ export const WorkRow = ({
           : "hover:bg-surface-raised",
       )}
     >
-      <div className="flex w-67 shrink-0 items-center gap-2 wide:w-85">
+      <div className={cn("flex shrink-0 items-center gap-2", NAME_COLUMN)}>
         <div
           className={cn(
             "flex min-w-0 flex-1",
@@ -84,7 +85,6 @@ export const WorkRow = ({
             <button
               id={workRowId(work.key)}
               type="button"
-              aria-label={work.name}
               title={[work.name, ...reasons.map(({ words }) => words)].join(
                 " · ",
               )}
@@ -94,12 +94,20 @@ export const WorkRow = ({
             >
               <span
                 className={cn(
-                  "flex min-w-0 whitespace-pre",
+                  "relative flex min-w-0 whitespace-pre",
                   !isSelected && "group-hover:underline",
                 )}
               >
-                <span className="overflow-hidden text-ellipsis">{head}</span>
-                <span className="shrink-0">{tail}</span>
+                {/* 브라우저의 글자 찾기는 두 조각을 이어 읽지 못한다. */}
+                <span className="absolute inset-0 overflow-hidden text-transparent">
+                  {work.name}
+                </span>
+                <span aria-hidden className="overflow-hidden text-ellipsis">
+                  {head}
+                </span>
+                <span aria-hidden className="shrink-0">
+                  {tail}
+                </span>
               </span>
               <ChevronRight
                 aria-hidden

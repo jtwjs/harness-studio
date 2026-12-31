@@ -1,6 +1,8 @@
 import type { PeriodDays } from "@/shared/api";
+import { cn } from "@/shared/lib/cn";
 
 import { DEVICES } from "../../config/devices";
+import { WIDE_NAME_COLUMN } from "../../config/name-column";
 import { SLOT_WORDS } from "../../model/bar-words";
 import { type PeriodBar, totalOf } from "../../model/period-bars";
 import { DeviceCount } from "../device-count";
@@ -18,7 +20,10 @@ export const PeriodChart = ({ bars, days, readAt }: PeriodChartProps) => (
     <div
       role="group"
       aria-label="기간의 수"
-      className="flex shrink-0 gap-4 wide:w-85 wide:flex-col wide:gap-0"
+      className={cn(
+        "flex shrink-0 gap-4 wide:flex-col wide:gap-0",
+        WIDE_NAME_COLUMN,
+      )}
     >
       {DEVICES.map((device) => (
         <DeviceCount
