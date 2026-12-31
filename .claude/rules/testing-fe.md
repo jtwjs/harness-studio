@@ -1,6 +1,6 @@
 ---
 paths: ["apps/playback/web/src/**/*.test.ts", "apps/playback/web/src/**/*.test.tsx", "apps/playback/web/src/**/*.stories.tsx", "apps/playback/web/e2e/**"]
-checked: 2027-01-01
+checked: 2026-12-31
 ---
 
 # FE 테스트: 자리마다 도구 하나
