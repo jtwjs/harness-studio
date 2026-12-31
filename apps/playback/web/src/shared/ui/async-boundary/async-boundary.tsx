@@ -22,16 +22,16 @@ interface AsyncBoundaryProps {
     reset: () => void;
     isRetrying: boolean;
   }) => ReactNode;
+  children: ReactNode;
   /** 다시 시도할 때 같이 바꿀 상태가 경계 밖에 있으면 여기서 바꾼다. */
   onRetry?: () => void;
-  children: ReactNode;
 }
 
 export const AsyncBoundary = ({
   pendingFallback,
   rejectedFallback,
-  onRetry,
   children,
+  onRetry,
 }: AsyncBoundaryProps) => {
   const { boundaryRef, place, expectRetry, settleReceived, settleRejected } =
     useRetryFocus();
