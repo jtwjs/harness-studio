@@ -9,7 +9,7 @@ const follow = (over: Partial<Options> = {}) =>
     starts: [10, 100, 200, 300],
     seenMs: 100,
     view: { startMs: 50, endMs: 150 },
-    hasSelected: false,
+    isHeld: false,
     ...over,
   });
 
@@ -20,13 +20,13 @@ describe("새 행동이 붙은 하루", () => {
     expect(follow({ view: { startMs: 50, endMs: 100 } }).follows).toBe(true);
   });
 
-  describe("앞에 본 마지막 행동이 안 보이거나 네모를 고른 경우", () => {
+  describe("앞에 본 마지막 행동이 안 보이거나 범위를 붙잡아 둔 경우", () => {
     test("따라가지 않고 새 행동의 수를 낸다", () => {
       const waiting = { follows: false, newCount: 2 };
 
       expect(follow({ view: { startMs: 0, endMs: 99 } })).toEqual(waiting);
       expect(follow({ view: { startMs: 101, endMs: 199 } })).toEqual(waiting);
-      expect(follow({ hasSelected: true })).toEqual(waiting);
+      expect(follow({ isHeld: true })).toEqual(waiting);
     });
   });
 
@@ -36,7 +36,7 @@ describe("새 행동이 붙은 하루", () => {
       const view = { startMs: 250, endMs: 350 };
 
       expect(follow({ view })).toEqual(still);
-      expect(follow({ view, hasSelected: true })).toEqual(still);
+      expect(follow({ view, isHeld: true })).toEqual(still);
     });
   });
 });

@@ -779,8 +779,37 @@ describe("타임라인의 날", () => {
 });
 
 describe("작업 셋이 겹친 하루의 타임라인", () => {
+  const HOURS_LATER_MS = 3 * 60 * 60_000;
+  const later = (time: string) =>
+    new Date(Date.parse(time) + HOURS_LATER_MS).toISOString();
+  const isMorning = ({ work }: { work: string }) => work === "work-list";
+  const morningMs = sampleDay.actions
+    .filter(isMorning)
+    .map(({ startedAt }) => Date.parse(startedAt));
+  /** 어긋난 작업만 오전에 있고 나머지 작업은 세 시간 뒤에 있다. */
+  const driftedMorning: DayResponse = {
+    ...sampleDay,
+    actions: [
+      ...sampleDay.actions.filter(isMorning),
+      ...sampleDay.actions
+        .filter((action) => !isMorning(action))
+        .map((action) => ({
+          ...action,
+          startedAt: later(action.startedAt),
+          endedAt: action.endedAt && later(action.endedAt),
+        })),
+    ],
+    measured: {
+      ...sampleDay.measured,
+      to: later(sampleDay.measured.to ?? ""),
+      readAt: later(sampleDay.measured.readAt),
+    },
+  };
+  const floorRange = async () => (await findFloor()).getAttribute("aria-label");
+
   describe("고른 것 없이 연 경우", () => {
-    test("마지막으로 또 막힌 자리를 열고 그 작업의 수를 보인다", async () => {
+    test("마지막으로 어긋난 작업의 그날 처음부터 끝까지를 담고 막힘과 수를 보인다", async () => {
+      server.use(dayHandlers.day("sample-shop", LAST_DAY, driftedMorning));
       await openAt(SHOP);
       const board = await findBoard();
 
@@ -792,9 +821,11 @@ describe("작업 셋이 겹친 하루의 타임라인", () => {
       expect(
         within(board).getByRole("button", { name: "sample-commit-guard 막힘" }),
       ).toBeDefined();
+      const range = await floorRange();
+      expect(range).toContain(`${formatClock(morningMs[0] ?? 0)}부터`);
       expect(
-        within(board).queryByRole("button", { name: /notes\.md/ }),
-      ).toBeNull();
+        within(board).getByRole("button", { name: /retro\.md/ }),
+      ).toBeDefined();
       expect(laneTexts(board)).toEqual([
         "지시2번",
         "설계행동3",
@@ -806,6 +837,29 @@ describe("작업 셋이 겹친 하루의 타임라인", () => {
         "단계모름행동0",
       ]);
       expect(window.location.search).toBe("");
+
+      await press("이 작업의 때에 맞춤");
+      await waitFor(() => {
+        expect(searchValue("span")).not.toBeNull();
+      });
+      expect(await floorRange()).toBe(range);
+    });
+  });
+
+  describe("고른 작업의 행동이 짧은 것 하나뿐인 경우", () => {
+    test("가장 좁은 확대에서 멈춘다", async () => {
+      server.use(
+        dayHandlers.day("sample-shop", LAST_DAY, {
+          ...sampleDay,
+          actions: sampleDay.actions.filter(
+            ({ call, work }) => work !== "work-session" || call === "note-01",
+          ),
+        }),
+      );
+      await openAt(`${SHOP}?work=work-session`);
+      await findFloor();
+
+      expect(groupText("확대")).toMatch(/(^|\D)1분/);
     });
   });
 
@@ -942,7 +996,7 @@ describe("작업 셋이 겹친 하루의 타임라인", () => {
 
   describe("네모와 막힘 표시를 누른 경우", () => {
     test("그 행동을 보던 때와 함께 주소에 담는다", async () => {
-      await openAt(SHOP);
+      await openAt(`${SHOP}?work=work-list&${centeredAt("list-09")}`);
       const board = await findBoard();
       await userEvent.click(
         await within(board).findByRole("button", {
@@ -1007,7 +1061,7 @@ describe("작업 셋이 겹친 하루의 타임라인", () => {
 describe("타임라인의 머리", () => {
   describe("작업을 고른 경우", () => {
     test("보던 때를 두고 그 작업의 막힘 수를 그날의 수와 함께 보인다", async () => {
-      await openAt(SHOP);
+      await openAt(`${SHOP}?work=work-list&${centeredAt("list-09")}`);
       await findFloor();
       expect(groupText("훅 막음")).toContain("2/2");
       await userEvent.click(
@@ -1043,7 +1097,7 @@ describe("타임라인의 머리", () => {
 
   describe("고른 작업의 때를 누른 경우", () => {
     test("그 작업의 처음과 끝이 다 보인다", async () => {
-      await openAt(SHOP);
+      await openAt(`${SHOP}?work=work-list&${centeredAt("list-09")}`);
       const board = await findBoard();
       await findFloor();
       expect(
@@ -1093,8 +1147,8 @@ describe("타임라인의 머리", () => {
   });
 
   describe("바닥이 1440 창의 1230px보다 좁은 경우", () => {
-    test("1분의 폭을 지키고 처음 보이는 길이를 줄인다", async () => {
-      await openAt(SHOP);
+    test("때만 담긴 주소면 1분의 폭을 지키고 보이는 길이를 줄인다", async () => {
+      await openAt(`${SHOP}?work=all&${centeredAt("list-07")}`);
       await findFloor();
 
       expect(groupText("확대")).toContain("4분");
@@ -1902,6 +1956,21 @@ describe("기록이 바뀌었다는 알림", () => {
         ).toBeLessThanOrEqual(120_000);
       });
       expect(newButton()).toBeNull();
+    });
+  });
+
+  describe("처음 연 범위를 그대로 보고 있는 경우", () => {
+    test("범위를 두고 새 행동의 수를 알린다", async () => {
+      const live = await openLive(`${SHOP}?work=work-cart`);
+      const range = (await findFloor()).getAttribute("aria-label");
+      live.answer = () => HttpResponse.json(grown);
+      notify(["sample-shop"]);
+
+      expect(
+        await screen.findByRole("button", { name: "새 행동 1개" }),
+      ).toBeDefined();
+      expect((await findFloor()).getAttribute("aria-label")).toBe(range);
+      expect(searchValue("at")).toBeNull();
     });
   });
 
@@ -2747,6 +2816,26 @@ describe("작은 지도", () => {
     ]) {
       Reflect.deleteProperty(Element.prototype, name);
     }
+  });
+
+  describe("하루의 행동이 몇 분뿐인 경우", () => {
+    test("눈금에 같은 때를 두 번 쓰지 않는다", async () => {
+      server.use(
+        dayHandlers.day("sample-shop", LAST_DAY, {
+          ...sampleDay,
+          actions: sampleDay.actions.filter(({ call }) =>
+            ["list-04", "list-05", "list-06", "list-07"].includes(call),
+          ),
+        }),
+      );
+      await openAt(SHOP);
+      await findWindow();
+      const clocks = within(screen.getByRole("group", { name: "하루의 지도" }))
+        .getAllByText(/^\d{2}:\d{2}$/)
+        .map(({ textContent }) => textContent);
+
+      expect(clocks).toEqual([...new Set(clocks)]);
+    });
   });
 
   describe("창을 오른쪽으로 끈 경우", () => {
