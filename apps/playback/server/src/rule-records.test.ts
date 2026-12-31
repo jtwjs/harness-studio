@@ -712,7 +712,8 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
           {
             calls: ["linked"],
             at: december(18, 0),
-            refusedWith: "[name-guard] 예시",
+            refusedWith:
+              "PreToolUse:Bash hook error: [sample-command]: [name-guard] 예시",
           },
           { calls: ["after-linked"], at: december(18, 5) },
         ]);
