@@ -33,7 +33,12 @@ const fontLicenses = (): Plugin => ({
 export default defineConfig({
   // 라우터 플러그인이 react() 뒤에 있으면 오류 없이 라우트가 안 만들어진다.
   plugins: [
-    tanstackRouter({ target: "react" }),
+    tanstackRouter({
+      target: "react",
+      autoCodeSplitting: true,
+      // 켜 두면 라우트의 컴포넌트가 import.meta.hot.data에 남아, vi.resetModules() 뒤에도 옛 모듈의 것이 그려진다.
+      codeSplittingOptions: { addHmr: process.env.VITEST === undefined },
+    }),
     react(),
     tailwindcss(),
     fontLicenses(),

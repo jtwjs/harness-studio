@@ -8,11 +8,9 @@ import { Button } from "@/shared/ui/button";
 import { Message } from "@/shared/ui/message";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Tooltip } from "@/shared/ui/tooltip";
-import { SHELL_BLEED } from "@/widgets/app-shell";
+import { failureReason, type Project, SHELL_BLEED } from "@/widgets/app-shell";
 
 import { STAGE_TONES } from "../../config/stage-tones";
-import { failureReason } from "../../model/failure-reason";
-import type { Project } from "../../model/latest-project";
 import {
   explainReason,
   listStageReasons,

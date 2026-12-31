@@ -1,9 +1,9 @@
 import { useState } from "react";
 
-import type { Project } from "./latest-project.ts";
+import type { ProjectsResponse } from "@/shared/api";
 
 interface OpenedDayOptions {
-  project: Pick<Project, "key" | "lastDay">;
+  project: Pick<ProjectsResponse["projects"][number], "key" | "lastDay">;
   /** 주소에 적힌 날이다. */
   addressDay: string | undefined;
   /** 프로젝트의 목록을 받은 날이다. */

@@ -1,9 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useEffectEvent, useState } from "react";
 
-import { activityWords, dayQueries } from "@/entities/day";
+import { activityWords, dayQueries, shiftDay, shortDay } from "@/entities/day";
 
-import { shiftDay, shortDay } from "./calendar-day.ts";
 import { hasEarlierDays, stripDays } from "./strip-days.ts";
 
 /** 화살표를 이만큼 누르지 않으면 멈춘 것으로 본다. */

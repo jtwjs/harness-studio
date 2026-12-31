@@ -1,9 +1,9 @@
+import { shortDay } from "@/entities/day";
 import { cn } from "@/shared/lib/cn";
 
 import type { TimeTick } from "../../lib/time-ticks";
 import type { BoardFold } from "../../model/board-scene";
 import type { BoardSeam } from "../../model/board-seams";
-import { shortDay } from "../../model/calendar-day";
 import { tickClock } from "../../model/tick-clock";
 
 interface TimeRulerProps {
@@ -26,16 +26,28 @@ export const TimeRuler = ({ ticks, folds, seams }: TimeRulerProps) => (
         {tickClock(atMs)}
       </span>
     ))}
-    {folds.map(({ startMs, length, x, widthX }) => (
-      <span
-        key={startMs}
-        aria-hidden
-        className="absolute inset-y-0 flex -translate-x-1/2 items-center bg-ink px-2 text-label font-semibold whitespace-nowrap text-surface"
-        style={{ left: x + widthX / 2 }}
-      >
-        {length}
-      </span>
-    ))}
+    {folds
+      .filter(({ hasText }) => !hasText)
+      .map(({ startMs, x, widthX }) => (
+        <span
+          key={startMs}
+          aria-hidden
+          className="absolute inset-y-0 bg-ink"
+          style={{ left: x, width: widthX }}
+        />
+      ))}
+    {folds
+      .filter(({ hasText }) => hasText)
+      .map(({ startMs, length, x, widthX }) => (
+        <span
+          key={startMs}
+          aria-hidden
+          className="absolute inset-y-0 flex -translate-x-1/2 items-center bg-ink px-2 text-label font-semibold whitespace-nowrap text-surface"
+          style={{ left: x + widthX / 2 }}
+        >
+          {length}
+        </span>
+      ))}
     {seams.map(({ next: { side, day }, x, widthX }) => (
       <span
         key={side}

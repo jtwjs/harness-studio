@@ -2,7 +2,7 @@ import { formatLength } from "@/entities/day";
 import type { DayResponse } from "@/shared/api";
 
 import { RUNNING_TEXT_X } from "../config/timeline.ts";
-import { placeTicks, type TimeTick } from "../lib/time-ticks.ts";
+import { FOLD_LABEL_X, placeTicks, type TimeTick } from "../lib/time-ticks.ts";
 import {
   type BlockChoice,
   type BoardBlock,
@@ -34,6 +34,8 @@ export type BoardFold = {
   length: string;
   x: number;
   widthX: number;
+  /** 앞에서 글을 보인 틈과 가까우면 글을 뺀다. */
+  hasText: boolean;
 };
 export type BoardFlag = {
   id: string;
@@ -78,6 +80,18 @@ interface SceneOptions {
   nextDays: NextDay[];
 }
 
+const markFoldTexts = (folds: Omit<BoardFold, "hasText">[]): BoardFold[] => {
+  let lastTextX = -Infinity;
+
+  return folds.map((fold) => {
+    const centerX = fold.x + fold.widthX / 2;
+    const hasText = centerX - lastTextX >= FOLD_LABEL_X;
+    if (hasText) lastTextX = centerX;
+
+    return { ...fold, hasText };
+  });
+};
+
 export const placeScene = ({
   day,
   board,
@@ -120,16 +134,18 @@ export const placeScene = ({
     )
     .toSorted((one, other) => one.x - other.x);
 
-  const folds = scale.folds.map(({ startMs, endMs }) => {
-    const x = window.toX(startMs);
+  const folds = markFoldTexts(
+    scale.folds.map(({ startMs, endMs }) => {
+      const x = window.toX(startMs);
 
-    return {
-      startMs,
-      length: formatLength(endMs - startMs),
-      x,
-      widthX: window.toX(endMs) - x,
-    };
-  });
+      return {
+        startMs,
+        length: formatLength(endMs - startMs),
+        x,
+        widthX: window.toX(endMs) - x,
+      };
+    }),
+  );
   const seams = pickedSpan ? placeSeams(nextDays, pickedSpan, window) : [];
 
   return {

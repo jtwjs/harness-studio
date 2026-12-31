@@ -1,9 +1,8 @@
 import { ChevronLeft, ChevronRight } from "lucide-react";
 
-import { formatClock, formatMoment } from "@/entities/day";
+import { formatClock, formatMoment, shortDay } from "@/entities/day";
 import { cn } from "@/shared/lib/cn";
 
-import { shortDay } from "../../model/calendar-day";
 import type { BoardSeam } from "../../model/board-seams";
 import type { NextDay } from "../../model/work-days";
 
