@@ -6,7 +6,11 @@ import type { PeriodDays } from "@/shared/api";
 import { LinkButton } from "@/shared/ui/link-button";
 import { type Project, RefetchNote, useRefetchNote } from "@/widgets/app-shell";
 
-import { hasNoRecord, periodBars } from "../../model/period-bars";
+import {
+  hasPeriodChart,
+  isEmptyPeriod,
+  periodBars,
+} from "../../model/period-bars";
 import type { WorksSearch } from "../../model/works-search";
 import { PeriodChart } from "../period-chart";
 import { WorksFrame } from "../works-frame";
@@ -37,14 +41,12 @@ export const WorksSection = ({
   onWorkPick,
 }: WorksSectionProps) => {
   const query = useSuspenseQuery(dayQueries.period(project, days, day));
-  const { works, base, unknownViolations, measured } = query.data;
+  const { works, measured } = query.data;
   const note = useRefetchNote({ query, isRefreshing });
   const isWorkMissing =
     search.work !== undefined && !works.some(({ key }) => key === search.work);
   const bars = periodBars(query.data);
-  const isEmpty = works.length === 0 && base.sessions === 0;
-  const hasChart =
-    !isEmpty || unknownViolations.length > 0 || bars.every(hasNoRecord);
+  const isEmpty = isEmptyPeriod(query.data);
 
   return (
     <WorksFrame>
@@ -69,7 +71,7 @@ export const WorksSection = ({
           )}
         </div>
       )}
-      {hasChart && (
+      {hasPeriodChart(query.data, bars) && (
         <PeriodChart bars={bars} days={days} readAt={measured.readAt} />
       )}
       {!isEmpty && (

@@ -16,7 +16,9 @@ import { rowMover } from "../../model/row-mover";
 import type { TableScale } from "../../model/table-scale";
 import {
   countUnrecorded,
+  groupKeysWith,
   groupWorks,
+  layGroups,
   type WorkGroup,
 } from "../../model/work-groups";
 import { TableCard } from "../table-card";
@@ -46,14 +48,9 @@ export const GroupTable = ({
 }: GroupTableProps) => {
   const groups = groupWorks(works);
   const [openKeys, setOpenKeys] = useState<WorkGroupKey[]>(() =>
-    groups
-      .filter((group) => group.works.some((work) => work.key === selectedWork))
-      .map(({ key }) => key),
+    groupKeysWith(groups, selectedWork),
   );
-  const drifted = groups.filter(({ key }) => key === "drifted");
-  const foldable = groups.filter(({ key }) => key !== "drifted");
-  const opened = foldable.filter(({ key }) => openKeys.includes(key));
-  const shownWorks = [...drifted, ...opened].flatMap((group) => group.works);
+  const { drifted, foldable, opened, shownWorks } = layGroups(groups, openKeys);
   const baseBlocks = totalOf(scale.barsOf(base), "hook");
   const isRecorded = baseBlocks !== null;
 

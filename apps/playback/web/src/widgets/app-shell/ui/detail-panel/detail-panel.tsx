@@ -28,7 +28,7 @@ export const DetailPanel = ({
       role={isCovering ? "dialog" : undefined}
       aria-modal={isCovering || undefined}
       tabIndex={-1}
-      className="absolute inset-0 flex shrink-0 animate-fade-in flex-col gap-4 overflow-y-auto border-line-strong bg-surface p-4 focus-inset *:shrink-0 wide:relative wide:w-100 wide:border-l"
+      className="absolute inset-0 flex shrink-0 animate-fade-in flex-col overflow-y-auto border-line-strong bg-surface focus-inset wide:relative wide:w-100 wide:border-l"
     >
       {children}
     </aside>

@@ -3,10 +3,12 @@ import type { ReactNode } from "react";
 
 import { dayAt, dayQueries } from "@/entities/day";
 import { AsyncBoundary } from "@/shared/ui/async-boundary";
+import { Button } from "@/shared/ui/button";
+import { Message } from "@/shared/ui/message";
 
+import { failureReason, isServerSilent } from "../../model/failure-reason";
 import { latestProject, type Project } from "../../model/latest-project";
 import { EmptyProjects } from "../empty-projects";
-import { LoadFailure } from "../load-failure";
 
 const APP_NAME = "playback";
 
@@ -123,3 +125,19 @@ const ListedProject = ({
     onListRetry: isError ? () => void refetch() : undefined,
   });
 };
+
+interface LoadFailureProps {
+  /** 서버가 답은 했을 때의 제목이다. */
+  title: string;
+  error: Error;
+  onRetry: () => void;
+}
+
+const LoadFailure = ({ title, error, onRetry }: LoadFailureProps) => (
+  <Message
+    place="page"
+    title={isServerSilent(error) ? "서버에 닿지 못했다" : title}
+    lines={[failureReason(error)]}
+    action={<Button onClick={onRetry}>다시 시도</Button>}
+  />
+);

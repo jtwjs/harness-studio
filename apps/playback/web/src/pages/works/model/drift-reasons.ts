@@ -2,10 +2,10 @@ import type { PeriodWork } from "@/shared/api";
 
 import type { Device } from "../config/devices.ts";
 
-export interface DriftReason {
+export type DriftReason = {
   device: Device;
   words: string;
-}
+};
 
 export const driftReasons = ({
   runs,

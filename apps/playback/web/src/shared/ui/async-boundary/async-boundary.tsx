@@ -28,16 +28,18 @@ export const AsyncBoundary = ({
   const { boundaryRef, place, expectRetry, settleReceived, settleRejected } =
     useRetryFocus();
 
+  const retryWith = (resetQueries: () => void) => {
+    expectRetry();
+    resetQueries();
+  };
+
   return (
     <QueryErrorResetBoundary>
       {({ reset: resetQueries }) => (
         <Fragment ref={boundaryRef}>
           <RetryPlaceContext value={place}>
             <ErrorBoundary
-              onReset={() => {
-                expectRetry();
-                resetQueries();
-              }}
+              onReset={() => retryWith(resetQueries)}
               fallback={
                 <>
                   <Rejected fallback={rejectedFallback} />

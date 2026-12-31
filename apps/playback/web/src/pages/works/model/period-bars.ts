@@ -94,3 +94,18 @@ export const totalOf = (bars: DeviceCounts[], device: Device): number | null =>
       count === null ? total : (total ?? 0) + count,
     null,
   );
+
+export const isEmptyPeriod = ({
+  works,
+  base,
+}: Pick<PeriodResponse, "works" | "base">): boolean =>
+  works.length === 0 && base.sessions === 0;
+
+/** 한 작업이 없어도 작업을 모르는 위반이 있거나, 기간이 모두 기록 앞이면 그린다. */
+export const hasPeriodChart = (
+  period: PeriodResponse,
+  bars: DeviceCounts[],
+): boolean =>
+  !isEmptyPeriod(period) ||
+  period.unknownViolations.length > 0 ||
+  bars.every(hasNoRecord);

@@ -10,6 +10,7 @@ export {
   formatLength,
   formatMoment,
 } from "./model/format-time.ts";
+export { latestReadDay } from "./model/latest-read-day.ts";
 export {
   countInSlots,
   laterPeriod,
@@ -20,5 +21,4 @@ export {
 } from "./model/period.ts";
 export { useChangeEvents } from "./model/use-change-events.ts";
 export { useOpenedDay } from "./model/use-opened-day.ts";
-export { useReadDay } from "./model/use-read-day.ts";
 export { type ToolKind, toolKindOf, toolWordOf } from "./model/tool-kind.ts";

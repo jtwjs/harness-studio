@@ -3,12 +3,12 @@ import type { PeriodResponse, PeriodWork } from "@/shared/api";
 import type { WorkGroupKey } from "../config/work-groups.ts";
 import { workCounts } from "./period-bars.ts";
 
-export interface WorkGroup {
+export type WorkGroup = {
   key: WorkGroupKey;
   works: PeriodWork[];
   /** 막힘 수의 합이다. */
   blocks: number;
-}
+};
 
 const GROUP_KEYS: WorkGroupKey[] = ["drifted", "blocked", "calm"];
 
@@ -21,7 +21,6 @@ const groupKeyOf = (work: PeriodWork): WorkGroupKey => {
   return countBlocks(work) > 0 ? "blocked" : "calm";
 };
 
-/** 묶음 셋을 늘 같은 차례로 준다. */
 export const groupWorks = (works: PeriodWork[]): WorkGroup[] =>
   GROUP_KEYS.map((key) => {
     const grouped = works.filter((work) => groupKeyOf(work) === key);
@@ -42,3 +41,25 @@ export const countUnrecorded = (
     ? works.filter((work) => workCounts(work, recordedFrom).hook === null)
         .length
     : 0;
+
+export const groupKeysWith = (
+  groups: WorkGroup[],
+  workKey: string | undefined,
+): WorkGroupKey[] =>
+  groups
+    .filter(({ works }) => works.some(({ key }) => key === workKey))
+    .map(({ key }) => key);
+
+/** 어긋난 작업은 늘 펴 있고, 나머지는 `openKeys`에 든 것만 펴 있다. */
+export const layGroups = (groups: WorkGroup[], openKeys: WorkGroupKey[]) => {
+  const drifted = groups.filter(({ key }) => key === "drifted");
+  const foldable = groups.filter(({ key }) => key !== "drifted");
+  const opened = foldable.filter(({ key }) => openKeys.includes(key));
+
+  return {
+    drifted,
+    foldable,
+    opened,
+    shownWorks: [...drifted, ...opened].flatMap(({ works }) => works),
+  };
+};

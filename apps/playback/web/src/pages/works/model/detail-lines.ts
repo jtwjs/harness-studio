@@ -2,7 +2,7 @@ import { formatLength, STAGE_WORDS } from "@/entities/day";
 import { hookWord, NEXT_WORDS } from "@/entities/rule";
 import type { BlockRun, PeriodViolation, PeriodWork } from "@/shared/api";
 
-export interface RunLineContent {
+export type RunLineContent = {
   kind: "run";
   key: string;
   /** 첫 막힘의 때다. */
@@ -16,16 +16,16 @@ export interface RunLineContent {
   /** 막힘의 차례다. */
   blocks: { words: string; isAgain: boolean }[];
   end: string;
-}
+};
 
-export interface JudgedLineContent {
+export type JudgedLineContent = {
   kind: "judged";
   key: string;
   atMs: number;
   /** 판정한 대상이다. */
   target: string;
   rules: string[];
-}
+};
 
 export type DetailLine = RunLineContent | JudgedLineContent;
 
@@ -77,7 +77,6 @@ const judgedLines = (violations: PeriodViolation[]): JudgedLineContent[] => {
   );
 };
 
-/** 막힌 줄과 규칙 판정을 때의 차례로 섞는다. */
 export const detailLines = ({
   runs,
   violations,

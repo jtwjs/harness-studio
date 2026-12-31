@@ -6,7 +6,6 @@ export { screenTabs } from "./model/screen-tabs";
 export { useRefetchNote } from "./model/use-refetch-note";
 export { AppShell } from "./ui/app-shell";
 export { ClosedNoticeProvider } from "./ui/closed-notice-provider";
-export { LoadFailure } from "./ui/load-failure";
 export { ProjectGate } from "./ui/project-gate";
 export { ProjectShell } from "./ui/project-shell";
 export { RefetchNote } from "./ui/refetch-note";

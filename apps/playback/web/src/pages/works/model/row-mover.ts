@@ -19,7 +19,6 @@ interface RowMoverOptions {
   onWorkPick: (work: string) => void;
 }
 
-/** 이웃한 줄로 초점을 옮긴다. 고른 작업이 있으면 고른 것도 그 줄로 바뀐다. */
 export const rowMover =
   ({ works, selectedWork, onWorkPick }: RowMoverOptions) =>
   (from: string, step: RowStep) => {

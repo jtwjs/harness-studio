@@ -1,3 +1,4 @@
+import { cva } from "class-variance-authority";
 import { Fragment } from "react";
 
 import {
@@ -8,10 +9,16 @@ import {
 import type { SlotAxis } from "../../model/slot-axis";
 import { stackBars } from "../../model/stacked-bars";
 
-const FLOORS = {
-  ink: { come: "stroke-ink", future: "stroke-base-future" },
-  row: { come: "stroke-base-row", future: "stroke-base-row" },
-};
+const floorStyle = cva("", {
+  variants: {
+    floor: { ink: "", row: "stroke-base-row" },
+    time: { come: "", future: "" },
+  },
+  compoundVariants: [
+    { floor: "ink", time: "come", className: "stroke-ink" },
+    { floor: "ink", time: "future", className: "stroke-base-future" },
+  ],
+});
 
 interface BarStackProps {
   bars: DeviceBar[];
@@ -24,7 +31,7 @@ interface BarStackProps {
   most: number;
   /** 이미 온 칸의 수다. */
   comeCount: number;
-  floor: keyof typeof FLOORS;
+  floor: "ink" | "row";
 }
 
 /** `svg` 안에 둔다. 바닥선은 기록이 있는 칸부터이고, 아직 오지 않은 칸은 점선이다. */
@@ -72,14 +79,14 @@ export const BarStack = ({
       {recordedX < comeX && (
         <path
           d={`M${recordedX} ${floorY + 0.5}H${comeX}`}
-          className={FLOORS[floor].come}
+          className={floorStyle({ floor, time: "come" })}
         />
       )}
       {comeX < axis.width && (
         <path
           d={`M${comeX} ${floorY + 0.5}H${axis.width}`}
           strokeDasharray="2 3"
-          className={FLOORS[floor].future}
+          className={floorStyle({ floor, time: "future" })}
         />
       )}
     </>
