@@ -37,7 +37,8 @@
       "step": 5,
       "name": "hook-detail-and-scenes",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 bec5ef60836318d31f2daffa22e67d4173b8bf09"
     }
   ]
 }
