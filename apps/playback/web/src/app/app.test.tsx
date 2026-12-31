@@ -315,6 +315,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   window.history.replaceState(null, "", "/");
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
@@ -2115,7 +2116,7 @@ describe("고른 행동의 상세", () => {
         // 답이 화면에 알려진 뒤, React가 그것을 그리기 전이다.
         await afterMicrotasks(50);
         commits.start();
-        fireEvent.click(retry);
+        await userEvent.click(retry, { delay: null });
         await act(() => delay(50));
 
         expect(await screen.findByText("sample save filter.ts")).toBeDefined();
@@ -2583,9 +2584,6 @@ describe("기록이 바뀌었다는 알림", () => {
           new Event("visibilitychange", { bubbles: true }),
         );
       });
-    afterEach(() => {
-      vi.restoreAllMocks();
-    });
 
     it("듣기를 끊고, 돌아오면 다시 듣고 그 사이의 것을 한 번 받는다", async () => {
       const live = await openLive(AT_END);
