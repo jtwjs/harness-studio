@@ -100,7 +100,7 @@ export const DaySection = ({
         />
       )}
       {data.actions.length === 0 && (
-        <DayRows footer={notice}>
+        <DayRows notes={notice}>
           <StageLanes>
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
               <p className="text-heading text-ink">

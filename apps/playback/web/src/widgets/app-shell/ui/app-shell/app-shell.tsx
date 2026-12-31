@@ -87,7 +87,7 @@ export const AppShell = ({
         </ScreenHead>
         <div
           className={cn(
-            "relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto py-3 *:shrink-0",
+            "relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pt-3 *:shrink-0",
             SHELL_EDGE,
           )}
         >

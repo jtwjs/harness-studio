@@ -38,7 +38,7 @@ export const StageLanes = ({
     aria-label="타임라인"
     aria-busy={isLoading}
     className={cn(
-      "col-span-full -mb-3 flex min-h-80 flex-1 basis-0 flex-col border-t border-line bg-surface contain-size",
+      "col-span-full flex min-h-80 flex-1 basis-0 flex-col border-t border-line bg-surface contain-size",
       SHELL_BLEED,
     )}
   >

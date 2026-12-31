@@ -136,7 +136,7 @@ interface DayFrameProps {
 }
 
 const DayFrame = ({ strip, children }: DayFrameProps) => (
-  <div className="@container -mb-3 flex flex-1 flex-col">
+  <div className="@container flex flex-1 flex-col">
     <div className="grid flex-1 grid-cols-[minmax(0,1fr)_minmax(--spacing(28),max-content)] grid-rows-[auto_auto_1fr] gap-3 @one-row:grid-cols-[minmax(0,--spacing(120))_minmax(--spacing(28),max-content)_minmax(--spacing(122),1fr)] @one-row:grid-rows-[auto_1fr] @one-row:has-data-long-span:grid-cols-[minmax(0,--spacing(120))_minmax(--spacing(28),max-content)_minmax(--spacing(148),1fr)] @named-counts:grid-cols-[minmax(0,--spacing(120))_minmax(--spacing(52),max-content)_minmax(--spacing(122),1fr)] @named-counts:has-data-long-span:grid-cols-[minmax(0,--spacing(120))_minmax(--spacing(52),max-content)_minmax(--spacing(180),1fr)]">
       {strip}
       {children}
