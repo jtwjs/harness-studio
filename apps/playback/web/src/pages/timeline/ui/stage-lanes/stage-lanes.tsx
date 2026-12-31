@@ -3,6 +3,7 @@ import type { ReactNode, Ref } from "react";
 import { STAGE_WORDS } from "@/entities/day";
 import { cn } from "@/shared/lib/cn";
 import { Skeleton } from "@/shared/ui/skeleton";
+import { SHELL_BLEED } from "@/widgets/app-shell";
 
 import { STAGE_LANES } from "../../config/stage-lanes";
 import { STAGE_TONES } from "../../config/stage-tones";
@@ -35,7 +36,10 @@ export const StageLanes = ({
   <section
     aria-label="타임라인"
     aria-busy={isLoading}
-    className="col-span-full -mx-4 -mb-3 flex min-h-80 flex-1 basis-0 flex-col border-t border-line bg-surface contain-size wide:-mx-6"
+    className={cn(
+      "col-span-full -mb-3 flex min-h-80 flex-1 basis-0 flex-col border-t border-line bg-surface contain-size",
+      SHELL_BLEED,
+    )}
   >
     <div className="flex h-7 shrink-0 border-b border-line">
       <div className="flex w-28 shrink-0 items-center border-r border-line px-2 text-label font-medium text-ink-body wide:w-38 wide:px-4">

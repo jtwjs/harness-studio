@@ -71,7 +71,7 @@ export const ActionDetail = ({
         ))}
       </dl>
       {action.blocks.length > 0 ? (
-        <BlockChain day={day} action={action} onSelect={onSelect} />
+        <BlockChain day={day} blockedAction={action} onSelect={onSelect} />
       ) : (
         <ActionWork key={action.call} call={action.call} />
       )}

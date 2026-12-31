@@ -37,7 +37,6 @@ const spanOf = (
   };
 };
 
-/** 가장 이른 처음과 가장 늦은 끝이다. 비어 있으면 `null`이다. */
 export const outerSpan = (spans: TimeSpan[]): TimeSpan | null =>
   spans.length === 0
     ? null

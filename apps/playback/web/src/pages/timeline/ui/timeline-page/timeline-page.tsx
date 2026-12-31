@@ -43,7 +43,7 @@ const LoadingScreen = ({ project }: { project: string | null }) => (
 );
 
 const ProjectScreen = ({ project, search }: TimelinePageProps) => {
-  const { data, isError } = useSuspenseQuery(dayQueries.projects());
+  const { data, isError, refetch } = useSuspenseQuery(dayQueries.projects());
   const { projects, measured } = data;
   const latest = latestProject(projects);
   const opened = projects.find(({ key }) => key === project);
@@ -87,7 +87,7 @@ const ProjectScreen = ({ project, search }: TimelinePageProps) => {
       project={opened}
       listedDay={dayAt(Date.parse(measured.readAt))}
       search={search}
-      isStale={isError}
+      onListRetry={isError ? () => void refetch() : undefined}
     />
   );
 };

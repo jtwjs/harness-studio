@@ -6,10 +6,12 @@ import { ruleQueries } from "@/entities/rule";
 import { Dialog } from "@/shared/ui/dialog";
 import { IconButton } from "@/shared/ui/icon-button";
 import { Kbd } from "@/shared/ui/kbd";
+import { LinkButton } from "@/shared/ui/link-button";
 import { NoticeBand } from "@/shared/ui/notice-band";
 import { AppShell } from "@/widgets/app-shell";
 
 import { useClosedNotice } from "../../model/closed-notice";
+import { failureReason } from "../../model/failure-reason";
 import { buildingWords, problemWords } from "../../model/index-words";
 import type { Project } from "../../model/latest-project";
 import type { MissingValue } from "../../model/missing-values";
@@ -33,19 +35,19 @@ interface TimelineShellProps {
   current: string | null;
   /** 연 프로젝트가 없을 때의 화면 이름이다. */
   title?: string;
-  /** 목록을 다시 받다 실패해 앞의 목록을 보이는 중이다. */
-  isStale?: boolean;
   detail?: ComponentProps<typeof AppShell>["detail"];
   children: ReactNode;
+  /** 목록을 다시 받다 실패해 앞의 목록을 보이는 중일 때만 준다. */
+  onListRetry?: () => void;
 }
 
 export const TimelineShell = ({
   projects,
   current,
   title,
-  isStale = false,
   detail,
   children,
+  onListRetry,
 }: TimelineShellProps) => {
   const [isGuideOpen, setIsGuideOpen] = useState(false);
   const { missing, hrefOf, openProject, dismissMissing } = useTimelineAddress();
@@ -61,6 +63,9 @@ export const TimelineShell = ({
     [...missing, ...(problem ? ["index-problem"] : [])].join(" "),
   );
   const building = status.data && buildingWords(status.data.index);
+
+  const failedFolders = status.isError ? undefined : null;
+  const folders = status.data ? readFolders(status.data) : failedFolders;
 
   const closeMissing = (value: MissingValue) => {
     expectClose();
@@ -80,16 +85,27 @@ export const TimelineShell = ({
         </IconButton>
       ),
     })),
-    ...(isStale
+    ...(onListRetry
       ? [
           {
             id: "stale",
             text: "프로젝트 목록을 다시 받지 못했다. 앞의 목록이다",
+            action: <LinkButton onClick={onListRetry}>다시 시도</LinkButton>,
           },
         ]
       : []),
     ...(status.isError && current !== null
-      ? [{ id: "folders", text: "읽은 폴더를 받지 못했다" }]
+      ? [
+          {
+            id: "folders",
+            text: `읽은 폴더를 받지 못했다. ${failureReason(status.error)}`,
+            action: (
+              <LinkButton onClick={() => void status.refetch()}>
+                다시 시도
+              </LinkButton>
+            ),
+          },
+        ]
       : []),
     ...(building
       ? [
@@ -144,7 +160,7 @@ export const TimelineShell = ({
           notices.length > 0 && <NoticeBand ref={bandRef} notices={notices} />
         }
         mainRef={mainRef}
-        folders={status.data ? readFolders(status.data) : null}
+        folders={folders}
         folderSlot={projects && <SessionPlaces projects={projects} />}
         detail={detail}
         onProjectOpen={openProject}

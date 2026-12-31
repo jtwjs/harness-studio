@@ -17,7 +17,8 @@ const LOADING_ROWS = ["first", "second", "third"];
 interface ProjectRailProps {
   projects: ShellProject[] | null;
   currentProject: string | null;
-  folders: ReadFolders | null;
+  /** 받는 중이면 `null`이고, 받지 못했으면 `undefined`다. */
+  folders: ReadFolders | null | undefined;
   folderSlot?: ReactNode;
   inert: boolean;
   onProjectOpen: (key: string) => void;
@@ -53,11 +54,8 @@ export const ProjectRail = ({
           : LOADING_ROWS.map((row) => <RailSkeleton key={row} />)}
       </nav>
       <div className="flex shrink-0 flex-col items-center gap-1 pt-1 pb-3">
-        {folders ? (
-          <FolderDialog folders={folders}>{folderSlot}</FolderDialog>
-        ) : (
-          <RailSkeleton />
-        )}
+        {folders === null && <RailSkeleton />}
+        {folders && <FolderDialog folders={folders}>{folderSlot}</FolderDialog>}
         <RailButton label="키 조작 안내" onClick={onKeyGuideOpen}>
           <CircleQuestionMark />
         </RailButton>

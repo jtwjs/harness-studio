@@ -18,8 +18,8 @@ interface OpenedProjectProps {
   /** 목록을 받은 날이다. */
   listedDay: string;
   search: TimelineSearch;
-  /** 목록을 다시 받다 실패해 앞의 목록을 보이는 중이다. */
-  isStale: boolean;
+  /** 목록을 다시 받다 실패해 앞의 목록을 보이는 중일 때만 준다. */
+  onListRetry: (() => void) | undefined;
 }
 
 export const OpenedProject = ({
@@ -27,7 +27,7 @@ export const OpenedProject = ({
   project,
   listedDay,
   search,
-  isStale,
+  onListRetry,
 }: OpenedProjectProps) => {
   const { replaceView } = useTimelineAddress();
   const { isRefreshing } = useChangeEvents(project.key);
@@ -56,7 +56,6 @@ export const OpenedProject = ({
     <TimelineShell
       projects={projects}
       current={project.key}
-      isStale={isStale}
       detail={
         selected
           ? {
@@ -74,6 +73,7 @@ export const OpenedProject = ({
             }
           : undefined
       }
+      onListRetry={onListRetry}
     >
       <ProjectDay
         key={project.key}

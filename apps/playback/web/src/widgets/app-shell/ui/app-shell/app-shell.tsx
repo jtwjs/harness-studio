@@ -4,6 +4,7 @@ import { cn } from "@/shared/lib/cn";
 import { useIsWideWindow } from "@/shared/model/wide-window";
 import { Skeleton } from "@/shared/ui/skeleton";
 
+import { SHELL_EDGE } from "../../config/shell-edge";
 import { openInApp } from "../../lib/open-in-app";
 import type { ReadFolders } from "../../model/read-folders";
 import type { ScreenTab, ShellProject } from "../../model/shell-link";
@@ -23,8 +24,8 @@ interface AppShellProps {
   /** 초점을 본문으로 보낼 때 쓴다. */
   mainRef?: Ref<HTMLElement>;
   children: ReactNode;
-  /** 아직 받지 못했으면 `null`이다. */
-  folders: ReadFolders | null;
+  /** 받는 중이면 `null`이고, 받지 못했으면 `undefined`다. */
+  folders: ReadFolders | null | undefined;
   /** 「읽은 폴더」 창의 목록 아래 자리다. 창을 열어야 그린다. */
   folderSlot?: ReactNode;
   /** `id`는 고른 것을 가른다. 바뀌면 닫을 때 초점이 돌아갈 자리도 바뀐다. */
@@ -84,7 +85,12 @@ export const AppShell = ({
         >
           {headSlot}
         </ScreenHead>
-        <div className="relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto px-4 py-3 *:shrink-0 wide:px-6">
+        <div
+          className={cn(
+            "relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto py-3 *:shrink-0",
+            SHELL_EDGE,
+          )}
+        >
           {notice}
           {children}
         </div>
@@ -112,7 +118,12 @@ interface ScreenHeadProps {
 }
 
 const ScreenHead = ({ title, tabs, children, onTabOpen }: ScreenHeadProps) => (
-  <header className="flex shrink-0 flex-wrap border-b border-line-control bg-base-head px-4 wide:flex-nowrap wide:px-6">
+  <header
+    className={cn(
+      "flex shrink-0 flex-wrap border-b border-line-control bg-base-head wide:flex-nowrap",
+      SHELL_EDGE,
+    )}
+  >
     <h1 className="h-10.75 min-w-0 grow basis-1 truncate pt-3.25 text-title text-ink wide:grow-0 wide:basis-auto">
       {title ?? (
         <>

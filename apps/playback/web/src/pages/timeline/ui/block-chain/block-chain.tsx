@@ -49,24 +49,30 @@ const stepKey = (step: ChainStep) =>
 
 interface BlockChainProps {
   day: DayResponse;
-  /** 막힌 행동이다. */
-  action: DayAction;
+  blockedAction: DayAction;
   onSelect: (action: DayAction) => void;
 }
 
-export const BlockChain = ({ day, action, onSelect }: BlockChainProps) => {
-  const { steps, later } = chainOf(day, action.call);
-  const { nth, total, previous, next } = placeInWork(day.actions, action);
+export const BlockChain = ({
+  day,
+  blockedAction,
+  onSelect,
+}: BlockChainProps) => {
+  const { steps, later } = chainOf(day, blockedAction.call);
+  const { nth, total, previous, next } = placeInWork(
+    day.actions,
+    blockedAction,
+  );
 
   return (
     <section className="flex flex-col gap-2 border-t border-line pt-2">
       <div className="flex h-7 items-center gap-2">
         <h3 className="shrink-0 text-heading text-ink">{TITLE}</h3>
         <span
-          title={hookNames(action)}
+          title={hookNames(blockedAction)}
           className="min-w-0 truncate font-mono text-value-small"
         >
-          {hookNames(action)}
+          {hookNames(blockedAction)}
         </span>
         <div className="ml-auto flex shrink-0 items-center gap-1 text-label text-ink-mute">
           이 작업의 막힘
@@ -98,7 +104,7 @@ export const BlockChain = ({ day, action, onSelect }: BlockChainProps) => {
             step={step}
             following={steps[index + 1]}
           >
-            <StepBody step={step} steps={steps} opened={action} />
+            <StepBody step={step} steps={steps} opened={blockedAction} />
           </StepLine>
         ))}
       </ol>

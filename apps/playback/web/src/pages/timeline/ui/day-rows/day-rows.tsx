@@ -1,5 +1,8 @@
 import type { ReactNode } from "react";
 
+import { cn } from "@/shared/lib/cn";
+import { SHELL_BLEED, SHELL_EDGE } from "@/widgets/app-shell";
+
 interface DayRowsProps {
   /** 없어도 자리는 남는다. */
   deviceCounts?: ReactNode;
@@ -30,7 +33,13 @@ export const DayRows = ({
       {panel}
       {children}
     </div>
-    <div className="col-span-full -mx-4 flex flex-col gap-x-6 border-t border-line bg-surface px-4 wide:-mx-6 wide:px-6 @one-row:flex-row @one-row:items-center">
+    <div
+      className={cn(
+        "col-span-full flex flex-col gap-x-6 border-t border-line bg-surface @one-row:flex-row @one-row:items-center",
+        SHELL_BLEED,
+        SHELL_EDGE,
+      )}
+    >
       {footer}
     </div>
   </>

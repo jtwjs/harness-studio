@@ -8,6 +8,7 @@ import { Button } from "@/shared/ui/button";
 import { Message } from "@/shared/ui/message";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { Tooltip } from "@/shared/ui/tooltip";
+import { SHELL_BLEED } from "@/widgets/app-shell";
 
 import { STAGE_TONES } from "../../config/stage-tones";
 import { failureReason } from "../../model/failure-reason";
@@ -143,7 +144,7 @@ const DayFrame = ({ strip, children }: DayFrameProps) => (
   </div>
 );
 
-const REASONS_FRAME = "-mx-4 border-t border-line bg-surface wide:-mx-6";
+const REASONS_FRAME = cn("border-t border-line bg-surface", SHELL_BLEED);
 
 interface WorkReasonsProps {
   /** 받는 중이면 `null`이다. */
