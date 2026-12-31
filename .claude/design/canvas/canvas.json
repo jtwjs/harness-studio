@@ -22,8 +22,24 @@
       "name": "와이어프레임"
     },
     {
-      "id": "screen",
-      "name": "화면"
+      "id": "screen-home",
+      "name": "화면: 전체"
+    },
+    {
+      "id": "screen-line",
+      "name": "화면: 타임라인"
+    },
+    {
+      "id": "screen-day",
+      "name": "화면: 작업"
+    },
+    {
+      "id": "screen-device",
+      "name": "화면: 장치"
+    },
+    {
+      "id": "screen-gate",
+      "name": "화면: 게이트"
     },
     {
       "id": "ds",
@@ -273,7 +289,7 @@
       "w": 2400,
       "h": 130,
       "title": "화면 · 전체",
-      "page": "screen"
+      "page": "screen-home"
     },
     "Home-screen.dc.html": {
       "x": 0,
@@ -281,71 +297,71 @@
       "w": 3000,
       "h": 10529,
       "title": "전체 · 화면",
-      "page": "screen"
+      "page": "screen-home"
     },
     "Head-screen-line.dc.html": {
       "x": 0,
-      "y": 10879,
+      "y": 0,
       "w": 2400,
       "h": 130,
       "title": "화면 · 프로젝트의 타임라인",
-      "page": "screen"
+      "page": "screen-line"
     },
     "Line-screen.dc.html": {
       "x": 0,
-      "y": 11089,
+      "y": 210,
       "w": 3000,
       "h": 10061,
       "title": "타임라인 · 화면",
-      "page": "screen"
+      "page": "screen-line"
     },
     "Head-screen-day.dc.html": {
       "x": 0,
-      "y": 21290,
+      "y": 0,
       "w": 2400,
       "h": 130,
       "title": "화면 · 프로젝트의 작업",
-      "page": "screen"
+      "page": "screen-day"
     },
     "Day-screen.dc.html": {
       "x": 0,
-      "y": 21500,
+      "y": 210,
       "w": 3000,
       "h": 6493,
       "title": "프로젝트 · 작업 · 화면",
-      "page": "screen"
+      "page": "screen-day"
     },
     "Head-screen-device.dc.html": {
       "x": 0,
-      "y": 28133,
+      "y": 0,
       "w": 2400,
       "h": 130,
       "title": "화면 · 장치",
-      "page": "screen"
+      "page": "screen-device"
     },
     "Device-screen.dc.html": {
       "x": 0,
-      "y": 28343,
+      "y": 210,
       "w": 3028,
       "h": 5595,
       "title": "장치 · 화면",
-      "page": "screen"
+      "page": "screen-device"
     },
     "Head-screen-gate.dc.html": {
       "x": 0,
-      "y": 34078,
+      "y": 0,
       "w": 2400,
       "h": 130,
       "title": "화면 · 하네스의 게이트",
-      "page": "screen"
+      "page": "screen-gate"
     },
     "Gate-screen.dc.html": {
       "x": 0,
-      "y": 34288,
+      "y": 210,
       "w": 3000,
       "h": 4700,
       "title": "하네스 · 장치 · 게이트 · 화면",
-      "page": "screen"
+      "page": "screen-gate"
     },
     "Head-ds-style.dc.html": {
       "x": 0,
