@@ -1,4 +1,5 @@
 import { formatClock, formatLength, toolWordOf } from "@/entities/day";
+import { hookWord } from "@/entities/rule";
 import type { DayAction } from "@/shared/api";
 
 import { AGAIN_WORD } from "../config/timeline.ts";
@@ -42,8 +43,6 @@ export const actionWords = (
       }),
   ),
 });
-
-export const hookWord = (hook: string) => (hook === "" ? "훅 모름" : hook);
 
 export const markWords = ({
   hook,

@@ -1,5 +1,5 @@
 import { formatLength, STAGE_WORDS } from "@/entities/day";
-import { NEXT_WORDS } from "@/entities/rule";
+import { hookWord, NEXT_WORDS } from "@/entities/rule";
 import type { BlockRun, PeriodViolation, PeriodWork } from "@/shared/api";
 
 export interface RunLineContent {
@@ -46,7 +46,7 @@ const runLine = ({ hook, tool, blocks, end }: BlockRun): RunLineContent[] => {
       key: `run ${first.call} ${hook}`,
       atMs,
       call: first.call,
-      hook,
+      hook: hookWord(hook),
       count: blocks.length,
       note:
         blocks.length === 1

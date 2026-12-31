@@ -3,7 +3,7 @@ import { ChevronLeft, ChevronRight } from "lucide-react";
 import { type ReactNode, useState } from "react";
 
 import { formatClockSeconds } from "@/entities/day";
-import { ruleQueries } from "@/entities/rule";
+import { hookWord, ruleQueries } from "@/entities/rule";
 import type { DayAction, DayResponse } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { AsyncBoundary } from "@/shared/ui/async-boundary";
@@ -11,7 +11,7 @@ import { IconButton } from "@/shared/ui/icon-button";
 import { NoValue } from "@/shared/ui/no-value";
 import { Skeleton } from "@/shared/ui/skeleton";
 
-import { actionTitle, hookWord } from "../../model/action-words";
+import { actionTitle } from "../../model/action-words";
 import {
   blockedBefore,
   chainOf,
