@@ -5,7 +5,7 @@ import type { SessionEvent } from "../sources/session-log.ts";
 import { findViolations } from "./day-violations.ts";
 import { createHookOf } from "./hook-rows.ts";
 import { onePerVerdict } from "./rule-rows.ts";
-import { findNext, ruleKeyOf } from "./scenes.ts";
+import { findNext, type FoundNext, isRunning, ruleKeyOf } from "./scenes.ts";
 import { RUNNING_WITHIN_MS } from "./status-words.ts";
 import { groupWorks } from "./works.ts";
 
@@ -160,42 +160,65 @@ export const createBlockersOf = (denies: Deny[], hookLines: HookLine[]) => {
   };
 };
 
-type Blocked = { blocks: DayAction["blocks"]; nextCall: string | null };
+export type BlockLink = {
+  message: CallEvent["message"];
+  blocks: (Blocker & { again: boolean })[];
+  next: FoundNext;
+  /** 막힌 행동이 든 파일이 아직 도는 중인지다. */
+  isRunning: boolean;
+};
 
-const followBlocks = (
+const nextCallOf = ({ next }: Pick<BlockLink, "next">) =>
+  next.kind === "call" ? next.call : null;
+
+const linkBlocks = (
   calls: OwnedCall[],
   blockersOf: (call: string) => Blocker[],
-): Map<string, Blocked> => {
+  now: Date,
+): Map<string, BlockLink> => {
   const blocked = calls.flatMap(({ call, event, file }) => {
     const blockers = blockersOf(call);
     if (blockers.length === 0) return [];
-    const next = findNext(file.events, event);
 
     return [
-      { call, blockers, nextCall: next.kind === "call" ? next.call : null },
+      {
+        call,
+        message: event.message,
+        blockers,
+        next: findNext(file.events, event),
+        isRunning: isRunning({ lastMs: lastMsOf(file) }, now),
+      },
     ];
   });
   const againKeys = new Set(
-    blocked.flatMap(({ blockers, nextCall }) =>
-      nextCall === null
-        ? []
-        : blockers.map(({ key }) => JSON.stringify([nextCall, key])),
+    blocked.flatMap(({ blockers, next }) =>
+      blockers.map(({ key }) => JSON.stringify([nextCallOf({ next }), key])),
     ),
   );
 
   return new Map(
-    blocked.map(({ call, blockers, nextCall }) => [
+    blocked.map(({ call, blockers, ...link }) => [
       call,
       {
-        blocks: blockers.map(({ hook, key }) => ({
-          hook,
-          again: againKeys.has(JSON.stringify([call, key])),
+        ...link,
+        blocks: blockers.map((blocker) => ({
+          ...blocker,
+          again: againKeys.has(JSON.stringify([call, blocker.key])),
         })),
-        nextCall,
       },
     ]),
   );
 };
+
+const blockValues = (
+  link: BlockLink | undefined,
+): Pick<DayAction, "blocks" | "nextCall"> =>
+  link === undefined
+    ? { blocks: [], nextCall: null }
+    : {
+        blocks: link.blocks.map(({ hook, again }) => ({ hook, again })),
+        nextCall: nextCallOf(link),
+      };
 
 const madeBy = (
   { tried }: CallEvent,
@@ -353,7 +376,7 @@ export type RangeRecords = {
 };
 
 /**
- * `calls` · `ownLines` · `mergedKeys` · `runningKeys`는 범위 밖의 행동까지 본 것이고, 나머지는 범위 안의 것이다.
+ * `calls` · `ownLines` · `blockLinks` · `mergedKeys` · `runningKeys`는 범위 밖의 행동까지 본 것이고, 나머지는 범위 안의 것이다.
  * `unread`는 못 읽은 기록마다 그것을 적을 작업이다.
  */
 export const readRange = ({
@@ -378,7 +401,11 @@ export const readRange = ({
     baseBranches,
     day: range,
   });
-  const blocked = followBlocks(calls, createBlockersOf(denies, hookLines));
+  const blockLinks = linkBlocks(
+    calls,
+    createBlockersOf(denies, hookLines),
+    now,
+  );
 
   const actions = calls
     .filter((call) => isIn(range, call))
@@ -390,7 +417,7 @@ export const readRange = ({
         {
           ...recordedValues(own, results.get(own.call)),
           work,
-          ...(blocked.get(own.call) ?? { blocks: [], nextCall: null }),
+          ...blockValues(blockLinks.get(own.call)),
         },
       ];
     });
@@ -412,6 +439,7 @@ export const readRange = ({
   return {
     calls,
     ownLines,
+    blockLinks,
     actions,
     works,
     instructions: instructionsIn(readFiles, range, workInRange),
