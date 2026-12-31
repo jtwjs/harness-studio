@@ -14,9 +14,9 @@
 | `react-folder-outside`를 어겼다 | 불발 | 이 레포 | 2 (후보) | 2026-12-31 | playback 첫 판의 구현 판정 · [작업] 화면의 구현 판정 |
 | `sysdoc-as-is`를 어겼다 | 불발 | 이 레포 | 1 | 2026-12-31 | playback 첫 판의 구현 판정 |
 | `msw-one-handler-place`를 어겼다 | 불발 | 이 레포 | 2 (후보) | 2026-12-31 | playback 첫 판의 구현 판정 · [작업] 화면의 구현 판정 |
-| `test-query-by-role`를 어겼다 | 불발 | 이 레포 | 2 (후보) | 2026-12-31 | playback 첫 판의 구현 판정 · [작업] 화면의 구현 판정 |
+| `test-query-by-role`를 어겼다 | 불발 | 이 레포 | 3 | 2026-12-31 | playback 첫 판의 구현 판정 · [작업] 화면의 구현 판정 · 다시 시도 고침의 구현 판정 |
 | `test-behavior-only`를 어겼다 | 불발 | 이 레포 | 1 | 2026-12-31 | playback 첫 판의 구현 판정 |
-| `test-fix-outside`를 어겼다 | 불발 | 이 레포 | 1 | 2026-12-31 | playback 첫 판의 구현 판정 |
+| `test-fix-outside`를 어겼다 | 불발 | 이 레포 | 2 (후보) | 2026-12-31 | playback 첫 판의 구현 판정 · 다시 시도 고침의 구현 판정 |
 | `fail-boundary`를 어겼다 | 불발 | 이 레포 | 1 | 2026-12-31 | playback 첫 판의 구현 판정 |
 | `style-no-outer-margin`를 어겼다 | 불발 | 이 레포 | 2 (후보) | 2026-12-31 | playback 첫 판의 구현 판정 · [작업] 화면의 구현 판정 |
 | `msw-function-per-case`를 어겼다 | 불발 | 이 레포 | 1 | 2026-12-31 | playback 첫 판의 구현 판정 |
@@ -33,6 +33,7 @@
 | `contract-no-explicit-any`를 어겼다 | 불발 | 이 레포 | 1 | 2026-12-31 | [작업] 화면의 구현 판정. 라우터 플러그인이 만든 파일의 것 |
 | `contract-any-reason`를 어겼다 | 불발 | 이 레포 | 1 | 2026-12-31 | [작업] 화면의 구현 판정. 라우터 플러그인이 만든 파일의 것 |
 | `contract-null-in-type`를 어겼다 | 불발 | 이 레포 | 1 | 2026-12-31 | [작업] 화면의 구현 판정 |
+| `react-callbacks-last`를 어겼다 | 불발 | 이 레포 | 1 | 2026-12-31 | 다시 시도 고침의 구현 판정 |
 
 ## 닫힌 것
 
