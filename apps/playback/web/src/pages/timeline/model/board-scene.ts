@@ -1,6 +1,7 @@
 import { formatLength } from "@/entities/day";
 import type { DayResponse } from "@/shared/api";
 
+import { RUNNING_TEXT_X } from "../config/timeline.ts";
 import { placeTicks, type TimeTick } from "../lib/time-ticks.ts";
 import {
   type BlockChoice,
@@ -25,7 +26,6 @@ import { fitSideTexts } from "./side-texts.ts";
 import type { NextDay } from "./work-days.ts";
 
 const FLAG_TEXT_X = 48;
-const RUNNING_TEXT_X = 56;
 /** 눈금의 때 글자가 가운데에서 한쪽으로 차지하는 폭이다. */
 const TICK_HALF_X = 32;
 

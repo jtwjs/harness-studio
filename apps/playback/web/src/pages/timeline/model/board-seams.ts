@@ -33,9 +33,3 @@ export const placeSeams = (
       };
     })
     .filter(({ x, widthX }) => window.isNear(x, widthX));
-
-/** 고른 작업을 폭에 맞출 때 양옆에 남길 폭이다. */
-export const seamSides = (nextDays: NextDay[]) => ({
-  beforeX: nextDays.some(({ side }) => side === "before") ? SEAM_X : 0,
-  afterX: nextDays.some(({ side }) => side === "after") ? SEAM_X : 0,
-});

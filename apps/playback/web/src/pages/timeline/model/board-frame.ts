@@ -5,6 +5,8 @@ import {
   FULL_FLOOR_X,
   IDLE_LIMIT_MS,
   MAP_FOLD_X,
+  RUNNING_TEXT_X,
+  SEAM_X,
 } from "../config/timeline.ts";
 import {
   createViewport,
@@ -15,6 +17,7 @@ import {
 import type { TimeSpan } from "../lib/time-scale.ts";
 import type { DayBoard } from "./day-board.ts";
 import type { OpenedView } from "./opened-view.ts";
+import type { NextDay } from "./work-days.ts";
 
 /** 바닥이 지금 보이는 때와 확대다. */
 export type BoardFrame = {
@@ -32,8 +35,24 @@ interface FrameOptions {
   draggedMs: number | null;
   /** 주소에 길이가 없으면 `undefined`다. */
   lengthMs: number | undefined;
-  sides: ViewSides;
+  nextDays: NextDay[];
+  /** 고른 작업이 지금 도는 중이다. 모든 작업을 골랐으면 거짓이다. */
+  isRunning: boolean;
 }
+
+/** 고른 작업을 폭에 맞출 때 양옆에 남길 폭이다. */
+const fitSides = (nextDays: NextDay[], isRunning: boolean): ViewSides => {
+  const hasSeam = (at: NextDay["side"]) =>
+    nextDays.some(({ side }) => side === at);
+
+  return {
+    beforeX: hasSeam("before") ? SEAM_X : 0,
+    afterX: Math.max(
+      hasSeam("after") ? SEAM_X : 0,
+      isRunning ? RUNNING_TEXT_X : 0,
+    ),
+  };
+};
 
 export const frameBoard = ({
   board,
@@ -41,19 +60,22 @@ export const frameBoard = ({
   opened: { centerMs, range },
   draggedMs,
   lengthMs = DEFAULT_LENGTH_MS * Math.min(1, viewX / FULL_FLOOR_X),
-  sides,
+  nextDays,
+  isRunning,
 }: FrameOptions): BoardFrame => {
-  const viewport = createViewport({
-    spans: board.actions.map(({ span }) => span),
-    foldAfterMs: IDLE_LIMIT_MS,
-    foldX: FOLD_X,
-    viewX,
-    sides,
-    edgeX: FIT_EDGE_X,
-  });
+  const viewportWith = (isTextShown: boolean) =>
+    createViewport({
+      spans: board.actions.map(({ span }) => span),
+      foldAfterMs: IDLE_LIMIT_MS,
+      foldX: FOLD_X,
+      viewX,
+      sides: fitSides(nextDays, isTextShown),
+      edgeX: FIT_EDGE_X,
+    });
+  const viewport = viewportWith(isRunning);
 
   const view = range
-    ? viewport.fitRange(range)
+    ? viewportWith(range.isRunning).fitRange(range)
     : viewport.openAt(centerMs, lengthMs);
 
   return {

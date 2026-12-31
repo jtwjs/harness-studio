@@ -29,11 +29,10 @@ import {
   nearestAction,
 } from "../../model/day-board";
 import { moveBy } from "../../model/board-keys";
-import { seamSides } from "../../model/board-seams";
 import { listWorks } from "../../model/day-works";
 import { placeMap } from "../../model/map-scene";
 import { countLanes } from "../../model/stage-lanes";
-import type { OpenedView } from "../../model/opened-view";
+import { isWorkRunning, type OpenedView } from "../../model/opened-view";
 import type { TimelineSearch } from "../../model/timeline-search";
 import { useCurrentAction } from "../../model/use-current-action";
 import { useKeptLength } from "../../model/use-kept-length";
@@ -125,7 +124,8 @@ export const StageBoard = ({
           opened,
           draggedMs,
           lengthMs,
-          sides: seamSides(nextDays),
+          nextDays,
+          isRunning: isWorkRunning(day.works, workKey),
         });
   const isFirstRange = opened.range !== null && draggedMs === null;
   const isResized = lengthMs !== search.span && draggedMs === null;

@@ -16,6 +16,9 @@ export const FULL_FLOOR_X = 1230;
 /** 앞이나 뒤의 날로 이어지는 칸의 폭이다. */
 export const SEAM_X = 104;
 
+/** 「도는 중」과 그 앞의 점선까지의 폭이다. */
+export const RUNNING_TEXT_X = 56;
+
 /** 때에 맞출 때 끝에 비우는 폭이다. 끝의 표시가 잘리지 않는다. */
 export const FIT_EDGE_X = 12;
 

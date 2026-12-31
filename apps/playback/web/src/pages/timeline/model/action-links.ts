@@ -1,10 +1,8 @@
 import type { DayAction, DayResponse } from "@/shared/api";
 
-import { agentPairsOf } from "./agent-pairs.ts";
-
 export type ActionLink = { from: string; to: string };
 
-/** `at`은 지시의 때, `to`는 그 뒤 같은 작업의 첫 행동이다. */
+/** `at`은 지시의 때, `to`는 그 뒤 같은 작업의 첫 메시지가 부른 행동이다. */
 export type InstructionLink = { at: string; to: string };
 
 const isCutBy =
@@ -14,44 +12,54 @@ const isCutBy =
     Date.parse(from.startedAt) < Date.parse(at) &&
     Date.parse(at) <= Date.parse(to.startedAt);
 
-const delegatedLinks = (actions: DayAction[]): ActionLink[] => {
-  const calls = new Set(actions.map(({ call }) => call));
-  const firstActions = new Map(
-    actions.toReversed().map((action) => [action.agent, action]),
-  );
+/** 에이전트마다 한 메시지에서 같이 부른 행동끼리 묶는다. 행동은 부른 때의 차례로 받는다. */
+const messagesByAgent = (actions: DayAction[]): DayAction[][][] =>
+  [...Map.groupBy(actions, ({ agent }) => agent).values()].map((own) => [
+    ...Map.groupBy(own, ({ message }) => message).values(),
+  ]);
 
-  return [...firstActions.values()].flatMap(({ call, delegated }) => {
-    const by = delegated?.by;
+const nextLinks = (
+  messages: DayAction[][],
+  instructions: DayResponse["instructions"],
+): ActionLink[] =>
+  messages.slice(1).flatMap((together, index) => {
+    const from = messages[index]?.at(-1);
+    if (!from) return [];
 
-    return by && calls.has(by) ? [{ from: by, to: call }] : [];
+    return together
+      .filter(
+        (to) =>
+          from.delegated !== null || !instructions.some(isCutBy(from, to)),
+      )
+      .map((to) => ({ from: from.call, to: to.call }));
   });
-};
 
 export const linkActions = ({
   actions,
   instructions,
-}: Pick<DayResponse, "actions" | "instructions">): ActionLink[] => [
-  ...agentPairsOf(actions)
-    .filter(
-      ({ from, to }) =>
-        from.delegated !== null || !instructions.some(isCutBy(from, to)),
-    )
-    .map(({ from, to }) => ({ from: from.call, to: to.call })),
-  ...delegatedLinks(actions),
-];
+}: Pick<DayResponse, "actions" | "instructions">): ActionLink[] => {
+  const calls = new Set(actions.map(({ call }) => call));
+  const agents = messagesByAgent(actions);
+  const delegatedLinks = agents
+    .flatMap(([first = []]) => first)
+    .flatMap(({ call, delegated }) => {
+      const by = delegated?.by;
+
+      return by && calls.has(by) ? [{ from: by, to: call }] : [];
+    });
+
+  return [
+    ...agents.flatMap((messages) => nextLinks(messages, instructions)),
+    ...delegatedLinks,
+  ];
+};
 
 export const linkInstructions = ({
   actions,
   instructions,
 }: Pick<DayResponse, "actions" | "instructions">): InstructionLink[] => {
   const ownActions = Map.groupBy(
-    actions
-      .filter(({ delegated }) => delegated === null)
-      .map(({ call, work, startedAt }) => ({
-        call,
-        work,
-        startMs: Date.parse(startedAt),
-      })),
+    actions.filter(({ delegated }) => delegated === null),
     ({ work }) => work,
   );
 
@@ -61,11 +69,14 @@ export const linkInstructions = ({
         const next = asked[index + 1];
         const fromMs = Date.parse(at);
         const untilMs = next ? Date.parse(next.at) : Infinity;
-        const first = ownActions
-          .get(work)
-          ?.find(({ startMs }) => startMs >= fromMs);
+        const answers = (ownActions.get(work) ?? []).filter(({ startedAt }) => {
+          const startMs = Date.parse(startedAt);
 
-        return first && first.startMs < untilMs ? [{ at, to: first.call }] : [];
+          return startMs >= fromMs && startMs < untilMs;
+        });
+        const [firstMessage = []] = messagesByAgent(answers)[0] ?? [];
+
+        return firstMessage.map(({ call }) => ({ at, to: call }));
       }),
   );
 };
