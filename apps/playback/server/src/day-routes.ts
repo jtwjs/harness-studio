@@ -11,9 +11,10 @@ import type {
 } from "./contract.ts";
 import type { Logs } from "./logs.ts";
 import { buildActivity } from "./model/activity.ts";
-import { buildDay, dayRangeOf, gatherCalls } from "./model/day.ts";
+import { buildDay } from "./model/day.ts";
 import { dayKey } from "./model/hook-rows.ts";
 import { nameProjects, placeSessions } from "./model/projects.ts";
+import { dayRangeOf, gatherCalls } from "./model/range-records.ts";
 import { buildWorkStages } from "./model/work-stages.ts";
 import {
   findParentBranches,
@@ -512,13 +513,12 @@ export const createDayReader = (settings: Settings) => {
     );
   };
 
-  /** 그날의 행동이 든 세션과, 그 행동의 작업을 정하는 다른 날의 세션이다. */
+  /** `fromMs`부터의 행동이 든 세션과, 그 행동의 작업을 정하는 그 앞의 세션이다. */
   const readDayAgents = async (
     project: Project,
-    day: string,
+    fromMs: number,
     baseBranches: string[],
   ) => {
-    const { fromMs } = dayRangeOf(day);
     const dayFiles = project.files.filter(
       ({ changedMs }) => changedMs >= fromMs,
     );
@@ -571,7 +571,8 @@ export const createDayReader = (settings: Settings) => {
         titlesOf(config, project.clone),
         readBaseBranches(project.clone),
       ]);
-      const files = await readDayAgents(project, day, baseBranches);
+      const { fromMs } = dayRangeOf(day);
+      const files = await readDayAgents(project, fromMs, baseBranches);
 
       return buildDay({
         project: key,

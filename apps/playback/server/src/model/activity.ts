@@ -1,8 +1,8 @@
 import type { ActivityResponse, Count } from "../contract.ts";
 import type { HookLine } from "../sources/hook-log.ts";
 import type { Deny } from "../sources/rule-log.ts";
-import { createBlockersOf, dayRangeOf } from "./day.ts";
 import { dayKey, daysUntil } from "./hook-rows.ts";
+import { createBlockersOf, dayRangeOf } from "./range-records.ts";
 import { NO_RECORD } from "./rows.ts";
 
 type CallTime = { call: string; atMs: number };
