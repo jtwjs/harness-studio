@@ -9,6 +9,7 @@ import type {
   SessionPlacesResponse,
   WorkStagesResponse,
 } from "./contract.ts";
+import type { Logs } from "./logs.ts";
 import { buildActivity } from "./model/activity.ts";
 import { buildDay, dayRangeOf, gatherCalls } from "./model/day.ts";
 import { dayKey } from "./model/hook-rows.ts";
@@ -22,10 +23,10 @@ import {
 } from "./model/works.ts";
 import { readBaseBranches } from "./sources/base-branch.ts";
 import { mapInBatches } from "./sources/file-memory.ts";
-import type { HookLine, HookLog } from "./sources/hook-log.ts";
+import type { HookLine } from "./sources/hook-log.ts";
 import { findMainClone } from "./sources/main-clone.ts";
 import type { Touched } from "./sources/record-watch.ts";
-import type { Judgment, RuleLog } from "./sources/rule-log.ts";
+import type { Judgment } from "./sources/rule-log.ts";
 import { findStartFolder, type SessionIndex } from "./sources/session-index.ts";
 import {
   findSubagentFiles,
@@ -33,11 +34,6 @@ import {
 } from "./sources/session-log.ts";
 import { readWorkLog } from "./sources/work-log.ts";
 
-type Logs = {
-  ruleLog: RuleLog;
-  hookLog: HookLog;
-  sessionFiles: Map<string, string>;
-};
 type Settings = {
   config: Config;
   home: string;
@@ -422,7 +418,7 @@ export const createDayReader = (settings: Settings) => {
     latest: string | null = null,
   ): Promise<string | null> => {
     if (file === undefined) return latest;
-    if (latest !== null && file.changedMs < dayRangeOf(latest).fromMs) {
+    if (latest !== null && file.changedMs < dayRangeOf(latest).toMs) {
       return latest;
     }
     const day = lastDayOf(await readCallTimes([file]));

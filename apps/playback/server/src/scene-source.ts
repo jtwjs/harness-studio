@@ -1,17 +1,10 @@
 import { actionSourceOf, pieceOf } from "./action-source.ts";
 import type { ApiErrorKey, SceneSourceResponse } from "./contract.ts";
+import type { Logs } from "./logs.ts";
 import { createHookOf } from "./model/hook-rows.ts";
 import { afterBlock, groupByCall } from "./model/scenes.ts";
 import { firstFound } from "./sources/file-memory.ts";
-import type { HookLog } from "./sources/hook-log.ts";
-import type { RuleLog } from "./sources/rule-log.ts";
 import { findSubagentFiles, readSessionTexts } from "./sources/session-log.ts";
-
-type Logs = {
-  ruleLog: RuleLog;
-  hookLog: HookLog;
-  sessionFiles: Map<string, string>;
-};
 
 export const readSceneSource = async (
   { ruleLog, hookLog, sessionFiles }: Logs,

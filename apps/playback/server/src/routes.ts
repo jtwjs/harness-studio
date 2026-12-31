@@ -1,7 +1,7 @@
-import { access, readFile } from "node:fs/promises";
-import { basename, join } from "node:path";
+import { readFile } from "node:fs/promises";
+import { join } from "node:path";
 import { readActionSource } from "./action-source.ts";
-import { checkFolders, type Config, isInside, realPathOf } from "./config.ts";
+import { checkFolders, type Config, realPathOf } from "./config.ts";
 import type {
   ActionSourceResponse,
   ActivityResponse,
@@ -9,7 +9,6 @@ import type {
   ChangeEvent,
   DayResponse,
   FolderKey,
-  Measured,
   ProjectsResponse,
   RuleDetailResponse,
   RulesResponse,
@@ -19,17 +18,10 @@ import type {
   WorkStagesResponse,
 } from "./contract.ts";
 import { createDayReader, createProjectFinder, isDay } from "./day-routes.ts";
-import {
-  blockedByRepo,
-  buildHookRows,
-  createHookOf,
-} from "./model/hook-rows.ts";
-import { orderRows, type RepoOf, type SessionFacts } from "./model/rows.ts";
-import { buildRuleRows } from "./model/rule-rows.ts";
-import { buildScenes, groupByCall, patternCounts } from "./model/scenes.ts";
+import { type Logs, measuredOf, readLogs } from "./logs.ts";
+import { createRuleReader } from "./rule-records.ts";
 import { readSceneSource } from "./scene-source.ts";
 import { firstFound, mapInBatches } from "./sources/file-memory.ts";
-import { readHookLog } from "./sources/hook-log.ts";
 import { fieldsOf, numberOf, parseJson } from "./sources/log-lines.ts";
 import { findCheckout } from "./sources/main-clone.ts";
 import {
@@ -37,23 +29,13 @@ import {
   findTouched,
   lookAtRecords,
 } from "./sources/record-watch.ts";
-import { withoutRemovedHooks } from "./sources/removed-hooks.ts";
-import {
-  findRepoRoot,
-  readRuleFiles,
-  type RepoRules,
-} from "./sources/rule-files.ts";
-import { readRuleLog } from "./sources/rule-log.ts";
+import { findRepoRoot } from "./sources/rule-files.ts";
 import {
   findStartFolder,
   openSessionIndex,
   type SessionIndex,
 } from "./sources/session-index.ts";
-import {
-  findSessionFiles,
-  findSubagentFiles,
-  type SessionEvents,
-} from "./sources/session-log.ts";
+import { findSessionFiles, findSubagentFiles } from "./sources/session-log.ts";
 import { readWorkLog } from "./sources/work-log.ts";
 
 const KNOWN_RECORDS_VERSION = 3;
@@ -74,14 +56,11 @@ type OpenedIndex = {
 type Context = Deps &
   OpenedIndex & {
     days: ReturnType<typeof createDayReader>;
+    rules: ReturnType<typeof createRuleReader>;
     projects: ReturnType<typeof createProjectFinder>;
     watch: ReturnType<typeof createRecordWatch>;
     isReadingAhead: () => boolean;
   };
-
-type Logs = Awaited<ReturnType<typeof readLogs>>;
-type Records = Awaited<ReturnType<typeof readRecords>>;
-type Model = ReturnType<typeof buildModel>;
 
 type Body =
   | StatusResponse
@@ -97,6 +76,8 @@ type Body =
   | ApiError;
 
 type Unmeasured =
+  | Omit<RulesResponse, "measured">
+  | Omit<RuleDetailResponse, "measured">
   | Omit<ProjectsResponse, "measured">
   | Omit<SessionPlacesResponse, "measured">
   | Omit<DayResponse, "measured">
@@ -122,231 +103,8 @@ const json = (body: Body, status = 200) => Response.json(body, { status });
 const refuse = (error: keyof typeof ERROR_STATUS) =>
   json({ error }, ERROR_STATUS[error]);
 
-const readLogs = async (config: Config) => {
-  const [ruleLog, hookLog, sessionFiles] = await Promise.all([
-    readRuleLog(config.ruleLogDir),
-    readHookLog(config.hookLogDir),
-    findSessionFiles(config.sessionLogDir),
-  ]);
-
-  return { ...withoutRemovedHooks({ ruleLog, hookLog }), sessionFiles };
-};
-
-type Session = {
-  id: string;
-  startFolder: string | null;
-  test: boolean;
-  /** 세션 파일과 서브에이전트의 파일마다 하나다. 막힌 적이 없거나 행동을 읽지 않았으면 비어 있다. */
-  files: SessionEvents[];
-};
-
-type BlockedFiles = Map<string, SessionEvents[]>;
-
-const readBlockedFiles = async (
-  { ruleLog, sessionFiles }: Logs,
-  index: SessionIndex,
-): Promise<BlockedFiles> => {
-  const blocked = new Set(ruleLog.denies.map(({ session }) => session));
-  const sessions = await mapInBatches(
-    [...sessionFiles].filter(([id]) => blocked.has(id)),
-    async ([id, file]) => ({
-      id,
-      paths: [file, ...(await findSubagentFiles(file))],
-    }),
-  );
-  await index.refresh(sessions.flatMap(({ paths }) => paths));
-
-  return new Map(
-    sessions.map(({ id, paths }) => [
-      id,
-      paths.flatMap((path) => index.eventsOf(path) ?? []),
-    ]),
-  );
-};
-
-const readSessions = (
-  { ruleLog, hookLog, sessionFiles }: Logs,
-  blockedFiles: BlockedFiles,
-  { config: { tempRoots }, index }: Context,
-): Promise<Session[]> => {
-  const { denies, judgments, loads } = ruleLog;
-  const named = new Set(
-    [...denies, ...judgments, ...loads, ...hookLog.lines].flatMap(
-      ({ session }) => session ?? [],
-    ),
-  );
-  const files = [...sessionFiles].filter(([id]) => named.has(id));
-
-  return mapInBatches(files, async ([id, file]) => {
-    const startFolder = await findStartFolder(index, file);
-
-    return {
-      id,
-      startFolder,
-      test:
-        startFolder !== null &&
-        tempRoots.some((root) => isInside(startFolder, root)),
-      files: blockedFiles.get(id) ?? [],
-    };
-  });
-};
-
-const factsOf = (sessions: Session[]): SessionFacts =>
-  new Map(
-    sessions
-      .filter(({ startFolder }) => startFolder !== null)
-      .map(({ id, test, files }) => [
-        id,
-        {
-          test,
-          messageOf: new Map(
-            files
-              .flatMap(({ events }) => events)
-              .flatMap((event) =>
-                event.kind === "call"
-                  ? [[event.call, event.message] as const]
-                  : [],
-              ),
-          ),
-        },
-      ]),
-  );
-
-const isThere = (path: string) =>
-  access(path).then(
-    () => true,
-    () => false,
-  );
-
-const readRepos = async (sessions: Session[], home: string) => {
-  const startFolders = new Set(
-    sessions.flatMap(({ startFolder, test }) =>
-      startFolder === null || test ? [] : startFolder,
-    ),
-  );
-  const found = await mapInBatches([...startFolders], async (startFolder) => {
-    const root = await findRepoRoot(startFolder, home);
-
-    return {
-      startFolder,
-      root,
-      isGone: root === null && !(await isThere(startFolder)),
-    };
-  });
-  const roots = [...new Set(found.flatMap(({ root }) => root ?? []))];
-  const read = await mapInBatches(roots, async (root) => ({
-    root,
-    rules: await readRuleFiles(root),
-  }));
-
-  return {
-    rootOf: new Map(found.map(({ startFolder, root }) => [startFolder, root])),
-    rules: read.flatMap(({ rules }): RepoRules[] => (rules ? [rules] : [])),
-    unreadable: [
-      ...new Set([
-        ...found
-          .filter(({ isGone }) => isGone)
-          .map(({ startFolder }) => basename(startFolder)),
-        ...read
-          .filter(({ rules }) => rules === null)
-          .map(({ root }) => basename(root)),
-      ]),
-    ].sort(),
-  };
-};
-
-const readRecords = async (
-  context: Context,
-  logs: Logs,
-  blockedFiles: BlockedFiles,
-) => {
-  const sessions = await readSessions(logs, blockedFiles, context);
-  for (const { kind, lines } of logs.ruleLog.unreadKinds) {
-    console.log(`읽지 않는 종류: ${kind} ${lines}줄`);
-  }
-
-  return { ...logs, sessions, repos: await readRepos(sessions, context.home) };
-};
-
-const createRepoOf = ({ sessions, repos }: Records): RepoOf => {
-  const repoBySession = new Map(
-    sessions.flatMap(({ id, startFolder }) => {
-      const root = startFolder === null ? null : repos.rootOf.get(startFolder);
-
-      return root ? [[id, basename(root)] as const] : [];
-    }),
-  );
-
-  return ({ session, repo }) =>
-    (session === null ? undefined : repoBySession.get(session)) ?? repo;
-};
-
-const measuredOf = (
-  { ruleLog, hookLog }: Pick<Logs, "ruleLog" | "hookLog">,
-  now: Date,
-): Measured => {
-  const byTime = (times: (string | null)[]) =>
-    times
-      .flatMap((time) => time ?? [])
-      .sort((a, b) => Date.parse(a) - Date.parse(b));
-
-  return {
-    from: byTime([ruleLog.first, hookLog.first])[0] ?? null,
-    to: byTime([ruleLog.last, hookLog.last]).at(-1) ?? null,
-    readAt: now.toISOString(),
-  };
-};
-
-const buildModel = (records: Records, now: Date) => {
-  const { ruleLog, hookLog, sessions, repos } = records;
-  const { denies, judgments, loads } = ruleLog;
-  const facts = factsOf(sessions);
-  const repoOf = createRepoOf(records);
-  const hooks = buildHookRows({
-    denies,
-    hookLines: hookLog.lines,
-    sessions: facts,
-    hasRuleLog: ruleLog.first !== null,
-    now,
-  });
-  const rules = buildRuleRows({
-    judgments,
-    loads,
-    repoRules: repos.rules,
-    sessions: facts,
-    repoOf,
-  });
-
-  return {
-    records,
-    facts,
-    repoOf,
-    hooks,
-    rules,
-    now,
-    measured: measuredOf(records, now),
-  };
-};
-
-const readModel = async (context: Context) => {
-  const logs = await readLogs(context.config);
-  const blockedFiles = await readBlockedFiles(logs, context.index);
-
-  return buildModel(
-    await readRecords(context, logs, blockedFiles),
-    context.now(),
-  );
-};
-
-/** 상태는 행동을 다 읽기 전에도 답한다. */
-const readModelWithoutEvents = async (context: Context) => {
-  const logs = await readLogs(context.config);
-
-  return buildModel(await readRecords(context, logs, new Map()), context.now());
-};
-
 const hasKnownLines = async (
-  { ruleLog, hookLog, sessionFiles }: Records,
+  { ruleLog, hookLog, sessionFiles }: Logs,
   index: SessionIndex,
   key: FolderKey,
 ): Promise<boolean> => {
@@ -379,13 +137,13 @@ const readRecordsVersion = async (harnessDir: string | null) => {
 /** 폴더가 레포나 기록 밖이어도 쓰지 못했을 수 있어, 색인을 연 결과를 따른다. */
 const readFolders = async (
   { config, index, dataRepoRoots }: Context,
-  records: Records,
+  logs: Logs,
 ): Promise<StatusResponse["folders"]> => {
   const { problem } = index.state();
   const folders = await checkFolders({
     config,
     repoRoots: dataRepoRoots,
-    hasKnownLines: (key) => hasKnownLines(records, index, key),
+    hasKnownLines: (key) => hasKnownLines(logs, index, key),
   });
 
   return folders.map((folder) =>
@@ -396,127 +154,33 @@ const readFolders = async (
 };
 
 const answerStatus = async (context: Context) => {
-  const [{ records, hooks, rules, measured }, workLog] = await Promise.all([
-    readModelWithoutEvents(context),
+  const [logs, workLog] = await Promise.all([
+    readLogs(context.config),
     readWorkLog(context.config.workLogFile),
   ]);
-  const { ruleLog, hookLog, repos } = records;
+  const { ruleLog, hookLog } = logs;
+  const gaps = await context.rules.readGaps(logs);
+  const readAt = context.now().toISOString();
 
   return json({
-    folders: await readFolders(context, records),
+    folders: await readFolders(context, logs),
     brokenLines:
       ruleLog.brokenLines + hookLog.brokenLines + workLog.brokenLines,
     unreadKinds: ruleLog.unreadKinds,
     widerHookLines: hookLog.widerLines,
     outsideHookLines: hookLog.outsideLines,
-    undividedLines: hooks.undividedLines + rules.undividedLines,
-    unreadableRepos: repos.unreadable,
-    offListHooks: hooks.offListHooks,
+    ...gaps,
     unreadableFiles: [
       { key: "rule-log" as const, files: ruleLog.unreadableFiles },
       { key: "hook-log" as const, files: hookLog.unreadableFiles },
     ].filter(({ files }) => files > 0),
     reading: context.isReadingAhead(),
-    readAt: measured.readAt,
+    readAt,
     records: {
       known: KNOWN_RECORDS_VERSION,
       found: await readRecordsVersion(context.config.harnessDir),
     },
     index: context.index.state(),
-  });
-};
-
-const answerRules = async (context: Context) => {
-  const { hooks, rules, measured } = await readModel(context);
-
-  return json({
-    rows: orderRows([...hooks.rows, ...rules.rows]),
-    judgments: rules.totals,
-    measured,
-  });
-};
-
-const answerRule = async (context: Context, id: string) => {
-  const { rules, measured } = await readModel(context);
-  const row = rules.rows.find((rule) => rule.id === id);
-  const counts = rules.details.get(id);
-  if (row === undefined || counts === undefined) return refuse("not-found");
-
-  return json({
-    row,
-    scenes: [],
-    ...counts,
-    patterns: null,
-    nextCounts: null,
-    fixedAt: "unknown",
-    measured,
-  });
-};
-
-const hookScenes = ({ records, facts, repoOf, now }: Model, id: string) => {
-  const { ruleLog, hookLog, sessions } = records;
-  const rowOf = createHookOf({
-    denies: ruleLog.denies,
-    hookLines: hookLog.lines,
-  });
-  const denies = ruleLog.denies.filter((deny) => rowOf(deny) === id);
-
-  const { scenes, nextCounts } = buildScenes({
-    denies,
-    rowOf,
-    sessions: new Map(sessions.map(({ id: key, files }) => [key, files])),
-    facts,
-    denyOfCall: groupByCall(ruleLog.denies),
-    now,
-  });
-
-  return {
-    denies,
-    patterns: patternCounts({ denies, rowOf, facts }),
-    scenes: scenes.map((scene) => ({ ...scene, repo: repoOf(scene) })),
-    nextCounts,
-  };
-};
-
-const NOT_FOR_HOOKS = {
-  violationRateByWork: null,
-  fixedAt: "unknown",
-} as const satisfies Partial<RuleDetailResponse>;
-
-const answerHook = async (context: Context, name: string) => {
-  const model = await readModel(context);
-  const { hooks, facts, repoOf, measured } = model;
-  const row = hooks.rows.find(({ kind, id }) => kind === "hook" && id === name);
-  if (row === undefined) return refuse("not-found");
-
-  const { denies, patterns, scenes, nextCounts } = hookScenes(model, name);
-
-  return json({
-    ...NOT_FOR_HOOKS,
-    pairs: [],
-    row,
-    scenes,
-    byRepo: blockedByRepo({ denies, sessions: facts, repoOf }),
-    patterns,
-    nextCounts,
-    measured,
-  });
-};
-
-const answerUnknownHook = async (context: Context) => {
-  const model = await readModel(context);
-  const row = model.hooks.rows.find(({ kind }) => kind === "hook-unknown");
-  if (row === undefined) return refuse("not-found");
-
-  return json({
-    ...NOT_FOR_HOOKS,
-    pairs: [],
-    row,
-    scenes: hookScenes(model, row.id).scenes,
-    byRepo: [],
-    patterns: null,
-    nextCounts: null,
-    measured: model.measured,
   });
 };
 
@@ -543,7 +207,7 @@ const answerActionSource = async ({ index }: Context, call: string) => {
   );
 };
 
-/** 세션의 자리로 세는 답은 모두 같은 기록에서 읽고 같은 잰 때를 붙인다. */
+/** 기록을 세는 답은 모두 같은 기록에서 읽고 같은 잰 때를 붙인다. */
 const answerMeasured = async (
   { config, now }: Context,
   read: (logs: Logs) => Promise<Unmeasured | keyof typeof ERROR_STATUS>,
@@ -554,6 +218,18 @@ const answerMeasured = async (
 
   return json({ ...found, measured: measuredOf(logs, now()) });
 };
+
+const answerRules = (context: Context) =>
+  answerMeasured(context, context.rules.readRules);
+
+const answerRule = (context: Context, id: string) =>
+  answerMeasured(context, (logs) => context.rules.readRule(logs, id));
+
+const answerHook = (context: Context, name: string) =>
+  answerMeasured(context, (logs) => context.rules.readHook(logs, name));
+
+const answerUnknownHook = (context: Context) =>
+  answerMeasured(context, context.rules.readUnknownHook);
 
 const answerProjects = (context: Context) =>
   answerMeasured(context, async (logs) => {
@@ -783,6 +459,7 @@ export const createPlayback = (
       ...deps,
       ...opened,
       days,
+      rules: createRuleReader({ ...deps, index: opened.index }),
       projects,
       watch: createRecordWatch({
         look: () => lookAtRecords(deps),
