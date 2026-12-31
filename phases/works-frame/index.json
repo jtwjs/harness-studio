@@ -38,7 +38,8 @@
       "name": "retry-notes",
       "status": "pending",
       "tdd": true,
-      "summary": "테스트 2f37061"
+      "summary": "테스트 2f37061",
+      "error_message": "tests_pass 1번째: 3개 실패. 답이 빨리 오면 isFetching이 true인 렌더가 없어 초점을 옮기는 effect가 안 돈다"
     }
   ]
 }
