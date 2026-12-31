@@ -92,7 +92,7 @@ const colocatedTest = {
     Program: (node) => {
       const target = context.filename.replace(/\.test\.tsx?$/, "");
       // app.<화면>.test.tsx는 app.tsx의 테스트다.
-      const targets = [target, target.replace(/\.[a-z-]+$/, "")];
+      const targets = [target, target.replace(/(\/app)\.[a-z-]+$/, "$1")];
       if (
         targets.some((path) =>
           [".ts", ".tsx"].some((extension) => existsSync(path + extension)),
