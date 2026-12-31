@@ -41,3 +41,5 @@ checked: 2026-12-29
 | 자리 | 이 레포 지금 | 새 코드는 |
 |---|---|---|
 | 재사용 컴포넌트의 상태별 모양 | Storybook 없음. 부품 페이지 `apps/playback/web/src/pages/parts`가 대신한다 | 부품 페이지에 상태를 더한다. Storybook을 들이지 않는다 |
+| 화면의 흐름(pages 핵심 여정) | E2E 없음. `apps/playback/web/src/app/app.test.tsx`의 통합 테스트가 본다 | 같은 파일에 더한다. E2E를 들이려면 `frontend.md` 「테스트와 확인」의 결정을 먼저 바꾼다 |
+| pages의 `model/` 계산 | 단위 테스트가 대상 옆에 있다(`timeline` · `works`) | 화면 하나만 쓰는 계산도 대상 옆 `*.test.ts`로 본다. 훅은 통합 테스트가 맡는다 |
