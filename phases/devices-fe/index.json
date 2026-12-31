@@ -7,20 +7,25 @@
     {
       "step": 1,
       "name": "devices-page-and-menu",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 05be6083404255c6b8fdbcd7a9c2a460d90485e8 · 구현 ba7023c. 첫 판정에서 app.test.tsx의 「본문으로 간다」가 한 번 실패했고 다시 돌리면 통과한다. 까닭은 모른다",
+      "error_message": "첫 통과 판정: app.test.tsx의 「본문으로 간다」 실패. 다시 돌리니 통과, 재현 안 됨"
     },
     {
       "step": 2,
       "name": "blocked-time-chart",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 c60d021293d5e4d4536f645050f38553976b9842 · 구현 5db8850. 훅이 막은 때의 그래프와 바로 다음 차례. 두 폭에서 그림과 견줬다",
+      "error_message": "첫 통과 판정: app.devices.test.tsx 셋 실패. 테스트의 준비 코드 잘못이라 고쳤다"
     },
     {
       "step": 3,
       "name": "hook-table",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 36515a5abd389ebe219bca1e847dc0909e58b176"
     },
     {
       "step": 4,
