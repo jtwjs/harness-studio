@@ -16,6 +16,7 @@ export const useDevicesAddress = () => {
     openLink: (link: ShellLink) => void navigate(link),
     openPeriod: (period: Pick<DevicesSearch, "days" | "day">) =>
       void navigate({ to: ".", search: period }),
+    openView: (search: DevicesSearch) => void navigate({ to: ".", search }),
     replaceView: (search: DevicesSearch) =>
       void navigate({ to: ".", search, replace: true, state: true }),
   };

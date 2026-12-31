@@ -4,15 +4,20 @@ import type { PeriodDays } from "@/shared/api";
 import { useRetryPlace } from "@/shared/model/retry-focus";
 
 import { BlockSummary } from "../block-summary";
+import { HookTableSkeleton } from "../hook-table-skeleton";
 
 interface DevicesFrameProps {
-  /** 받는 중인 기간의 길이다. 주면 뼈대가 본문을 대신한다. */
-  loadingDays?: PeriodDays;
+  /** 받는 중인 것이다. 주면 뼈대가 본문을 대신한다. */
+  loading?: {
+    days: PeriodDays;
+    /** 표에 막은 프로젝트의 칸이 있다. */
+    hasProjects: boolean;
+  };
   children?: ReactNode;
 }
 
-export const DevicesFrame = ({ loadingDays, children }: DevicesFrameProps) => {
-  const isLoading = loadingDays !== undefined;
+export const DevicesFrame = ({ loading, children }: DevicesFrameProps) => {
+  const isLoading = loading !== undefined;
   const retryPlace = useRetryPlace();
 
   return (
@@ -23,8 +28,11 @@ export const DevicesFrame = ({ loadingDays, children }: DevicesFrameProps) => {
       aria-busy={isLoading}
       className="flex min-h-0 flex-1 flex-col gap-4 pb-2 outline-none"
     >
-      {isLoading ? (
-        <BlockSummary days={loadingDays} received={null} />
+      {loading ? (
+        <>
+          <BlockSummary days={loading.days} received={null} />
+          <HookTableSkeleton hasProjects={loading.hasProjects} />
+        </>
       ) : (
         children
       )}

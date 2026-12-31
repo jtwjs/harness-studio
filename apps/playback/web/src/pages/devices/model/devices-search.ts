@@ -15,14 +15,7 @@ const searchSchema = z.object({
   /** 펼친 장면이다. */
   scene: z.string().min(1).optional().catch(undefined),
   sort: z
-    .enum([
-      "name",
-      "drifted",
-      "blocked",
-      "ran",
-      "againInSession",
-      "blockedRate",
-    ])
+    .enum(["drifted", "blocked", "ran", "againInSession", "blockedRate"])
     .optional()
     .catch(undefined),
   dir: z.enum(["asc", "desc"]).optional().catch(undefined),

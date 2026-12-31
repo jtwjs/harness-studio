@@ -15,7 +15,7 @@ export const KindLine = ({ blocks }: KindLineProps) => (
       <span>{DEVICE_WORDS.hook}</span>
       {blocks ? <BlockValue blocks={blocks} /> : <Skeleton width={28} />}
     </p>
-    <p className="text-label text-ink-mute">
+    <p className="text-label break-keep text-ink-mute">
       게이트 막음과 규칙 위반은 아직 이 화면에서 볼 수 없다
     </p>
   </div>

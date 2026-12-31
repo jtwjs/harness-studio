@@ -1,0 +1,67 @@
+import type { SortColumn, SortOrder } from "@/entities/rule";
+
+import type { DevicesSearch } from "./devices-search";
+
+type CountColumn = {
+  key: Exclude<SortColumn, "drifted">;
+  word: string;
+  width: string;
+};
+
+const BLOCKED_COLUMN: CountColumn = {
+  key: "blocked",
+  word: "막음",
+  width: "w-16",
+};
+
+export const RAN_COLUMN: CountColumn = {
+  key: "ran",
+  word: "돈 횟수",
+  width: "w-18",
+};
+
+const COUNT_COLUMNS: CountColumn[] = [
+  BLOCKED_COLUMN,
+  RAN_COLUMN,
+  { key: "againInSession", word: "세션 안 거듭", width: "w-22" },
+  { key: "blockedRate", word: "막은 비율", width: "w-18" },
+];
+
+export const countColumns = (isNarrow: boolean): CountColumn[] =>
+  isNarrow ? [BLOCKED_COLUMN] : COUNT_COLUMNS;
+
+/** 그래프 뒤의 칸을 모두 더한 폭이다. */
+export const tailWidth = ({
+  isNarrow,
+  hasProjects,
+}: {
+  isNarrow: boolean;
+  hasProjects: boolean;
+}): string => {
+  if (isNarrow) return "w-16";
+
+  return hasProjects ? "w-118" : "w-74";
+};
+
+/** 막은 프로젝트는 하네스에서 훅을 고르지 않았을 때만 보인다. */
+export const hasProjectColumn = (
+  project: string | null,
+  { hook }: Pick<DevicesSearch, "hook">,
+): boolean => project === null && hook === undefined;
+
+export const hookOrder = ({
+  sort = "drifted",
+  dir = "desc",
+}: Pick<DevicesSearch, "sort" | "dir">): SortOrder => ({
+  column: sort,
+  direction: dir,
+});
+
+/** 처음 누른 열은 많은 것부터다. */
+export const nextOrder = (
+  { column, direction }: SortOrder,
+  pressed: SortColumn,
+): SortOrder => ({
+  column: pressed,
+  direction: column === pressed && direction === "desc" ? "asc" : "desc",
+});

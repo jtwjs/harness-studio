@@ -9,6 +9,7 @@ import { RetryButton } from "@/shared/ui/retry-button";
 import { failureReason, type Project } from "@/widgets/app-shell";
 
 import { DEFAULT_DAYS, type DevicesSearch } from "../../model/devices-search";
+import { hasProjectColumn } from "../../model/hook-columns";
 import { useDevicesAddress } from "../../model/use-devices-address";
 import { useReceivedList } from "../../model/use-received-list";
 import { DevicesFrame } from "../devices-frame";
@@ -38,7 +39,7 @@ export const OpenedDevices = ({
   onListRetry,
 }: OpenedDevicesProps) => {
   const [carriedHook, setCarriedHook] = useState<string>();
-  const { openPeriod, replaceView } = useDevicesAddress();
+  const { openPeriod, openView, replaceView } = useDevicesAddress();
   const { isRefreshing } = useChangeEvents({
     project,
     queryKey: ruleQueries.all(),
@@ -59,6 +60,12 @@ export const OpenedDevices = ({
   const pickDays = (picked: PeriodDays) => {
     setCarriedHook(search.hook);
     replaceView({ ...search, days: picked });
+  };
+
+  const pickHook = (hook: string) => {
+    const picked = { ...search, hook, scene: undefined };
+    if (search.hook === undefined) openView(picked);
+    else replaceView(picked);
   };
 
   return (
@@ -82,7 +89,11 @@ export const OpenedDevices = ({
     >
       <AsyncBoundary
         key={`${project} ${days} ${day}`}
-        pendingFallback={<DevicesFrame loadingDays={days} />}
+        pendingFallback={
+          <DevicesFrame
+            loading={{ days, hasProjects: hasProjectColumn(project, search) }}
+          />
+        }
         rejectedFallback={({ error, reset, isRetrying }) => (
           <Message
             place="page"
@@ -93,12 +104,17 @@ export const OpenedDevices = ({
         )}
       >
         <DevicesSection
+          projects={projects}
           project={project}
           days={days}
           day={day}
           search={search}
           carriedHook={carriedHook}
           isRefreshing={isRefreshing}
+          onHookPick={pickHook}
+          onSort={({ column, direction }) =>
+            replaceView({ ...search, sort: column, dir: direction })
+          }
         />
       </AsyncBoundary>
     </DevicesShell>

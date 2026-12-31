@@ -31,6 +31,7 @@ export {
   type SlotAxis,
   slotAxis,
   slotsOfWork,
+  slotTicks,
 } from "./model/slot-axis.ts";
 export { type BarCounts, mostStacked } from "./model/stacked-bars.ts";
 export { useChangeEvents } from "./model/use-change-events.ts";

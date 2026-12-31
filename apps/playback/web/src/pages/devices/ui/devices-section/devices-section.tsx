@@ -1,16 +1,20 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Navigate } from "@tanstack/react-router";
 
-import { ruleQueries } from "@/entities/rule";
+import { ruleQueries, type SortOrder } from "@/entities/rule";
 import type { PeriodDays } from "@/shared/api";
-import { RefetchNote, useRefetchNote } from "@/widgets/app-shell";
+import { type Project, RefetchNote, useRefetchNote } from "@/widgets/app-shell";
 
 import type { DevicesSearch } from "../../model/devices-search";
+import { hasProjectColumn, hookOrder } from "../../model/hook-columns";
 import { hookKeyOf } from "../../model/hook-key";
 import { BlockSummary } from "../block-summary";
 import { DevicesFrame } from "../devices-frame";
+import { HookTable } from "../hook-table";
+import { OffListHooks } from "../off-list-hooks";
 
 interface DevicesSectionProps {
+  projects: Project[];
   /** `null`이면 모든 프로젝트다. */
   project: string | null;
   days: PeriodDays;
@@ -21,19 +25,25 @@ interface DevicesSectionProps {
   carriedHook: string | undefined;
   /** 기록이 바뀌어 저절로 다시 받는 중이다. 받는 중이라고 알리지 않는다. */
   isRefreshing: boolean;
+  onHookPick: (hook: string) => void;
+  onSort: (order: SortOrder) => void;
 }
 
 export const DevicesSection = ({
+  projects,
   project,
   days,
   day,
   search,
   carriedHook,
   isRefreshing,
+  onHookPick,
+  onSort,
 }: DevicesSectionProps) => {
   const query = useSuspenseQuery(
     ruleQueries.list({ days, lastDay: day, project }),
   );
+  const { data: status } = useQuery(ruleQueries.status());
   const { rows } = query.data;
   const note = useRefetchNote({ query, isRefreshing });
   const isHookMissing =
@@ -51,6 +61,20 @@ export const DevicesSection = ({
         />
       )}
       <BlockSummary days={days} received={{ day, list: query.data }} />
+      <HookTable
+        list={query.data}
+        days={days}
+        day={day}
+        projects={projects}
+        hasProjects={hasProjectColumn(project, search)}
+        order={hookOrder(search)}
+        selectedHook={search.hook}
+        onHookPick={onHookPick}
+        onSort={onSort}
+      />
+      {status && status.offListHooks.length > 0 && (
+        <OffListHooks hooks={status.offListHooks} />
+      )}
       <RefetchNote {...note} />
     </DevicesFrame>
   );

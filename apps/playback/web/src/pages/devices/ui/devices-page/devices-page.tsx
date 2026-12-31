@@ -4,6 +4,7 @@ import type { ComponentProps } from "react";
 import { ProjectGate, ProjectListGate } from "@/widgets/app-shell";
 
 import { DEFAULT_DAYS, type DevicesSearch } from "../../model/devices-search";
+import { hasProjectColumn } from "../../model/hook-columns";
 import { DevicesFrame } from "../devices-frame";
 import { DevicesShell } from "../devices-shell";
 import { OpenedDevices } from "../opened-devices";
@@ -20,7 +21,14 @@ export const DevicesPage = ({ project, search }: DevicesPageProps) => {
     "project" | "pendingBody" | "renderShell"
   > = {
     project,
-    pendingBody: <DevicesFrame loadingDays={search.days ?? DEFAULT_DAYS} />,
+    pendingBody: (
+      <DevicesFrame
+        loading={{
+          days: search.days ?? DEFAULT_DAYS,
+          hasProjects: hasProjectColumn(project, search),
+        }}
+      />
+    ),
     renderShell: (frame) => (
       <DevicesShell
         {...frame}
