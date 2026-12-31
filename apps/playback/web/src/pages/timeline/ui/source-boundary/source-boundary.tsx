@@ -1,10 +1,9 @@
 import type { ReactNode } from "react";
 
 import { AsyncBoundary } from "@/shared/ui/async-boundary";
+import { RetryNote } from "@/shared/ui/retry-note";
 import { Skeleton } from "@/shared/ui/skeleton";
-
-import { failureReason } from "../../model/failure-reason";
-import { RetryNote } from "../retry-note";
+import { failureReason } from "@/widgets/app-shell";
 
 interface SourceBoundaryProps {
   children: ReactNode;

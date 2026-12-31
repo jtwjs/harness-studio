@@ -4,9 +4,9 @@ import { dayQueries } from "@/entities/day";
 import { ruleQueries } from "@/entities/rule";
 import { Button } from "@/shared/ui/button";
 import { Message } from "@/shared/ui/message";
-import { UnreadFolderList } from "@/widgets/app-shell";
 
 import { readFolders } from "../../model/read-folders";
+import { UnreadFolderList } from "../unread-folder-list";
 
 export const EmptyProjects = () => {
   const queryClient = useQueryClient();

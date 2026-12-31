@@ -1,16 +1,10 @@
 import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
 
-import type { MissingValue } from "./missing-values";
+import type { MissingValue } from "@/widgets/app-shell";
+
 import type { TimelineSearch } from "./timeline-search";
 
 const TIMELINE = "/p/$project/timeline";
-
-declare module "@tanstack/react-router" {
-  interface HistoryState {
-    /** 주소에서 뺀 값이다. 주소를 바꾼 뒤에도 알림을 남기려고 기록에 붙인다. */
-    missing?: MissingValue[];
-  }
-}
 
 export const useTimelineAddress = () => {
   const navigate = useNavigate();

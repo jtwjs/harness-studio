@@ -4,8 +4,7 @@ import { dayQueries } from "@/entities/day";
 import { AsyncBoundary } from "@/shared/ui/async-boundary";
 import { LinkButton } from "@/shared/ui/link-button";
 import { Tooltip } from "@/shared/ui/tooltip";
-
-import { failureReason } from "../../model/failure-reason";
+import { failureReason } from "@/widgets/app-shell";
 
 const OPEN_WORDS = "할 일과 이유 보기";
 const CLOSE_WORDS = "할 일과 이유 닫기";

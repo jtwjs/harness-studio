@@ -3,9 +3,9 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { dayQueries } from "@/entities/day";
 import type { DayAction } from "@/shared/api";
 import { AsyncBoundary } from "@/shared/ui/async-boundary";
+import { RetryNote } from "@/shared/ui/retry-note";
 
 import { stageEvidence } from "../../model/stage-evidence";
-import { RetryNote } from "../retry-note";
 
 interface StageEvidenceProps {
   project: string;

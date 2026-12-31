@@ -2,7 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { type KeyboardEvent, type MouseEvent, useState } from "react";
 
-import { type ActivityLevel, dayQueries } from "@/entities/day";
+import { type ActivityLevel, dayQueries, shortDay } from "@/entities/day";
 import { cn } from "@/shared/lib/cn";
 import { useElementWidth } from "@/shared/model/element-width";
 import { AsyncBoundary } from "@/shared/ui/async-boundary";
@@ -11,7 +11,6 @@ import { LinkButton } from "@/shared/ui/link-button";
 import { Tooltip } from "@/shared/ui/tooltip";
 
 import { DAY_X } from "../../config/day-strip";
-import { shortDay } from "../../model/calendar-day";
 import { levelsOf } from "../../model/day-levels";
 import {
   dayIndexAt,

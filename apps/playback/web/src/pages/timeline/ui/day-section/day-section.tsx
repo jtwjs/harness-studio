@@ -2,10 +2,9 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Navigate } from "@tanstack/react-router";
 import type { ComponentProps } from "react";
 
-import { dayQueries, formatMoment } from "@/entities/day";
+import { dayQueries, formatMoment, shortDay } from "@/entities/day";
 import { LinkButton } from "@/shared/ui/link-button";
 
-import { shortDay } from "../../model/calendar-day";
 import { missingValues } from "../../model/missing-values";
 import type { OpenedView } from "../../model/opened-view";
 import type { TimelineSearch } from "../../model/timeline-search";

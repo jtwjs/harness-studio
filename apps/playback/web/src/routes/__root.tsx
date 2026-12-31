@@ -1,6 +1,7 @@
 import { createRootRoute, Outlet } from "@tanstack/react-router";
 
-import { ClosedNoticeProvider, TimelinePage } from "@/pages/timeline";
+import { TimelinePage } from "@/pages/timeline";
+import { ClosedNoticeProvider } from "@/widgets/app-shell";
 
 const RootRoute = () => (
   <ClosedNoticeProvider>

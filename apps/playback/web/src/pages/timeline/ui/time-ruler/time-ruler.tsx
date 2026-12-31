@@ -1,9 +1,9 @@
+import { shortDay } from "@/entities/day";
 import { cn } from "@/shared/lib/cn";
 
 import type { TimeTick } from "../../lib/time-ticks";
 import type { BoardFold } from "../../model/board-scene";
 import type { BoardSeam } from "../../model/board-seams";
-import { shortDay } from "../../model/calendar-day";
 import { tickClock } from "../../model/tick-clock";
 
 interface TimeRulerProps {
