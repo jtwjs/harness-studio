@@ -58,8 +58,6 @@ export const dayQueries = {
           `/api/actions/${encodeURIComponent(call)}/source`,
           actionSourceSchema,
         ),
-      // useSuspenseQuery는 gcTime을 1,000ms 아래로 못 내려 상세를 닫은 뒤에도 원문이 남는다. 이 요청은 useQuery로 읽는다.
-      gcTime: 0,
       refetchOnWindowFocus: false,
     }),
 };

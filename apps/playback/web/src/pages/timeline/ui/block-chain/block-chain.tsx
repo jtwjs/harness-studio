@@ -1,11 +1,12 @@
-import { useQuery } from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
 import { formatClockSeconds } from "@/entities/day";
 import { ruleQueries } from "@/entities/rule";
 import type { DayAction, DayResponse } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
+import { AsyncBoundary } from "@/shared/ui/async-boundary";
 import { IconButton } from "@/shared/ui/icon-button";
 import { NoValue } from "@/shared/ui/no-value";
 import { Skeleton } from "@/shared/ui/skeleton";
@@ -25,8 +26,8 @@ import {
   withoutHookHead,
 } from "../../model/source-words";
 import { FoldableText } from "../foldable-text";
-import { ReceivedSource } from "../received-source";
 import { SourceAction } from "../source-action";
+import { SourceBoundary } from "../source-boundary";
 
 const STEP_WORDS = {
   blocked: "막힘",
@@ -58,6 +59,7 @@ export const BlockChain = ({
   blockedAction,
   onSelect,
 }: BlockChainProps) => {
+  const [retriedCalls, setRetriedCalls] = useState<string[]>([]);
   const { steps, later } = chainOf(day, blockedAction.call);
   const { nth, total, previous, next } = placeInWork(
     day.actions,
@@ -104,7 +106,13 @@ export const BlockChain = ({
             step={step}
             following={steps[index + 1]}
           >
-            <StepBody step={step} steps={steps} opened={blockedAction} />
+            <StepBody
+              step={step}
+              steps={steps}
+              opened={blockedAction}
+              retriedCalls={retriedCalls}
+              onRetry={(call) => setRetriedCalls((calls) => [...calls, call])}
+            />
           </StepLine>
         ))}
       </ol>
@@ -175,21 +183,39 @@ const StepBody = ({
   step,
   steps,
   opened,
+  retriedCalls,
+  onRetry,
 }: {
   step: ChainStep;
   steps: ChainStep[];
   opened: DayAction;
+  /** 다시 시도한 막힘의 부른 번호다. 다시 시도할 때마다 하나씩 는다. */
+  retriedCalls: string[];
+  onRetry: (call: string) => void;
 }) => {
   if (step.kind === "instruction") return null;
 
   const { action } = step;
   if (isBlockedStep(step)) {
-    return <BlockedBody action={action} isOpened={action === opened} />;
+    return (
+      <SourceBoundary onRetry={() => onRetry(action.call)}>
+        <BlockedBody action={action} isOpened={action === opened} />
+      </SourceBoundary>
+    );
   }
 
   const before = blockedBefore(steps, action);
+  if (!before) return null;
 
-  return before ? <EndBody action={action} blockedCall={before.call} /> : null;
+  return (
+    <AsyncBoundary
+      key={retriedCalls.filter((call) => call === before.call).length}
+      pendingFallback={<Skeleton width={200} />}
+      rejectedFallback={() => <OneLine text={actionTitle(action)} />}
+    >
+      <EndBody action={action} blockedCall={before.call} />
+    </AsyncBoundary>
+  );
 };
 
 const BlockedBody = ({
@@ -199,18 +225,15 @@ const BlockedBody = ({
   action: DayAction;
   isOpened: boolean;
 }) => {
-  const query = useQuery(ruleQueries.source(action.call));
+  const { data } = useSuspenseQuery(ruleQueries.source(action.call));
+  const { blocked, said } = data;
 
   return (
-    <ReceivedSource query={query}>
-      {({ blocked, said }) => (
-        <BlockedSource
-          source={blocked}
-          said={"none" in said ? null : withoutHookHead(said)}
-          isOpened={isOpened}
-        />
-      )}
-    </ReceivedSource>
+    <BlockedSource
+      source={blocked}
+      said={"none" in said ? null : withoutHookHead(said)}
+      isOpened={isOpened}
+    />
   );
 };
 
@@ -248,20 +271,11 @@ const EndBody = ({
   action: DayAction;
   blockedCall: string;
 }) => {
-  const { data, isPending } = useQuery({
-    ...ruleQueries.source(blockedCall),
-    enabled: false,
-  });
-
-  if (isPending) return <Skeleton width={200} />;
+  const { data } = useSuspenseQuery(ruleQueries.source(blockedCall));
 
   return (
     <OneLine
-      text={
-        data && !("none" in data.next)
-          ? sourceLine(data.next)
-          : actionTitle(action)
-      }
+      text={"none" in data.next ? actionTitle(action) : sourceLine(data.next)}
     />
   );
 };
