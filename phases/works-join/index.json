@@ -36,9 +36,9 @@
     {
       "step": 5,
       "name": "review-fixes",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 94af5b5"
+      "summary": "테스트 94af5b5 · 구현 8ff916c 73809a6 · 무변경 0 · 통과 0(웹 335). 타임라인과 상세를 고침 앞뒤로 26쌍 찍어 점까지 같음. [작업]의 상태 아홉을 720과 1440에서 찍어 가로 넘침 0, 콘솔 오류 0. 읽는 중 화면이 그림과 맞음"
     }
   ]
 }
