@@ -11,6 +11,7 @@ import {
 import { server } from "@/shared/msw/server.ts";
 import { dayQueries } from "./day-queries.ts";
 import { dayHandlers } from "./day.msw.ts";
+import { periodHandlers, samplePeriod } from "./period.msw.ts";
 
 type Work = DayResponse["works"][number];
 type Action = DayResponse["actions"][number];
@@ -222,5 +223,16 @@ describe("고른 작업의 단계", () => {
     const prefix = dayQueries.project(PROJECT);
 
     expect(queryKey.slice(0, prefix.length)).toEqual([...prefix]);
+  });
+});
+
+describe("고른 기간", () => {
+  test("받은 답을 그대로 주고, 프로젝트가 바뀌었다는 알림에 다시 받을 키를 쓴다", async () => {
+    server.use(periodHandlers.period(samplePeriod));
+    const { project, days, lastDay } = samplePeriod;
+    const query = dayQueries.period(project, days, lastDay);
+
+    expect(await createQueryClient().fetchQuery(query)).toEqual(samplePeriod);
+    expect(query.queryKey.slice(0, 2)).toEqual(dayQueries.project(project));
   });
 });
