@@ -1,3 +1,4 @@
+import { NARROW_ROW_Y } from "../../config/row-heights";
 import { type DeviceBar, hasNoRecord } from "../../model/period-bars";
 import { slotsOfWork } from "../../model/slot-axis";
 import type { TableScale } from "../../model/table-scale";
@@ -7,7 +8,6 @@ const LINE_Y = 1;
 const FLOOR_GAP_Y = 5;
 const FRAME_GAP_Y = 4;
 const NARROW_FRAME_GAP_Y = 2;
-const NARROW_ROW_Y = 32;
 const NO_RECORD_Y = 8;
 
 interface RowPlotProps {

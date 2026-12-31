@@ -6,6 +6,7 @@ import { formatCount } from "@/shared/lib/format-count";
 import { NoValue } from "@/shared/ui/no-value";
 
 import { NO_RECORD } from "../../config/devices";
+import { NARROW_ROW_Y } from "../../config/row-heights";
 import {
   BASE_WORDS,
   GROUP_WORDS,
@@ -24,7 +25,6 @@ import {
 import { TableCard } from "../table-card";
 import { WorkRow } from "../work-row";
 
-const ROW_Y = 32;
 const FOOT_Y = 36;
 
 const scrollToGroup = (group: HTMLElement | null) => {
@@ -66,7 +66,7 @@ export const GroupTable = ({
         work={work}
         blocks={workCounts(work, recordedFrom).hook}
         scale={scale}
-        rowY={ROW_Y}
+        rowY={NARROW_ROW_Y}
         reasonForm="marks"
         isFramed={days !== 30}
         isSelected={work.key === selectedWork}
@@ -86,7 +86,7 @@ export const GroupTable = ({
   return (
     <TableCard
       title={drifted.map(nameOf)}
-      rowY={ROW_Y}
+      rowY={NARROW_ROW_Y}
       rowCount={shownWorks.length}
       footY={FOOT_Y}
       measureRef={measureRef}
