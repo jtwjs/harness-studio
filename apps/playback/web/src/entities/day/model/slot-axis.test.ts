@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { periodSlots } from "@/entities/day";
+import { periodSlots } from "./period.ts";
 import { slotsOfWork } from "./slot-axis.ts";
 import { context } from "@/shared/test/bdd.ts";
 

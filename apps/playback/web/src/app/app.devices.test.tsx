@@ -1,12 +1,12 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ruleHandlers } from "@/entities/rule/api/rule.msw.ts";
 import type { PeriodDays, RulesResponse } from "@/shared/api";
 import { server } from "@/shared/msw/server.ts";
 import { context } from "@/shared/test/bdd.ts";
 import { FakeEventSource } from "@/shared/test/event-source.ts";
-import { HOOK_ROW, RULE_ROW } from "@/shared/test/rule-samples.ts";
+import { HOOK_ROW, type Row, RULE_ROW } from "@/shared/test/rule-samples.ts";
 import {
   DAY_BEFORE,
   LAST_DAY,
@@ -388,6 +388,191 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
         await new Promise((resolve) => setTimeout(resolve, 50));
       });
       expect(asked).toHaveLength(2);
+    });
+  });
+});
+
+describe("[장치]의 훅이 막은 때", () => {
+  const iso = (text: string) => new Date(text).toISOString();
+  const rowWith = (blockedAt: string[]) => ({
+    ...HOOK_ROW,
+    blocked: { value: blockedAt.length },
+    blockedAt: blockedAt.map(iso),
+  });
+  const serve = (over: Partial<RulesResponse>) =>
+    server.use(ruleHandlers.answeringList(() => ({ ...RULES, ...over })));
+  const findPlot = () => screen.findByRole("slider", { name: "훅이 막은 때" });
+  const readAt = async (keys: string) => {
+    const plot = await findPlot();
+    act(() => plot.focus());
+    await userEvent.keyboard(keys);
+
+    return plot.getAttribute("aria-valuetext");
+  };
+  const showNarrow = () => {
+    document.documentElement.style.setProperty("--breakpoint-wide", "1024px");
+  };
+
+  afterEach(() => {
+    document.documentElement.style.removeProperty("--breakpoint-wide");
+  });
+
+  context("훅 둘이 같은 시간에 막은 7일인 경우", () => {
+    beforeEach(() => {
+      serve({
+        recordedFrom: { blocks: iso("2026-11-01T00:00:00") },
+        rows: [
+          rowWith(["2026-11-25T00:10:00", "2026-11-25T01:05:00"]),
+          {
+            ...rowWith(["2026-11-25T00:50:00"]),
+            kind: "hook-outside",
+            id: "",
+          },
+        ],
+      });
+    });
+
+    it("한 시간에 막대 하나이고, 모든 훅 줄의 막음을 더해 읽는다", async () => {
+      await openAt(HARNESS);
+
+      expect(await readAt("{Home}")).toBe("11-25 00:00 – 01:00 훅 막음 2");
+      expect(await readAt("{ArrowRight}")).toBe(
+        "11-25 01:00 – 02:00 훅 막음 1",
+      );
+      expect(screen.getByText("한 시간에 막대 하나")).toBeDefined();
+      expect(plainText(await screen.findByRole("tooltip"))).toContain(
+        "11-2501:00–02:00",
+      );
+    });
+
+    it("좁은 창에서는 두 시간에 막대 하나다", async () => {
+      showNarrow();
+      await openAt(HARNESS);
+
+      expect(await readAt("{Home}")).toBe("11-25 00:00 – 02:00 훅 막음 3");
+      expect(screen.getByText("두 시간에 막대 하나")).toBeDefined();
+    });
+  });
+
+  context("하루를 고른 경우", () => {
+    it("좁은 창에서도 한 시간에 막대 하나다", async () => {
+      showNarrow();
+      serve({ days: 1, rows: [rowWith(["2026-12-01T03:20:00"])] });
+      await openAt(`${HARNESS}?days=1`);
+
+      expect(await readAt(`{Home}${"{ArrowRight}".repeat(3)}`)).toBe(
+        "03:00 – 04:00 훅 막음 1",
+      );
+      expect(screen.getByText("한 시간에 막대 하나")).toBeDefined();
+    });
+  });
+
+  context(
+    "막음 기록이 열흘 전에 시작했고 닷새 전에는 막음이 없는 30일인 경우",
+    () => {
+      it("기록 앞의 날은 「기록 없음」이고 막음이 없는 날은 0이다", async () => {
+        serve({
+          days: 30,
+          recordedFrom: { blocks: iso("2026-11-21T00:00:00") },
+          rows: [rowWith(["2026-11-30T09:00:00"])],
+        });
+        await openAt(`${HARNESS}?days=30`);
+
+        expect(await readAt("{End}{ArrowLeft}")).toBe("11-30 훅 막음 1");
+        expect(await readAt(`{End}${"{ArrowLeft}".repeat(5)}`)).toBe(
+          "11-26 훅 막음 0",
+        );
+        expect(await readAt(`{End}${"{ArrowLeft}".repeat(11)}`)).toBe(
+          "11-20 기록 없음",
+        );
+        expect(screen.getByText("하루에 막대 하나")).toBeDefined();
+      });
+    },
+  );
+
+  context("목록을 기다리는 경우", () => {
+    it("막대 하나의 길이와 바로 다음 차례의 이름이 먼저 보인다", async () => {
+      server.use(ruleHandlers.heldList(new Promise(() => {}), RULES));
+      await openAt(HARNESS);
+
+      const waiting = await screen.findByRole("region", {
+        name: "장치의 목록",
+        busy: true,
+      });
+      expect(within(waiting).getByText("한 시간에 막대 하나")).toBeDefined();
+      expect(within(waiting).getByText("바로 다음 차례")).toBeDefined();
+    });
+  });
+});
+
+describe("[장치]의 바로 다음 차례", () => {
+  const serve = (over: Partial<RulesResponse>) =>
+    server.use(ruleHandlers.answeringList(() => ({ ...RULES, ...over })));
+  const findNexts = async () =>
+    within(await screen.findByRole("list", { name: "바로 다음 차례" }))
+      .getAllByRole("listitem")
+      .map(plainText);
+
+  it("받은 결과만 받은 차례대로 수와 같이 보인다", async () => {
+    serve({
+      nextCounts: [
+        { next: "blocked-again", blocked: 30 },
+        { next: "blocked-other", blocked: 58 },
+        { next: "success", blocked: 1649 },
+        { next: "no-record", blocked: 4 },
+      ],
+    });
+    await openAt(HARNESS);
+
+    expect(await findNexts()).toEqual([
+      "또막힘30",
+      "다른장치에막힘58",
+      "통과1,649",
+      "기록없음4",
+    ]);
+  });
+
+  context("프로젝트를 모르는 막음이 있는 경우", () => {
+    it("몇 번이 빠졌는지 적는다", async () => {
+      serve({ noProjectBlocks: 18 });
+      await openAt(HARNESS);
+
+      expect(
+        await screen.findByText("프로젝트를 모르는 막음 18번은 빠져 있다"),
+      ).toBeDefined();
+    });
+  });
+
+  context("프로젝트를 모르는 막음이 없는 경우", () => {
+    it("빠진 것이 있다고 적지 않는다", async () => {
+      await openAt(HARNESS);
+      await findNexts();
+
+      expect(screen.queryByText(/빠져 있다/)).toBeNull();
+    });
+  });
+
+  context("보일 결과가 하나도 없는 경우", () => {
+    const wordsWith = async (blocked: Row["blocked"]) => {
+      serve({
+        nextCounts: [],
+        rows: [{ ...HOOK_ROW, blocked, blockedAt: [] }],
+      });
+      await openAt(HARNESS);
+      const nexts = await screen.findByRole("group", {
+        name: "바로 다음 차례",
+      });
+      expect(within(nexts).queryByRole("listitem")).toBeNull();
+
+      return plainText(nexts);
+    };
+
+    it("막음을 센 기간이면 「막음 없음」이라고 적는다", async () => {
+      expect(await wordsWith({ value: 0 })).toContain("막음없음");
+    });
+
+    it("막음 기록이 없는 기간이면 「기록 없음」이라고 적는다", async () => {
+      expect(await wordsWith({ none: "no-record" })).toContain("기록없음");
     });
   });
 });
