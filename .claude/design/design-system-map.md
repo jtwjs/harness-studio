@@ -49,6 +49,7 @@
 | `SceneItem` · `SessionHead` | `Impl-rules-detail` | `entities/rule/` |
 | `AppShell`(옆 메뉴 · 화면 머리 · 상세 칸의 자리) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `widgets/app-shell/` |
 | `Tooltip` | `Parts-light` · `Parts-dark` | `shared/ui/tooltip/` |
+| `AttachedTooltip`(이미 그린 것에 다는 풍선) · `BlockTooltips`(네모의 풍선) | `Parts-light` · `Parts-dark` | `shared/ui/attached-tooltip/` · `pages/timeline/ui/block-tooltips/` |
 | `ActionBlock`(타임라인의 네모) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/action-block/` |
 | `BlockMark` · `MarkLines`(막힘 표시와 이어짐) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/block-mark/` · `pages/timeline/ui/mark-lines/` |
 | `LaneColumn`(단계 칸) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/lane-column/` |

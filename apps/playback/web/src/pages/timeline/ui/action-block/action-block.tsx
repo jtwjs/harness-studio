@@ -1,6 +1,5 @@
 import { STAGE_WORDS } from "@/entities/day";
 import { cn } from "@/shared/lib/cn";
-import { Tooltip } from "@/shared/ui/tooltip";
 
 import type { StageTone } from "../../config/stage-tones";
 import { TOOL_ICONS } from "../../config/tool-icons";
@@ -21,45 +20,32 @@ export const ActionBlock = ({ block, tone, onSelect }: ActionBlockProps) => {
   const { title, clock, run, blocks } = words;
 
   return (
-    <Tooltip
-      side="top"
-      content={
-        <>
-          {dimWork !== null && <p>{dimWork}</p>}
-          <p className="max-w-80 font-semibold wrap-anywhere text-ink">
-            {title}
-          </p>
-          <p>{`${clock} · ${run}`}</p>
-        </>
-      }
+    <button
+      type="button"
+      id={blockId(call)}
+      aria-label={[
+        ...(dimWork === null ? [] : [dimWork]),
+        title,
+        clock,
+        run,
+        STAGE_WORDS[lane],
+        ...blocks,
+      ].join(", ")}
+      aria-current={isSelected || undefined}
+      data-work={block.work}
+      data-dim={dimWork !== null || undefined}
+      tabIndex={-1}
+      onClick={() => onSelect(call)}
+      className="group absolute cursor-pointer"
+      style={{
+        left: hit.x,
+        top: block.topY - ROW_INSET_Y,
+        width: hit.widthX,
+        height: ROW_Y,
+      }}
     >
-      <button
-        type="button"
-        id={blockId(call)}
-        aria-label={[
-          ...(dimWork === null ? [] : [dimWork]),
-          title,
-          clock,
-          run,
-          STAGE_WORDS[lane],
-          ...blocks,
-        ].join(", ")}
-        aria-current={isSelected || undefined}
-        data-work={block.work}
-        data-dim={dimWork !== null || undefined}
-        tabIndex={-1}
-        onClick={() => onSelect(call)}
-        className="group absolute cursor-pointer"
-        style={{
-          left: hit.x,
-          top: block.topY - ROW_INSET_Y,
-          width: hit.widthX,
-          height: ROW_Y,
-        }}
-      >
-        <BlockFace block={block} tone={tone} />
-      </button>
-    </Tooltip>
+      <BlockFace block={block} tone={tone} />
+    </button>
   );
 };
 

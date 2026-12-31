@@ -35,6 +35,7 @@ import type { NextDay, WorkDays } from "../../model/work-days";
 import { ActionBlock } from "../action-block";
 import { ActionLines } from "../action-lines";
 import { BlockMark } from "../block-mark";
+import { BlockTooltips } from "../block-tooltips";
 import { BoardLegend } from "../board-legend";
 import { DaySeam } from "../day-seam";
 import { DeviceCounts } from "../device-counts";
@@ -320,14 +321,16 @@ const SceneLayer = ({
       <RunningLine key={end.workKey} end={end} />
     ))}
     <ActionLines links={scene.links} />
-    {scene.blocks.map((block) => (
-      <ActionBlock
-        key={block.call}
-        block={block}
-        tone={hasStageRecord ? STAGE_TONES[block.lane] : UNRECORDED_TONE}
-        onSelect={onSelect}
-      />
-    ))}
+    <BlockTooltips blocks={scene.blocks}>
+      {scene.blocks.map((block) => (
+        <ActionBlock
+          key={block.call}
+          block={block}
+          tone={hasStageRecord ? STAGE_TONES[block.lane] : UNRECORDED_TONE}
+          onSelect={onSelect}
+        />
+      ))}
+    </BlockTooltips>
     <MarkLines marks={scene.marks} links={scene.markLinks} />
     {scene.marks.map((mark) => (
       <BlockMark key={mark.id} mark={mark} onSelect={onSelect} />
