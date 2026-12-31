@@ -74,8 +74,8 @@
     {
       "step": 11,
       "name": "open-whole-work",
-      "status": "pending",
-      "summary": "테스트 fe35baa"
+      "status": "completed",
+      "summary": "테스트 fe35baa. 처음 열면 고른 작업의 처음부터 끝까지를 담고, 도는 작업이면 연 범위를 지키고 새 행동은 수로 알린다. 작은 지도의 눈금은 1분보다 좁히지 않는다"
     }
   ]
 }
