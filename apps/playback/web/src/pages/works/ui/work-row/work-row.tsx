@@ -104,7 +104,7 @@ export const WorkRow = ({
           {reasonForm === "words" ? (
             <ReasonWords work={work} />
           ) : (
-            <ReasonMarks>
+            <ReasonMarks work={work}>
               {reasons.map(({ device, words }) => (
                 <span
                   key={device}
@@ -128,6 +128,9 @@ export const WorkRow = ({
   );
 };
 
+const violationWords = (violations: PeriodWork["violations"]) =>
+  violations.length > 0 && `규칙 위반 ${formatCount(violations.length)}`;
+
 const ReasonWords = ({
   work: { drifted, violations },
 }: Pick<WorkRowProps, "work">) => (
@@ -137,13 +140,20 @@ const ReasonWords = ({
   >
     <span className="wide:w-9">{drifted && "어긋남"}</span>
     <span className="wide:min-w-16 wide:text-right">
-      {violations.length > 0 && `규칙 위반 ${formatCount(violations.length)}`}
+      {violationWords(violations)}
     </span>
   </div>
 );
 
-const ReasonMarks = ({ children }: { children: ReactNode }) => (
-  <div role="cell" className="flex w-9 shrink-0 gap-1 wide:mr-18">
-    {children}
+interface ReasonMarksProps extends Pick<WorkRowProps, "work"> {
+  children: ReactNode;
+}
+
+const ReasonMarks = ({ work: { violations }, children }: ReasonMarksProps) => (
+  <div role="cell" className="flex shrink-0 items-center gap-2">
+    <span className="flex w-9 gap-1">{children}</span>
+    <span className="hidden min-w-16 text-right text-label whitespace-nowrap text-ink-body wide:inline">
+      {violationWords(violations)}
+    </span>
   </div>
 );
