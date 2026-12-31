@@ -4115,6 +4115,56 @@ describe("[작업]의 상세", () => {
     });
   });
 
+  describe("밤에 일하고 자정 뒤에 끝난 작업을 7일에서 연 경우", () => {
+    const openNightWork = async () => {
+      server.use(
+        periodHandlers.period({
+          ...samplePeriod,
+          days: 7,
+          works: samplePeriod.works.map((work) =>
+            work.key === "work-cart"
+              ? {
+                  ...work,
+                  startedAt: localIso("2026-11-30T23:50:00"),
+                  endedAt: localIso("2026-12-01T08:00:00"),
+                  calledDays: ["2026-11-30"],
+                  runs: [],
+                }
+              : work,
+          ),
+        }),
+      );
+
+      return openWork("work-cart", "&days=7");
+    };
+    const addressOf = (link: HTMLElement) =>
+      Object.fromEntries(
+        new URL(link.getAttribute("href") ?? "", window.location.origin)
+          .searchParams,
+      );
+
+    test("「타임라인에서 보기」는 끝난 날이 아니라 행동을 부른 날로 간다", async () => {
+      const detail = await openNightWork();
+
+      expect(
+        addressOf(
+          within(detail).getByRole("link", { name: "타임라인에서 보기" }),
+        ),
+      ).toEqual({ day: "2026-11-30", work: "work-cart" });
+    });
+
+    test("그 작업의 행동이 없는 날의 판정은 작업을 고르지 않고 그 때로 간다", async () => {
+      const detail = await openNightWork();
+
+      expect(
+        addressOf(within(detail).getByRole("link", { name: /11:20/ })),
+      ).toEqual({
+        day: LAST_DAY,
+        at: String(new Date("2026-12-01T11:20:00").getTime()),
+      });
+    });
+  });
+
   describe("끝을 다르게 맺은 막힘인 경우", () => {
     test("다른 장치에 막힌 것과 기록이 없는 것을 가른다", async () => {
       const [other, passed] = linesOf(await openWork("work-order"));

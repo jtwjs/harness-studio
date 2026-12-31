@@ -126,6 +126,7 @@ describe("이레의 작업", () => {
           state: "ended",
           startedAt: isoOf(december(1, 1)),
           endedAt: isoOf(december(3, 4)),
+          calledDays: ["2026-12-01", "2026-12-03"],
           actions: 4,
           instructions: 1,
           commits: 1,
@@ -176,6 +177,23 @@ describe("이레의 작업", () => {
 
       expect(works.map(({ endedAt }) => endedAt)).toEqual([
         isoOf(december(2, 30)),
+      ]);
+    });
+  });
+
+  describe("밤에 부른 행동의 결과가 다음 날 온 작업인 경우", () => {
+    test("행동을 부른 날만 내고, 끝난 날은 넣지 않는다", () => {
+      const { works } = build({
+        files: [
+          mainFile([
+            callEvent("asked", december(2, 1430)),
+            resultEvent("asked", december(3, 480)),
+          ]),
+        ],
+      });
+
+      expect(works).toMatchObject([
+        { endedAt: isoOf(december(3, 480)), calledDays: ["2026-12-02"] },
       ]);
     });
   });

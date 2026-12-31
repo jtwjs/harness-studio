@@ -51,6 +51,7 @@ const work = (
   state: "ended",
   startedAt: at(startedAt),
   endedAt: at(endedAt),
+  calledDays: [DAY],
   actions: 12,
   instructions: 2,
   commits: 1,
