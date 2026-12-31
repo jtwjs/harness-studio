@@ -2,7 +2,10 @@
   "project": "harness-studio",
   "phase": "tools-playback-line-join",
   "docs": "docs/plans/playback-first-2026-12-29",
-  "after": ["tools-playback-line-be", "tools-playback-line-fe-read"],
+  "after": [
+    "tools-playback-line-be",
+    "tools-playback-line-fe-read"
+  ],
   "steps": [
     {
       "step": 1,
@@ -53,8 +56,8 @@
     {
       "step": 8,
       "name": "work-log-kind",
-      "status": "pending",
-      "summary": "테스트 7b2f057"
+      "status": "completed",
+      "summary": "테스트 7b2f057. 작업 기록의 종류를 `kind` 칸에서 읽고, 깨진 줄 수에 작업 기록도 더한다"
     }
   ]
 }
