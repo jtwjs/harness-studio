@@ -26,8 +26,8 @@ describe("앞뒤로 본 파일을 견주기", () => {
   });
 });
 
-/** 대기열에 든 일이 다 끝날 때까지 기다린다. */
-const settle = () => Bun.sleep(5);
+/** 가짜 보기에 타이머가 없어, 타이머 한 번이면 이어진 약속이 다 끝나 있다. */
+const settle = () => Bun.sleep(0);
 
 const watching = () => {
   const state = {
@@ -44,7 +44,7 @@ const watching = () => {
       state.looks += 1;
       state.looking += 1;
       state.mostLooking = Math.max(state.mostLooking, state.looking);
-      await Bun.sleep(1);
+      await Promise.resolve();
       state.looking -= 1;
       if (state.fails) throw new Error("못 봄");
 
