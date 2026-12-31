@@ -12,6 +12,7 @@ import {
   typedEvent,
   violationOf,
 } from "../../fixtures/session-events.ts";
+import type { HookLine } from "../sources/hook-log.ts";
 import { buildPeriod } from "./period-works.ts";
 
 type Input = Parameters<typeof buildPeriod>[0];
@@ -30,6 +31,60 @@ const build = (over: Partial<Input>) =>
     now: new Date(2026, 11, 20),
     ...over,
   });
+
+const blockedLine = (id: string, atMs: number): HookLine => ({
+  at: isoOf(atMs),
+  atMs,
+  repo: "sample-repo",
+  hook: SAMPLE_HOOK,
+  outcome: "blocked",
+  word: "blocked",
+  session: "sess-1",
+  test: false,
+  call: id,
+  branch: "feature/a",
+  stage: null,
+  stageBy: null,
+  mainRepo: "sample-repo",
+  track: null,
+});
+
+describe("막음 기록의 시작", () => {
+  const files = [mainFile(refused("a", december(2, 0)))];
+  const line = blockedLine("a", december(2, 0));
+
+  describe("거절 기록 없이 훅 기록에만 막음이 있는 경우", () => {
+    test("훅 기록의 첫 막음부터 있다고 내고 그 막힘을 센다", () => {
+      const { recordedFrom, works } = build({ files, hookLines: [line] });
+
+      expect(recordedFrom.blocks).toBe(isoOf(december(2, 0)));
+      expect(works.flatMap(({ runs }) => runs)).toHaveLength(1);
+    });
+  });
+
+  describe("거절 기록보다 훅 기록의 막음이 먼저인 경우", () => {
+    test("이른 것을 시작으로 낸다", () => {
+      const { recordedFrom } = build({
+        files,
+        hookLines: [line],
+        denies: [denyOf("b", december(3, 0))],
+      });
+
+      expect(recordedFrom.blocks).toBe(isoOf(december(2, 0)));
+    });
+  });
+
+  describe("훅 기록에 통과한 줄만 있는 경우", () => {
+    test("막음의 기록이 없다고 낸다", () => {
+      const { recordedFrom } = build({
+        files,
+        hookLines: [{ ...line, outcome: "passed", word: "pass" }],
+      });
+
+      expect(recordedFrom.blocks).toBeNull();
+    });
+  });
+});
 
 describe("이레의 작업", () => {
   describe("기간 앞날부터 일했고 첫날과 셋째 날에 이어 막힌 작업인 경우", () => {

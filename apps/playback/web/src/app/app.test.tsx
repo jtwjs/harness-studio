@@ -30,6 +30,7 @@ import { formatClock, formatClockSeconds, formatMoment } from "@/entities/day";
 import { ruleHandlers } from "@/entities/rule/api/rule.msw.ts";
 import type {
   DayResponse,
+  PeriodResponse,
   SceneSourceResponse,
   StatusResponse,
   WorkStagesResponse,
@@ -54,6 +55,33 @@ const folder = (
   path: state === "unset" ? null : `/sample/${key}`,
   state,
 });
+const localIso = (text: string) => new Date(text).toISOString();
+const EARLY_NAME = "기록 전에 끝난 작업";
+/** 막음과 판정의 기록이 09:00에 시작됐고, 그 앞에 끝난 작업과 걸친 작업이 하나씩 있다. */
+const lateRecorded = (days: PeriodResponse["days"]): PeriodResponse => ({
+  ...samplePeriod,
+  days,
+  recordedFrom: {
+    blocks: localIso("2026-12-01T09:00:00"),
+    violations: localIso("2026-12-01T09:00:00"),
+  },
+  works: [
+    ...samplePeriod.works.slice(-1).map((work) => ({
+      ...work,
+      key: "work-early",
+      name: EARLY_NAME,
+      state: "ended" as const,
+      startedAt: localIso("2026-12-01T08:00:00"),
+      endedAt: localIso("2026-12-01T08:20:00"),
+    })),
+    ...samplePeriod.works.map((work) =>
+      work.key === "work-list"
+        ? { ...work, startedAt: localIso("2026-12-01T08:50:00") }
+        : work,
+    ),
+  ],
+});
+
 const status: StatusResponse = {
   folders: [
     folder("rule-log"),
@@ -318,6 +346,33 @@ describe("프로젝트가 여럿인 기록", () => {
     await findScreen("sample-shop");
 
     expect(tabs()).toEqual(["타임라인", "작업"]);
+  });
+
+  describe("규칙 기록의 폴더를 정하지 않은 경우", () => {
+    test("어느 화면에서나 수가 적을 수 있다는 것과 채울 설정을 보인다", async () => {
+      server.use(
+        ruleHandlers.status({
+          ...status,
+          folders: [
+            folder("rule-log", "unset"),
+            folder("hook-log"),
+            folder("session-log"),
+            folder("data"),
+          ],
+        }),
+      );
+
+      for (const path of [SHOP, WORKS]) {
+        cleanup();
+        await openAt(path);
+
+        expect(
+          await screen.findByText(
+            "규칙 기록을 읽지 못했다. 막음과 위반이 실제보다 적을 수 있다. SAMPLE_RULE-LOG: 값이 비어 있다",
+          ),
+        ).toBeDefined();
+      }
+    });
   });
 
   describe("못 읽은 기록 폴더가 있는 경우", () => {
@@ -3654,7 +3709,6 @@ describe("[작업]의 막히거나 위반한 때", () => {
     (
       await screen.findByRole("group", { name: "기간의 수" })
     ).textContent.replaceAll(/\s/g, "");
-  const localIso = (text: string) => new Date(text).toISOString();
   const recordedSince = (text: string) => ({
     blocks: localIso(text),
     violations: localIso(text),
@@ -3893,6 +3947,32 @@ describe("[작업]의 표", () => {
     });
   });
 
+  describe("기록이 시작되기 전에 끝난 작업이 있는 경우", () => {
+    const countMarkOf = async (name: string) =>
+      within(await rowOf(name)).queryByRole("img", { name: "기록 없음" });
+
+    test("하루의 줄에 0이 아니라 「기록 없음」을 보이고, 걸친 작업은 그대로 센다", async () => {
+      server.use(periodHandlers.period(lateRecorded(1)));
+      await openAt(WORKS);
+
+      expect(await countMarkOf(EARLY_NAME)).not.toBeNull();
+      expect(await countMarkOf(LIST_NAME)).toBeNull();
+      expect(plainText(await rowOf(LIST_NAME))).toContain("3");
+    });
+
+    test("7일의 묶음은 막힘이 없는 것과 기록이 없는 것을 갈라 센다", async () => {
+      server.use(periodHandlers.period(lateRecorded(7)));
+      await openAt(`${WORKS}?days=7`);
+      const calm = (await findTable()).getByRole("button", {
+        name: /^막힘 없음/,
+      });
+
+      expect(plainText(calm)).toBe("막힘없음1개·기록없음1개0");
+      await userEvent.click(calm);
+      expect(await countMarkOf(EARLY_NAME)).not.toBeNull();
+    });
+  });
+
   test("기준 브랜치의 막힘은 하루와 7일 모두 맨 끝의 한 줄이고 고를 수 없다", async () => {
     for (const path of [WORKS, `${WORKS}?days=7`]) {
       cleanup();
@@ -4042,6 +4122,32 @@ describe("[작업]의 상세", () => {
       expect(linesOf(await openWork("work-login"))).toEqual([
         expect.stringMatching(/막힘→기록없음$/),
       ]);
+    });
+  });
+
+  describe("기록이 시작되기 전에 끝난 작업인 경우", () => {
+    test("수와 목록의 자리에 「기록 없음」을 보인다", async () => {
+      server.use(periodHandlers.period(lateRecorded(1)));
+      const words = plainText(await openWork("work-early"));
+
+      expect(words).toContain("훅막음기록없음");
+      expect(words).toContain("규칙위반기록없음");
+      expect(words).not.toContain("막힘과위반없음");
+    });
+  });
+
+  describe("막히지 않았고 판정의 기록이 없는 작업인 경우", () => {
+    test("위반이 없다고 말하지 않는다", async () => {
+      server.use(
+        periodHandlers.period({
+          ...samplePeriod,
+          recordedFrom: { ...samplePeriod.recordedFrom, violations: null },
+        }),
+      );
+      const detail = await openWork("work-notes");
+
+      expect(plainText(detail)).not.toContain("막힘과위반없음");
+      expect(within(detail).getByText("막힘 없음")).toBeDefined();
     });
   });
 

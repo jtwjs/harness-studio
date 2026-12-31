@@ -1,4 +1,5 @@
 import { describe, expect, test } from "bun:test";
+import type { HookLine } from "../sources/hook-log.ts";
 import type { Deny } from "../sources/rule-log.ts";
 import { buildActivity } from "./activity.ts";
 
@@ -21,6 +22,27 @@ const deny = (id: string, atMs: number, over: Partial<Deny> = {}): Deny => ({
   origin: null,
   harness: "0.0.0",
   ...over,
+});
+
+const hookLine = (
+  id: string,
+  atMs: number,
+  outcome: HookLine["outcome"],
+): HookLine => ({
+  at: new Date(atMs).toISOString(),
+  atMs,
+  repo: "sample-repo",
+  hook: "sample-guard",
+  outcome,
+  word: outcome,
+  session: "sess-1",
+  test: false,
+  call: id,
+  branch: "feature/a",
+  stage: null,
+  stageBy: null,
+  mainRepo: "sample-repo",
+  track: null,
 });
 
 const build = (over: Partial<Input> = {}) =>
@@ -101,6 +123,28 @@ describe("날마다의 행동 수와 막은 수", () => {
       });
       expect(countsOn("2026-12-13", over)).toEqual({
         actions: { value: 0 },
+        blocks: { value: 0 },
+      });
+    });
+  });
+
+  describe("거절 기록 없이 훅 기록에만 막음이 있는 경우", () => {
+    const over = {
+      calls: [call("a", at(12))],
+      hookLines: [
+        hookLine("p", at(8), "passed"),
+        hookLine("a", at(12), "blocked"),
+      ],
+    };
+
+    test("훅 기록의 첫 막음이 있는 날부터 센다", () => {
+      expect(countsOn("2026-12-11", over)).toMatchObject({
+        blocks: { none: "no-record" },
+      });
+      expect(countsOn("2026-12-12", over)).toMatchObject({
+        blocks: { value: 1 },
+      });
+      expect(countsOn("2026-12-13", over)).toMatchObject({
         blocks: { value: 0 },
       });
     });
