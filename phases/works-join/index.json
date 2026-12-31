@@ -16,6 +16,13 @@
       "name": "system-docs",
       "status": "pending",
       "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "real-fixes",
+      "status": "pending",
+      "tdd": true,
+      "summary": "테스트 613d467"
     }
   ]
 }
