@@ -31,6 +31,18 @@ export const ruleHandlers = {
     http.get(`/api/scenes/${call}/source`, () => HttpResponse.json({ call }), {
       once: true,
     }),
+  /** `released`가 끝날 때까지 답하지 않는다. */
+  heldSource: (
+    released: Promise<void>,
+    response: SceneSourceResponse,
+    onAsk = () => {},
+  ) =>
+    http.get(`/api/scenes/${response.call}/source`, async () => {
+      onAsk();
+      await released;
+
+      return HttpResponse.json(response);
+    }),
   /** 끝까지 답하지 않는다. */
   silentSource: (call: string) =>
     http.get(
