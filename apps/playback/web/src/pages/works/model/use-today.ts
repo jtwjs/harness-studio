@@ -1,0 +1,28 @@
+import { useQuery } from "@tanstack/react-query";
+
+import { dayQueries, useReadDay } from "@/entities/day";
+import type { PeriodDays } from "@/shared/api";
+
+interface TodayOptions {
+  project: string;
+  days: PeriodDays;
+  /** 연 기간의 마지막 날이다. */
+  day: string;
+  /** 프로젝트의 목록을 받은 날이다. */
+  listedDay: string;
+}
+
+/** 기간은 본문이 받고, 여기서는 받은 것을 읽기만 한다. */
+export const useToday = ({
+  project,
+  days,
+  day,
+  listedDay,
+}: TodayOptions): string => {
+  const { data } = useQuery({
+    ...dayQueries.period(project, days, day),
+    enabled: false,
+  });
+
+  return useReadDay({ measured: data?.measured, listedDay });
+};

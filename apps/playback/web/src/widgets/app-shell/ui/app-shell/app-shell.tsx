@@ -151,7 +151,7 @@ const ScreenHead = ({ title, tabs, children, onTabOpen }: ScreenHeadProps) => {
         </nav>
       )}
       {children && (
-        <div className="flex h-10.75 shrink-0 items-center gap-2 pt-1.5 wide:ml-auto">
+        <div className="flex h-10.75 shrink-0 items-center gap-2 pt-2.75 wide:ml-auto">
           {children}
         </div>
       )}

@@ -5,6 +5,7 @@ import type { MissingValue } from "@/widgets/app-shell";
 import type { TimelineSearch } from "./timeline-search";
 
 const TIMELINE = "/p/$project/timeline";
+const WORKS = "/p/$project/works";
 
 export const useTimelineAddress = () => {
   const navigate = useNavigate();
@@ -15,8 +16,13 @@ export const useTimelineAddress = () => {
     missing,
     hrefOf: (project: string) =>
       router.buildLocation({ to: TIMELINE, params: { project } }).href,
+    worksHrefOf: (project: string, day: string | undefined) =>
+      router.buildLocation({ to: WORKS, params: { project }, search: { day } })
+        .href,
     openProject: (project: string) =>
       void navigate({ to: TIMELINE, params: { project } }),
+    openWorks: (project: string, day: string | undefined) =>
+      void navigate({ to: WORKS, params: { project }, search: { day } }),
     openDay: (
       project: string,
       day: string,

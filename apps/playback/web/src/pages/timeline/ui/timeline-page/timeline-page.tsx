@@ -17,7 +17,7 @@ export const TimelinePage = ({ project, search }: TimelinePageProps) => (
   <ProjectGate
     project={project}
     pendingBody={<StageLanes isLoading />}
-    renderShell={(frame) => <TimelineShell {...frame} />}
+    renderShell={(frame) => <TimelineShell {...frame} day={search.day} />}
     renderUnknown={(latest) => (
       <Navigate
         to="/p/$project/timeline"

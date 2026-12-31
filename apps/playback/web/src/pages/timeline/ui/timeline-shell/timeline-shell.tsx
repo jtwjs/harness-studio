@@ -1,11 +1,11 @@
 import type { ComponentProps } from "react";
 
-import { ProjectShell } from "@/widgets/app-shell";
+import { ProjectShell, screenTabs } from "@/widgets/app-shell";
 
 import { useTimelineAddress } from "../../model/use-timeline-address";
 import { LegendEntry } from "../legend-entry";
 
-type TimelineShellProps = Pick<
+interface TimelineShellProps extends Pick<
   ComponentProps<typeof ProjectShell>,
   | "projects"
   | "currentProject"
@@ -13,13 +13,30 @@ type TimelineShellProps = Pick<
   | "detail"
   | "children"
   | "onListRetry"
->;
+> {
+  /** [작업]이 이어받을 날이다. 아직 모르면 없다. */
+  day: string | undefined;
+}
 
 export const TimelineShell = ({
   currentProject,
+  day,
   ...shell
 }: TimelineShellProps) => {
-  const { missing, hrefOf, openProject, dismissMissing } = useTimelineAddress();
+  const {
+    missing,
+    hrefOf,
+    worksHrefOf,
+    openProject,
+    openWorks,
+    dismissMissing,
+  } = useTimelineAddress();
+
+  const openTab = (tab: string) => {
+    if (currentProject === null) return;
+    if (tab === "works") openWorks(currentProject, day);
+    else openProject(currentProject);
+  };
 
   return (
     <ProjectShell
@@ -28,20 +45,16 @@ export const TimelineShell = ({
       tabs={
         currentProject === null
           ? []
-          : [
-              {
-                key: "timeline",
-                name: "타임라인",
-                href: hrefOf(currentProject),
-                isCurrent: true,
-              },
-            ]
+          : screenTabs("timeline", {
+              timeline: hrefOf(currentProject),
+              works: worksHrefOf(currentProject, day),
+            })
       }
       missing={missing}
       keyGuide={KEY_GUIDE}
       hrefOf={hrefOf}
       onProjectOpen={openProject}
-      onTabOpen={() => currentProject !== null && openProject(currentProject)}
+      onTabOpen={openTab}
       onMissingClose={dismissMissing}
     />
   );

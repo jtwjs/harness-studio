@@ -55,6 +55,7 @@ export const OpenedProject = ({
     <TimelineShell
       projects={projects}
       currentProject={project.key}
+      day={day}
       detail={
         selected
           ? {

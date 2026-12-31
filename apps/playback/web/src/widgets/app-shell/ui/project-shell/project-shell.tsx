@@ -37,6 +37,8 @@ interface ProjectShellProps {
   /** 연 프로젝트가 없을 때의 화면 이름이다. */
   title?: string;
   tabs: ScreenTab[];
+  /** 머리 띠의 오른쪽 자리다. */
+  headSlot?: ReactNode;
   /** 기록에서 찾지 못해 주소에서 뺀 값이다. */
   missing: MissingValue[];
   keyGuide: KeyGuideContent;
@@ -55,6 +57,7 @@ export const ProjectShell = ({
   currentProject,
   title,
   tabs,
+  headSlot,
   missing,
   keyGuide,
   detail,
@@ -184,6 +187,7 @@ export const ProjectShell = ({
         currentProject={currentProject}
         title={title}
         tabs={tabs}
+        headSlot={headSlot}
         notice={
           notices.length > 0 && <NoticeBand ref={bandRef} notices={notices} />
         }
@@ -209,7 +213,7 @@ export const ProjectShell = ({
 interface KeyGuideContent {
   keys: { name: string; keys: string[] }[];
   /** 그 화면의 그림을 읽는 법이다. */
-  legend: ReactNode;
+  legend?: ReactNode;
 }
 
 interface KeyGuideProps extends KeyGuideContent {
@@ -236,9 +240,11 @@ const KeyGuide = ({ keys, legend, open, onOpenChange }: KeyGuideProps) => (
         </li>
       ))}
     </ul>
-    <section className="flex flex-col gap-2 border-t border-line pt-3">
-      <h3 className="text-heading text-ink">그림을 읽는 법</h3>
-      {legend}
-    </section>
+    {legend && (
+      <section className="flex flex-col gap-2 border-t border-line pt-3">
+        <h3 className="text-heading text-ink">그림을 읽는 법</h3>
+        {legend}
+      </section>
+    )}
   </Dialog>
 );

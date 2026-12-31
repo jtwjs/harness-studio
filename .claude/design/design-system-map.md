@@ -63,6 +63,9 @@
 | `DeviceCounts`(위의 줄의 장치 표시와 수) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/device-counts/` |
 | `BoardLegend` · `LegendEntry`(그림을 읽는 법) | `Parts-light` · `Parts-dark` | `pages/timeline/ui/board-legend/` · `pages/timeline/ui/legend-entry/` |
 | `DaySeam`(이어짐 칸) | `Parts-light` · `Parts-dark` | `pages/timeline/ui/day-seam/` |
+| `PeriodPicker`(화면 머리의 기간) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/works/ui/period-picker/` |
+| `WorksFrame`([작업]의 본문 자리와 뼈대) | `Day-screen` | `pages/works/ui/works-frame/` |
+| `RefetchNote`(받는 중 · 마지막으로 받은 때) | `Line-screen` · `Day-screen` | `widgets/app-shell/ui/refetch-note/` |
 
 ### 새 부품
 
@@ -70,7 +73,6 @@
 
 | 부품 | 코드 이름 | 캔버스 보드 | 상태 |
 | --- | --- | --- | --- |
-| 화면 머리의 기간 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 작은 탭 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 종류 고르기 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 시간 막대 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음. `TrendBars`를 대신한다 |

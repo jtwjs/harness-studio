@@ -11,6 +11,7 @@
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as PProjectTimelineRouteImport } from './routes/p.$project.timeline'
+import { Route as PProjectWorksRouteImport } from './routes/p.$project.works'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -22,31 +23,40 @@ const PProjectTimelineRoute = PProjectTimelineRouteImport.update({
   path: '/p/$project/timeline',
   getParentRoute: () => rootRouteImport,
 } as any)
+const PProjectWorksRoute = PProjectWorksRouteImport.update({
+  id: '/p/$project/works',
+  path: '/p/$project/works',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/p/$project/timeline': typeof PProjectTimelineRoute
+  '/p/$project/works': typeof PProjectWorksRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/p/$project/timeline': typeof PProjectTimelineRoute
+  '/p/$project/works': typeof PProjectWorksRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/p/$project/timeline': typeof PProjectTimelineRoute
+  '/p/$project/works': typeof PProjectWorksRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/p/$project/timeline'
+  fullPaths: '/' | '/p/$project/timeline' | '/p/$project/works'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/p/$project/timeline'
-  id: '__root__' | '/' | '/p/$project/timeline'
+  to: '/' | '/p/$project/timeline' | '/p/$project/works'
+  id: '__root__' | '/' | '/p/$project/timeline' | '/p/$project/works'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   PProjectTimelineRoute: typeof PProjectTimelineRoute
+  PProjectWorksRoute: typeof PProjectWorksRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -65,12 +75,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof PProjectTimelineRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/p/$project/works': {
+      id: '/p/$project/works'
+      path: '/p/$project/works'
+      fullPath: '/p/$project/works'
+      preLoaderRoute: typeof PProjectWorksRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   PProjectTimelineRoute: PProjectTimelineRoute,
+  PProjectWorksRoute: PProjectWorksRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)
