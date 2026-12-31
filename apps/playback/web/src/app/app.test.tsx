@@ -2082,6 +2082,44 @@ describe("고른 행동의 상세", () => {
       });
     });
 
+    context("막힘 둘을 다시 시도했고 한쪽 답이 늦는 경우", () => {
+      it.each([
+        ["앞 막힘", firstSource, againSource, "sample save filter.ts"],
+        ["뒤 막힘", againSource, firstSource, "sample save --all"],
+      ])(
+        "%s의 답이 늦어도 먼저 온 다른 막힘의 원문을 보인다",
+        async (_, lateSource, soonSource, soonText) => {
+          const answer = Promise.withResolvers<void>();
+          server.use(
+            ruleHandlers.failedSource(lateSource.call),
+            ruleHandlers.failedSource(soonSource.call),
+            ruleHandlers.silentSource(lateSource.call),
+            ruleHandlers.heldSource(answer.promise, soonSource),
+          );
+          const detail = await openDetail("list-09");
+          const chain = within(detail).getByRole("list", {
+            name: "막힘의 이어짐",
+          });
+          await waitFor(() => {
+            expect(
+              within(chain).getAllByRole("button", { name: "다시 시도" }),
+            ).toHaveLength(2);
+          });
+          for (const retry of within(chain).getAllByRole("button", {
+            name: "다시 시도",
+          })) {
+            await userEvent.click(retry);
+          }
+          answer.resolve();
+
+          expect(await within(chain).findByText(soonText)).toBeDefined();
+          expect(
+            within(chain).getAllByRole("button", { name: "받는 중" }),
+          ).toHaveLength(1);
+        },
+      );
+    });
+
     // React는 기다리는 경계 둘의 차례가 겹치면 서로를 끝없이 깨운다. 앞 답이 막 온 때 늘 겹친다.
     context("앞 막힘의 답이 막 온 때 다시 시도한 경우", () => {
       it("그리기를 되풀이하지 않고 원문을 보인다", async () => {

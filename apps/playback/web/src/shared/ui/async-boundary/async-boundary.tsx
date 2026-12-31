@@ -23,7 +23,10 @@ interface AsyncBoundaryProps {
     isRetrying: boolean;
   }) => ReactNode;
   children: ReactNode;
-  /** 다시 시도할 때 같이 바꿀 상태가 경계 밖에 있으면 여기서 바꾼다. */
+  /**
+   * 다시 시도할 때 같이 바꿀 상태가 경계 밖에 있으면 여기서 바꾼다.
+   * 경계 둘이 같은 상태를 바꾸지 않는다. React가 둘을 묶어 그려, 먼저 온 답도 늦은 답을 기다린다.
+   */
   onRetry?: () => void;
 }
 

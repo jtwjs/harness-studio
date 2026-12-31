@@ -19,7 +19,7 @@ import { Skeleton } from "@/shared/ui/skeleton";
 
 import { actionTitle } from "../../model/action-words";
 import {
-  blockedBefore,
+  blockedBeforeEnd,
   chainOf,
   type ChainStep,
   isSameHookAgain,
@@ -65,8 +65,9 @@ export const BlockChain = ({
   blockedAction,
   onSelect,
 }: BlockChainProps) => {
-  const [retriedCalls, setRetriedCalls] = useState<string[]>([]);
+  const [endRetries, setEndRetries] = useState(0);
   const { steps, later } = chainOf(day, blockedAction.call);
+  const readByEnd = blockedBeforeEnd(steps);
   const { nth, total, previous, next } = placeInWork(
     day.actions,
     blockedAction,
@@ -114,10 +115,10 @@ export const BlockChain = ({
           >
             <StepBody
               step={step}
-              steps={steps}
               opened={blockedAction}
-              retriedCalls={retriedCalls}
-              onRetry={(call) => setRetriedCalls((calls) => [...calls, call])}
+              readByEnd={readByEnd}
+              endRetries={endRetries}
+              onEndRetry={() => setEndRetries((count) => count + 1)}
             />
           </StepLine>
         ))}
@@ -187,39 +188,39 @@ const StepLine = ({
 
 const StepBody = ({
   step,
-  steps,
   opened,
-  retriedCalls,
-  onRetry,
+  readByEnd,
+  endRetries,
+  onEndRetry,
 }: {
   step: ChainStep;
-  steps: ChainStep[];
   opened: DayAction;
-  /** 다시 시도한 막힘의 부른 번호다. 다시 시도할 때마다 하나씩 는다. */
-  retriedCalls: string[];
-  onRetry: (call: string) => void;
+  /** 끝 행동이 그 답을 읽는 막힘이다. */
+  readByEnd: DayAction | undefined;
+  /** `readByEnd`를 다시 시도한 횟수다. */
+  endRetries: number;
+  onEndRetry: () => void;
 }) => {
   if (step.kind === "instruction") return null;
 
   const { action } = step;
   if (isBlockedStep(step)) {
     return (
-      <SourceBoundary onRetry={() => onRetry(action.call)}>
+      <SourceBoundary onRetry={action === readByEnd ? onEndRetry : undefined}>
         <BlockedBody action={action} isOpened={action === opened} />
       </SourceBoundary>
     );
   }
 
-  const before = blockedBefore(steps, action);
-  if (!before) return null;
+  if (!readByEnd) return null;
 
   return (
     <AsyncBoundary
-      key={retriedCalls.filter((call) => call === before.call).length}
+      key={endRetries}
       pendingFallback={<Skeleton width={200} />}
       rejectedFallback={() => <OneLine text={actionTitle(action)} />}
     >
-      <EndBody action={action} blockedCall={before.call} />
+      <EndBody action={action} blockedCall={readByEnd.call} />
     </AsyncBoundary>
   );
 };
