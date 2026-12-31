@@ -7,7 +7,7 @@ import { cn } from "@/shared/lib/cn";
 import { formatCount } from "@/shared/lib/format-count";
 import { NoValue } from "@/shared/ui/no-value";
 
-import { countColumns } from "../../model/hook-columns";
+import { countColumns, DRIFTED_WIDTH } from "../../model/hook-columns";
 import { projectWords } from "../../model/hook-groups";
 import type { HookScale } from "../../model/hook-scale";
 import { CountValue } from "../count-value";
@@ -55,7 +55,10 @@ export const BlockedHookCells = ({
 
   return (
     <>
-      <div role="cell" className="flex w-18 shrink-0 items-center wide:w-22">
+      <div
+        role="cell"
+        className={cn("flex shrink-0 items-center", DRIFTED_WIDTH)}
+      >
         {row.drifted && <DriftedValue drifted={row.drifted} />}
       </div>
       {isNamed ? (

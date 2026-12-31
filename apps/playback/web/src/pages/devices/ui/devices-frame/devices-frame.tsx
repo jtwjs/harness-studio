@@ -30,7 +30,7 @@ export const DevicesFrame = ({ loading, children }: DevicesFrameProps) => {
     >
       {loading ? (
         <>
-          <BlockSummary days={loading.days} received={null} />
+          <BlockSummary {...loading} received={null} />
           <HookTableSkeleton hasProjects={loading.hasProjects} />
         </>
       ) : (

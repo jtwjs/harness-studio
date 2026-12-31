@@ -2,7 +2,11 @@ import { cn } from "@/shared/lib/cn";
 import { useIsWideWindow } from "@/shared/model/wide-window";
 import { Skeleton } from "@/shared/ui/skeleton";
 
-import { countColumns } from "../../model/hook-columns";
+import {
+  countColumns,
+  DRIFTED_WIDTH,
+  NAME_WIDTH,
+} from "../../model/hook-columns";
 
 const ROWS = [128, 96, 112, 88];
 
@@ -20,7 +24,7 @@ export const HookTableSkeleton = ({
   return (
     <div className="shrink-0 overflow-hidden rounded-lg border border-line bg-surface">
       <div className="flex h-9 items-center px-4 text-label font-medium whitespace-nowrap">
-        <span className="w-40 shrink-0 text-heading text-ink">
+        <span className={cn("shrink-0 text-heading text-ink", NAME_WIDTH)}>
           어긋난 작업 있음
         </span>
         <span className="flex-1">어긋난 작업</span>
@@ -38,10 +42,10 @@ export const HookTableSkeleton = ({
           key={nameWidth}
           className="flex h-12 items-center border-t border-line px-4"
         >
-          <span className="w-40 shrink-0">
+          <span className={cn("shrink-0", NAME_WIDTH)}>
             <Skeleton width={nameWidth} />
           </span>
-          <span className="w-18 shrink-0 wide:w-22">
+          <span className={cn("shrink-0", DRIFTED_WIDTH)}>
             <Skeleton width={40} />
           </span>
           <span className="h-2 min-w-0 flex-1 rounded-xs bg-line" />

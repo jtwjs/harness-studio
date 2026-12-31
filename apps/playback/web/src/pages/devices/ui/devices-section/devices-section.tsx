@@ -45,6 +45,7 @@ export const DevicesSection = ({
   );
   const { data: status } = useQuery(ruleQueries.status());
   const { rows } = query.data;
+  const hasProjects = hasProjectColumn(project, search);
   const note = useRefetchNote({ query, isRefreshing });
   const isHookMissing =
     search.hook !== undefined &&
@@ -60,13 +61,17 @@ export const DevicesSection = ({
           replace
         />
       )}
-      <BlockSummary days={days} received={{ day, list: query.data }} />
+      <BlockSummary
+        days={days}
+        hasProjects={hasProjects}
+        received={{ day, list: query.data }}
+      />
       <HookTable
         list={query.data}
         days={days}
         day={day}
         projects={projects}
-        hasProjects={hasProjectColumn(project, search)}
+        hasProjects={hasProjects}
         order={hookOrder(search)}
         selectedHook={search.hook}
         onHookPick={onHookPick}

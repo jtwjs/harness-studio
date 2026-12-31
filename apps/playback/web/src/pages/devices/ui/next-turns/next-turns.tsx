@@ -1,6 +1,7 @@
 import { NO_COUNT_WORDS } from "@/entities/day";
 import { NEXT_WORDS } from "@/entities/rule";
 import type { Count, NextCounts } from "@/shared/api";
+import { cn } from "@/shared/lib/cn";
 import { formatCount } from "@/shared/lib/format-count";
 import { Skeleton } from "@/shared/ui/skeleton";
 
@@ -16,13 +17,17 @@ interface NextTurnsProps {
     /** 프로젝트를 몰라 뺀 막음의 수다. */
     noProjectBlocks: number;
   } | null;
+  className?: string;
 }
 
-export const NextTurns = ({ received }: NextTurnsProps) => (
+export const NextTurns = ({ received, className }: NextTurnsProps) => (
   <div
     role="group"
     aria-label={TITLE}
-    className="flex min-w-0 grow flex-col gap-1 text-label wide:basis-70"
+    className={cn(
+      "flex min-w-0 shrink-0 flex-col gap-1 text-label wide:pl-6",
+      className,
+    )}
   >
     <p className="flex min-h-5 flex-wrap items-center gap-x-3">
       <span className="font-medium">{TITLE}</span>

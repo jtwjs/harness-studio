@@ -8,6 +8,14 @@ type CountColumn = {
   width: string;
 };
 
+/** 실제 훅의 이름은 스무 글자까지 있다. */
+export const NAME_WIDTH = "w-40 wide:w-48";
+export const DRIFTED_WIDTH = "w-18 wide:w-20";
+
+/** 그래프 앞의 폭이고 위의 두 칸을 더한 것이다. 위 카드의 그래프도 이 폭으로 표의 그래프와 시작을 맞춘다. */
+export const WIDE_LEAD_WIDTH = "wide:w-68";
+export const LEAD_WIDTH = `w-58 ${WIDE_LEAD_WIDTH}`;
+
 const BLOCKED_COLUMN: CountColumn = {
   key: "blocked",
   word: "막음",
@@ -30,7 +38,7 @@ const COUNT_COLUMNS: CountColumn[] = [
 export const countColumns = (isNarrow: boolean): CountColumn[] =>
   isNarrow ? [BLOCKED_COLUMN] : COUNT_COLUMNS;
 
-/** 그래프 뒤의 칸을 모두 더한 폭이다. */
+/** 그래프 뒤의 칸을 모두 더한 폭이다. 위 카드의 그래프도 이 폭으로 표의 그래프와 끝을 맞춘다. */
 export const tailWidth = ({
   isNarrow,
   hasProjects,

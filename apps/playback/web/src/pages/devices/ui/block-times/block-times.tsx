@@ -35,7 +35,7 @@ export const BlockTimes = ({
   slotMinutes,
   received,
 }: BlockTimesProps) => (
-  <div className="flex min-w-0 grow flex-col gap-2 wide:basis-126">
+  <div className="flex min-w-0 flex-col gap-2 wide:flex-1">
     <p className="flex h-5 items-center gap-3 text-label">
       <span className="font-medium">{TITLE}</span>
       <span className="text-ink-mute">{SLOT_WORDS[slotMinutes]}</span>

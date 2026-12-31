@@ -41,12 +41,8 @@ export const quietGroupWords = (quiet: RuleRow[]) => {
   ];
 
   return {
-    count: [
-      formatCount(recorded.length),
-      ...(unrecorded > 0
-        ? [`${NO_COUNT_WORDS["no-record"]} ${formatCount(unrecorded)}`]
-        : []),
-    ].join(" · "),
+    recorded: recorded.length,
+    unrecorded,
     spans: spans
       .filter(({ count }) => unrecorded === 0 || count > 0)
       .map(({ word, count }) => `${word} ${formatCount(count)}`)

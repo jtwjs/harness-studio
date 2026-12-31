@@ -1,7 +1,11 @@
 import type { SortOrder } from "@/entities/rule";
 import { cn } from "@/shared/lib/cn";
 
-import { countColumns } from "../../model/hook-columns";
+import {
+  countColumns,
+  DRIFTED_WIDTH,
+  NAME_WIDTH,
+} from "../../model/hook-columns";
 import { GroupName } from "../group-name";
 import { SortHead } from "../sort-head";
 
@@ -23,13 +27,13 @@ export const BlockedHead = ({
   onSort,
 }: BlockedHeadProps) => (
   <div role="row" className="flex h-9 shrink-0 items-center px-4">
-    <GroupName count={count} className="w-40 shrink-0">
+    <GroupName count={count} className={cn("shrink-0", NAME_WIDTH)}>
       어긋난 작업 있음
     </GroupName>
     <SortHead
       column="drifted"
       order={order}
-      className="w-18 wide:w-22"
+      className={DRIFTED_WIDTH}
       onSort={onSort}
     >
       어긋난 작업

@@ -9,6 +9,8 @@ interface HookRowProps {
   /** 주소에서 이 줄을 가리키는 값이다. */
   hook: string;
   name: string;
+  /** 기록에 있는 훅의 이름이다. 아니면 여러 훅을 모은 줄의 이름이다. */
+  isNamed: boolean;
   /** 이름의 아랫줄이다. */
   note?: string;
   isSelected: boolean;
@@ -23,6 +25,7 @@ interface HookRowProps {
 export const HookRow = ({
   hook,
   name,
+  isNamed,
   note,
   isSelected,
   nameWidth,
@@ -51,7 +54,7 @@ export const HookRow = ({
           : "hover:bg-surface-raised",
       )}
     >
-      <div className={cn("flex shrink-0 flex-col pr-2", nameWidth)}>
+      <div className={cn("flex shrink-0 flex-col pr-1", nameWidth)}>
         <div role="rowheader" className="flex min-w-0">
           <button
             id={hookRowId(hook)}
@@ -59,10 +62,14 @@ export const HookRow = ({
             title={name}
             onClick={onPick}
             onKeyDown={handleKeyDown}
-            className="flex min-w-0 cursor-pointer scroll-my-4 items-center gap-1 font-mono text-value font-semibold text-ink outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent-ink"
+            className="flex min-w-0 cursor-pointer scroll-my-4 items-center gap-1 text-heading text-ink outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent-ink"
           >
             <span
-              className={cn("truncate", !isSelected && "group-hover:underline")}
+              className={cn(
+                "truncate",
+                isNamed && "font-mono",
+                !isSelected && "group-hover:underline",
+              )}
             >
               {name}
             </span>

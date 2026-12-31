@@ -9,7 +9,7 @@ import { useIsWideWindow } from "@/shared/model/wide-window";
 import type { Project } from "@/widgets/app-shell";
 
 import { slotMinutesOf } from "../../model/block-bars";
-import { tailWidth } from "../../model/hook-columns";
+import { LEAD_WIDTH, NAME_WIDTH, tailWidth } from "../../model/hook-columns";
 import { hasNeverRun, hookGroups, quietWords } from "../../model/hook-groups";
 import { hookKeyOf } from "../../model/hook-key";
 import { hookRowMover, type RowStep } from "../../model/hook-row-mover";
@@ -26,8 +26,6 @@ const ROW_Y = 48;
 const BORDERS_Y = 2;
 /** 창이 낮아도 이만큼의 줄은 보인다. 그보다 낮으면 화면이 구른다. */
 const LEAST_ROWS = 4;
-/** 이름과 어긋난 작업의 칸을 더한 폭이다. */
-const QUIET_NAME_WIDTH = "w-58 wide:w-62";
 const NEVER_RUN = "아예 돌지 않았다";
 
 const scrollToSelected = (scroller: HTMLElement | null) => {
@@ -98,6 +96,7 @@ export const HookTable = ({
     return {
       hook,
       name: nameOf(row),
+      isNamed: row.kind === "hook",
       isSelected: hook === selectedHook,
       onPick: () => onHookPick(hook),
       onMove: (step: RowStep) => moveRow(hook, step),
@@ -107,7 +106,7 @@ export const HookTable = ({
     <HookRow
       key={`${row.kind} ${row.id}`}
       {...rowPropsOf(row)}
-      nameWidth="w-40"
+      nameWidth={NAME_WIDTH}
     >
       <BlockedHookCells
         row={row}
@@ -127,7 +126,7 @@ export const HookTable = ({
         key={row.id}
         {...rowPropsOf(row)}
         note={isNarrow ? facts.join(" · ") : undefined}
-        nameWidth={QUIET_NAME_WIDTH}
+        nameWidth={LEAD_WIDTH}
       >
         <QuietHookCells
           row={row}
@@ -172,7 +171,7 @@ export const HookTable = ({
         />
       )}
       <div aria-hidden className="flex shrink-0 px-4">
-        <div className={cn("shrink-0", QUIET_NAME_WIDTH)} />
+        <div className={cn("shrink-0", LEAD_WIDTH)} />
         <div ref={measure} className="min-w-0 flex-1" />
         <div className={cn("shrink-0", tail)} />
       </div>

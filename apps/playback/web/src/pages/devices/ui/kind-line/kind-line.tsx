@@ -1,7 +1,10 @@
 import { DEVICE_WORDS, DeviceMark, NO_COUNT_WORDS } from "@/entities/day";
 import type { Count } from "@/shared/api";
+import { cn } from "@/shared/lib/cn";
 import { formatCount } from "@/shared/lib/format-count";
 import { Skeleton } from "@/shared/ui/skeleton";
+
+import { WIDE_LEAD_WIDTH } from "../../model/hook-columns";
 
 interface KindLineProps {
   /** 받는 중이면 `null`이다. */
@@ -9,7 +12,12 @@ interface KindLineProps {
 }
 
 export const KindLine = ({ blocks }: KindLineProps) => (
-  <div className="flex shrink-0 flex-wrap items-center gap-x-4 wide:w-62 wide:flex-col wide:items-start">
+  <div
+    className={cn(
+      "flex shrink-0 flex-wrap items-center gap-x-4 wide:flex-col wide:items-start wide:pr-6",
+      WIDE_LEAD_WIDTH,
+    )}
+  >
     <p className="flex h-7 items-center gap-2 text-body font-semibold text-ink">
       <DeviceMark device="hook" />
       <span>{DEVICE_WORDS.hook}</span>

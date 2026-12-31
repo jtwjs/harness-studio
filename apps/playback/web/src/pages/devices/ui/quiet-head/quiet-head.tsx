@@ -1,8 +1,10 @@
 import { ChevronRight } from "lucide-react";
 
+import { NO_COUNT_WORDS } from "@/entities/day";
 import type { SortOrder } from "@/entities/rule";
 import type { RuleRow } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
+import { formatCount } from "@/shared/lib/format-count";
 
 import { RAN_COLUMN } from "../../model/hook-columns";
 import { quietGroupWords } from "../../model/hook-groups";
@@ -25,7 +27,7 @@ export const QuietHead = ({
   onToggle,
   onSort,
 }: QuietHeadProps) => {
-  const { count, spans } = quietGroupWords(quiet);
+  const { recorded, unrecorded, spans } = quietGroupWords(quiet);
 
   return (
     <div
@@ -49,8 +51,14 @@ export const QuietHead = ({
           <span className="text-heading text-ink group-hover/fold:underline">
             막음 없음
           </span>
-          <span className="font-mono text-value-small text-ink-mute">
-            {count}
+          <span className="text-label text-ink-mute">
+            <span className="font-mono">{formatCount(recorded)}</span>
+            {unrecorded > 0 && (
+              <>
+                {` · ${NO_COUNT_WORDS["no-record"]} `}
+                <span className="font-mono">{formatCount(unrecorded)}</span>
+              </>
+            )}
           </span>
           {spans !== "" && (
             <span className="truncate text-label text-ink-mute">{spans}</span>
