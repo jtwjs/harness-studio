@@ -65,10 +65,11 @@
 | `DaySeam`(이어짐 칸) | `Parts-light` · `Parts-dark` | `pages/timeline/ui/day-seam/` |
 | `PeriodPicker`(화면 머리의 기간) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/works/ui/period-picker/` |
 | `WorksFrame`([작업]의 본문 자리와 뼈대) | `Day-screen` | `pages/works/ui/works-frame/` |
-| `PeriodChart` · `PeriodPlot`(막히거나 위반한 때) | `Day-screen` | `pages/works/ui/period-chart/` · `pages/works/ui/period-plot/` |
+| `PeriodChart` · `PeriodPlot`(막히거나 위반한 때 · 고른 막대의 기둥) | `Day-screen` | `pages/works/ui/period-chart/` · `pages/works/ui/period-plot/` |
 | `DeviceCount` · `DeviceMark`(장치의 색과 수 한 줄 · 색 표식) | `Day-screen` | `pages/works/ui/device-count/` · `pages/works/ui/device-mark/` |
 | `WorksTable`(하루의 `DayTable`과 여러 날의 `GroupTable`) | `Day-screen` | `pages/works/ui/works-table/` · `pages/works/ui/day-table/` · `pages/works/ui/group-table/` |
 | `WorkRow` · `BaseRow`(작업의 줄 · 기준 브랜치의 줄) | `Day-screen` | `pages/works/ui/work-row/` · `pages/works/ui/day-table/` |
+| `steady-scrollbar`(스크롤 막대) | `Parts-light` · `Parts-dark` | `app/styles/index.css`의 유틸리티 |
 | `BarStack` · `RowPlot`(쌓은 막대와 바닥선 · 줄의 그림) | `Day-screen` | `pages/works/ui/bar-stack/` · `pages/works/ui/row-plot/` |
 | `WorkDetail`([작업]의 상세) | `Day-screen` | `pages/works/ui/work-detail/` |
 | `RunLine` · `JudgedLine`(막힌 줄 · 규칙 판정의 줄) | `Day-screen` | `pages/works/ui/work-detail/` · `pages/works/ui/judged-line/` |
@@ -90,9 +91,6 @@
 | 프로젝트 카드 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 큰 수 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 먼저 볼 것의 줄 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
-| 작업의 줄 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
-| 스크롤 막대 | | `Parts-light` · `Parts-dark` | 아직 없음 |
-| 고른 막대의 기둥 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 횟수를 견주는 가로 막대 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 거미줄과 표 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 
