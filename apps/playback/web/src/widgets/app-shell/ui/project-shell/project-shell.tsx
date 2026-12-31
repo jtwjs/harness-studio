@@ -1,0 +1,253 @@
+import { useIsFetching, useQuery } from "@tanstack/react-query";
+import { X } from "lucide-react";
+import { type ComponentProps, type ReactNode, useState } from "react";
+
+import { dayQueries } from "@/entities/day";
+import { ruleQueries } from "@/entities/rule";
+import { useRetryNoteFocus } from "@/shared/model/retry-focus";
+import { Dialog } from "@/shared/ui/dialog";
+import { IconButton } from "@/shared/ui/icon-button";
+import { Kbd } from "@/shared/ui/kbd";
+import { LinkButton } from "@/shared/ui/link-button";
+import { NoticeBand } from "@/shared/ui/notice-band";
+
+import { useClosedNotice } from "../../model/closed-notice";
+import { failureReason } from "../../model/failure-reason";
+import { buildingWords, problemWords } from "../../model/index-words";
+import type { Project } from "../../model/latest-project";
+import type { MissingValue } from "../../model/missing-value";
+import { readFolders, unreadRuleLogWords } from "../../model/read-folders";
+import type { ScreenTab } from "../../model/shell-link";
+import { useNoticeFocus } from "../../model/use-notice-focus";
+import { AppShell } from "../app-shell";
+import { SessionPlaces } from "../session-places";
+
+const MISSING_WORDS = {
+  project: "프로젝트를",
+  work: "작업을",
+  action: "행동을",
+};
+
+const INDEX_POLL_MS = 2000;
+
+interface ProjectShellProps {
+  /** 아직 받지 못했으면 `null`이다. */
+  projects: Project[] | null;
+  currentProject: string | null;
+  /** 연 프로젝트가 없을 때의 화면 이름이다. */
+  title?: string;
+  tabs: ScreenTab[];
+  /** 머리 띠의 오른쪽 자리다. */
+  headSlot?: ReactNode;
+  /** 기록에서 찾지 못해 주소에서 뺀 값이다. */
+  missing: MissingValue[];
+  keyGuide: KeyGuideContent;
+  detail?: ComponentProps<typeof AppShell>["detail"];
+  children: ReactNode;
+  hrefOf: (project: string) => string;
+  onProjectOpen: (project: string) => void;
+  onTabOpen: (tab: string) => void;
+  onMissingClose: (value: MissingValue) => void;
+  /** 목록을 다시 받다 실패해 앞의 목록을 보이는 중일 때만 준다. */
+  onListRetry?: () => void;
+}
+
+export const ProjectShell = ({
+  projects,
+  currentProject,
+  title,
+  tabs,
+  headSlot,
+  missing,
+  keyGuide,
+  detail,
+  children,
+  hrefOf,
+  onProjectOpen,
+  onTabOpen,
+  onMissingClose,
+  onListRetry,
+}: ProjectShellProps) => {
+  const [isGuideOpen, setIsGuideOpen] = useState(false);
+  const status = useQuery({
+    ...ruleQueries.status(),
+    refetchInterval: ({ state }) =>
+      state.data?.index.state === "building" && INDEX_POLL_MS,
+  });
+  const { isProblemClosed, onProblemClose } = useClosedNotice();
+  const problem =
+    status.data && !isProblemClosed && problemWords(status.data.index);
+  const { bandRef, mainRef, focusLeft, expectClose } = useNoticeFocus(
+    [...missing, ...(problem ? ["index-problem"] : [])].join(" "),
+  );
+  const isListFetching =
+    useIsFetching({ queryKey: dayQueries.projects().queryKey }) > 0;
+  const { retryRef: listRetryRef, expectRetry: expectListRetry } =
+    useRetryNoteFocus({
+      isFetching: isListFetching,
+      onReceivedFocus: focusLeft,
+    });
+  const { retryRef: folderRetryRef, expectRetry: expectFolderRetry } =
+    useRetryNoteFocus({
+      isFetching: status.isFetching,
+      onReceivedFocus: focusLeft,
+    });
+  const unreadRuleLog =
+    status.data && currentProject !== null && unreadRuleLogWords(status.data);
+  const building = status.data && buildingWords(status.data.index);
+
+  const failedFolders = status.isError ? undefined : null;
+  const folders = status.data ? readFolders(status.data) : failedFolders;
+
+  const closeMissing = (value: MissingValue) => {
+    expectClose();
+    onMissingClose(value);
+  };
+  const closeProblem = () => {
+    expectClose();
+    onProblemClose();
+  };
+  const retryList = () => {
+    expectListRetry();
+    onListRetry?.();
+  };
+  const retryFolders = () => {
+    expectFolderRetry();
+    void status.refetch();
+  };
+  const notices = [
+    ...missing.map((value) => ({
+      id: value,
+      text: `주소의 ${MISSING_WORDS[value]} 기록에서 찾지 못했다`,
+      action: (
+        <IconButton label="알림 닫기" onClick={() => closeMissing(value)}>
+          <X />
+        </IconButton>
+      ),
+    })),
+    ...(onListRetry
+      ? [
+          {
+            id: "stale",
+            text: "프로젝트 목록을 다시 받지 못했다. 앞의 목록이다",
+            action: (
+              <LinkButton ref={listRetryRef} onClick={retryList}>
+                다시 시도
+              </LinkButton>
+            ),
+          },
+        ]
+      : []),
+    ...(status.isError && currentProject !== null
+      ? [
+          {
+            id: "folders",
+            text: `읽은 폴더를 받지 못했다. ${failureReason(status.error)}`,
+            action: (
+              <LinkButton ref={folderRetryRef} onClick={retryFolders}>
+                다시 시도
+              </LinkButton>
+            ),
+          },
+        ]
+      : []),
+    ...(unreadRuleLog ? [{ id: "rule-log", text: unreadRuleLog }] : []),
+    ...(building
+      ? [
+          {
+            id: "index-building",
+            // 화면 낭독기가 수가 바뀔 때마다 다시 읽지 않게 한다.
+            text: <span aria-live="off">{building}</span>,
+          },
+        ]
+      : []),
+    ...(problem
+      ? [
+          {
+            id: "index-problem",
+            text: problem,
+            action: (
+              <IconButton label="알림 닫기" onClick={closeProblem}>
+                <X />
+              </IconButton>
+            ),
+          },
+        ]
+      : []),
+  ];
+
+  return (
+    <>
+      <AppShell
+        projects={
+          projects?.map(({ key, name, short }) => ({
+            key,
+            name,
+            short,
+            href: hrefOf(key),
+          })) ?? null
+        }
+        currentProject={currentProject}
+        title={title}
+        tabs={tabs}
+        headSlot={headSlot}
+        notice={
+          notices.length > 0 && <NoticeBand ref={bandRef} notices={notices} />
+        }
+        mainRef={mainRef}
+        folders={folders}
+        folderSlot={projects && <SessionPlaces projects={projects} />}
+        detail={detail}
+        onProjectOpen={onProjectOpen}
+        onTabOpen={onTabOpen}
+        onKeyGuideOpen={() => setIsGuideOpen(true)}
+      >
+        {children}
+      </AppShell>
+      <KeyGuide
+        {...keyGuide}
+        open={isGuideOpen}
+        onOpenChange={setIsGuideOpen}
+      />
+    </>
+  );
+};
+
+interface KeyGuideContent {
+  keys: { name: string; keys: string[] }[];
+  /** 그 화면의 그림을 읽는 법이다. */
+  legend?: ReactNode;
+}
+
+interface KeyGuideProps extends KeyGuideContent {
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+}
+
+const KeyGuide = ({ keys, legend, open, onOpenChange }: KeyGuideProps) => (
+  <Dialog
+    title="키 조작"
+    closeLabel="안내 닫기"
+    open={open}
+    onOpenChange={onOpenChange}
+  >
+    <ul className="flex flex-col gap-2 text-body">
+      {keys.map(({ name, keys: caps }) => (
+        <li key={name} className="flex items-center justify-between">
+          {name}
+          <span className="flex gap-1">
+            {caps.map((key) => (
+              <Kbd key={key}>{key}</Kbd>
+            ))}
+          </span>
+        </li>
+      ))}
+    </ul>
+    {legend && (
+      <section className="flex flex-col gap-2 border-t border-line pt-3">
+        <h3 className="text-heading text-ink">그림을 읽는 법</h3>
+        {legend}
+      </section>
+    )}
+  </Dialog>
+);

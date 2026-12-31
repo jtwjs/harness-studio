@@ -1,22 +1,16 @@
 import type { ActivityResponse, Count } from "../contract.ts";
 import type { HookLine } from "../sources/hook-log.ts";
 import type { Deny } from "../sources/rule-log.ts";
-import { createBlockersOf, dayRangeOf } from "./day.ts";
 import { dayKey, daysUntil } from "./hook-rows.ts";
-import { NO_RECORD } from "./rows.ts";
+import { createBlockersOf, dayRangeOf } from "./range-records.ts";
+import { firstBlockMsOf, firstMsOf, NO_RECORD } from "./rows.ts";
 
 type CallTime = { call: string; atMs: number };
 
 const COUNTING: Count = { none: "counting" };
 
-const firstDayOf = (times: { atMs: number }[]) =>
-  times.length === 0
-    ? null
-    : dayKey(
-        new Date(
-          times.reduce((first, { atMs }) => Math.min(first, atMs), Infinity),
-        ),
-      );
+const dayOfMs = (ms: number | null) =>
+  ms === null ? null : dayKey(new Date(ms));
 
 export const buildActivity = ({
   project,
@@ -50,15 +44,14 @@ export const buildActivity = ({
 
   const blockersOf = createBlockersOf(denies, hookLines);
   const callsByDay = Map.groupBy(calls, ({ atMs }) => dayKey(new Date(atMs)));
-  const firstRecorded =
-    firstCallMs === null ? null : dayKey(new Date(firstCallMs));
-  const firstDenied = firstDayOf(denies);
+  const firstRecorded = dayOfMs(firstCallMs);
+  const firstBlocked = dayOfMs(firstBlockMsOf(denies, hookLines));
   const countOf = (day: string, first: string | null, value: number): Count =>
     first === null || day < first ? NO_RECORD : { value };
 
   return {
     project,
-    firstDay: firstDayOf(calls),
+    firstDay: dayOfMs(firstMsOf(calls)),
     days: days.map((day) => {
       const own = callsByDay.get(day) ?? [];
       const blocks = own.flatMap(({ call }) => blockersOf(call));
@@ -66,7 +59,7 @@ export const buildActivity = ({
       return {
         day,
         actions: countOf(day, firstRecorded, own.length),
-        blocks: countOf(day, firstDenied, blocks.length),
+        blocks: countOf(day, firstBlocked, blocks.length),
       };
     }),
   };

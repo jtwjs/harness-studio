@@ -5,8 +5,8 @@ import { cn } from "@/shared/lib/cn";
 const LAYOUT = {
   page: {
     Title: "h2",
-    frame: "px-6 py-8",
-    box: "mx-auto max-w-110 gap-2 text-body",
+    frame: "flex justify-center px-6 py-8",
+    box: "w-full max-w-110 gap-2 text-body",
     title: "text-heading",
   },
   panel: {

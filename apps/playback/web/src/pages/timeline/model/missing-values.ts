@@ -1,10 +1,8 @@
 import type { DayResponse } from "@/shared/api";
+import type { MissingValue } from "@/widgets/app-shell";
 
 import { ALL_WORKS } from "../config/timeline.ts";
 import type { TimelineSearch } from "./timeline-search";
-
-/** 주소에 있었지만 기록에 없는 값이다. */
-export type MissingValue = "project" | "work" | "action";
 
 export const missingValues = (
   { works, actions }: DayResponse,

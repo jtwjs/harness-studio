@@ -9,6 +9,8 @@ import type {
   ChangeEvent,
   DayResponse,
   FolderKey,
+  PeriodDays,
+  PeriodResponse,
   ProjectsResponse,
   RuleDetailResponse,
   RulesResponse,
@@ -71,6 +73,7 @@ type Body =
   | ProjectsResponse
   | SessionPlacesResponse
   | DayResponse
+  | PeriodResponse
   | ActivityResponse
   | WorkStagesResponse
   | ApiError;
@@ -81,6 +84,7 @@ type Unmeasured =
   | Omit<ProjectsResponse, "measured">
   | Omit<SessionPlacesResponse, "measured">
   | Omit<DayResponse, "measured">
+  | Omit<PeriodResponse, "measured">
   | Omit<ActivityResponse, "measured">
   | Omit<WorkStagesResponse, "measured">;
 
@@ -259,6 +263,27 @@ const answerActivity = async (
       )
     : refuse("bad-request");
 
+const PERIOD_DAYS = new Map<string, PeriodDays>([
+  ["1", 1],
+  ["7", 7],
+  ["30", 30],
+]);
+
+const answerPeriod = async (
+  context: Context,
+  project: string,
+  daysText: string,
+  lastDay: string,
+) => {
+  const days = PERIOD_DAYS.get(daysText);
+
+  return days !== undefined && isDay(lastDay)
+    ? answerMeasured(context, (logs) =>
+        context.days.readPeriod(logs, project, days, lastDay),
+      )
+    : refuse("bad-request");
+};
+
 const answerWorkStages = (context: Context, project: string, work: string) =>
   answerMeasured(context, (logs) =>
     context.days.readWorkStages(logs, project, work),
@@ -339,6 +364,11 @@ const ROUTES: Route[] = [
     shape: "/api/projects/:project/activity/:day",
     path: /^\/api\/projects\/([^/]+)\/activity\/([^/]+)$/,
     answer: answerActivity,
+  },
+  {
+    shape: "/api/projects/:project/periods/:days/:lastDay",
+    path: /^\/api\/projects\/([^/]+)\/periods\/([^/]+)\/([^/]+)$/,
+    answer: answerPeriod,
   },
   {
     shape: "/api/projects/:project/works/:work/stages",

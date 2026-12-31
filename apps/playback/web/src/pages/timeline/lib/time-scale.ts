@@ -15,7 +15,6 @@ export type TimeScale = {
 interface TimeScaleOptions {
   spans: TimeSpan[];
   foldAfterMs: number;
-  /** 1분의 폭이다. */
   minuteX: number;
   /** 접은 틈 하나의 폭이다. `foldAfterMs`의 폭이 더 좁으면 그 폭으로 그린다. */
   foldX: number;

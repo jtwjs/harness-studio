@@ -1,10 +1,11 @@
 import { formatClock } from "@/entities/day";
+import { hookWord } from "@/entities/rule";
 
 import { MARK_PAIR_GAP_X } from "../config/mark-sizes.ts";
 import { AGAIN_WORD } from "../config/timeline.ts";
 import { type MarkGroup, placeMarks } from "../lib/block-marks.ts";
 import { linkMarks } from "../lib/link-path.ts";
-import { hookWord, markWords } from "./action-words";
+import { markWords } from "./action-words";
 import type { BoardAction } from "./day-board.ts";
 import type { BoardWindow } from "./board-window.ts";
 

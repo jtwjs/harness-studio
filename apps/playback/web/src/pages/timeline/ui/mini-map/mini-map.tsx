@@ -13,8 +13,7 @@ import { cn } from "@/shared/lib/cn";
 import { layMapWindow } from "../../lib/map-layout";
 import { type BoardFrame, visibleInDay } from "../../model/board-frame";
 
-/** 화살표 하나에 바닥의 폭을 이만큼 옮긴다. */
-const KEY_STEP = 1 / 4;
+const KEY_STEP_RATIO = 1 / 4;
 const KEY_DIRECTIONS: Partial<Record<string, number>> = {
   ArrowLeft: 1,
   ArrowRight: -1,
@@ -61,7 +60,7 @@ export const MiniMap = ({
 
     event.preventDefault();
     const { viewport, view, viewX } = frame;
-    onSettle(viewport.panBy(view, direction * viewX * KEY_STEP).centerMs);
+    onSettle(viewport.panBy(view, direction * viewX * KEY_STEP_RATIO).centerMs);
   };
 
   return (

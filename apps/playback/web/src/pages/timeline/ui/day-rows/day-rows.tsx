@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { cn } from "@/shared/lib/cn";
 import { SHELL_BLEED, SHELL_EDGE } from "@/widgets/app-shell";
 
+import { MapPlace } from "../map-place";
+
 interface DayRowsProps {
   /** 없어도 자리는 남는다. */
   deviceCounts?: ReactNode;
@@ -10,8 +12,9 @@ interface DayRowsProps {
   controls?: ReactNode;
   /** 바닥의 바로 위에 둔다. */
   panel?: ReactNode;
-  footer: ReactNode;
-  /** 바닥이다. */
+  /** 바닥의 아래 줄에서 작은 지도의 앞에 둔다. */
+  notes?: ReactNode;
+  map?: ReactNode;
   children: ReactNode;
 }
 
@@ -19,7 +22,8 @@ export const DayRows = ({
   deviceCounts,
   controls,
   panel,
-  footer,
+  notes,
+  map,
   children,
 }: DayRowsProps) => (
   <>
@@ -32,15 +36,16 @@ export const DayRows = ({
     <div className="col-span-full flex flex-col">
       {panel}
       {children}
-    </div>
-    <div
-      className={cn(
-        "col-span-full flex flex-col gap-x-6 border-t border-line bg-surface @one-row:flex-row @one-row:items-center",
-        SHELL_BLEED,
-        SHELL_EDGE,
-      )}
-    >
-      {footer}
+      <div
+        className={cn(
+          "flex flex-col gap-x-6 border-t border-line bg-surface @one-row:flex-row @one-row:items-center",
+          SHELL_BLEED,
+          SHELL_EDGE,
+        )}
+      >
+        {notes}
+        {map && <MapPlace className="@one-row:ml-auto">{map}</MapPlace>}
+      </div>
     </div>
   </>
 );

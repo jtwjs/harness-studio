@@ -60,7 +60,7 @@ export const ShellPreview = ({ hash }: { hash: ShellHash }) => {
 };
 
 const Detail = ({ name, onClose }: { name: string; onClose: () => void }) => (
-  <>
+  <div className="flex shrink-0 flex-col gap-4 p-4">
     <div className="flex items-start gap-2">
       <h2 className="min-w-0 flex-1 py-1 font-mono text-heading wrap-anywhere text-ink">
         {name}
@@ -73,5 +73,5 @@ const Detail = ({ name, onClose }: { name: string; onClose: () => void }) => (
     {SCENE_SAMPLES.slice(0, 3).map((scene) => (
       <SceneCard key={scene.name} {...scene} />
     ))}
-  </>
+  </div>
 );

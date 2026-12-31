@@ -35,8 +35,6 @@ export const ruleQueries = {
           `/api/scenes/${encodeURIComponent(call)}/source`,
           sceneSourceSchema,
         ),
-      // useSuspenseQuery는 gcTime을 1,000ms 아래로 못 내려 접은 뒤에도 글이 남는다. 이 요청만 useQuery로 읽는다.
-      gcTime: 0,
       refetchOnWindowFocus: false,
     }),
   status: () =>

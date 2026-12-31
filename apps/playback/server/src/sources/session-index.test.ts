@@ -220,12 +220,15 @@ describe("세션 기록의 색인", () => {
         other,
         `${"x".repeat(firstCall.length + 50)}\n${other}\n`,
       ];
+      const readAt = new Date("2026-12-01T02:00:00.000Z");
+      const changedAt = new Date("2026-12-01T02:00:05.000Z");
       for (const [order, changed] of changes.entries()) {
         const index = await openIn(dataDir);
         const file = writeLines(`sess-${order}`, [firstCall]);
+        utimesSync(file, readAt, readAt);
         await index.refresh([file]);
         writeFileSync(file, changed);
-        utimesSync(file, new Date(), new Date(Date.now() + 5000));
+        utimesSync(file, changedAt, changedAt);
         await index.refresh([file]);
 
         expect(callsOf(index, file)).toEqual(["toolu_sample_0003"]);

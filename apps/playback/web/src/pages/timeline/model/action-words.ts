@@ -1,4 +1,5 @@
 import { formatClock, formatLength, toolWordOf } from "@/entities/day";
+import { hookWord } from "@/entities/rule";
 import type { DayAction } from "@/shared/api";
 
 import { AGAIN_WORD } from "../config/timeline.ts";
@@ -42,9 +43,6 @@ export const actionWords = (
       }),
   ),
 });
-
-/** 이름이 빈 글자면 어느 훅인지 모르는 것이다. */
-export const hookWord = (hook: string) => (hook === "" ? "훅 모름" : hook);
 
 export const markWords = ({
   hook,

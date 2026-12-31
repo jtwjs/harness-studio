@@ -2,10 +2,10 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Navigate } from "@tanstack/react-router";
 import type { ComponentProps } from "react";
 
-import { dayQueries, formatMoment } from "@/entities/day";
+import { dayQueries, shortDay } from "@/entities/day";
 import { LinkButton } from "@/shared/ui/link-button";
+import { RefetchNote, useRefetchNote } from "@/widgets/app-shell";
 
-import { shortDay } from "../../model/calendar-day";
 import { missingValues } from "../../model/missing-values";
 import type { OpenedView } from "../../model/opened-view";
 import type { TimelineSearch } from "../../model/timeline-search";
@@ -54,34 +54,23 @@ export const DaySection = ({
   onFloorFocus,
 }: DaySectionProps) => {
   const { replaceView } = useTimelineAddress();
-  const { data, dataUpdatedAt, isError, isFetching, refetch } =
-    useSuspenseQuery(dayQueries.day(project, day));
+  const query = useSuspenseQuery(dayQueries.day(project, day));
+  const { data } = query;
+  const note = useRefetchNote({ query, isRefreshing });
   useFloorFocus({
     isAsked: isFloorAsked,
     hasFloor: data.actions.length > 0 && opened !== null,
     onFocus: onFloorFocus,
   });
   const missing = missingValues(data, search);
-  const isLoading = isFetching && !isRefreshing;
-
   const notice = (
-    <div
-      role="status"
-      className="flex shrink-0 items-center gap-2 text-label text-ink-mute not-empty:h-8"
-    >
+    <RefetchNote {...note}>
       {data.unreadAgentFiles > 0 && (
         <span className="text-ink">
           {`못 읽은 에이전트 기록 ${data.unreadAgentFiles}`}
         </span>
       )}
-      {isLoading && <span>받는 중</span>}
-      {isError && !isLoading && (
-        <>
-          <span>{`마지막 ${formatMoment(dataUpdatedAt)}`}</span>
-          <LinkButton onClick={() => void refetch()}>다시 시도</LinkButton>
-        </>
-      )}
-    </div>
+    </RefetchNote>
   );
 
   return (
@@ -100,7 +89,7 @@ export const DaySection = ({
         />
       )}
       {data.actions.length === 0 && (
-        <DayRows footer={notice}>
+        <DayRows notes={notice}>
           <StageLanes>
             <div className="absolute inset-0 flex flex-col items-center justify-center gap-3">
               <p className="text-heading text-ink">

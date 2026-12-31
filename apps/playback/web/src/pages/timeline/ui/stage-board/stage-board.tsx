@@ -3,6 +3,7 @@ import { type ReactNode, useState } from "react";
 import { formatClock } from "@/entities/day";
 import type { DayResponse } from "@/shared/api";
 import { useElementWidth } from "@/shared/model/element-width";
+import { Tooltip } from "@/shared/ui/tooltip";
 
 import { STAGE_LANES } from "../../config/stage-lanes";
 import { STAGE_TONES, UNRECORDED_TONE } from "../../config/stage-tones";
@@ -357,14 +358,29 @@ const SceneLayer = ({
   </>
 );
 
-const Fold = ({ fold: { length, x, widthX } }: { fold: BoardFold }) => (
-  <div
-    role="img"
-    aria-label={`접은 틈 ${length}`}
-    className="absolute inset-y-0 fold-hatch"
-    style={{ left: x, width: widthX }}
-  />
-);
+const Fold = ({
+  fold: { length, x, widthX, hasText },
+}: {
+  fold: BoardFold;
+}) => {
+  const words = `접은 틈 ${length}`;
+  const gap = (
+    <div
+      role="img"
+      aria-label={words}
+      className="absolute inset-y-0 fold-hatch"
+      style={{ left: x, width: widthX }}
+    />
+  );
+
+  return hasText ? (
+    gap
+  ) : (
+    <Tooltip side="top" content={words}>
+      {gap}
+    </Tooltip>
+  );
+};
 
 const Flag = ({ flag: { work, x, isDim, hasText } }: { flag: BoardFlag }) => (
   <div

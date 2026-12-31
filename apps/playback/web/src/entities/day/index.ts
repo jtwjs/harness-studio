@@ -2,6 +2,7 @@ export { dayQueries } from "./api/day-queries.ts";
 export { STAGE_SOURCE_WORDS, STAGE_WORDS } from "./config/day-words.ts";
 export { type ActivityLevel, activityLevel } from "./model/activity-level.ts";
 export { activityWords } from "./model/activity-words.ts";
+export { shiftDay, shortDay } from "./model/calendar-day.ts";
 export {
   dayAt,
   formatClock,
@@ -9,5 +10,15 @@ export {
   formatLength,
   formatMoment,
 } from "./model/format-time.ts";
+export { latestReadDay } from "./model/latest-read-day.ts";
+export {
+  countInSlots,
+  laterPeriod,
+  movePeriod,
+  type PeriodSlot,
+  periodSlots,
+  periodWords,
+} from "./model/period.ts";
 export { useChangeEvents } from "./model/use-change-events.ts";
+export { useOpenedDay } from "./model/use-opened-day.ts";
 export { type ToolKind, toolKindOf, toolWordOf } from "./model/tool-kind.ts";

@@ -32,8 +32,8 @@ export const ActionDetail = ({
   const stage = stageFact(action);
 
   return (
-    <>
-      <div className="sticky -top-4 z-1 -mx-4 -mt-4 flex h-13 items-center gap-2 bg-surface px-4">
+    <div className="flex shrink-0 flex-col gap-4 p-4">
+      <div className="sticky top-0 z-1 -mx-4 -mt-4 flex h-13 items-center gap-2 bg-surface px-4">
         <span
           className={cn(
             "flex size-5.5 shrink-0 items-center justify-center rounded-sm",
@@ -92,6 +92,6 @@ export const ActionDetail = ({
           <StageEvidence project={day.project} action={action} />
         )}
       </section>
-    </>
+    </div>
   );
 };

@@ -5,18 +5,27 @@ import type {
   ActivityResponse,
   ApiErrorKey,
   DayResponse,
+  PeriodDays,
+  PeriodResponse,
   ProjectRow,
   SessionPlacesResponse,
   WorkStagesResponse,
 } from "./contract.ts";
 import type { Logs } from "./logs.ts";
 import { buildActivity } from "./model/activity.ts";
-import { buildDay, dayRangeOf, gatherCalls } from "./model/day.ts";
+import { buildDay } from "./model/day.ts";
 import { dayKey } from "./model/hook-rows.ts";
+import { buildPeriod } from "./model/period-works.ts";
 import { nameProjects, placeSessions } from "./model/projects.ts";
+import {
+  dayRangeOf,
+  gatherCalls,
+  periodRangeOf,
+  type RangeRecords,
+} from "./model/range-records.ts";
 import { buildWorkStages } from "./model/work-stages.ts";
 import {
-  findParentBranches,
+  findOwnAndParentBranches,
   findRelatedBranches,
   placeWorks,
   readWorkKey,
@@ -489,7 +498,7 @@ export const createDayReader = (settings: Settings) => {
     return files.filter(({ session }) => sessions.has(session));
   };
 
-  /** `dayFiles`에 없으면서, 거기 든 행동의 작업을 정하는 행동이 든 세션이다. */
+  /** `dayFiles`에 없으면서, 거기 든 행동의 작업을 정하거나 같은 브랜치에서 한 행동이 든 세션이다. */
   const findOtherDeciding = (
     { files }: Project,
     dayFiles: SessionFile[],
@@ -497,14 +506,14 @@ export const createDayReader = (settings: Settings) => {
   ): SessionFile[] => {
     const lookup = createSessionLookup(index, files);
     const daySessions = new Set(dayFiles.map(({ session }) => session));
-    const parents = findParentBranches({
+    const branches = findOwnAndParentBranches({
       own: lookup.branches
         .filter(({ session }) => daySessions.has(session))
         .map(({ branch }) => branch),
       baseBranches,
     });
     const deciding = lookup.withCopies(
-      new Set([...daySessions, ...lookup.sessionsOn(parents)]),
+      new Set([...daySessions, ...lookup.sessionsOn(branches)]),
     );
 
     return files.filter(
@@ -512,13 +521,12 @@ export const createDayReader = (settings: Settings) => {
     );
   };
 
-  /** 그날의 행동이 든 세션과, 그 행동의 작업을 정하는 다른 날의 세션이다. */
+  /** `fromMs`부터의 행동이 든 세션과, 그 행동의 작업을 정하거나 같은 브랜치에서 일한 그 앞의 세션이다. */
   const readDayAgents = async (
     project: Project,
-    day: string,
+    fromMs: number,
     baseBranches: string[],
   ) => {
-    const { fromMs } = dayRangeOf(day);
     const dayFiles = project.files.filter(
       ({ changedMs }) => changedMs >= fromMs,
     );
@@ -526,6 +534,34 @@ export const createDayReader = (settings: Settings) => {
     const others = findOtherDeciding(project, dayFiles, baseBranches);
 
     return [...dayAgents, ...(await readAgents(others))];
+  };
+
+  const readRecords = async (
+    logs: Logs,
+    key: string,
+    fromMs: number,
+  ): Promise<
+    | Omit<RangeRecords, "range">
+    | Extract<ApiErrorKey, "not-found" | "unreadable">
+  > => {
+    const found = await findProject(logs, key);
+    if (typeof found === "string") return found;
+    const { project, projects } = found;
+
+    const [titles, baseBranches] = await Promise.all([
+      titlesOf(config, project.clone),
+      readBaseBranches(project.clone),
+    ]);
+
+    return {
+      files: await readDayAgents(project, fromMs, baseBranches),
+      denies: logs.ruleLog.denies,
+      hookLines: logs.hookLog.lines,
+      titles,
+      baseBranches,
+      judgments: judgmentsOf(project, projects, logs.ruleLog.judgments),
+      now: now(),
+    };
   };
 
   return {
@@ -563,27 +599,28 @@ export const createDayReader = (settings: Settings) => {
       | Omit<DayResponse, "measured">
       | Extract<ApiErrorKey, "not-found" | "unreadable">
     > => {
-      const found = await findProject(logs, key);
-      if (typeof found === "string") return found;
-      const { project, projects } = found;
+      const records = await readRecords(logs, key, dayRangeOf(day).fromMs);
 
-      const [titles, baseBranches] = await Promise.all([
-        titlesOf(config, project.clone),
-        readBaseBranches(project.clone),
-      ]);
-      const files = await readDayAgents(project, day, baseBranches);
+      return typeof records === "string"
+        ? records
+        : buildDay({ ...records, project: key, day });
+    },
+    /** `lastDay`는 `isDay`를 지난 글자다. 전체 색인이 끝나기를 기다리지 않는다. */
+    readPeriod: async (
+      logs: Logs,
+      key: string,
+      days: PeriodDays,
+      lastDay: string,
+    ): Promise<
+      | Omit<PeriodResponse, "measured">
+      | Extract<ApiErrorKey, "not-found" | "unreadable">
+    > => {
+      const { fromMs } = periodRangeOf(lastDay, days);
+      const records = await readRecords(logs, key, fromMs);
 
-      return buildDay({
-        project: key,
-        day,
-        files,
-        denies: logs.ruleLog.denies,
-        hookLines: logs.hookLog.lines,
-        titles,
-        baseBranches,
-        judgments: judgmentsOf(project, projects, logs.ruleLog.judgments),
-        now: now(),
-      });
+      return typeof records === "string"
+        ? records
+        : buildPeriod({ ...records, project: key, days, lastDay });
     },
     /** `lastDay`는 `isDay`를 지난 글자다. 전체 색인이 끝나기를 기다리지 않는다. */
     readActivity: async (

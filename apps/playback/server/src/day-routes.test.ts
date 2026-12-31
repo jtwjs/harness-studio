@@ -35,7 +35,9 @@ import type {
   ActionSourceResponse,
   ActivityResponse,
   ApiError,
+  BlockRun,
   DayResponse,
+  PeriodResponse,
   ProjectsResponse,
   SessionPlacesResponse,
   StatusResponse,
@@ -926,6 +928,67 @@ describe("세션 파일을 고친 때가 그 세션이 일한 때와 다른 경�
     });
   });
 
+  describe("같은 브랜치에서 일한 다른 세션이 전날 끝난 경우", () => {
+    test("오늘의 작업이 앞날에서 이어졌다고 낸다", async () => {
+      writeSessions([
+        {
+          project: "p",
+          session: "first",
+          lines: [worked("first", "toolu_first", at(19, 10), "docs/guide")],
+        },
+        {
+          project: "p",
+          session: "second",
+          lines: [worked("second", "toolu_second", at(20, 10), "docs/guide")],
+        },
+      ]);
+      touch(sessionFile("p", "first"), at(19, 10));
+      touch(sessionFile("p", "second"), at(20, 10));
+      const { handle, readAhead } = playbackWith();
+      await readAhead();
+
+      const { works, actions } = await dayOf(
+        `/api/projects/sample-shop/days/${TODAY}`,
+        handle,
+      );
+
+      expect(
+        works.map(({ key, continuesBefore }) => [key, continuesBefore]),
+      ).toEqual([["b:docs/guide", true]]);
+      expect(actions.map(({ call }) => call)).toEqual(["toolu_second"]);
+    });
+  });
+
+  describe("기준 브랜치에서 일한 다른 세션이 전날 끝난 경우", () => {
+    test("세션마다 다른 작업이라 이어졌다고 하지 않는다", async () => {
+      writeSessions([
+        {
+          project: "p",
+          session: "first",
+          lines: [worked("first", "toolu_first", at(19, 10), "main")],
+        },
+        {
+          project: "p",
+          session: "second",
+          lines: [worked("second", "toolu_second", at(20, 10), "main")],
+        },
+      ]);
+      touch(sessionFile("p", "first"), at(19, 10));
+      touch(sessionFile("p", "second"), at(20, 10));
+      const { handle, readAhead } = playbackWith();
+      await readAhead();
+
+      const { works } = await dayOf(
+        `/api/projects/sample-shop/days/${TODAY}`,
+        handle,
+      );
+
+      expect(
+        works.map(({ key, continuesBefore }) => [key, continuesBefore]),
+      ).toEqual([["s:second", false]]);
+    });
+  });
+
   describe("어제 일한 세션에 오늘 글만 붙은 경우", () => {
     test("마지막으로 일한 날은 다른 세션이 오늘 일한 날이다", async () => {
       writeSessions([
@@ -1590,5 +1653,85 @@ describe("서버 로그", () => {
     expect(logged).toContain("/api/projects/:project/days/:day");
     expect(logged).not.toContain("sample-shop");
     expect(logged).not.toContain(DAY);
+  });
+});
+
+describe("기간 경로", () => {
+  const periodOf = async (path: string) =>
+    (await ask<PeriodResponse>(`/api/projects/sample-shop/periods/${path}`))
+      .body;
+  const sizeOf = (runs: BlockRun[]) =>
+    runs.reduce((sum, { blocks }) => sum + blocks.length, 0);
+
+  test("하루의 기간은 그날의 답과 행동 · 막음 · 지시 · 위반의 수가 같다", async () => {
+    const day = await dayOf(SHOP_DAY);
+    const { works, base, unknownViolations } = await periodOf(`1/${DAY}`);
+    const total = (own: number[]) => own.reduce((sum, one) => sum + one, 0);
+    const workKeys = new Set(works.map(({ key }) => key));
+
+    expect(total(works.map(({ actions }) => actions)) + base.actions).toBe(
+      day.actions.length,
+    );
+    expect(
+      total(works.map(({ runs }) => sizeOf(runs))) + sizeOf(base.runs),
+    ).toBe(total(day.actions.map(({ blocks }) => blocks.length)));
+    expect(total(works.map(({ instructions }) => instructions))).toBe(
+      day.instructions.filter(({ work }) => workKeys.has(work)).length,
+    );
+    expect(
+      total(works.map(({ violations }) => violations.length)) +
+        base.violations.length +
+        unknownViolations.length,
+    ).toBe(day.violations.length);
+    expect(
+      works.filter(({ drifted }) => drifted).map(({ key }) => key),
+    ).toEqual(
+      day.works
+        .filter(({ kind, drifted }) => kind === "work" && drifted)
+        .map(({ key }) => key),
+    );
+  });
+
+  test("이레의 기간은 앞날에 한 행동도 센다", async () => {
+    const actionsOf = ({ works, base }: PeriodResponse) =>
+      works.reduce((sum, { actions }) => sum + actions, base.actions);
+    const [one, before, seven] = await Promise.all([
+      periodOf(`1/${DAY}`),
+      periodOf(`1/${DAY_BEFORE}`),
+      periodOf(`7/${DAY}`),
+    ]);
+
+    expect(actionsOf(before)).toBeGreaterThan(0);
+    expect(actionsOf(seven)).toBeGreaterThanOrEqual(
+      actionsOf(one) + actionsOf(before),
+    );
+  });
+
+  test("서버 로그에 프로젝트와 작업의 이름을 쓰지 않는다", async () => {
+    await periodOf(`7/${DAY}`);
+    const logged = JSON.stringify(log.mock.calls);
+
+    expect(logged).toContain("/api/projects/:project/periods/:days/:lastDay");
+    expect(logged).not.toContain("sample-shop");
+    expect(logged).not.toContain("cart-total");
+  });
+
+  describe("기간이나 날의 꼴이 틀리거나 프로젝트를 모르는 경우", () => {
+    test("까닭을 갈라 답한다", async () => {
+      const shop = "/api/projects/sample-shop/periods";
+      const answers = await Promise.all(
+        [
+          `${shop}/2/${DAY}`,
+          `${shop}/7/2026-13-01`,
+          `/api/projects/missing/periods/7/${DAY}`,
+        ].map((path) => ask<ApiError>(path)),
+      );
+
+      expect(answers).toEqual([
+        { status: 400, body: { error: "bad-request" } },
+        { status: 400, body: { error: "bad-request" } },
+        { status: 404, body: { error: "not-found" } },
+      ]);
+    });
   });
 });

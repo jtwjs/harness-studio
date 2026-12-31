@@ -1,5 +1,6 @@
+import { shiftDay } from "@/entities/day";
+
 import { CELL_X, DAY_X, GAP_X } from "../config/day-strip.ts";
-import { shiftDay } from "./calendar-day.ts";
 
 /** 꺾쇠 둘과 그 옆의 틈이 차지하는 폭이다. */
 const SIDES_X = 50;

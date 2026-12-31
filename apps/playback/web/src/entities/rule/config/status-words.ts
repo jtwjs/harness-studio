@@ -1,7 +1,6 @@
 import type {
   AfterKey,
   NextKey,
-  NoCountKey,
   ReasonKey,
   RowKind,
   StatusKey,
@@ -24,9 +23,9 @@ export const STATUS_WORDS = {
 } as const satisfies Record<StatusKey, MarkedWord>;
 
 export const NEXT_WORDS = {
-  "blocked-again": { word: "또 차단", mark: "blocked" },
-  "blocked-other": { word: "다른 규칙 차단", mark: "blocked" },
-  success: { word: "성공", mark: "passed" },
+  "blocked-again": { word: "또 막힘", mark: "blocked" },
+  "blocked-other": { word: "다른 장치에 막힘", mark: "blocked" },
+  success: { word: "통과", mark: "passed" },
   failure: { word: "실패", mark: "neutral" },
   "user-interrupted": { word: "사용자 개입", mark: "neutral" },
   none: { word: "행동 없음", mark: "neutral" },
@@ -40,12 +39,6 @@ export const AFTER_WORDS = {
   "still-blocked": "최종 차단",
   unknown: "미상",
 } as const satisfies Record<AfterKey, string>;
-
-export const NO_COUNT_WORDS = {
-  "no-record": "기록 없음",
-  counting: "집계 중",
-  unreadable: "수신 실패",
-} as const satisfies Record<NoCountKey, string>;
 
 const sameWords = (short: string): ReasonWords => ({
   short,

@@ -20,7 +20,6 @@ import { useBoardDrag } from "../../model/use-board-drag";
 import { type FollowedWork, useFollowEnd } from "../../model/use-follow-end";
 import { useLitWork } from "../../model/use-lit-work";
 import { DayRows } from "../day-rows";
-import { MapPlace } from "../map-place";
 import { MiniMap } from "../mini-map";
 import { StageLanes } from "../stage-lanes";
 
@@ -137,22 +136,18 @@ export const MovingBoard = ({
       deviceCounts={deviceCounts}
       controls={controls}
       panel={panel}
-      footer={
-        <>
-          {notes}
-          <MapPlace>
-            <MiniMap
-              frame={shownFrame}
-              map={map}
-              isMoving={isMoving}
-              measureRef={measureMapRef}
-              windowHandlers={windowHandlers}
-              onSettle={onSettle}
-            >
-              {mapPicture}
-            </MiniMap>
-          </MapPlace>
-        </>
+      notes={notes}
+      map={
+        <MiniMap
+          frame={shownFrame}
+          map={map}
+          isMoving={isMoving}
+          measureRef={measureMapRef}
+          windowHandlers={windowHandlers}
+          onSettle={onSettle}
+        >
+          {mapPicture}
+        </MiniMap>
       }
     >
       <StageLanes

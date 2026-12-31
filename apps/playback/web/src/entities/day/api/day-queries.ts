@@ -4,6 +4,8 @@ import {
   actionSourceSchema,
   activitySchema,
   daySchema,
+  type PeriodDays,
+  periodSchema,
   projectsSchema,
   requestJson,
   sessionPlacesSchema,
@@ -41,6 +43,20 @@ export const dayQueries = {
           activitySchema,
         ),
     }),
+  period: (project: string, days: PeriodDays, lastDay: string) =>
+    queryOptions({
+      queryKey: [
+        ...dayQueries.project(project),
+        "period",
+        days,
+        lastDay,
+      ] as const,
+      queryFn: () =>
+        requestJson(
+          `/api/projects/${encodeURIComponent(project)}/periods/${days}/${lastDay}`,
+          periodSchema,
+        ),
+    }),
   workStages: (project: string, work: string) =>
     queryOptions({
       queryKey: [...dayQueries.project(project), "stages", work] as const,
@@ -58,8 +74,6 @@ export const dayQueries = {
           `/api/actions/${encodeURIComponent(call)}/source`,
           actionSourceSchema,
         ),
-      // useSuspenseQuery는 gcTime을 1,000ms 아래로 못 내려 상세를 닫은 뒤에도 원문이 남는다. 이 요청은 useQuery로 읽는다.
-      gcTime: 0,
       refetchOnWindowFocus: false,
     }),
 };

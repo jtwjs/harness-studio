@@ -1,10 +1,9 @@
-import { useChangeEvents } from "@/entities/day";
+import { useChangeEvents, useOpenedDay } from "@/entities/day";
 import type { DayAction } from "@/shared/api";
+import type { Project } from "@/widgets/app-shell";
 
 import { FLOOR_ID } from "../../config/timeline";
-import type { Project } from "../../model/latest-project";
 import type { TimelineSearch } from "../../model/timeline-search";
-import { useOpenedDay } from "../../model/use-opened-day";
 import { useSelectedAction } from "../../model/use-selected-action";
 import { useTimelineAddress } from "../../model/use-timeline-address";
 import { useToday } from "../../model/use-today";
@@ -55,7 +54,8 @@ export const OpenedProject = ({
   return (
     <TimelineShell
       projects={projects}
-      current={project.key}
+      currentProject={project.key}
+      day={day}
       detail={
         selected
           ? {

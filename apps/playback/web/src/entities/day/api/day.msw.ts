@@ -388,6 +388,20 @@ export const dayHandlers = {
   /** 한 번만 답하지 않는다. */
   silentProjects: () =>
     http.get("/api/projects", () => HttpResponse.error(), ONCE),
+  /** 한 번만 프로젝트가 없다고 답한다. */
+  noProjectsOnce: () =>
+    http.get(
+      "/api/projects",
+      () => HttpResponse.json({ ...sampleProjects, projects: [] }),
+      ONCE,
+    ),
+  /** `released`가 끝날 때까지 답하지 않는다. */
+  heldProjects: (released: Promise<void>, response: ProjectsResponse) =>
+    http.get("/api/projects", async () => {
+      await released;
+
+      return HttpResponse.json(response);
+    }),
   /** 한 번만 실패한다. */
   failedPlaces: () => http.get("/api/session-places", unreadable, ONCE),
   failedActivity: () =>
@@ -406,8 +420,18 @@ export const dayHandlers = {
       unreadable,
       ONCE,
     ),
-  projects: (response: ProjectsResponse) =>
-    http.get("/api/projects", () => HttpResponse.json(response)),
+  /** 끝까지 답하지 않는다. */
+  silentActionSource: (call: string) =>
+    http.get(
+      `/api/actions/${encodeURIComponent(call)}/source`,
+      () => new Promise<never>(() => undefined),
+    ),
+  projects: (response: ProjectsResponse, onAsk = () => {}) =>
+    http.get("/api/projects", () => {
+      onAsk();
+
+      return HttpResponse.json(response);
+    }),
   places: (response: SessionPlacesResponse) =>
     http.get("/api/session-places", () => HttpResponse.json(response)),
   day: (project: string, day: string, response: DayResponse) =>
@@ -418,6 +442,26 @@ export const dayHandlers = {
     http.get(
       `/api/projects/${encodeURIComponent(project)}/days/${day}`,
       unreadable,
+    ),
+  /** 끝까지 답하지 않는다. */
+  silentDay: (project: string, day: string) =>
+    http.get(
+      `/api/projects/${encodeURIComponent(project)}/days/${day}`,
+      () => new Promise<never>(() => undefined),
+    ),
+  /** 부를 때마다 `next`가 주는 답을 보낸다. `null`이면 실패한다. */
+  changingDay: (
+    project: string,
+    day: string,
+    next: () => DayResponse | null | Promise<DayResponse | null>,
+  ) =>
+    http.get(
+      `/api/projects/${encodeURIComponent(project)}/days/${day}`,
+      async () => {
+        const response = await next();
+
+        return response ? HttpResponse.json(response) : unreadable();
+      },
     ),
   /** 물은 날로 끝나는 수를 어느 프로젝트에나 준다. */
   everyActivity: (over: Partial<ActivityResponse> = {}) =>
@@ -434,10 +478,19 @@ export const dayHandlers = {
           })),
         }),
     ),
-  activity: (project: string, lastDay: string, response: ActivityResponse) =>
+  activity: (
+    project: string,
+    lastDay: string,
+    response: ActivityResponse,
+    onAsk = () => {},
+  ) =>
     http.get(
       `/api/projects/${encodeURIComponent(project)}/activity/${lastDay}`,
-      () => HttpResponse.json(response),
+      () => {
+        onAsk();
+
+        return HttpResponse.json(response);
+      },
     ),
   workStages: (project: string, work: string, response: WorkStagesResponse) =>
     http.get(
@@ -445,22 +498,32 @@ export const dayHandlers = {
       () => HttpResponse.json(response),
     ),
   /** 하루에 끝났고 단계를 적은 줄이 없는 작업이다. */
-  noStages: () =>
+  noStages: (onAsk = () => {}) =>
     http.get<{ project: string; work: string }>(
       "/api/projects/:project/works/:work/stages",
-      ({ params: { project, work } }) =>
-        HttpResponse.json({
+      ({ params: { project, work } }) => {
+        onAsk();
+
+        return HttpResponse.json({
           ...sampleStages,
           project,
           work,
           days: sampleStages.days.slice(1, 2),
           starts: [],
-        }),
+        });
+      },
     ),
-  everyActionSource: (action: ActionSourceResponse["action"]) =>
+  everyActionSource: (
+    action: ActionSourceResponse["action"],
+    onAsk: (call: string) => void = () => {},
+  ) =>
     http.get<{ call: string }>(
       "/api/actions/:call/source",
-      ({ params: { call } }) => HttpResponse.json({ call, action }),
+      ({ params: { call } }) => {
+        onAsk(call);
+
+        return HttpResponse.json({ call, action });
+      },
     ),
   actionSource: (response: ActionSourceResponse) =>
     http.get(`/api/actions/${encodeURIComponent(response.call)}/source`, () =>

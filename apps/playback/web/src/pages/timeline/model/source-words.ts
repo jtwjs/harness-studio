@@ -1,4 +1,5 @@
 import type { SceneSourceResponse } from "@/shared/api";
+import { formatCount } from "@/shared/lib/format-count";
 
 import { FOLDED_LINES } from "../config/timeline.ts";
 
@@ -6,7 +7,7 @@ export type ActionSource = SceneSourceResponse["blocked"];
 export type Piece = Extract<ActionSource, { kind: "command" }>["command"];
 type ReadRange = Extract<ActionSource, { kind: "path" }>["range"];
 
-const letterCount = (count: number) => `${count.toLocaleString("ko-KR")}자`;
+const letterCount = (count: number) => `${formatCount(count)}자`;
 
 export const cutNoteOf = ({ text, length, cut }: Piece): string | undefined =>
   cut

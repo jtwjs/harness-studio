@@ -2,7 +2,8 @@ import { MINUTE_MS, type TimeScale } from "./time-scale.ts";
 
 const HOUR_MS = 60 * MINUTE_MS;
 const TICK_GAP_X = 80;
-const FOLD_LABEL_X = 64;
+/** 접은 틈의 이름표가 가운데에서 다른 글자와 떨어져야 하는 폭이다. */
+export const FOLD_LABEL_X = 64;
 
 /** 굵은 때는 `boldMs`마다 하나다. */
 const TICK_STEPS = [
