@@ -232,19 +232,15 @@ describe("훅 기록 읽기", () => {
       },
     );
 
-    context("대상을 본 줄인지 묻는 경우", () => {
-      it("통과 · 막음 · 물음 · 알림만 대상을 본 줄이다", () => {
-        const outcomesThatSaw = outcomes.filter((outcome) =>
-          sawTarget(outcome),
-        );
+    it("통과 · 막음 · 물음 · 알림만 대상을 본 줄이다", () => {
+      const outcomesThatSaw = outcomes.filter((outcome) => sawTarget(outcome));
 
-        expect(outcomesThatSaw).toEqual([
-          "passed",
-          "blocked",
-          "asked",
-          "noticed",
-        ]);
-      });
+      expect(outcomesThatSaw).toEqual([
+        "passed",
+        "blocked",
+        "asked",
+        "noticed",
+      ]);
     });
   });
 
