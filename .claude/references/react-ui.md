@@ -29,7 +29,7 @@ FSD가 아닌 레포는 그 레포의 컴포넌트 폴더(예: `components/<이�
 
 ## 경계
 
-`AsyncBoundary`는 `pendingFallback`과 `rejectedFallback({ error, reset })`을 받고 TanStack Query `QueryErrorResetBoundary` · `@suspensive/react` `ErrorBoundary` · `Suspense`를 묶는다. 다시 시도하면 쿼리 에러도 같이 지운다. 표시 부품 가운데 이것만 Query의 것을 부른다. 데이터를 가져오지 않고 실패한 쿼리를 되돌리기만 해서다.
+`AsyncBoundary`는 `pendingFallback`과 `rejectedFallback({ error, reset, isRetrying })`을 받고 TanStack Query `QueryErrorResetBoundary` · `@suspensive/react` `ErrorBoundary` · `Suspense`를 묶는다. 다시 시도하면 쿼리 에러도 같이 지우고, 답이 올 때까지 실패 화면을 둔다. 그동안 `isRetrying`이 참이다. `Suspense`는 `ErrorBoundary` 밖에 둔다. 안에 두면 다시 시도할 때 실패 화면이 바로 사라진다. 표시 부품 가운데 이것만 Query의 것을 부른다. 데이터를 가져오지 않고 실패한 쿼리를 되돌리기만 해서다.
 
 에러 경계의 세부는 `@suspensive/react`를 쓴다: `ErrorBoundary`(`resetKeys` · `shouldCatch` · `onError`), 여러 경계를 한 번에 되돌리는 `ErrorBoundaryGroup`(`blockOutside`로 바깥 그룹의 되돌리기를 막는다).
 

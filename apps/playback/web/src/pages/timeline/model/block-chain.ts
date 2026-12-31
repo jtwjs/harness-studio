@@ -102,13 +102,15 @@ export const isSameHookAgain = (one: ChainStep, next: ChainStep): boolean =>
       again && one.action.blocks.some((block) => block.hook === hook),
   );
 
-export const blockedBefore = (
-  steps: ChainStep[],
-  { call }: DayAction,
-): DayAction | undefined =>
-  steps
-    .flatMap((step) => (step.kind === "instruction" ? [] : [step.action]))
-    .findLast(({ nextCall }) => nextCall === call);
+/** 이어짐을 끝낸 행동의 바로 앞 막힘이다. 끝 행동은 많아야 하나다. */
+export const blockedBeforeEnd = (steps: ChainStep[]): DayAction | undefined => {
+  const actions = steps.flatMap((step) =>
+    step.kind === "instruction" ? [] : [step.action],
+  );
+  const end = actions.find((action) => !isBlocked(action));
+
+  return end && actions.findLast(({ nextCall }) => nextCall === end.call);
+};
 
 /** 그 작업의 막힌 행동 가운데 몇째인지다. */
 export const placeInWork = (

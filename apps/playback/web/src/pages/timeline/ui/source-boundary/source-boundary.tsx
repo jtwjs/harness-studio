@@ -14,9 +14,15 @@ interface SourceBoundaryProps {
 export const SourceBoundary = ({ children, onRetry }: SourceBoundaryProps) => (
   <AsyncBoundary
     pendingFallback={<Skeleton width={200} />}
-    rejectedFallback={({ error, reset }) => (
-      <SourceFailure error={error} onReset={reset} onRetry={onRetry} />
+    rejectedFallback={({ error, reset, isRetrying }) => (
+      <RetryNote
+        title="원문을 받지 못했다"
+        reason={failureReason(error)}
+        isRetrying={isRetrying}
+        onRetry={reset}
+      />
     )}
+    onRetry={onRetry}
   >
     <ReceivedSource>{children}</ReceivedSource>
   </AsyncBoundary>
@@ -31,24 +37,3 @@ const ReceivedSource = ({ children }: { children: ReactNode }) => (
     {children}
   </div>
 );
-
-interface SourceFailureProps {
-  error: Error;
-  onReset: () => void;
-  onRetry: (() => void) | undefined;
-}
-
-const SourceFailure = ({ error, onReset, onRetry }: SourceFailureProps) => {
-  const retry = () => {
-    onReset();
-    onRetry?.();
-  };
-
-  return (
-    <RetryNote
-      title="원문을 받지 못했다"
-      reason={failureReason(error)}
-      onRetry={retry}
-    />
-  );
-};

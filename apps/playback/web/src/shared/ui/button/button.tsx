@@ -9,9 +9,9 @@ const buttonStyle = cva(
     variants: {
       variant: {
         primary:
-          "border-accent bg-accent text-on-accent enabled:hover:border-accent-hover enabled:hover:bg-accent-hover disabled:bg-surface-raised",
+          "border-accent bg-accent text-on-accent enabled:not-aria-disabled:hover:border-accent-hover enabled:not-aria-disabled:hover:bg-accent-hover disabled:bg-surface-raised",
         secondary:
-          "border-line-strong bg-transparent text-ink enabled:hover:bg-surface-raised",
+          "border-line-strong bg-transparent text-ink enabled:not-aria-disabled:hover:bg-surface-raised",
       },
     },
     defaultVariants: { variant: "secondary" },

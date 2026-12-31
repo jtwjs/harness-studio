@@ -6,7 +6,9 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import { QueryClient } from "@tanstack/react-query";
 import userEvent from "@testing-library/user-event";
+import { Profiler } from "react";
 import {
   afterEach,
   beforeAll,
@@ -138,11 +140,44 @@ const againSource: SceneSourceResponse = {
 };
 
 // 개발인지 빌드인지를 모듈을 읽을 때 정할 수도 있어, 열 때마다 새로 읽는다.
-const openAt = async (path: string) => {
+const openAt = async (path: string, onRender = () => {}) => {
   window.history.replaceState(null, "", path);
   vi.resetModules();
   const { App } = await import("./app.tsx");
-  render(<App />);
+  render(
+    <Profiler id="app" onRender={onRender}>
+      <App />
+    </Profiler>,
+  );
+};
+
+const delay = (ms: number) =>
+  new Promise<void>((resolve) => {
+    setTimeout(resolve, ms);
+  });
+
+const afterMicrotasks = async (count: number) => {
+  for (let left = count; left > 0; left -= 1) await Promise.resolve();
+};
+
+/** 그리기가 끝없이 이어지면 이벤트 루프가 돌지 않아 테스트의 제한 시간이 걸리지 않는다. 그래서 수로 끊는다. */
+const countCommits = () => {
+  let commits: number | null = null;
+
+  return {
+    start: () => {
+      commits = 0;
+    },
+    onRender: () => {
+      if (commits === null) return;
+
+      commits += 1;
+      if (commits > 100) {
+        commits = null;
+        throw new Error("다시 시도한 뒤 100번 넘게 그렸다");
+      }
+    },
+  };
 };
 
 const findScreen = (project: string) =>
@@ -280,6 +315,7 @@ beforeEach(() => {
 afterEach(() => {
   cleanup();
   window.history.replaceState(null, "", "/");
+  vi.restoreAllMocks();
   vi.unstubAllEnvs();
   vi.unstubAllGlobals();
 });
@@ -2013,6 +2049,118 @@ describe("고른 행동의 상세", () => {
       ).toBeDefined();
     });
 
+    context("다시 시도한 답이 늦는 경우", () => {
+      it("까닭과 초점을 그대로 두고 단추로 받는 중임을 알리며, 또 눌러도 다시 묻지 않는다", async () => {
+        const answer = Promise.withResolvers<void>();
+        const onAsk = vi.fn();
+        server.use(
+          ruleHandlers.failedSource("list-09"),
+          ruleHandlers.heldSource(answer.promise, againSource, onAsk),
+        );
+        const detail = await openDetail("list-09");
+        const chain = within(detail).getByRole("list", {
+          name: "막힘의 이어짐",
+        });
+        await userEvent.click(
+          await within(chain).findByRole("button", { name: "다시 시도" }),
+        );
+
+        const receiving = await within(chain).findByRole("button", {
+          name: "받는 중",
+        });
+        expect(receiving.getAttribute("aria-disabled")).toBe("true");
+        expect(document.activeElement).toBe(receiving);
+        expect(plainText(chain)).toContain("서버가기록을읽지못했다");
+
+        await userEvent.click(receiving);
+        answer.resolve();
+
+        expect(
+          await within(chain).findByText("sample save filter.ts"),
+        ).toBeDefined();
+        expect(onAsk).toHaveBeenCalledTimes(1);
+      });
+    });
+
+    context("막힘 둘을 다시 시도했고 한쪽 답이 늦는 경우", () => {
+      it.each([
+        ["앞 막힘", firstSource, againSource, "sample save filter.ts"],
+        ["뒤 막힘", againSource, firstSource, "sample save --all"],
+      ])(
+        "%s의 답이 늦어도 먼저 온 다른 막힘의 원문을 보인다",
+        async (_, lateSource, soonSource, soonText) => {
+          const answer = Promise.withResolvers<void>();
+          server.use(
+            ruleHandlers.failedSource(lateSource.call),
+            ruleHandlers.failedSource(soonSource.call),
+            ruleHandlers.silentSource(lateSource.call),
+            ruleHandlers.heldSource(answer.promise, soonSource),
+          );
+          const detail = await openDetail("list-09");
+          const chain = within(detail).getByRole("list", {
+            name: "막힘의 이어짐",
+          });
+          await waitFor(() => {
+            expect(
+              within(chain).getAllByRole("button", { name: "다시 시도" }),
+            ).toHaveLength(2);
+          });
+          for (const retry of within(chain).getAllByRole("button", {
+            name: "다시 시도",
+          })) {
+            await userEvent.click(retry);
+          }
+          answer.resolve();
+
+          expect(await within(chain).findByText(soonText)).toBeDefined();
+          expect(
+            within(chain).getAllByRole("button", { name: "받는 중" }),
+          ).toHaveLength(1);
+        },
+      );
+    });
+
+    // React는 기다리는 경계 둘의 차례가 겹치면 서로를 끝없이 깨운다. 앞 답이 막 온 때 늘 겹친다.
+    context("앞 막힘의 답이 막 온 때 다시 시도한 경우", () => {
+      it("그리기를 되풀이하지 않고 원문을 보인다", async () => {
+        const commits = countCommits();
+        const mount = vi.spyOn(QueryClient.prototype, "mount");
+        const answer = Promise.withResolvers<void>();
+        server.use(
+          ruleHandlers.heldSource(answer.promise, firstSource),
+          ruleHandlers.failedSource("list-09"),
+        );
+        await openAt(`${SHOP}?work=all&action=list-09`, commits.onRender);
+        const retry = await within(
+          await screen.findByRole("list", { name: "막힘의 이어짐" }),
+        ).findByRole("button", { name: "다시 시도" });
+
+        const [client] = mount.mock.contexts.slice(-1);
+        if (!(client instanceof QueryClient))
+          throw new Error("앱의 쿼리가 없다");
+        await act(() => delay(50));
+
+        const answered = new Promise<void>((resolve) => {
+          const stop = client.getQueryCache().subscribe(({ type, query }) => {
+            if (type !== "updated" || query.state.status !== "success") return;
+            if (!query.queryHash.includes("list-08")) return;
+
+            stop();
+            resolve();
+          });
+        });
+        answer.resolve();
+        await answered;
+        // 답이 화면에 알려진 뒤, React가 그것을 그리기 전이다.
+        await afterMicrotasks(50);
+        commits.start();
+        await userEvent.click(retry, { delay: null });
+        await act(() => delay(50));
+
+        expect(await screen.findByText("sample save filter.ts")).toBeDefined();
+      });
+    });
+
     it("행동의 값은 그대로 두고 까닭을 보이고, 다시 시도하면 원문이 보인다", async () => {
       server.use(ruleHandlers.failedSource("list-08"));
       const detail = await openDetail("list-08");
@@ -2474,9 +2622,6 @@ describe("기록이 바뀌었다는 알림", () => {
           new Event("visibilitychange", { bubbles: true }),
         );
       });
-    afterEach(() => {
-      vi.restoreAllMocks();
-    });
 
     it("듣기를 끊고, 돌아오면 다시 듣고 그 사이의 것을 한 번 받는다", async () => {
       const live = await openLive(AT_END);

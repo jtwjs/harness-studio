@@ -3,8 +3,8 @@ import { type ComponentProps, useState } from "react";
 import { useChangeEvents, useOpenedDay } from "@/entities/day";
 import type { PeriodDays } from "@/shared/api";
 import { AsyncBoundary } from "@/shared/ui/async-boundary";
-import { Button } from "@/shared/ui/button";
 import { Message } from "@/shared/ui/message";
+import { RetryButton } from "@/shared/ui/retry-button";
 import { failureReason, type Project } from "@/widgets/app-shell";
 
 import { useSelectedWork } from "../../model/use-selected-work";
@@ -98,12 +98,12 @@ export const OpenedWorks = ({
       <AsyncBoundary
         key={`${project.key} ${days} ${day}`}
         pendingFallback={<WorksFrame loadingDays={days} />}
-        rejectedFallback={({ error, reset }) => (
+        rejectedFallback={({ error, reset, isRetrying }) => (
           <Message
             place="page"
             title="작업의 목록을 받지 못했다"
             lines={[failureReason(error)]}
-            action={<Button onClick={reset}>다시 시도</Button>}
+            action={<RetryButton isRetrying={isRetrying} onRetry={reset} />}
           />
         )}
       >

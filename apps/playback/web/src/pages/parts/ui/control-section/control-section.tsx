@@ -7,6 +7,7 @@ import { Disclosure } from "@/shared/ui/disclosure";
 import { IconButton } from "@/shared/ui/icon-button";
 import { Kbd } from "@/shared/ui/kbd";
 import { LinkButton } from "@/shared/ui/link-button";
+import { RetryButton } from "@/shared/ui/retry-button";
 import { Switch } from "@/shared/ui/switch";
 
 import { PartSample } from "../part-sample";
@@ -50,6 +51,18 @@ export const ControlSection = () => {
           <div className="flex gap-2">
             <LinkButton>이름 보기</LinkButton>
             <LinkButton disabled>이름 보기</LinkButton>
+          </div>
+        </PartSample>
+        <PartSample name="RetryButton · 다시 시도와 받는 중">
+          <div className="flex gap-2">
+            <RetryButton isRetrying={false} onRetry={() => undefined} />
+            <RetryButton isRetrying onRetry={() => undefined} />
+            <RetryButton
+              as={LinkButton}
+              isRetrying={false}
+              onRetry={() => undefined}
+            />
+            <RetryButton as={LinkButton} isRetrying onRetry={() => undefined} />
           </div>
         </PartSample>
         <PartSample name="Chip">
