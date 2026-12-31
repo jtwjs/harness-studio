@@ -35,7 +35,9 @@ import type {
   ActionSourceResponse,
   ActivityResponse,
   ApiError,
+  BlockRun,
   DayResponse,
+  PeriodResponse,
   ProjectsResponse,
   SessionPlacesResponse,
   StatusResponse,
@@ -1590,5 +1592,85 @@ describe("서버 로그", () => {
     expect(logged).toContain("/api/projects/:project/days/:day");
     expect(logged).not.toContain("sample-shop");
     expect(logged).not.toContain(DAY);
+  });
+});
+
+describe("기간 경로", () => {
+  const periodOf = async (path: string) =>
+    (await ask<PeriodResponse>(`/api/projects/sample-shop/periods/${path}`))
+      .body;
+  const sizeOf = (runs: BlockRun[]) =>
+    runs.reduce((sum, { blocks }) => sum + blocks.length, 0);
+
+  test("하루의 기간은 그날의 답과 행동 · 막음 · 지시 · 위반의 수가 같다", async () => {
+    const day = await dayOf(SHOP_DAY);
+    const { works, base, unknownViolations } = await periodOf(`1/${DAY}`);
+    const total = (own: number[]) => own.reduce((sum, one) => sum + one, 0);
+    const workKeys = new Set(works.map(({ key }) => key));
+
+    expect(total(works.map(({ actions }) => actions)) + base.actions).toBe(
+      day.actions.length,
+    );
+    expect(
+      total(works.map(({ runs }) => sizeOf(runs))) + sizeOf(base.runs),
+    ).toBe(total(day.actions.map(({ blocks }) => blocks.length)));
+    expect(total(works.map(({ instructions }) => instructions))).toBe(
+      day.instructions.filter(({ work }) => workKeys.has(work)).length,
+    );
+    expect(
+      total(works.map(({ violations }) => violations.length)) +
+        base.violations.length +
+        unknownViolations.length,
+    ).toBe(day.violations.length);
+    expect(
+      works.filter(({ drifted }) => drifted).map(({ key }) => key),
+    ).toEqual(
+      day.works
+        .filter(({ kind, drifted }) => kind === "work" && drifted)
+        .map(({ key }) => key),
+    );
+  });
+
+  test("이레의 기간은 앞날에 한 행동도 센다", async () => {
+    const actionsOf = ({ works, base }: PeriodResponse) =>
+      works.reduce((sum, { actions }) => sum + actions, base.actions);
+    const [one, before, seven] = await Promise.all([
+      periodOf(`1/${DAY}`),
+      periodOf(`1/${DAY_BEFORE}`),
+      periodOf(`7/${DAY}`),
+    ]);
+
+    expect(actionsOf(before)).toBeGreaterThan(0);
+    expect(actionsOf(seven)).toBeGreaterThanOrEqual(
+      actionsOf(one) + actionsOf(before),
+    );
+  });
+
+  test("서버 로그에 프로젝트와 작업의 이름을 쓰지 않는다", async () => {
+    await periodOf(`7/${DAY}`);
+    const logged = JSON.stringify(log.mock.calls);
+
+    expect(logged).toContain("/api/projects/:project/periods/:days/:lastDay");
+    expect(logged).not.toContain("sample-shop");
+    expect(logged).not.toContain("cart-total");
+  });
+
+  describe("기간이나 날의 꼴이 틀리거나 프로젝트를 모르는 경우", () => {
+    test("까닭을 갈라 답한다", async () => {
+      const shop = "/api/projects/sample-shop/periods";
+      const answers = await Promise.all(
+        [
+          `${shop}/2/${DAY}`,
+          `${shop}/7/2026-13-01`,
+          `/api/projects/missing/periods/7/${DAY}`,
+        ].map((path) => ask<ApiError>(path)),
+      );
+
+      expect(answers).toEqual([
+        { status: 400, body: { error: "bad-request" } },
+        { status: 400, body: { error: "bad-request" } },
+        { status: 404, body: { error: "not-found" } },
+      ]);
+    });
   });
 });

@@ -107,6 +107,24 @@ describe("이레의 작업", () => {
     });
   });
 
+  describe("먼저 부른 긴 행동이 마지막에 부른 행동보다 늦게 끝난 경우", () => {
+    test("긴 행동의 결과가 온 때를 작업의 끝으로 낸다", () => {
+      const { works } = build({
+        files: [
+          mainFile([
+            callEvent("long", december(2, 1)),
+            ...passed("short", december(2, 3)),
+            resultEvent("long", december(2, 30)),
+          ]),
+        ],
+      });
+
+      expect(works.map(({ endedAt }) => endedAt)).toEqual([
+        isoOf(december(2, 30)),
+      ]);
+    });
+  });
+
   describe("한 세션이 브랜치 둘을 차례로 거치고 둘째에서 막힌 경우", () => {
     test("막힘이 둘째 브랜치의 작업에만 있다", () => {
       const { works } = build({
