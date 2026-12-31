@@ -23,7 +23,7 @@ checked: 2026-12-31
 - **[test-render-helper]** 렌더는 `shared/test`의 `render.tsx` 헬퍼 하나로 한다. 테스트마다 프로바이더를 새로 조립하지 않는다. 조립하면 테스트끼리 다른 환경에서 돈다
 - **[test-fresh-client]** 헬퍼는 부를 때마다 새 QueryClient를 만들고 재시도를 끈다. 같이 쓰면 앞 테스트의 캐시가 남는다
 - **[test-reset-store]** zustand 전역 스토어는 테스트마다 처음 상태로 되돌린다. 안 그러면 테스트 순서에 따라 결과가 달라진다
-- **[test-query-by-role]** 쿼리는 `getByRole` → `getByLabelText` 순, 입력은 `userEvent`로 한다. 클래스명을 단언하면 스타일만 바꿔도 깨진다
+- **[test-query-by-role]** 쿼리는 `getByRole` → `getByLabelText` 순으로 한다. 역할이나 라벨로 찾을 수 없는 글(안내 문구 · 시각 · 수)은 `getByText`로 찾는다. 누르거나 입력할 것은 `getByText`로 찾지 않는다. 클릭 · 입력 · 호버 · 키보드 같은 이벤트는 `@testing-library/user-event`의 `userEvent`로 낸다. `fireEvent`는 `userEvent`에 없는 것(휠 등)에만 쓴다. `fireEvent`는 이벤트 하나만 보내서, 실제 사용자가 누를 때와 다르게 돈다. 클래스명을 단언하면 스타일만 바꿔도 깨진다
 
 ## MSW
 
@@ -41,5 +41,5 @@ checked: 2026-12-31
 | 자리 | 이 레포 지금 | 새 코드는 |
 |---|---|---|
 | 재사용 컴포넌트의 상태별 모양 | Storybook 없음. 부품 페이지 `apps/playback/web/src/pages/parts`가 대신한다 | 부품 페이지에 상태를 더한다. Storybook을 들이지 않는다 |
-| 화면의 흐름(pages 핵심 여정) | E2E 없음. `apps/playback/web/src/app/app.test.tsx`의 통합 테스트가 본다 | 같은 파일에 더한다. E2E를 들이려면 `frontend.md` 「테스트와 확인」의 결정을 먼저 바꾼다 |
+| 화면의 흐름(pages 핵심 여정) | E2E 없음. 앱 전체를 띄우는 통합 테스트가 본다. 화면마다 파일이 다르다: `apps/playback/web/src/app/app.<화면>.test.tsx`. 어느 화면에나 걸리는 것은 `app.test.tsx`에 있다 | 그 화면의 파일에 더한다. 한 화면의 파일이 길면 `app.<화면>-<부분>.test.tsx`로 나눈다. E2E를 들이려면 `frontend.md` 「테스트와 확인」의 결정을 먼저 바꾼다 |
 | pages의 `model/` 계산 | 단위 테스트가 대상 옆에 있다(`timeline` · `works`) | 화면 하나만 쓰는 계산도 대상 옆 `*.test.ts`로 본다. 훅은 통합 테스트가 맡는다 |
