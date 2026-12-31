@@ -108,6 +108,27 @@ export const readWorkKey = (key: string): WorkKey | null => {
   return kind === undefined ? null : { kind, name: rest.join(":") };
 };
 
+const isJoinable = (
+  branch: string | null,
+  baseBranches: string[],
+): branch is string =>
+  branch !== null && branch !== NO_BRANCH && !baseBranches.includes(branch);
+
+/** `own`에서 `--` 앞의 이름이다. 그 이름의 브랜치가 있는지는 모르고, 기준 브랜치면 뺀다. */
+export const findParentBranches = ({
+  own,
+  baseBranches,
+}: {
+  own: string[];
+  baseBranches: string[];
+}): Set<string> =>
+  new Set(
+    own
+      .filter((branch) => isJoinable(branch, baseBranches))
+      .map(parentBranchOf)
+      .filter((parent) => isJoinable(parent, baseBranches)),
+  );
+
 /**
  * `own`의 작업을 정할 때 같이 볼 브랜치다. 앞 이름의 브랜치와 거기서 갈라진 브랜치가 든다.
  * 기준 브랜치의 작업은 세션마다 정해져 뺀다.
@@ -121,16 +142,14 @@ export const findRelatedBranches = ({
   known: string[];
   baseBranches: string[];
 }): string[] => {
-  const isJoinable = (branch: string | null) =>
-    branch !== null && branch !== NO_BRANCH && !baseBranches.includes(branch);
-  const seeds = new Set<string | null>(own.filter(isJoinable));
-  const parents = new Set(
-    [...seeds].map((seed) => seed && parentBranchOf(seed)),
+  const seeds = new Set<string | null>(
+    own.filter((branch) => isJoinable(branch, baseBranches)),
   );
+  const parents = findParentBranches({ own, baseBranches });
 
   return known.filter(
     (branch) =>
-      isJoinable(branch) &&
+      isJoinable(branch, baseBranches) &&
       (seeds.has(branch) ||
         seeds.has(parentBranchOf(branch)) ||
         parents.has(branch)),
