@@ -28,8 +28,9 @@
     {
       "step": 4,
       "name": "inner-comments",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 988cbe1(새 테스트 없음). 구현 88dff71. 테스트 무변경, 전부 통과"
     },
     {
       "step": 5,
