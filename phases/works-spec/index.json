@@ -1,0 +1,14 @@
+{
+  "project": "harness-studio",
+  "phase": "works-spec",
+  "docs": "docs/plans/playback-first-2026-12-29",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "period-contract",
+      "status": "pending",
+      "tdd": false
+    }
+  ]
+}

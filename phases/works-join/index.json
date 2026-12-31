@@ -1,0 +1,21 @@
+{
+  "project": "harness-studio",
+  "phase": "works-join",
+  "docs": "docs/plans/playback-first-2026-12-29",
+  "after": ["works-be", "works-fe"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "real-records",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    },
+    {
+      "step": 2,
+      "name": "system-docs",
+      "status": "pending",
+      "tdd": false
+    }
+  ]
+}

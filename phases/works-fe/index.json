@@ -1,0 +1,44 @@
+{
+  "project": "harness-studio",
+  "phase": "works-fe",
+  "docs": "docs/plans/playback-first-2026-12-29",
+  "after": ["works-spec", "works-frame"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "period-data",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 2,
+      "name": "works-route",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "period-chart",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 4,
+      "name": "works-table",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 5,
+      "name": "work-detail",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 6,
+      "name": "works-keys",
+      "status": "pending",
+      "tdd": true
+    }
+  ]
+}
