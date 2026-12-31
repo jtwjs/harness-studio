@@ -489,24 +489,27 @@ export const createDayReader = (settings: Settings) => {
     return files.filter(({ session }) => sessions.has(session));
   };
 
-  /** 그날의 행동을 앞 이름의 작업에 넣을지 정하는 세션이다. */
-  const findParentSessions = (
+  /** `dayFiles`에 없으면서, 거기 든 행동의 작업을 정하는 행동이 든 세션이다. */
+  const findOtherDeciding = (
     { files }: Project,
     dayFiles: SessionFile[],
     baseBranches: string[],
   ): SessionFile[] => {
+    const lookup = createSessionLookup(index, files);
+    const daySessions = new Set(dayFiles.map(({ session }) => session));
     const parents = findParentBranches({
-      own: index
-        .branchesOf(dayFiles.flatMap(pathsOf))
+      own: lookup.branches
+        .filter(({ session }) => daySessions.has(session))
         .map(({ branch }) => branch),
       baseBranches,
     });
-    if (parents.size === 0) return [];
+    const deciding = lookup.withCopies(
+      new Set([...daySessions, ...lookup.sessionsOn(parents)]),
+    );
 
-    const lookup = createSessionLookup(index, files);
-    const sessions = lookup.withCopies(new Set(lookup.sessionsOn(parents)));
-
-    return files.filter(({ session }) => sessions.has(session));
+    return files.filter(
+      ({ session }) => deciding.has(session) && !daySessions.has(session),
+    );
   };
 
   /** 그날의 행동이 든 세션과, 그 행동의 작업을 정하는 다른 날의 세션이다. */
@@ -520,9 +523,7 @@ export const createDayReader = (settings: Settings) => {
       ({ changedMs }) => changedMs >= fromMs,
     );
     const dayAgents = await readAgents(dayFiles);
-    const others = findParentSessions(project, dayFiles, baseBranches).filter(
-      (file) => !dayFiles.includes(file),
-    );
+    const others = findOtherDeciding(project, dayFiles, baseBranches);
 
     return [...dayAgents, ...(await readAgents(others))];
   };
