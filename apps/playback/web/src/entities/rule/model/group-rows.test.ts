@@ -48,7 +48,7 @@ describe("상태가 여럿이고 훅과 문서 규칙이 섞인 목록", () => {
       ]);
     });
 
-    it("훅과 어긴 문서 규칙은 줄로 남고, 어김이 없는 문서 규칙은 접을 것에 든다", () => {
+    it("훅과 위반이 있는 문서 규칙은 줄로 남고, 위반이 없는 문서 규칙은 접을 것에 든다", () => {
       expect(
         groups.map(({ rows, folded }) => ({
           rows: rows.map(({ id }) => id),
@@ -61,15 +61,15 @@ describe("상태가 여럿이고 훅과 문서 규칙이 섞인 목록", () => {
       ]);
     });
 
-    it("훅 미상은 어느 묶음에도 없고 따로 나온다", () => {
+    it("훅 모름은 어느 묶음에도 없고 따로 나온다", () => {
       expect(unknownHook).toEqual(UNKNOWN_HOOK_ROW);
     });
   });
 });
 
-describe("훅 미상이 없는 목록", () => {
+describe("훅 모름이 없는 목록", () => {
   context("상태로 묶은 경우", () => {
-    it("훅 미상의 자리가 비어 있다", () => {
+    it("훅 모름의 자리가 비어 있다", () => {
       expect(groupRows([AGAIN_HOOK]).unknownHook).toBeNull();
     });
   });
