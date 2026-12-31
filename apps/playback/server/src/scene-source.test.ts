@@ -189,13 +189,6 @@ describe("막힌 장면의 글", () => {
       });
     });
 
-    it("8,000자면 다 내고 잘렸다고 하지 않는다", async () => {
-      const text = "가".repeat(8000);
-      const body = await sourceOf([blockedCall({ command: text }), said]);
-
-      expect(body.blocked).toMatchObject({ command: piece(text) });
-    });
-
     it("두 단위로 적히는 글자도 한 글자로 센다", async () => {
       const body = await sourceOf([
         blockedCall({ command: "😀".repeat(8001) }),
@@ -205,6 +198,15 @@ describe("막힌 장면의 글", () => {
       expect(body.blocked).toMatchObject({
         command: { text: "😀".repeat(8000), length: 8001, cut: true },
       });
+    });
+  });
+
+  context("글이 꼭 8,000자인 경우", () => {
+    it("다 내고 잘렸다고 하지 않는다", async () => {
+      const text = "가".repeat(8000);
+      const body = await sourceOf([blockedCall({ command: text }), said]);
+
+      expect(body.blocked).toMatchObject({ command: piece(text) });
     });
   });
 });

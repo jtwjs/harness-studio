@@ -1634,23 +1634,25 @@ describe("바뀐 알림 경로", () => {
     });
   });
 
-  it("실제 서버에서 바뀐 것이 없어도 바로 이어진다", async () => {
-    const server = startServer({
-      port: 0,
-      handle: handlerWith({ wait: steppedClock().wait }),
-    });
-    try {
-      const response = await fetch(new URL("/api/events", server.url), {
-        signal: AbortSignal.timeout(2000),
+  context("실제 서버에서 바뀐 것이 없는 경우", () => {
+    it("바로 이어진다", async () => {
+      const server = startServer({
+        port: 0,
+        handle: handlerWith({ wait: steppedClock().wait }),
       });
-      const body: ReadableStream<Uint8Array> | null = response.body;
-      const first = await body?.getReader().read();
+      try {
+        const response = await fetch(new URL("/api/events", server.url), {
+          signal: AbortSignal.timeout(2000),
+        });
+        const body: ReadableStream<Uint8Array> | null = response.body;
+        const first = await body?.getReader().read();
 
-      expect(response.status).toBe(200);
-      expect(new TextDecoder().decode(first?.value)).toMatch(/^:/);
-    } finally {
-      await server.stop(true);
-    }
+        expect(response.status).toBe(200);
+        expect(new TextDecoder().decode(first?.value)).toMatch(/^:/);
+      } finally {
+        await server.stop(true);
+      }
+    });
   });
 });
 
@@ -1666,10 +1668,12 @@ describe("하네스 기록의 판 번호", () => {
     return harness;
   };
 
-  it("설치된 하네스가 아는 판보다 높아도 두 번호를 낸다", async () => {
-    expect(await recordsOf(harnessWith('{"version":9}'))).toEqual({
-      known: 3,
-      found: 9,
+  context("설치된 하네스가 아는 판보다 높은 경우", () => {
+    it("두 번호를 낸다", async () => {
+      expect(await recordsOf(harnessWith('{"version":9}'))).toEqual({
+        known: 3,
+        found: 9,
+      });
     });
   });
 

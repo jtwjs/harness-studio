@@ -1749,8 +1749,10 @@ describe("고른 행동의 상세", () => {
         within(detail).getByRole("button", { name: "글 펼치기" }),
       ).toBeDefined();
     });
+  });
 
-    it("짧으면 단추를 두지 않는다", async () => {
+  context("장치가 보인 글이 짧은 경우", () => {
+    it("단추를 두지 않는다", async () => {
       const detail = await openDetail("list-09");
       await within(detail).findByText("모두 고르는 말은 쓸 수 없다");
 
@@ -1801,8 +1803,10 @@ describe("고른 행동의 상세", () => {
       expect(await within(detail).findByText("sample run")).toBeDefined();
       expect(within(detail).queryByText("원문을 받지 못했다")).toBeNull();
     });
+  });
 
-    it("막힌 행동에는 한 일을 두지 않는다", async () => {
+  context("막힌 행동인 경우", () => {
+    it("한 일을 두지 않는다", async () => {
       const detail = await openDetail("list-08");
       await within(detail).findByText("바꾼 파일을 하나씩 고른다");
 
@@ -2923,7 +2927,7 @@ describe("행동이 0인 단계의 줄", () => {
   const allHeights = async () =>
     Promise.all(["설계", "계획", "구현", ...EMPTY, "단계 모름"].map(heightOf));
 
-  it("행동이 있는 단계보다 얇고 이름과 수가 보이며, 옮기거나 넓혀도 높이가 그대로다", async () => {
+  it("행동이 있는 단계보다 얇고 이름과 수가 보이며, 보는 때와 길이에 상관없이 높이가 같다", async () => {
     server.use(
       dayHandlers.day("sample-shop", LAST_DAY, {
         ...sampleDay,

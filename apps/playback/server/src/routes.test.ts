@@ -588,10 +588,12 @@ describe("펼친 장면의 글 경로", () => {
     });
   });
 
-  it("거절 줄에 없는 부른 번호는 세션 기록에 있어도 404로 답한다", async () => {
-    expect(await ask("/api/scenes/toolu_sess-0001_end/source")).toEqual({
-      status: 404,
-      body: { error: "not-found" },
+  context("부른 번호가 세션 기록에만 있고 거절 줄에 없는 경우", () => {
+    it("404로 답한다", async () => {
+      expect(await ask("/api/scenes/toolu_sess-0001_end/source")).toEqual({
+        status: 404,
+        body: { error: "not-found" },
+      });
     });
   });
 
@@ -606,17 +608,19 @@ describe("펼친 장면의 글 경로", () => {
     });
   });
 
-  it("앞뒤로 다른 장면을 불러도 서버 로그에 글을 쓰지 않는다", async () => {
-    writeSession([blockedCall(), said, nextCall()]);
-    await ask(PATH);
-    await ask("/api/scenes/toolu_sess-0001_1_1/source");
-    await ask(PATH);
-    const logged = JSON.stringify(log.mock.calls);
+  context("앞뒤로 다른 장면을 부른 경우", () => {
+    it("서버 로그에 글을 쓰지 않는다", async () => {
+      writeSession([blockedCall(), said, nextCall()]);
+      await ask(PATH);
+      await ask("/api/scenes/toolu_sess-0001_1_1/source");
+      await ask(PATH);
+      const logged = JSON.stringify(log.mock.calls);
 
-    expect(logged).toContain("/api/scenes/:call/source");
-    for (const text of ["echo first", "막은 까닭의 글", "echo second"]) {
-      expect(logged).not.toContain(text);
-    }
+      expect(logged).toContain("/api/scenes/:call/source");
+      for (const text of ["echo first", "막은 까닭의 글", "echo second"]) {
+        expect(logged).not.toContain(text);
+      }
+    });
   });
 });
 
