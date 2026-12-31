@@ -7,6 +7,7 @@ import {
   AGAIN_WORD,
   BLOCKED_WORD,
   hookWord,
+  NEXT_WORDS,
   ruleQueries,
 } from "@/entities/rule";
 import type { DayAction, DayResponse } from "@/shared/api";
@@ -37,7 +38,7 @@ import { SourceBoundary } from "../source-boundary";
 const STEP_WORDS = {
   blocked: BLOCKED_WORD,
   "blocked-again": AGAIN_WORD,
-  "blocked-other": "다른 훅에 막힘",
+  "blocked-other": NEXT_WORDS["blocked-other"].word,
   passed: "통과",
   failed: "실패",
   running: "결과 없음",
