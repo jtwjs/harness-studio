@@ -15,6 +15,7 @@ import {
 
 type Kind = { at: (string | null)[]; keys: Record<string, string> };
 type Definitions = {
+  version: number;
   records: {
     "hook-log": {
       columns: { name: string }[];
@@ -28,7 +29,10 @@ type Definitions = {
   };
 };
 
-/** 하네스가 깔리지 않은 곳에서는 `null`이다. */
+/** 작업 기록이 처음 적힌 정의의 판이다. 만든 기록은 이 판부터의 꼴을 따른다. */
+const FIRST_VERSION = 3;
+
+/** 하네스가 없거나, 마지막에 켜진 세션이 더 낮은 판을 쓰면 `null`이다. */
 const readDefinitions = (): Definitions["records"] | null => {
   try {
     const configDir = process.env.XDG_CONFIG_HOME || join(homedir(), ".config");
@@ -40,7 +44,9 @@ const readDefinitions = (): Definitions["records"] | null => {
       ).trim();
     const text = readFileSync(join(harnessDir, "records.json"), "utf8");
 
-    return (JSON.parse(text) as Definitions).records;
+    const { version, records } = JSON.parse(text) as Definitions;
+
+    return version >= FIRST_VERSION ? records : null;
   } catch {
     return null;
   }

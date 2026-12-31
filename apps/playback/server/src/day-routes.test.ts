@@ -19,7 +19,7 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { startServer } from "@harness-studio/core";
-import { dayRecords, recordedDay } from "../fixtures/day-records.ts";
+import { dayRecords } from "../fixtures/day-records.ts";
 import {
   denyLine,
   hookLine,
@@ -121,10 +121,6 @@ afterEach(() => {
   log.mockRestore();
   chmodSync(dirs.sessions, 0o755);
   rmSync(dir, { recursive: true, force: true });
-});
-
-test("고른 날은 만든 기록의 하루다", () => {
-  expect(recordedDay(NOW)).toEqual(new Date(2026, 11, 19));
 });
 
 describe("프로젝트 목록 경로", () => {

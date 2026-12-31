@@ -94,7 +94,7 @@ const RUN_SECONDS: Record<Tool, number> = {
   Agent: 2,
 };
 
-export const recordedDay = (now: Date) =>
+const recordedDay = (now: Date) =>
   new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
 
 const turn = (

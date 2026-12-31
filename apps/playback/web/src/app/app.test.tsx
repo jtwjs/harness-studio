@@ -20,7 +20,6 @@ import {
 import { formatClock, formatClockSeconds, formatMoment } from "@/entities/day";
 import { ruleHandlers } from "@/entities/rule/api/rule.msw.ts";
 import type {
-  ActivityResponse,
   DayResponse,
   SceneSourceResponse,
   StatusResponse,
@@ -78,10 +77,6 @@ const emptyDay = (project: string, day: string): DayResponse => ({
 });
 const serveEmptyDay = (project: string, day: string) =>
   dayHandlers.day(project, day, emptyDay(project, day));
-const failDay = (day: string) =>
-  http.get(`/api/projects/sample-shop/days/${day}`, () =>
-    HttpResponse.json({ error: "unreadable" }, { status: 500 }),
-  );
 
 const piece = (text: string) => ({ text, length: text.length, cut: false });
 const command = (text: string) => ({
@@ -173,10 +168,6 @@ const openDetail = async (call: string) => {
 
   return detail;
 };
-const daysBefore = (day: string, days: number) =>
-  new Date(Date.parse(day) - days * 24 * 60 * 60_000)
-    .toISOString()
-    .slice(0, 10);
 const findStrip = () => screen.findByRole("slider", { name: "날짜" });
 const stripText = async () =>
   (await findStrip()).getAttribute("aria-valuetext");
@@ -194,33 +185,6 @@ const pressStripAt = async (index: number) =>
   });
 const isDisabled = (name: string) =>
   screen.getByRole<HTMLButtonElement>("button", { name }).disabled;
-const serveActivity = (over: Partial<ActivityResponse> = {}) =>
-  http.get<{ project: string; day: string }>(
-    "/api/projects/:project/activity/:day",
-    ({ params: { project, day } }) =>
-      HttpResponse.json({
-        ...sampleActivity,
-        ...over,
-        project,
-        days: sampleActivity.days.map((counts, index, { length }) => ({
-          ...counts,
-          day: daysBefore(day, length - 1 - index),
-        })),
-      }),
-  );
-/** 하루에 끝났고 단계를 적은 줄이 없는 작업이다. */
-const serveNoStages = () =>
-  http.get<{ project: string; work: string }>(
-    "/api/projects/:project/works/:work/stages",
-    ({ params: { project, work } }) =>
-      HttpResponse.json({
-        ...sampleStages,
-        project,
-        work,
-        days: sampleStages.days.slice(1, 2),
-        starts: [],
-      }),
-  );
 const searchValue = (name: string) =>
   new URLSearchParams(window.location.search).get(name);
 
@@ -254,13 +218,9 @@ beforeEach(() => {
     dayHandlers.day("sample-shop", LAST_DAY, sampleDay),
     serveEmptyDay("sample-shop", DAY_BEFORE),
     serveEmptyDay("sample-notes", "2026-11-28"),
-    serveActivity(),
-    serveNoStages(),
-    http.get<{ call: string }>(
-      "/api/actions/:call/source",
-      ({ params: { call } }) =>
-        HttpResponse.json({ call, action: command("sample run") }),
-    ),
+    dayHandlers.everyActivity(),
+    dayHandlers.noStages(),
+    dayHandlers.everyActionSource(command("sample run")),
     ruleHandlers.source("list-08", firstSource),
     ruleHandlers.source("list-09", againSource),
   );
@@ -708,7 +668,7 @@ describe("타임라인의 날", () => {
 
     test("띠만 옮기고 고른 날은 그대로 두며, 누르면 그 자리의 날을 연다", async () => {
       server.use(
-        serveActivity({ firstDay: "2026-09-20" }),
+        dayHandlers.everyActivity({ firstDay: "2026-09-20" }),
         serveEmptyDay("sample-shop", "2026-10-03"),
       );
       await openAt(SHOP);
@@ -729,7 +689,7 @@ describe("타임라인의 날", () => {
     });
 
     test("셀 수 있는 가장 이른 날보다 앞의 30일로는 가지 않는다", async () => {
-      server.use(serveActivity({ firstDay: EARLIER_LAST }));
+      server.use(dayHandlers.everyActivity({ firstDay: EARLIER_LAST }));
       await openAt(SHOP);
       await waitFor(() => {
         expect(isDisabled("앞의 30일")).toBe(false);
@@ -758,7 +718,7 @@ describe("타임라인의 날", () => {
       await pressOnStrip("{ArrowLeft}");
       expect(await screen.findByText("11-30에 한 작업 없음")).toBeDefined();
 
-      server.use(serveActivity());
+      server.use(dayHandlers.everyActivity());
       await press("다시 시도");
       await waitFor(async () => {
         expect(await stripText()).toBe("11-30 · 행동 203 · 훅 막음 3");
@@ -782,7 +742,7 @@ describe("타임라인의 날", () => {
 
   describe("그날의 기록을 받지 못한 경우", () => {
     test("옆 메뉴는 그대로 두고 까닭을 보이고, 다시 시도하면 열린다", async () => {
-      server.use(failDay(DAY_BEFORE));
+      server.use(dayHandlers.failedDay("sample-shop", DAY_BEFORE));
       await openAt(`${SHOP}?day=${DAY_BEFORE}`);
       expect(
         await screen.findByText("이 날의 기록을 받지 못했다"),
@@ -799,7 +759,7 @@ describe("타임라인의 날", () => {
     test("앞의 값을 두고 마지막으로 받은 때를 보이고, 다시 시도하면 지운다", async () => {
       await openAt(`${SHOP}?day=${DAY_BEFORE}`);
       await screen.findByText("11-30에 한 작업 없음");
-      server.use(failDay(DAY_BEFORE));
+      server.use(dayHandlers.failedDay("sample-shop", DAY_BEFORE));
       act(() => {
         window.dispatchEvent(new Event("focus"));
       });
@@ -1152,12 +1112,18 @@ describe("타임라인의 머리", () => {
         hasPointerCapture: () => true,
         releasePointerCapture: () => {},
       });
-      const pointer = { pointerId: 1, isPrimary: true, clientY: 300 };
-      fireEvent.pointerDown(floor, { ...pointer, button: 0, clientX: 500 });
-      fireEvent.pointerMove(floor, { ...pointer, clientX: 550 });
-      fireEvent.pointerMove(floor, { ...pointer, clientX: 600 });
+      const user = userEvent.setup();
+      await user.pointer([
+        {
+          keys: "[MouseLeft>]",
+          target: floor,
+          coords: { clientX: 500, clientY: 300 },
+        },
+        { coords: { clientX: 550, clientY: 300 } },
+        { coords: { clientX: 600, clientY: 300 } },
+      ]);
       expect(window.location.search).toBe(search);
-      fireEvent.pointerUp(floor, { ...pointer, button: 0, clientX: 600 });
+      await user.pointer({ keys: "[/MouseLeft]" });
 
       await waitFor(() => {
         expect(Number(searchValue("at"))).toBe(beforeMs - 30_000);
@@ -2764,7 +2730,6 @@ describe("작은 지도", () => {
 
     return screen.findByRole("slider", { name: "보는 때" });
   };
-  const pointer = { pointerId: 1, isPrimary: true, clientY: 20 };
 
   beforeEach(() => {
     Object.assign(Element.prototype, {
@@ -2790,13 +2755,20 @@ describe("작은 지도", () => {
       const slider = await findWindow();
       const search = window.location.search;
       const beforeMs = Number(searchValue("at"));
-      fireEvent.pointerDown(slider, { ...pointer, button: 0, clientX: 300 });
-      fireEvent.pointerMove(slider, { ...pointer, clientX: 340 });
-      fireEvent.pointerMove(slider, { ...pointer, clientX: 400 });
+      const user = userEvent.setup();
+      await user.pointer([
+        {
+          keys: "[MouseLeft>]",
+          target: slider,
+          coords: { clientX: 300, clientY: 20 },
+        },
+        { coords: { clientX: 340, clientY: 20 } },
+        { coords: { clientX: 400, clientY: 20 } },
+      ]);
       const balloon = within(await findFloor()).getByText(/^\d{2}:\d{2}$/);
       const shown = balloon.textContent;
       expect(window.location.search).toBe(search);
-      fireEvent.pointerUp(slider, { ...pointer, button: 0, clientX: 400 });
+      await user.pointer({ keys: "[/MouseLeft]" });
 
       await waitFor(() => {
         expect(Number(searchValue("at"))).toBeGreaterThan(beforeMs);

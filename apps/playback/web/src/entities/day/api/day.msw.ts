@@ -374,6 +374,11 @@ export const sampleStages: WorkStagesResponse = {
   measured: sampleDay.measured,
 };
 
+const daysBefore = (day: string, days: number) =>
+  new Date(Date.parse(day) - days * 24 * 60 * 60_000)
+    .toISOString()
+    .slice(0, 10);
+
 export const dayHandlers = {
   projects: (response: ProjectsResponse) =>
     http.get("/api/projects", () => HttpResponse.json(response)),
@@ -382,6 +387,25 @@ export const dayHandlers = {
   day: (project: string, day: string, response: DayResponse) =>
     http.get(`/api/projects/${encodeURIComponent(project)}/days/${day}`, () =>
       HttpResponse.json(response),
+    ),
+  failedDay: (project: string, day: string) =>
+    http.get(`/api/projects/${encodeURIComponent(project)}/days/${day}`, () =>
+      HttpResponse.json({ error: "unreadable" }, { status: 500 }),
+    ),
+  /** 물은 날로 끝나는 수를 어느 프로젝트에나 준다. */
+  everyActivity: (over: Partial<ActivityResponse> = {}) =>
+    http.get<{ project: string; day: string }>(
+      "/api/projects/:project/activity/:day",
+      ({ params: { project, day } }) =>
+        HttpResponse.json({
+          ...sampleActivity,
+          ...over,
+          project,
+          days: sampleActivity.days.map((counts, index, { length }) => ({
+            ...counts,
+            day: daysBefore(day, length - 1 - index),
+          })),
+        }),
     ),
   activity: (project: string, lastDay: string, response: ActivityResponse) =>
     http.get(
@@ -392,6 +416,24 @@ export const dayHandlers = {
     http.get(
       `/api/projects/${encodeURIComponent(project)}/works/${encodeURIComponent(work)}/stages`,
       () => HttpResponse.json(response),
+    ),
+  /** 하루에 끝났고 단계를 적은 줄이 없는 작업이다. */
+  noStages: () =>
+    http.get<{ project: string; work: string }>(
+      "/api/projects/:project/works/:work/stages",
+      ({ params: { project, work } }) =>
+        HttpResponse.json({
+          ...sampleStages,
+          project,
+          work,
+          days: sampleStages.days.slice(1, 2),
+          starts: [],
+        }),
+    ),
+  everyActionSource: (action: ActionSourceResponse["action"]) =>
+    http.get<{ call: string }>(
+      "/api/actions/:call/source",
+      ({ params: { call } }) => HttpResponse.json({ call, action }),
     ),
   actionSource: (response: ActionSourceResponse) =>
     http.get(`/api/actions/${encodeURIComponent(response.call)}/source`, () =>
