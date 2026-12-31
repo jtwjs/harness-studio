@@ -1,0 +1,68 @@
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { mkdtempSync, rmSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  denyLine,
+  hookLine,
+  type Records,
+  writeRecords,
+} from "../fixtures/records.ts";
+import { measuredOf, readLogs } from "./logs.ts";
+
+const NOW = new Date(2026, 11, 20, 12);
+
+let dir: string;
+
+const measuredWith = async (records: Pick<Records, "ruleLog" | "hookLog">) => {
+  const dirs = writeRecords(dir, { ...records, sessions: [], repos: [] });
+  const logs = await readLogs({
+    ruleLogDir: dirs.ruleLog,
+    hookLogDir: dirs.hookLog,
+    sessionLogDir: dirs.sessions,
+    workLogFile: dirs.workLog,
+    harnessDir: null,
+    dataDir: join(dir, "data"),
+    tempRoots: [],
+  });
+
+  return measuredOf(logs, NOW);
+};
+const timeOf = (text: string | null) =>
+  text === null ? null : new Date(text).getTime();
+
+beforeEach(() => {
+  dir = mkdtempSync(join(tmpdir(), "playback-logs-"));
+});
+
+afterEach(() => {
+  rmSync(dir, { recursive: true, force: true });
+});
+
+describe("기록을 센 범위", () => {
+  test("두 기록을 합친 가장 이른 때와 가장 늦은 때를 낸다", async () => {
+    const { from, to, readAt } = await measuredWith({
+      ruleLog: [
+        denyLine({ t: "2026-12-03T10:00:00+09:00" }),
+        denyLine({ t: "2026-12-09T10:00:00+09:00" }),
+      ],
+      hookLog: [
+        hookLine({ at: "2026-12-05T10:00:00" }),
+        hookLine({ at: "2026-12-07T10:00:00" }),
+      ],
+    });
+
+    expect(timeOf(from)).toBe(Date.parse("2026-12-03T10:00:00+09:00"));
+    expect(timeOf(to)).toBe(Date.parse("2026-12-09T10:00:00+09:00"));
+    expect(readAt).toBe(NOW.toISOString());
+  });
+
+  describe("두 기록에 줄이 하나도 없는 경우", () => {
+    test("범위를 비워 낸다", async () => {
+      expect(await measuredWith({ ruleLog: [], hookLog: [] })).toMatchObject({
+        from: null,
+        to: null,
+      });
+    });
+  });
+});

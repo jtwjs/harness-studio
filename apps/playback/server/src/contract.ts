@@ -1,0 +1,304 @@
+export type Count = { value: number } | { none: NoCountKey };
+export type NoCountKey = "no-record" | "counting" | "unreadable";
+export type Ratio = { part: number; whole: number } | { none: NoCountKey };
+/** `from` · `to`는 센 기록의 첫 줄과 마지막 줄의 시각이다. */
+export type Measured = {
+  from: string | null;
+  to: string | null;
+  readAt: string;
+};
+
+export type StatusKey =
+  | "harm-heavy"
+  | "again-in-session"
+  | "again-across-sessions"
+  | "measuring-after-fix"
+  | "awaiting-judgment"
+  | "never-hit"
+  | "nothing-to-see"
+  | "no-record"
+  | "watching";
+export type ReasonKey =
+  | Exclude<StatusKey, "watching">
+  | "watching-errors-only"
+  | "watching-loaded-only"
+  | "watching-unknown-only"
+  | "watching-other";
+export type StatusReason = { key: ReasonKey; n: number | null };
+
+export type RowKind = "rule" | "hook" | "hook-unknown";
+export type Strength = "must" | "recommended";
+/** `day`는 `YYYY-MM-DD`다. */
+export type DayCount = { day: string; blocked: number };
+export type JudgmentCounts = {
+  violated: number;
+  kept: number;
+  notApplicable: number;
+  unknown: number;
+};
+/** 셀 판정이 한 줄도 없으면 `none`이다. 수로 낸 0은 센 0이다. */
+export type Judgments = JudgmentCounts | { none: NoCountKey };
+
+/** `hook-unknown` 줄은 `id`가 빈 글자이고 `status`와 `reason`이 `null`이다. */
+export type RuleRow = {
+  kind: RowKind;
+  id: string;
+  /** 글 규칙만 값이 있다. */
+  strength: Strength | null;
+  status: StatusKey | null;
+  reason: StatusReason | null;
+  blocked: Count;
+  againInSession: Count;
+  sessions: Count;
+  /** `ran` · `skipped` · `unseen` · `blockedRate`는 글 규칙이면 `null`이다. */
+  ran: Count | null;
+  skipped: Count | null;
+  unseen: Count | null;
+  blockedRate: Ratio | null;
+  /** `judgments`와 `violationRate`는 글 규칙만 값이 있다. */
+  judgments: Judgments | null;
+  /** `part`는 어김, `whole`은 어김과 지킴의 합이다. 판정이 모두 해당 없음이나 모름이면 둘 다 0이다. */
+  violationRate: Ratio | null;
+  /** 세션을 몰라 `againInSession`과 `sessions`에 못 넣은 거절 줄의 수다. */
+  noSession: number;
+  /** 기록의 첫 줄보다 앞의 날은 없고, 막음이 없는 날은 0이다. 최근 30일까지다. */
+  daily: DayCount[];
+  /** 시험으로 가른 줄의 수다. 다른 칸의 수에는 들지 않는다. */
+  test: { blocked: number; judged: number };
+};
+export type RulesResponse = {
+  rows: RuleRow[];
+  judgments: { must: Judgments; recommended: Judgments };
+  measured: Measured;
+};
+
+export type NextKey =
+  | "blocked-again"
+  | "blocked-other"
+  | "success"
+  | "failure"
+  | "user-interrupted"
+  | "none"
+  | "running"
+  | "no-record";
+export type AfterKey = "fixed" | "detour" | "still-blocked" | "unknown";
+export type Scene = {
+  call: string | null;
+  at: string;
+  repo: string;
+  branch: string | null;
+  session: string | null;
+  tool: string | null;
+  ruleValue: string;
+  /** 훅 이름만 알고 상세를 모르면 빈 글자다. */
+  pattern: string;
+  /** 한 메시지에서 같이 막힌 호출의 수다. 혼자 막혔으면 1이다. */
+  together: number;
+  /** 같은 메시지에서 같이 냈고 이 줄에 막히지 않은 호출의 수다. 세션 기록을 읽지 못했으면 `null`이다. */
+  alongside: number | null;
+  /** 그 세션에서 이 줄이 막은 몇 번째 차단인지다. 1부터 센다. 같이 막힌 장면은 같은 번째이고, 세션 번호가 없으면 `null`이다. */
+  nth: number | null;
+  next: NextKey;
+  /** `next`가 `blocked-again`일 때만 값이 있다. */
+  nextPattern: string | null;
+  after: AfterKey;
+  test: boolean;
+};
+export type RepoCounts = {
+  repo: string;
+  blocked: Count;
+  judgments: Judgments | null;
+};
+export type RuleDetailResponse = {
+  row: RuleRow;
+  scenes: Scene[];
+  byRepo: RepoCounts[];
+  /** 글 규칙만 값이 있다. 브랜치를 아는 어김과 지킴이 없으면 `part`와 `whole`이 0이다. */
+  violationRateByWork: Ratio | null;
+  pairs: { id: string; together: number }[];
+  /** 훅만 값이 있다. 더한 값이 `row.blocked`보다 클 수 있다. */
+  patterns: { pattern: string; blocked: number }[] | null;
+  /** 훅만 값이 있다. `null`은 세지 않았다는 뜻이다. 더한 값은 `row.blocked`와 같고, 0인 결과는 없다. */
+  nextCounts: { next: NextKey; blocked: number }[] | null;
+  fixedAt: "unknown";
+  measured: Measured;
+};
+
+/** `text`는 앞 8,000자이고 `length`는 전체 글자 수다. 글자는 유니코드 코드 포인트로 센다. */
+export type Piece = { text: string; length: number; cut: boolean };
+export type ActionSource = { tool: string } & (
+  | { kind: "command"; command: Piece }
+  | { kind: "write"; path: string; content: Piece }
+  | { kind: "edit"; path: string; before: Piece; after: Piece }
+  | {
+      kind: "path";
+      path: string;
+      /** 시작 줄 · 줄 수 · 쪽이다. 셋 다 없으면 `null`이다. */
+      range: {
+        offset: number | null;
+        limit: number | null;
+        pages: string | null;
+      } | null;
+    }
+  /** `input`은 도구에 준 값의 JSON이다. */
+  | { kind: "input"; path: string | null; input: Piece }
+);
+export type NoNextKey = Extract<
+  NextKey,
+  "none" | "user-interrupted" | "running"
+>;
+export type SceneSourceResponse = {
+  call: string;
+  blocked: ActionSource;
+  /** 막을 때 에이전트에게 보인 글이다. */
+  said: Piece | { none: "no-record" };
+  next: ActionSource | { none: NoNextKey };
+  /** 이 호출을 막은 거절마다 하나다. 기록의 차례다. */
+  results: ({ ruleValue: string } & Pick<Scene, "next" | "nextPattern">)[];
+};
+
+export type FolderKey = "rule-log" | "hook-log" | "session-log" | "data";
+export type FolderState =
+  | "ok"
+  | "unset"
+  | "missing"
+  | "denied"
+  | "no-known-lines"
+  | "inside-repo"
+  | "inside-records";
+export type StatusResponse = {
+  folders: {
+    key: FolderKey;
+    setting: string;
+    path: string | null;
+    state: FolderState;
+  }[];
+  brokenLines: number;
+  unreadKinds: { kind: string; lines: number }[];
+  widerHookLines: number;
+  /** 출처가 적혀 훅의 수에서 뺀 훅 기록의 줄이다. */
+  outsideHookLines: { project: number; gate: number; other: number };
+  undividedLines: number;
+  unreadableRepos: string[];
+  /** `inTable`은 서버의 이름 표에 있는 훅이면 `true`, `rule-log-`로 시작하는 이름이라 뺐으면 `false`다. */
+  offListHooks: { name: string; lines: number; inTable: boolean }[];
+  unreadableFiles: { key: "rule-log" | "hook-log"; files: number }[];
+  reading: boolean;
+  readAt: string;
+  /** 기록 칸의 정본의 판이다. `known`은 도구가 아는 판이고, `found`는 설치된 하네스의 판이며 읽지 못하면 `null`이다. */
+  records: { known: number; found: number | null };
+  /** `problem`이 `null`이 아니면 파일에 두지 못해 메모리에 둔 것이다. */
+  index: {
+    state: "building" | "ready";
+    readFiles: number;
+    totalFiles: number;
+    problem: "inside-repo" | "inside-records" | "denied" | null;
+  };
+};
+
+export type ApiErrorKey =
+  "not-found" | "bad-request" | "forbidden-origin" | "unreadable";
+export type ApiError = { error: ApiErrorKey };
+
+export type StageKey =
+  "design" | "plan" | "implement" | "review" | "retro" | "wrap-up";
+export type StageSource = "delegated" | "record" | "carried" | "none";
+export type ProjectRow = {
+  /** 주소에 쓰는 값이다. */
+  key: string;
+  name: string;
+  short: string;
+  /** 이름의 차례로 정해 기간이 바뀌어도 그대로다. */
+  colorIndex: number;
+  /** `YYYY-MM-DD`이고 서버가 도는 컴퓨터의 시간대다. */
+  lastDay: string | null;
+};
+export type ProjectsResponse = { projects: ProjectRow[]; measured: Measured };
+export type SessionPlacesResponse = {
+  /** 지워진 폴더의 이름으로 짐작해 놓은 세션이다. `project`는 `ProjectRow`의 `key`다. */
+  guessed: { project: string; sessions: number }[];
+  /** 어느 프로젝트인지 찾지 못해 목록과 하루에서 뺀 세션이다. */
+  unknown: { sessions: number; actions: number; lastDay: string | null };
+  measured: Measured;
+};
+export type DayWork = {
+  /** 주소에 쓰는 값이다. */
+  key: string;
+  name: string;
+  nameFrom: "title" | "track" | "branch" | "session";
+  kind: "work" | "session";
+  continuesBefore: boolean;
+  continuesAfter: boolean;
+  drifted: boolean;
+  unreadAgentFiles: number;
+  /** 마지막 행동 뒤 문턱 시간이 지나지 않았고 머지한 행동이 없다. */
+  running: boolean;
+};
+/** 한 행동으로 만든 것이다. 명령에서 알아낸 값이라 추정이다. */
+export type MadeKey = "commit" | "pr" | "merge";
+export type HookBlock = { hook: string; again: boolean };
+/** `startedAt` · `endedAt`은 시간대가 붙은 ISO 글자다. */
+export type DayAction = {
+  call: string;
+  work: string;
+  /** 행동의 주인이다. 본 에이전트면 세션 번호다. */
+  agent: string;
+  /** 본 에이전트의 행동이면 `null`이다. `by`는 맡긴 행동의 부른 번호이고 찾지 못했으면 `null`이다. 그 행동이 다른 날의 것이면 이 답의 `actions`에 없다. */
+  delegated: { by: string | null } | null;
+  message: string;
+  startedAt: string;
+  /** `null`이면 결과가 아직 오지 않았다. */
+  endedAt: string | null;
+  failed: boolean;
+  /** 사용자의 답이나 허락을 기다린 행동이다. 기다린 시간과 돈 시간은 기록에서 갈리지 않는다. */
+  waitedForUser: boolean;
+  tool: string;
+  targetName: string | null;
+  stage: StageKey | "unknown" | "outside";
+  stageSource: StageSource;
+  blocks: HookBlock[];
+  /** 막힌 행동에만 있다. 막힌 결과를 받은 뒤 새 메시지의 첫 행동이다. */
+  nextCall: string | null;
+  made: MadeKey[];
+};
+export type DayResponse = {
+  project: string;
+  /** `YYYY-MM-DD`이고 서버가 도는 컴퓨터의 시간대다. */
+  day: string;
+  hasStageRecord: boolean;
+  works: DayWork[];
+  /** 부른 때의 차례다. */
+  actions: DayAction[];
+  /** `at`은 시간대가 붙은 ISO 글자다. */
+  instructions: { work: string; at: string }[];
+  unreadAgentFiles: number;
+  /** 어느 작업인지 모르면 `work`가 `null`이다. */
+  violations: {
+    work: string | null;
+    stage: "plan" | "implement";
+    at: string;
+    rule: string;
+  }[];
+  measured: Measured;
+};
+
+/** 색인을 만드는 동안의 수는 `counting`, 기록이 시작되기 전의 날은 `no-record`다. */
+export type ActivityResponse = {
+  project: string;
+  /** 행동을 셀 수 있는 가장 이른 날이다. */
+  firstDay: string | null;
+  /** 이른 날부터 30개다. */
+  days: { day: string; actions: Count; blocks: Count }[];
+  measured: Measured;
+};
+export type WorkStagesResponse = {
+  project: string;
+  work: string;
+  /** 그 작업의 행동이 있는 날마다 하나이고 이른 것부터다. */
+  days: { day: string; startedAt: string; endedAt: string }[];
+  /** 단계를 적은 줄마다 하나이고 때의 차례다. */
+  starts: { stage: StageKey; at: string; todo: string; why: string }[];
+  measured: Measured;
+};
+export type ActionSourceResponse = { call: string; action: ActionSource };
+export type ChangeEvent = { projects: string[] };

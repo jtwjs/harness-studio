@@ -1,0 +1,24 @@
+import { RequestError } from "@/shared/api";
+
+const SERVER_REASONS = {
+  "not-found": "서버가 그런 기록이 없다고 답했다.",
+  "bad-request": "서버가 요청의 꼴이 틀렸다고 답했다.",
+  "forbidden-origin": "서버가 이 주소에서 온 요청을 받지 않는다.",
+  unreadable: "서버가 기록을 읽지 못했다.",
+};
+
+export const isServerSilent = (error: Error): boolean =>
+  error instanceof RequestError && error.failure.kind === "no-answer";
+
+export const failureReason = (error: Error): string => {
+  if (!(error instanceof RequestError)) {
+    return "화면을 그리다 오류가 났다.";
+  }
+
+  const { failure } = error;
+  if (failure.kind === "server-error") return SERVER_REASONS[failure.key];
+
+  return failure.kind === "no-answer"
+    ? "서버가 답하지 않는다. apps/playback/server에서 bun run start로 서버를 켠 뒤 다시 시도한다."
+    : "서버의 답이 화면이 아는 꼴과 다르다.";
+};

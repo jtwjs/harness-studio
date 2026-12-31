@@ -1,0 +1,171 @@
+import type { ReactNode, Ref } from "react";
+
+import { cn } from "@/shared/lib/cn";
+import { useIsWideWindow } from "@/shared/model/wide-window";
+import { Skeleton } from "@/shared/ui/skeleton";
+
+import { SHELL_EDGE } from "../../config/shell-edge";
+import { openInApp } from "../../lib/open-in-app";
+import type { ReadFolders } from "../../model/read-folders";
+import type { ScreenTab, ShellProject } from "../../model/shell-link";
+import { DetailPanel } from "../detail-panel";
+import { ProjectRail } from "../project-rail";
+
+interface AppShellProps {
+  /** 아직 받지 못했으면 `null`이다. */
+  projects: ShellProject[] | null;
+  currentProject: string | null;
+  /** 연 프로젝트가 없을 때의 화면 이름이다. */
+  title?: string;
+  tabs: ScreenTab[];
+  /** 머리 띠의 오른쪽 자리다. */
+  headSlot?: ReactNode;
+  notice?: ReactNode;
+  /** 초점을 본문으로 보낼 때 쓴다. */
+  mainRef?: Ref<HTMLElement>;
+  children: ReactNode;
+  /** 받는 중이면 `null`이고, 받지 못했으면 `undefined`다. */
+  folders: ReadFolders | null | undefined;
+  /** 「읽은 폴더」 창의 목록 아래 자리다. 창을 열어야 그린다. */
+  folderSlot?: ReactNode;
+  /** `id`는 고른 것을 가른다. 바뀌면 닫을 때 초점이 돌아갈 자리도 바뀐다. */
+  detail?: {
+    id: string;
+    /** 본문에서 고른 것의 DOM id다. 앞뒤로 넘긴 뒤 닫아도 초점이 고른 것으로 간다. */
+    ownerId?: string;
+    content: ReactNode;
+    onClose: () => void;
+  };
+  onProjectOpen: (key: string) => void;
+  onTabOpen: (key: string) => void;
+  onKeyGuideOpen: () => void;
+}
+
+export const AppShell = ({
+  projects,
+  currentProject,
+  title = "프로젝트 없음",
+  tabs,
+  headSlot,
+  notice,
+  mainRef,
+  children,
+  folders,
+  folderSlot,
+  detail,
+  onProjectOpen,
+  onTabOpen,
+  onKeyGuideOpen,
+}: AppShellProps) => {
+  const isWide = useIsWideWindow();
+  const isCovered = detail !== undefined && !isWide;
+  const currentName = projects?.find(({ key }) => key === currentProject)?.name;
+
+  return (
+    <div className="relative flex h-dvh overflow-hidden">
+      <ProjectRail
+        projects={projects}
+        currentProject={currentProject}
+        folders={folders}
+        folderSlot={folderSlot}
+        inert={isCovered}
+        onProjectOpen={onProjectOpen}
+        onKeyGuideOpen={onKeyGuideOpen}
+      />
+      <main
+        ref={mainRef}
+        tabIndex={-1}
+        inert={isCovered}
+        className="isolate flex min-w-0 flex-1 flex-col outline-none"
+      >
+        <ScreenHead
+          title={projects ? (currentName ?? title) : null}
+          tabs={tabs}
+          onTabOpen={onTabOpen}
+        >
+          {headSlot}
+        </ScreenHead>
+        <div
+          className={cn(
+            "relative flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto py-3 *:shrink-0",
+            SHELL_EDGE,
+          )}
+        >
+          {notice}
+          {children}
+        </div>
+      </main>
+      {detail && (
+        <DetailPanel
+          detailId={detail.id}
+          ownerId={detail.ownerId}
+          isCovering={isCovered}
+          onClose={detail.onClose}
+        >
+          {detail.content}
+        </DetailPanel>
+      )}
+    </div>
+  );
+};
+
+interface ScreenHeadProps {
+  /** 아직 받지 못했으면 `null`이다. */
+  title: string | null;
+  tabs: ScreenTab[];
+  children?: ReactNode;
+  onTabOpen: (key: string) => void;
+}
+
+const ScreenHead = ({ title, tabs, children, onTabOpen }: ScreenHeadProps) => (
+  <header
+    className={cn(
+      "flex shrink-0 flex-wrap border-b border-line-control bg-base-head wide:flex-nowrap",
+      SHELL_EDGE,
+    )}
+  >
+    <h1 className="h-10.75 min-w-0 grow basis-1 truncate pt-3.25 text-title text-ink wide:grow-0 wide:basis-auto">
+      {title ?? (
+        <>
+          <span className="sr-only">프로젝트를 받는 중</span>
+          <Skeleton width={120} className="bg-line-strong" />
+        </>
+      )}
+    </h1>
+    {tabs.length > 0 && (
+      <nav
+        aria-label="화면"
+        className="order-last flex h-10 w-full items-end gap-1 wide:order-none wide:ml-6 wide:h-auto wide:w-auto"
+      >
+        {tabs.map(({ key, ...tab }) => (
+          <TabLink key={key} {...tab} onOpen={() => onTabOpen(key)} />
+        ))}
+      </nav>
+    )}
+    {children && (
+      <div className="flex h-10.75 shrink-0 items-center gap-2 pt-1.5 wide:ml-auto">
+        {children}
+      </div>
+    )}
+  </header>
+);
+
+interface TabLinkProps extends Omit<ScreenTab, "key"> {
+  onOpen: () => void;
+}
+
+const TabLink = ({ name, href, isCurrent, onOpen }: TabLinkProps) => (
+  <a
+    href={href}
+    aria-current={isCurrent ? "page" : undefined}
+    onClick={(event) => openInApp(event, onOpen)}
+    className={cn(
+      "flex w-24 shrink-0 justify-center rounded-t-xl border border-b-0 text-body focus-inset",
+      isCurrent
+        ? "relative -mb-px h-9 border-line-control bg-canvas pt-1.75 font-semibold text-ink"
+        : "h-8 border-line-strong bg-base-none pt-1 text-ink-body hover:text-ink hover:underline",
+    )}
+  >
+    {name}
+  </a>
+);

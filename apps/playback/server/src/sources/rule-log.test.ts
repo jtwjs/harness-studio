@@ -1,0 +1,371 @@
+import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import {
+  chmodSync,
+  mkdirSync,
+  mkdtempSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
+import {
+  denyLine,
+  judgeLine,
+  loadLine,
+  signalLine,
+  writeRecords,
+} from "../../fixtures/records.ts";
+import { readRuleLog } from "./rule-log.ts";
+
+const DENY_AT = "2026-12-01T10:00:00+09:00";
+const JUDGE_AT = "2026-12-01T11:00:00+09:00";
+const LOAD_AT = "2026-12-01T09:00:00+09:00";
+
+const sampleDeny = {
+  t: DENY_AT,
+  atMs: Date.parse(DENY_AT),
+  repo: "sample-repo",
+  session: "sess-0001",
+  rule: "sample-guard/pattern-a",
+  tool: "Bash",
+  call: "toolu_sample_0001",
+  branch: "feature/sample",
+  dir: "sample-repo",
+  hook: "sample-guard",
+  origin: null,
+  harness: "0.0.0",
+};
+
+const withKeys = (line: string, extra: Record<string, unknown>) =>
+  JSON.stringify({ ...JSON.parse(line), ...extra });
+
+describe("규칙 기록 읽기", () => {
+  let root: string;
+
+  beforeEach(() => {
+    root = mkdtempSync(join(tmpdir(), "pb-rule-log-"));
+  });
+
+  afterEach(() => {
+    rmSync(root, { recursive: true, force: true });
+  });
+
+  const readLines = (lines: string[]) => {
+    const dirs = writeRecords(root, {
+      ruleLog: lines,
+      hookLog: [],
+      sessions: [],
+      repos: [],
+    });
+
+    return readRuleLog(dirs.ruleLog);
+  };
+
+  const readText = (text: string) => {
+    const dir = join(root, "raw");
+    mkdirSync(dir, { recursive: true });
+    writeFileSync(join(dir, "2026-12.jsonl"), text);
+
+    return readRuleLog(dir);
+  };
+
+  describe("거절 줄", () => {
+    describe("모르는 키가 하나 더 있는 경우", () => {
+      test("아는 키로 읽고 건너뛴 줄로 세지 않는다", async () => {
+        const log = await readLines([withKeys(denyLine(), { brandNew: 1 })]);
+
+        expect(log.denies).toEqual([sampleDeny]);
+        expect(log.brokenLines).toBe(0);
+        expect(log.unreadKinds).toEqual([]);
+      });
+    });
+
+    describe("세션과 부른 번호 같은 덧붙는 키가 없는 경우", () => {
+      test("없는 키를 빈 값으로 두고 읽는다", async () => {
+        const line = denyLine({
+          session: undefined,
+          call: undefined,
+          branch: undefined,
+          dir: undefined,
+          hook: undefined,
+          harness: undefined,
+        });
+        const log = await readLines([line]);
+
+        expect(log.denies).toEqual([
+          {
+            ...sampleDeny,
+            session: null,
+            call: null,
+            branch: null,
+            dir: null,
+            hook: null,
+            harness: null,
+          },
+        ]);
+      });
+    });
+  });
+
+  describe("판정 줄", () => {
+    describe("에이전트가 판정한 줄인 경우", () => {
+      test("단계와 결과를 아는 키로 읽는다", async () => {
+        const log = await readLines([judgeLine()]);
+
+        expect(log.judgments).toEqual([
+          {
+            t: JUDGE_AT,
+            atMs: Date.parse(JUDGE_AT),
+            repo: "sample-repo",
+            session: "sess-0001",
+            stage: "구현",
+            rule: "sample-rule-id",
+            result: "어김",
+            call: "agent-sample-01",
+            nth: 1,
+            branch: "feature/sample",
+          },
+        ]);
+      });
+    });
+
+    describe("훅이 판정을 못 받았다고 적은 줄인 경우", () => {
+      test("판정에 넣지 않고 건너뛴 줄로도 세지 않는다", async () => {
+        const log = await readLines([
+          judgeLine({ source: "hook", result: "판정 없음" }),
+          judgeLine({ source: "hook", result: "답 없음" }),
+          judgeLine({ source: "hook", result: "모르는 id" }),
+        ]);
+
+        expect(log.judgments).toEqual([]);
+        expect(log.brokenLines).toBe(0);
+      });
+    });
+
+    describe("볼 규칙이 없어 판정을 부르지 않았다고 스크립트가 적은 줄인 경우", () => {
+      test("판정에도 건너뛴 줄에도 세지 않는다", async () => {
+        const noRule = {
+          source: "script",
+          result: "규칙 없음",
+          rule: undefined,
+          nth: undefined,
+          call: undefined,
+        };
+        const log = await readLines([
+          withKeys(judgeLine(), { ...noRule, why: "id 없음" }),
+          withKeys(judgeLine(), { ...noRule, why: "볼 것 없음" }),
+          withKeys(judgeLine(), { ...noRule, at: "계획" }),
+        ]);
+
+        expect(log.judgments).toEqual([]);
+        expect(log.brokenLines).toBe(0);
+        expect(log.unreadKinds).toEqual([]);
+      });
+    });
+
+    describe("에이전트가 적은 결과가 아는 낱말이 아닌 경우", () => {
+      test("건너뛴 줄로 센다", async () => {
+        const log = await readLines([
+          withKeys(judgeLine(), { result: "새 결과" }),
+        ]);
+
+        expect(log.judgments).toEqual([]);
+        expect(log.brokenLines).toBe(1);
+      });
+    });
+  });
+
+  describe("실림 줄", () => {
+    describe("처음 실린 줄과 다시 실린 줄이 있는 경우", () => {
+      test("다시 실린 것인지를 갈라 읽는다", async () => {
+        const log = await readLines([
+          loadLine(),
+          loadLine({
+            at: "다시 실음",
+            file: undefined,
+            reason: undefined,
+            trigger: undefined,
+          }),
+        ]);
+
+        const load = {
+          t: LOAD_AT,
+          atMs: Date.parse(LOAD_AT),
+          repo: "sample-repo",
+          session: "sess-0001",
+          file: ".claude/rules/sample.md",
+        };
+        expect(log.loads).toEqual([
+          { ...load, again: false },
+          { ...load, file: null, again: true },
+        ]);
+      });
+    });
+  });
+
+  describe("언제 판정했는지 모른다고 적은 줄이 있는 경우", () => {
+    test("깨진 줄이 아니라 읽지 않는 종류로 센다", async () => {
+      const log = await readLines([judgeLine({ at: null }), judgeLine()]);
+
+      expect(log.judgments).toHaveLength(1);
+      expect(log.brokenLines).toBe(0);
+      expect(log.unreadKinds).toEqual([{ kind: "때를 모르는 판정", lines: 1 }]);
+    });
+  });
+
+  describe("깨진 줄", () => {
+    describe("읽을 수 없는 줄 둘이 섞인 경우", () => {
+      test("나머지를 읽고 건너뛴 수 2를 낸다", async () => {
+        const log = await readLines([
+          denyLine(),
+          "{not json",
+          '"just a string"',
+          judgeLine(),
+        ]);
+
+        expect(log.denies).toHaveLength(1);
+        expect(log.judgments).toHaveLength(1);
+        expect(log.brokenLines).toBe(2);
+      });
+    });
+
+    describe("꼭 있어야 할 키가 없는 경우", () => {
+      test("그 줄을 건너뛴 줄로 센다", async () => {
+        const log = await readLines([
+          denyLine({ rule: undefined }),
+          denyLine({ repo: undefined }),
+          judgeLine({ result: undefined }),
+          judgeLine({ rule: undefined }),
+        ]);
+
+        expect(log.denies).toEqual([]);
+        expect(log.judgments).toEqual([]);
+        expect(log.brokenLines).toBe(4);
+      });
+    });
+
+    describe("시각을 읽을 수 없는 경우", () => {
+      test("그 줄을 건너뛴 줄로 센다", async () => {
+        const log = await readLines([denyLine({ t: "not a time" })]);
+
+        expect(log.denies).toEqual([]);
+        expect(log.brokenLines).toBe(1);
+      });
+    });
+  });
+
+  describe("아직 읽지 않는 종류의 줄", () => {
+    describe("한 종류의 줄 셋이 섞인 경우", () => {
+      test("건너뛴 수는 늘지 않고 그 종류의 이름과 수 3을 낸다", async () => {
+        const unread = signalLine({ at: "관측" });
+        const log = await readLines([unread, denyLine(), unread, unread]);
+
+        expect(log.brokenLines).toBe(0);
+        expect(log.unreadKinds).toEqual([{ kind: "관측", lines: 3 }]);
+        expect(log.denies).toHaveLength(1);
+      });
+    });
+
+    describe("종류가 둘인 경우", () => {
+      test("종류마다 따로 세어 이름의 글자 차례로 낸다", async () => {
+        const log = await readLines([
+          signalLine({ at: "새 종류" }),
+          signalLine({ at: "관측" }),
+          signalLine({ at: "관측" }),
+        ]);
+
+        expect(log.unreadKinds).toEqual([
+          { kind: "관측", lines: 2 },
+          { kind: "새 종류", lines: 1 },
+        ]);
+      });
+    });
+
+    describe("신호 줄인 경우", () => {
+      test("아는 종류라 어디에도 세지 않는다", async () => {
+        const log = await readLines([signalLine()]);
+
+        expect(log.unreadKinds).toEqual([]);
+        expect(log.brokenLines).toBe(0);
+      });
+    });
+  });
+
+  describe("파일", () => {
+    describe("마지막 줄이 줄바꿈 없이 끊겨 있는 경우", () => {
+      test("쓰는 중인 줄로 보고 세지 않는다", async () => {
+        const log = await readText(`${denyLine()}\n{"t":"2026-12-01T10:0`);
+
+        expect(log.denies).toHaveLength(1);
+        expect(log.brokenLines).toBe(0);
+      });
+    });
+
+    describe("마지막 줄이 줄바꿈 없이 끝났지만 온전한 경우", () => {
+      test("그 줄을 읽는다", async () => {
+        const log = await readText(`${denyLine()}\n${judgeLine()}`);
+
+        expect(log.judgments).toHaveLength(1);
+      });
+    });
+
+    describe("달마다 파일이 나뉘어 있고 다른 꼴의 파일이 섞인 경우", () => {
+      test("기록 파일만 이름 차례로 읽고 처음과 마지막 시각을 낸다", async () => {
+        const november = "2026-11-30T23:00:00+09:00";
+        const december = "2026-12-02T08:00:00+09:00";
+        const dirs = writeRecords(root, {
+          ruleLog: [
+            denyLine({ t: december }),
+            denyLine({ t: november }),
+            signalLine({ t: "2026-12-03T08:00:00+09:00" }),
+          ],
+          hookLog: [],
+          sessions: [],
+          repos: [],
+        });
+        writeFileSync(join(dirs.ruleLog, "notes.txt"), "{not json\n");
+
+        const log = await readRuleLog(dirs.ruleLog);
+
+        expect(log.denies.map((deny) => deny.t)).toEqual([november, december]);
+        expect(log.first).toBe(november);
+        expect(log.last).toBe("2026-12-03T08:00:00+09:00");
+        expect(log.brokenLines).toBe(0);
+      });
+    });
+
+    describe("읽을 권한이 없는 파일 하나와 읽히는 파일 하나가 있는 경우", () => {
+      test("읽히는 파일의 줄을 읽고 못 읽은 파일의 수 1을 낸다", async () => {
+        const dir = join(root, "raw");
+        mkdirSync(dir, { recursive: true });
+        const locked = join(dir, "2026-11.jsonl");
+        writeFileSync(locked, `${denyLine()}\n`);
+        writeFileSync(join(dir, "2026-12.jsonl"), `${denyLine()}\n`);
+        chmodSync(locked, 0o000);
+
+        const log = await readRuleLog(dir);
+        chmodSync(locked, 0o600);
+
+        expect(log.denies).toEqual([sampleDeny]);
+        expect(log.unreadableFiles).toBe(1);
+      });
+    });
+
+    describe("폴더가 없는 경우", () => {
+      test("예외 없이 빈 기록을 낸다", async () => {
+        const log = await readRuleLog(join(root, "nowhere"));
+
+        expect(log).toEqual({
+          denies: [],
+          judgments: [],
+          loads: [],
+          brokenLines: 0,
+          unreadKinds: [],
+          unreadableFiles: 0,
+          first: null,
+          last: null,
+        });
+      });
+    });
+  });
+});

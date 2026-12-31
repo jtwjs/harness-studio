@@ -22,7 +22,7 @@ checked: 2026-12-29
 - 개별 표시 컴포넌트. 상위 통합이 흡수한다
 - 분기 없는 선언. `lib/` 밖(`config` · 타입)에 둔다
 
-이 절은 짝 테스트 훅의 `tdd.exclude`와 같은 내용을 가리켜야 한다. 어긋나면 막는 것과 글이 달라진다. 프론트 FSD 레포의 강제 대상은 `testing-fe.md`가 정한다. 이 레포는 `packages/core/src`도 강제 대상이다. 배럴 파일 `packages/core/src/index.ts`는 뺀다.
+이 절은 짝 테스트 훅의 `tdd.exclude`와 같은 내용을 가리켜야 한다. 어긋나면 막는 것과 글이 달라진다. 프론트 FSD 레포의 강제 대상은 `testing-fe.md`가 정한다. 이 레포는 `packages/core/src`와 `apps/playback/server/src`도 강제 대상이다. 배럴 파일 `packages/core/src/index.ts`, 서버의 진입 파일 `main.ts` · 타입 파일 `contract.ts` · 상수 파일 `model/status-words.ts`는 뺀다.
 
 이미 있는 테스트는 이 규칙에 안 맞아도 지우지 않는다. 그 테스트를 고칠 일이 생기면 같은 것을 보는 것끼리만 합친다.
 

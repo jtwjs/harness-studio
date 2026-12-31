@@ -1,0 +1,392 @@
+import { z } from "zod";
+
+import type {
+  ActionSourceResponse,
+  ActivityResponse,
+  ApiError,
+  ChangeEvent,
+  DayResponse,
+  ProjectsResponse,
+  RuleDetailResponse,
+  RulesResponse,
+  SceneSourceResponse,
+  SessionPlacesResponse,
+  StatusResponse,
+  WorkStagesResponse,
+} from "./contract.ts";
+
+/** 스키마가 계약보다 좁아도, 넓어도 타입 오류가 난다. */
+const matching =
+  <Contract>() =>
+  <Schema extends z.ZodType<Contract>>(
+    schema: [Contract] extends [z.output<Schema>] ? Schema : never,
+  ): Schema =>
+    schema;
+
+const noCount = z.object({
+  none: z.enum(["no-record", "counting", "unreadable"]),
+});
+const count = z.union([z.object({ value: z.number() }), noCount]);
+const ratio = z.union([
+  z.object({ part: z.number(), whole: z.number() }),
+  noCount,
+]);
+const judgments = z.union([
+  z.object({
+    violated: z.number(),
+    kept: z.number(),
+    notApplicable: z.number(),
+    unknown: z.number(),
+  }),
+  noCount,
+]);
+const measured = z.object({
+  from: z.string().nullable(),
+  to: z.string().nullable(),
+  readAt: z.string(),
+});
+
+const status = z.enum([
+  "harm-heavy",
+  "again-in-session",
+  "again-across-sessions",
+  "measuring-after-fix",
+  "awaiting-judgment",
+  "never-hit",
+  "nothing-to-see",
+  "no-record",
+  "watching",
+]);
+const reason = z.object({
+  key: z.enum([
+    ...status.exclude(["watching"]).options,
+    "watching-errors-only",
+    "watching-loaded-only",
+    "watching-unknown-only",
+    "watching-other",
+  ]),
+  n: z.number().nullable(),
+});
+
+const row = z.object({
+  kind: z.enum(["rule", "hook", "hook-unknown"]),
+  id: z.string(),
+  strength: z.enum(["must", "recommended"]).nullable(),
+  status: status.nullable(),
+  reason: reason.nullable(),
+  blocked: count,
+  againInSession: count,
+  sessions: count,
+  ran: count.nullable(),
+  skipped: count.nullable(),
+  unseen: count.nullable(),
+  blockedRate: ratio.nullable(),
+  judgments: judgments.nullable(),
+  violationRate: ratio.nullable(),
+  noSession: z.number(),
+  daily: z.array(z.object({ day: z.string(), blocked: z.number() })),
+  test: z.object({ blocked: z.number(), judged: z.number() }),
+});
+
+const next = z.enum([
+  "blocked-again",
+  "blocked-other",
+  "success",
+  "failure",
+  "user-interrupted",
+  "none",
+  "running",
+  "no-record",
+]);
+
+const scene = z.object({
+  call: z.string().nullable(),
+  at: z.string(),
+  repo: z.string(),
+  branch: z.string().nullable(),
+  session: z.string().nullable(),
+  tool: z.string().nullable(),
+  ruleValue: z.string(),
+  pattern: z.string(),
+  together: z.number(),
+  alongside: z.number().nullable(),
+  nth: z.number().nullable(),
+  next,
+  nextPattern: z.string().nullable(),
+  after: z.enum(["fixed", "detour", "still-blocked", "unknown"]),
+  test: z.boolean(),
+});
+
+const piece = z.object({
+  text: z.string(),
+  length: z.number(),
+  cut: z.boolean(),
+});
+const action = z.discriminatedUnion("kind", [
+  z.object({ tool: z.string(), kind: z.literal("command"), command: piece }),
+  z.object({
+    tool: z.string(),
+    kind: z.literal("write"),
+    path: z.string(),
+    content: piece,
+  }),
+  z.object({
+    tool: z.string(),
+    kind: z.literal("edit"),
+    path: z.string(),
+    before: piece,
+    after: piece,
+  }),
+  z.object({
+    tool: z.string(),
+    kind: z.literal("path"),
+    path: z.string(),
+    range: z
+      .object({
+        offset: z.number().nullable(),
+        limit: z.number().nullable(),
+        pages: z.string().nullable(),
+      })
+      .nullable(),
+  }),
+  z.object({
+    tool: z.string(),
+    kind: z.literal("input"),
+    path: z.string().nullable(),
+    input: piece,
+  }),
+]);
+
+export const rulesSchema = matching<RulesResponse>()(
+  z.object({
+    rows: z.array(row),
+    judgments: z.object({ must: judgments, recommended: judgments }),
+    measured,
+  }),
+);
+
+export const ruleDetailSchema = matching<RuleDetailResponse>()(
+  z.object({
+    row,
+    scenes: z.array(scene),
+    byRepo: z.array(
+      z.object({
+        repo: z.string(),
+        blocked: count,
+        judgments: judgments.nullable(),
+      }),
+    ),
+    violationRateByWork: ratio.nullable(),
+    pairs: z.array(z.object({ id: z.string(), together: z.number() })),
+    patterns: z
+      .array(z.object({ pattern: z.string(), blocked: z.number() }))
+      .nullable(),
+    nextCounts: z.array(z.object({ next, blocked: z.number() })).nullable(),
+    fixedAt: z.literal("unknown"),
+    measured,
+  }),
+);
+
+export const sceneSourceSchema = matching<SceneSourceResponse>()(
+  z.object({
+    call: z.string(),
+    blocked: action,
+    said: z.union([piece, z.object({ none: z.literal("no-record") })]),
+    next: z.union([
+      action,
+      z.object({ none: next.extract(["none", "user-interrupted", "running"]) }),
+    ]),
+    results: z.array(
+      z.object({
+        ruleValue: z.string(),
+        next,
+        nextPattern: z.string().nullable(),
+      }),
+    ),
+  }),
+);
+
+export const statusSchema = matching<StatusResponse>()(
+  z.object({
+    folders: z.array(
+      z.object({
+        key: z.enum(["rule-log", "hook-log", "session-log", "data"]),
+        setting: z.string(),
+        path: z.string().nullable(),
+        state: z.enum([
+          "ok",
+          "unset",
+          "missing",
+          "denied",
+          "no-known-lines",
+          "inside-repo",
+          "inside-records",
+        ]),
+      }),
+    ),
+    brokenLines: z.number(),
+    unreadKinds: z.array(z.object({ kind: z.string(), lines: z.number() })),
+    widerHookLines: z.number(),
+    outsideHookLines: z.object({
+      project: z.number(),
+      gate: z.number(),
+      other: z.number(),
+    }),
+    undividedLines: z.number(),
+    unreadableRepos: z.array(z.string()),
+    offListHooks: z.array(
+      z.object({ name: z.string(), lines: z.number(), inTable: z.boolean() }),
+    ),
+    unreadableFiles: z.array(
+      z.object({ key: z.enum(["rule-log", "hook-log"]), files: z.number() }),
+    ),
+    reading: z.boolean(),
+    readAt: z.string(),
+    records: z.object({ known: z.number(), found: z.number().nullable() }),
+    index: z.object({
+      state: z.enum(["building", "ready"]),
+      readFiles: z.number(),
+      totalFiles: z.number(),
+      problem: z.enum(["inside-repo", "inside-records", "denied"]).nullable(),
+    }),
+  }),
+);
+
+export const projectsSchema = matching<ProjectsResponse>()(
+  z.object({
+    projects: z.array(
+      z.object({
+        key: z.string(),
+        name: z.string(),
+        short: z.string(),
+        colorIndex: z.number(),
+        lastDay: z.string().nullable(),
+      }),
+    ),
+    measured,
+  }),
+);
+
+export const sessionPlacesSchema = matching<SessionPlacesResponse>()(
+  z.object({
+    guessed: z.array(z.object({ project: z.string(), sessions: z.number() })),
+    unknown: z.object({
+      sessions: z.number(),
+      actions: z.number(),
+      lastDay: z.string().nullable(),
+    }),
+    measured,
+  }),
+);
+
+const stage = z.enum([
+  "design",
+  "plan",
+  "implement",
+  "review",
+  "retro",
+  "wrap-up",
+]);
+
+const dayWork = z.object({
+  key: z.string(),
+  name: z.string(),
+  nameFrom: z.enum(["title", "track", "branch", "session"]),
+  kind: z.enum(["work", "session"]),
+  continuesBefore: z.boolean(),
+  continuesAfter: z.boolean(),
+  drifted: z.boolean(),
+  unreadAgentFiles: z.number(),
+  running: z.boolean(),
+});
+
+const dayAction = z.object({
+  call: z.string(),
+  work: z.string(),
+  agent: z.string(),
+  delegated: z.object({ by: z.string().nullable() }).nullable(),
+  message: z.string(),
+  startedAt: z.string(),
+  endedAt: z.string().nullable(),
+  failed: z.boolean(),
+  waitedForUser: z.boolean(),
+  tool: z.string(),
+  targetName: z.string().nullable(),
+  stage: z.enum([...stage.options, "unknown", "outside"]),
+  stageSource: z.enum(["delegated", "record", "carried", "none"]),
+  blocks: z.array(z.object({ hook: z.string(), again: z.boolean() })),
+  nextCall: z.string().nullable(),
+  made: z.array(z.enum(["commit", "pr", "merge"])),
+});
+
+export const daySchema = matching<DayResponse>()(
+  z.object({
+    project: z.string(),
+    day: z.string(),
+    hasStageRecord: z.boolean(),
+    works: z.array(dayWork),
+    actions: z.array(dayAction),
+    instructions: z.array(z.object({ work: z.string(), at: z.string() })),
+    unreadAgentFiles: z.number(),
+    violations: z.array(
+      z.object({
+        work: z.string().nullable(),
+        stage: stage.extract(["plan", "implement"]),
+        at: z.string(),
+        rule: z.string(),
+      }),
+    ),
+    measured,
+  }),
+);
+
+export const activitySchema = matching<ActivityResponse>()(
+  z.object({
+    project: z.string(),
+    firstDay: z.string().nullable(),
+    days: z.array(z.object({ day: z.string(), actions: count, blocks: count })),
+    measured,
+  }),
+);
+
+export const workStagesSchema = matching<WorkStagesResponse>()(
+  z.object({
+    project: z.string(),
+    work: z.string(),
+    days: z.array(
+      z.object({
+        day: z.string(),
+        startedAt: z.string(),
+        endedAt: z.string(),
+      }),
+    ),
+    starts: z.array(
+      z.object({
+        stage,
+        at: z.string(),
+        todo: z.string(),
+        why: z.string(),
+      }),
+    ),
+    measured,
+  }),
+);
+
+export const actionSourceSchema = matching<ActionSourceResponse>()(
+  z.object({ call: z.string(), action }),
+);
+
+export const changeEventSchema = matching<ChangeEvent>()(
+  z.object({ projects: z.array(z.string()) }),
+);
+
+export const apiErrorSchema = matching<ApiError>()(
+  z.object({
+    error: z.enum([
+      "not-found",
+      "bad-request",
+      "forbidden-origin",
+      "unreadable",
+    ]),
+  }),
+);

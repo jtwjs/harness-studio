@@ -1,9 +1,3118 @@
-import { render, screen } from "@testing-library/react";
-import { expect, test } from "vitest";
-import { App } from "./app.tsx";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw/http";
+import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import {
+  dayHandlers,
+  sampleActivity,
+  sampleDay,
+  samplePlaces,
+  sampleProjects,
+  sampleStages,
+} from "@/entities/day/api/day.msw.ts";
+import { formatClock, formatClockSeconds, formatMoment } from "@/entities/day";
+import { ruleHandlers } from "@/entities/rule/api/rule.msw.ts";
+import type {
+  DayResponse,
+  SceneSourceResponse,
+  StatusResponse,
+  WorkStagesResponse,
+} from "@/shared/api";
+import { server } from "@/shared/msw/server.ts";
+import { FakeEventSource } from "@/shared/test/event-source.ts";
+import { render } from "@/shared/test/render.tsx";
 
-test("앱 이름을 제목으로 보여 준다", () => {
+const PARTS_PAGE = "부품";
+const LAST_DAY = "2026-12-01";
+const DAY_BEFORE = "2026-11-30";
+const SHOP = "/p/sample-shop/timeline";
+const NOTES = "/p/sample-notes/timeline";
+
+const folder = (
+  key: StatusResponse["folders"][number]["key"],
+  state: StatusResponse["folders"][number]["state"] = "ok",
+) => ({
+  key,
+  setting: `SAMPLE_${key.toUpperCase()}`,
+  path: state === "unset" ? null : `/sample/${key}`,
+  state,
+});
+const status: StatusResponse = {
+  folders: [
+    folder("rule-log"),
+    folder("hook-log"),
+    folder("session-log"),
+    folder("data"),
+  ],
+  brokenLines: 0,
+  unreadKinds: [],
+  widerHookLines: 0,
+  outsideHookLines: { project: 0, gate: 0, other: 0 },
+  undividedLines: 0,
+  unreadableRepos: [],
+  offListHooks: [],
+  unreadableFiles: [],
+  reading: false,
+  readAt: "2026-12-01T01:00:00.000Z",
+  records: { known: 3, found: 3 },
+  index: { state: "ready", readFiles: 0, totalFiles: 0, problem: null },
+};
+
+const emptyDay = (project: string, day: string): DayResponse => ({
+  ...sampleDay,
+  project,
+  day,
+  works: [],
+  actions: [],
+  instructions: [],
+  unreadAgentFiles: 0,
+  violations: [],
+});
+const serveEmptyDay = (project: string, day: string) =>
+  dayHandlers.day(project, day, emptyDay(project, day));
+
+const piece = (text: string) => ({ text, length: text.length, cut: false });
+const command = (text: string) => ({
+  tool: "Bash",
+  kind: "command" as const,
+  command: piece(text),
+});
+const firstSource: SceneSourceResponse = {
+  call: "list-08",
+  blocked: command("sample save --all"),
+  said: piece("바꾼 파일을 하나씩 고른다"),
+  next: command("sample save --every"),
+  results: [],
+};
+const againSource: SceneSourceResponse = {
+  call: "list-09",
+  blocked: command("sample save --every"),
+  said: piece("모두 고르는 말은 쓸 수 없다"),
+  next: command("sample save filter.ts"),
+  results: [],
+};
+
+// 개발인지 빌드인지를 모듈을 읽을 때 정할 수도 있어, 열 때마다 새로 읽는다.
+const openAt = async (path: string) => {
+  window.history.replaceState(null, "", path);
+  vi.resetModules();
+  const { App } = await import("./app.tsx");
   render(<App />);
+};
 
-  expect(screen.getByRole("heading", { name: "playback" })).toBeDefined();
+const findScreen = (project: string) =>
+  screen.findByRole("heading", { level: 1, name: project });
+const tabs = () =>
+  within(screen.getByRole("navigation", { name: "화면" }))
+    .getAllByRole("link")
+    .map(({ textContent }) => textContent);
+const press = async (name: string) =>
+  userEvent.click(await screen.findByRole("button", { name }));
+const openFolders = async () => {
+  await findScreen("sample-shop");
+  await press("읽은 폴더 3개");
+
+  return screen.findByRole("dialog", { name: "읽은 폴더 3개" });
+};
+const findBoard = () =>
+  screen.findByRole("region", { name: "타임라인", busy: false });
+const laneTexts = (board: HTMLElement) => {
+  const [lanes] = within(board).getAllByRole("list");
+  if (!lanes) throw new Error("단계 칸의 목록이 없다");
+
+  return within(lanes)
+    .getAllByRole("listitem")
+    .map(({ textContent }) => textContent.replaceAll(/\s/g, ""));
+};
+const findFloor = async () =>
+  within(await findBoard()).findByRole("group", { name: /^행동의 타임라인 / });
+/** 타임라인에 초점이 있을 때 화면 낭독기가 읽는 행동의 이름이다. */
+const currentName = async () => {
+  const id = (await findFloor()).getAttribute("aria-activedescendant");
+
+  return id === null
+    ? null
+    : (document.getElementById(id)?.getAttribute("aria-label") ?? null);
+};
+const pickWork = async (name: RegExp) => {
+  await userEvent.click(
+    await screen.findByRole("button", { name: /^작업 고르기/ }),
+  );
+  await userEvent.click(await screen.findByRole("menuitemradio", { name }));
+};
+const groupText = (name: string) =>
+  screen.getByRole("group", { name }).textContent.replaceAll(/\s/g, "");
+const centeredAt = (call: string) => {
+  const action = sampleDay.actions.find((sample) => sample.call === call);
+  if (!action) throw new Error(`견본에 ${call}이 없다`);
+
+  return `at=${Date.parse(action.startedAt)}`;
+};
+const secondsOf = (call: string) =>
+  formatClockSeconds(Number(centeredAt(call).slice(3)));
+const findDetail = () => screen.findByRole("complementary", { name: "상세" });
+const plainText = ({ textContent }: HTMLElement) =>
+  textContent.replaceAll(/\s/g, "");
+const openDetail = async (call: string) => {
+  cleanup();
+  await openAt(`${SHOP}?work=all&action=${call}`);
+  const detail = await findDetail();
+  await within(detail).findByRole("button", { name: "닫기" });
+
+  return detail;
+};
+const findStrip = () => screen.findByRole("slider", { name: "날짜" });
+const stripText = async () =>
+  (await findStrip()).getAttribute("aria-valuetext");
+const pressOnStrip = async (keys: string) => {
+  const strip = await findStrip();
+  act(() => strip.focus());
+  await userEvent.keyboard(keys);
+};
+/** 시험 환경에서는 띠의 왼쪽 끝이 0이다. */
+const pressStripAt = async (index: number) =>
+  userEvent.pointer({
+    keys: "[MouseLeft]",
+    target: await findStrip(),
+    coords: { clientX: index * 14 + 5, clientY: 12 },
+  });
+const isDisabled = (name: string) =>
+  screen.getByRole<HTMLButtonElement>("button", { name }).disabled;
+const FLOOR_X = 1000;
+const searchValue = (name: string) =>
+  new URLSearchParams(window.location.search).get(name);
+
+beforeEach(() => {
+  vi.stubGlobal("matchMedia", () => ({
+    matches: false,
+    addEventListener: () => {},
+    removeEventListener: () => {},
+  }));
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(
+        private readonly onResize: (
+          entries: { target: Element; contentRect: DOMRectInit }[],
+        ) => void,
+      ) {}
+      observe(target: Element) {
+        this.onResize([
+          { target, contentRect: { width: FLOOR_X, height: 600 } },
+        ]);
+      }
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+  server.use(
+    ruleHandlers.status(status),
+    dayHandlers.projects({
+      ...sampleProjects,
+      projects: sampleProjects.projects.toReversed(),
+    }),
+    dayHandlers.day("sample-shop", LAST_DAY, sampleDay),
+    serveEmptyDay("sample-shop", DAY_BEFORE),
+    serveEmptyDay("sample-notes", "2026-11-28"),
+    dayHandlers.everyActivity(),
+    dayHandlers.noStages(),
+    dayHandlers.everyActionSource(command("sample run")),
+    ruleHandlers.source("list-08", firstSource),
+    ruleHandlers.source("list-09", againSource),
+  );
+});
+
+afterEach(() => {
+  cleanup();
+  window.history.replaceState(null, "", "/");
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
+});
+
+describe("앱이 여는 화면", () => {
+  describe("맨 처음 주소나 모르는 주소를 연 경우", () => {
+    test("가장 늦게까지 일한 프로젝트의 타임라인을 연다", async () => {
+      for (const path of ["/", "/nowhere"]) {
+        await openAt(path);
+
+        expect(await findScreen("sample-shop")).toBeDefined();
+        expect(window.location.pathname).toBe(SHOP);
+        cleanup();
+      }
+    });
+  });
+
+  describe("개발로 켜고 부품 페이지의 주소를 연 경우", () => {
+    test("부품 페이지를 보여 준다", async () => {
+      await openAt("/parts");
+
+      expect(
+        await screen.findByRole(
+          "heading",
+          { level: 1, name: PARTS_PAGE },
+          { timeout: 10_000 },
+        ),
+      ).toBeDefined();
+      expect(window.location.pathname).toBe("/parts");
+    }, 15_000);
+  });
+
+  describe("빌드한 화면에서 부품 페이지의 주소를 연 경우", () => {
+    test("부품 페이지 없이 첫 화면을 보여 준다", async () => {
+      vi.stubEnv("DEV", false);
+      await openAt("/parts");
+
+      expect(await findScreen("sample-shop")).toBeDefined();
+      expect(screen.queryByRole("heading", { name: PARTS_PAGE })).toBeNull();
+    });
+  });
+});
+
+describe("프로젝트가 여럿인 기록", () => {
+  describe("옆 메뉴에서 다른 프로젝트를 누른 경우", () => {
+    test("주소와 화면 이름이 그 프로젝트로 바뀌고, 뒤로 가면 돌아온다", async () => {
+      await openAt(`${SHOP}?day=${DAY_BEFORE}`);
+      await findScreen("sample-shop");
+      await userEvent.click(screen.getByRole("link", { name: "sample-notes" }));
+
+      expect(await findScreen("sample-notes")).toBeDefined();
+      expect(window.location.pathname).toBe(NOTES);
+      expect(searchValue("day")).toBeNull();
+      expect(await screen.findByText("11-28에 한 작업 없음")).toBeDefined();
+
+      act(() => window.history.back());
+      expect(await findScreen("sample-shop")).toBeDefined();
+      expect(searchValue("day")).toBe(DAY_BEFORE);
+    });
+  });
+
+  test("만든 화면의 탭만 있다", async () => {
+    await openAt(SHOP);
+    await findScreen("sample-shop");
+
+    expect(tabs()).toEqual(["타임라인"]);
+  });
+
+  describe("못 읽은 기록 폴더가 있는 경우", () => {
+    test("읽은 폴더 단추에 그 수를 보인다", async () => {
+      server.use(
+        ruleHandlers.status({
+          ...status,
+          folders: [
+            folder("rule-log", "unset"),
+            folder("hook-log"),
+            folder("session-log"),
+            folder("data"),
+          ],
+        }),
+      );
+      await openAt(SHOP);
+
+      expect(
+        await screen.findByRole("button", {
+          name: "읽은 폴더 2개, 못 읽은 폴더 1개",
+        }),
+      ).toBeDefined();
+    });
+  });
+});
+
+describe("색인의 알림", () => {
+  const PROBLEM = /^색인을 저장하지 못해 켤 때마다 다시 읽는다/;
+  const withIndex = (over: Partial<StatusResponse["index"]>) => ({
+    ...status,
+    index: { ...status.index, ...over },
+  });
+
+  describe("색인을 만드는 중인 경우", () => {
+    test("읽은 파일 수를 다시 받아 보이고, 끝나면 지우고 더 부르지 않는다", async () => {
+      const answers: Partial<StatusResponse["index"]>[] = [
+        { state: "building", readFiles: 1204, totalFiles: 3310 },
+        { state: "building", readFiles: 2500, totalFiles: 3310 },
+        { state: "ready", readFiles: 3310, totalFiles: 3310 },
+      ];
+      let asked = 0;
+      server.use(
+        http.get("/api/status", () => {
+          const answer = answers[Math.min(asked, answers.length - 1)];
+          asked += 1;
+
+          return HttpResponse.json(withIndex(answer ?? {}));
+        }),
+      );
+      await openAt(SHOP);
+
+      expect(
+        await screen.findByText("색인 중 · 1,204/3,310 파일"),
+      ).toBeDefined();
+      expect(
+        await screen.findByText("색인 중 · 2,500/3,310 파일", undefined, {
+          timeout: 4000,
+        }),
+      ).toBeDefined();
+      await waitFor(
+        () => {
+          expect(screen.queryByText(/^색인 중/)).toBeNull();
+        },
+        { timeout: 4000 },
+      );
+      expect(asked).toBe(3);
+
+      await act(() => new Promise<void>((done) => setTimeout(done, 2500)));
+      expect(asked).toBe(3);
+    }, 20_000);
+
+    test("파일 수를 아직 모르면 수를 쓰지 않는다", async () => {
+      server.use(ruleHandlers.status(withIndex({ state: "building" })));
+      await openAt(SHOP);
+
+      expect(await screen.findByText("색인 중")).toBeDefined();
+    });
+  });
+
+  describe("색인을 저장하지 못한 경우", () => {
+    test.each([
+      ["inside-repo", "자료 폴더가 레포 안이다"],
+      ["inside-records", "자료 폴더가 기록 폴더 안이다"],
+      ["denied", "자료 폴더에 쓸 권한이 없다"],
+    ] as const)("까닭을 보인다: %s", async (problem, reason) => {
+      server.use(ruleHandlers.status(withIndex({ problem })));
+      await openAt(SHOP);
+
+      expect((await screen.findByText(PROBLEM)).textContent).toBe(
+        `색인을 저장하지 못해 켤 때마다 다시 읽는다 · ${reason}`,
+      );
+    });
+
+    test("받는 동안 닫으면 받은 뒤에도, 다른 프로젝트로 옮겨도 다시 뜨지 않는다", async () => {
+      let release: () => void = () => undefined;
+      const held = new Promise<void>((done) => {
+        release = done;
+      });
+      server.use(
+        ruleHandlers.status(withIndex({ problem: "denied" })),
+        http.get("/api/projects", async () => {
+          await held;
+
+          return HttpResponse.json(sampleProjects);
+        }),
+      );
+      await openAt(SHOP);
+      await screen.findByText(PROBLEM);
+      await press("알림 닫기");
+      expect(screen.queryByText(PROBLEM)).toBeNull();
+
+      release();
+      expect(await findBoard()).toBeDefined();
+      expect(screen.queryByText(PROBLEM)).toBeNull();
+
+      await userEvent.click(screen.getByRole("link", { name: "sample-notes" }));
+      expect(await findScreen("sample-notes")).toBeDefined();
+      expect(screen.queryByText(PROBLEM)).toBeNull();
+    });
+  });
+});
+
+describe("지워진 폴더에서 시작한 세션이 있는 기록", () => {
+  describe("읽은 폴더 창을 연 경우", () => {
+    test("짐작해 합친 세션과 뺀 세션의 수를 보인다", async () => {
+      const [shop, ...others] = sampleProjects.projects;
+      if (!shop) throw new Error("견본에 프로젝트가 없다");
+      server.use(
+        dayHandlers.projects({
+          ...sampleProjects,
+          projects: [{ ...shop, key: "shop-key" }, ...others],
+        }),
+        dayHandlers.day("shop-key", LAST_DAY, sampleDay),
+        dayHandlers.places({
+          ...samplePlaces,
+          guessed: [{ project: "shop-key", sessions: 12 }],
+        }),
+      );
+      await openAt("/p/shop-key/timeline");
+      const dialog = await openFolders();
+
+      expect(await within(dialog).findByText(/추정/)).toBeDefined();
+      const rows = within(dialog)
+        .getAllByRole("listitem")
+        .map(({ textContent }) => textContent);
+      expect(rows).toContainEqual(
+        expect.stringMatching(/^sample-shop.*세션 12/),
+      );
+      expect(
+        within(dialog).getByText(/세션 3 · 행동 40 · 마지막 2026-11-20/),
+      ).toBeDefined();
+    });
+  });
+
+  describe("짐작한 세션도 뺀 세션도 없는 경우", () => {
+    test("폴더만 보인다", async () => {
+      let answered = 0;
+      server.use(
+        dayHandlers.places({
+          ...samplePlaces,
+          guessed: [],
+          unknown: { sessions: 0, actions: 0, lastDay: null },
+        }),
+      );
+      server.events.on("response:mocked", ({ request }) => {
+        if (request.url.endsWith("/api/session-places")) answered += 1;
+      });
+      await openAt(SHOP);
+      const dialog = await openFolders();
+      await waitFor(() => {
+        expect(answered).toBe(1);
+      });
+
+      expect(within(dialog).getByText("/sample/session-log")).toBeDefined();
+      expect(within(dialog).queryByText(/추정|세션 \d/)).toBeNull();
+    });
+  });
+
+  describe("그 수를 받지 못한 경우", () => {
+    test("폴더는 그대로 두고 까닭을 보이고, 다시 시도하면 수가 보인다", async () => {
+      server.use(dayHandlers.failedPlaces(), dayHandlers.places(samplePlaces));
+      await openAt(SHOP);
+      const dialog = await openFolders();
+      const retry = await within(dialog).findByRole("button", {
+        name: "다시 시도",
+      });
+      expect(within(dialog).getByText("/sample/session-log")).toBeDefined();
+      await userEvent.click(retry);
+
+      expect(await within(dialog).findByText(/세션 3 · 행동 40/)).toBeDefined();
+    });
+  });
+});
+
+describe("읽은 폴더의 상태를 받지 못한 경우", () => {
+  test("까닭을 띠에 보이고, 다시 시도하면 폴더 단추가 보인다", async () => {
+    server.use(ruleHandlers.failedStatus());
+    await openAt(SHOP);
+    expect(
+      await screen.findByText(
+        "읽은 폴더를 받지 못했다. 서버가 기록을 읽지 못했다.",
+      ),
+    ).toBeDefined();
+    server.use(ruleHandlers.status(status));
+    await press("다시 시도");
+
+    expect(
+      await screen.findByRole("button", { name: "읽은 폴더 3개" }),
+    ).toBeDefined();
+    expect(screen.queryByText(/^읽은 폴더를 받지 못했다/)).toBeNull();
+  });
+});
+
+describe("창으로 돌아와 프로젝트 목록을 다시 받다 실패한 경우", () => {
+  test("앞의 목록을 두고 알리고, 다시 시도하면 지운다", async () => {
+    await openAt(SHOP);
+    await findFloor();
+    server.use(dayHandlers.failedProjects());
+    act(() => {
+      window.dispatchEvent(new Event("focus"));
+    });
+    expect(
+      await screen.findByText(
+        "프로젝트 목록을 다시 받지 못했다. 앞의 목록이다",
+      ),
+    ).toBeDefined();
+    server.use(dayHandlers.projects(sampleProjects));
+    await press("다시 시도");
+
+    await waitFor(() => {
+      expect(screen.queryByText(/앞의 목록이다$/)).toBeNull();
+    });
+    expect(screen.getByRole("link", { name: "sample-notes" })).toBeDefined();
+  });
+});
+
+describe("프로젝트 목록을 못 쓰는 경우", () => {
+  describe("서버가 답하지 않는 경우", () => {
+    test("까닭을 보이고, 다시 시도하면 화면이 열린다", async () => {
+      server.use(dayHandlers.silentProjects());
+      await openAt("/");
+      expect(await screen.findByText("서버에 닿지 못했다")).toBeDefined();
+      await press("다시 시도");
+
+      expect(await findScreen("sample-shop")).toBeDefined();
+    });
+  });
+
+  describe("폴더는 읽혔고 프로젝트가 없는 경우", () => {
+    test("없다고 말하고, 다시 읽으면 화면이 열린다", async () => {
+      server.use(
+        http.get(
+          "/api/projects",
+          () => HttpResponse.json({ ...sampleProjects, projects: [] }),
+          { once: true },
+        ),
+      );
+      await openAt("/");
+      expect(
+        await screen.findByText("읽은 기록에 프로젝트가 없다"),
+      ).toBeDefined();
+      await press("다시 읽기");
+
+      expect(await findScreen("sample-shop")).toBeDefined();
+    });
+  });
+
+  describe("읽은 기록 폴더가 하나도 없는 경우", () => {
+    test("비어 있는 설정의 이름을 보인다", async () => {
+      server.use(
+        dayHandlers.projects({ ...sampleProjects, projects: [] }),
+        ruleHandlers.status({
+          ...status,
+          folders: [
+            folder("rule-log", "unset"),
+            folder("hook-log", "missing"),
+            folder("session-log", "missing"),
+            folder("data"),
+          ],
+        }),
+      );
+      await openAt("/");
+
+      expect(await screen.findByText("아직 읽은 폴더가 없다")).toBeDefined();
+      expect(screen.getByText(/SAMPLE_RULE-LOG/)).toBeDefined();
+      expect(screen.queryByText("읽은 기록에 프로젝트가 없다")).toBeNull();
+    });
+  });
+});
+
+describe("타임라인의 날", () => {
+  describe("띠에 초점을 두고 왼쪽 화살표를 누른 경우", () => {
+    test("앞날에 한 작업이 없다고 말하고, 마지막 날로 가거나 뒤로 갈 수 있다", async () => {
+      await openAt(SHOP);
+      await pressOnStrip("{ArrowLeft}");
+
+      expect(await screen.findByText("11-30에 한 작업 없음")).toBeDefined();
+      expect(searchValue("day")).toBe(DAY_BEFORE);
+
+      act(() => window.history.back());
+      await waitFor(() => {
+        expect(screen.queryByText("11-30에 한 작업 없음")).toBeNull();
+      });
+
+      await pressOnStrip("{ArrowLeft}");
+      await press("마지막 작업이 있는 날로");
+      await waitFor(() => {
+        expect(screen.queryByText("11-30에 한 작업 없음")).toBeNull();
+      });
+      expect(searchValue("day") ?? LAST_DAY).toBe(LAST_DAY);
+    });
+  });
+
+  describe("띠에 초점을 두고 오른쪽 화살표를 누른 경우", () => {
+    test("뒷날이 열린다", async () => {
+      await openAt(`${SHOP}?day=${DAY_BEFORE}`);
+      await screen.findByText("11-30에 한 작업 없음");
+      await pressOnStrip("{ArrowRight}");
+
+      await waitFor(() => {
+        expect(searchValue("day") ?? LAST_DAY).toBe(LAST_DAY);
+      });
+    });
+  });
+
+  describe("화살표를 이어 누른 경우", () => {
+    test("고른 날은 바로 옮기고 멈춘 날 하나만 연다", async () => {
+      const received: string[] = [];
+      server.events.on("request:start", ({ request }) => {
+        const [, day] = /days\/(.+)$/.exec(request.url) ?? [];
+        if (day) received.push(day);
+      });
+      server.use(serveEmptyDay("sample-shop", "2026-11-28"));
+      await openAt(SHOP);
+      await findBoard();
+      await pressOnStrip("{ArrowLeft}{ArrowLeft}{ArrowLeft}");
+
+      expect(await stripText()).toMatch(/^11-28/);
+      expect(await screen.findByText("11-28에 한 작업 없음")).toBeDefined();
+      expect(received).toEqual([LAST_DAY, "2026-11-28"]);
+    });
+  });
+
+  describe("오늘을 연 채로 오른쪽 화살표를 누른 경우", () => {
+    test("오지 않은 날로 가지 않는다", async () => {
+      await openAt(SHOP);
+      await pressOnStrip("{ArrowRight}");
+
+      expect(await stripText()).toMatch(/^12-01/);
+    });
+  });
+
+  describe("띠에서 활동이 있는 날의 자리를 누른 경우", () => {
+    test("그날의 행동만 보이고 주소에 그날이 담긴다", async () => {
+      const [first] = sampleDay.actions;
+      const [work] = sampleDay.works;
+      if (!first || !work) throw new Error("견본이 비었다");
+      server.use(
+        dayHandlers.day("sample-shop", "2026-11-28", {
+          ...sampleDay,
+          day: "2026-11-28",
+          works: [work],
+          actions: [first],
+          instructions: [],
+        }),
+      );
+      await openAt(SHOP);
+      await pressStripAt(26);
+
+      await waitFor(() => {
+        expect(searchValue("day")).toBe("2026-11-28");
+      });
+      const board = await findBoard();
+      await waitFor(() => {
+        expect(laneTexts(board).join(" ")).toMatch(/설계행동1/);
+      });
+      expect(laneTexts(board).join(" ")).not.toMatch(
+        /(계획|구현|리뷰|회고|마무리)행동[1-9]/,
+      );
+    });
+  });
+
+  describe("0번인 날과 기록이 시작되기 전의 날을 연 경우", () => {
+    test("띠가 0과 기록 없음을 갈라 읽는다", async () => {
+      server.use(
+        serveEmptyDay("sample-shop", "2026-11-14"),
+        serveEmptyDay("sample-shop", "2026-11-04"),
+      );
+      for (const [day, text] of [
+        ["2026-11-14", "11-14 · 행동 0 · 훅 막음 0"],
+        ["2026-11-04", "11-04 · 기록 없음"],
+      ]) {
+        await openAt(`${SHOP}?day=${day}`);
+        await waitFor(async () => {
+          expect(await stripText()).toBe(text);
+        });
+        cleanup();
+      }
+    });
+  });
+
+  describe("앞의 30일로 옮긴 경우", () => {
+    const EARLIER_LAST = "2026-11-01";
+
+    test("띠만 옮기고 고른 날은 그대로 두며, 누르면 그 자리의 날을 연다", async () => {
+      server.use(
+        dayHandlers.everyActivity({ firstDay: "2026-09-20" }),
+        serveEmptyDay("sample-shop", "2026-10-03"),
+      );
+      await openAt(SHOP);
+      await findStrip();
+      expect(isDisabled("뒤의 30일")).toBe(true);
+      await waitFor(() => {
+        expect(isDisabled("앞의 30일")).toBe(false);
+      });
+      await press("앞의 30일");
+
+      expect(await stripText()).toBe("12-01");
+      expect(searchValue("day")).toBeNull();
+      expect(isDisabled("뒤의 30일")).toBe(false);
+
+      await pressStripAt(0);
+      expect(await screen.findByText("10-03에 한 작업 없음")).toBeDefined();
+      expect(searchValue("day")).toBe("2026-10-03");
+    });
+
+    test("셀 수 있는 가장 이른 날보다 앞의 30일로는 가지 않는다", async () => {
+      server.use(dayHandlers.everyActivity({ firstDay: EARLIER_LAST }));
+      await openAt(SHOP);
+      await waitFor(() => {
+        expect(isDisabled("앞의 30일")).toBe(false);
+      });
+      await press("앞의 30일");
+
+      await waitFor(() => {
+        expect(isDisabled("앞의 30일")).toBe(true);
+      });
+    });
+  });
+
+  describe("날마다의 수를 받지 못한 경우", () => {
+    test("띠 옆에 알리고, 하루는 그대로 보이고, 날은 옮길 수 있다", async () => {
+      server.use(dayHandlers.failedActivity());
+      await openAt(SHOP);
+
+      expect(
+        await screen.findByText("날마다의 수를 받지 못했다"),
+      ).toBeDefined();
+      expect(await findFloor()).toBeDefined();
+      await pressOnStrip("{ArrowLeft}");
+      expect(await screen.findByText("11-30에 한 작업 없음")).toBeDefined();
+
+      server.use(dayHandlers.everyActivity());
+      await press("다시 시도");
+      await waitFor(async () => {
+        expect(await stripText()).toBe("11-30 · 행동 203 · 훅 막음 3");
+      });
+      expect(screen.queryByText("날마다의 수를 받지 못했다")).toBeNull();
+    });
+  });
+
+  describe("일한 적이 없는 프로젝트를 연 경우", () => {
+    test("작업이 없다고만 말하고 갈 날의 단추를 두지 않는다", async () => {
+      await openAt("/p/sample-empty/timeline");
+
+      expect(
+        await screen.findByText("이 프로젝트에 한 작업 없음"),
+      ).toBeDefined();
+      expect(
+        screen.queryByRole("button", { name: "마지막 작업이 있는 날로" }),
+      ).toBeNull();
+    });
+  });
+
+  describe("그날의 기록을 받지 못한 경우", () => {
+    test("옆 메뉴는 그대로 두고 까닭을 보이고, 다시 시도하면 열린다", async () => {
+      server.use(dayHandlers.failedDay("sample-shop", DAY_BEFORE));
+      await openAt(`${SHOP}?day=${DAY_BEFORE}`);
+      expect(
+        await screen.findByText("이 날의 기록을 받지 못했다"),
+      ).toBeDefined();
+      expect(screen.getByRole("link", { name: "sample-notes" })).toBeDefined();
+
+      server.use(serveEmptyDay("sample-shop", DAY_BEFORE));
+      await press("다시 시도");
+      expect(await screen.findByText("11-30에 한 작업 없음")).toBeDefined();
+    });
+  });
+
+  describe("창으로 돌아와 다시 받다 실패한 경우", () => {
+    test("앞의 값을 두고 마지막으로 받은 때를 보이고, 다시 시도하면 지운다", async () => {
+      await openAt(`${SHOP}?day=${DAY_BEFORE}`);
+      await screen.findByText("11-30에 한 작업 없음");
+      server.use(dayHandlers.failedDay("sample-shop", DAY_BEFORE));
+      act(() => {
+        window.dispatchEvent(new Event("focus"));
+      });
+
+      expect(
+        await screen.findByText(/^마지막 \d{2}-\d{2} \d{2}:\d{2}$/),
+      ).toBeDefined();
+      expect(screen.getByText("11-30에 한 작업 없음")).toBeDefined();
+
+      server.use(serveEmptyDay("sample-shop", DAY_BEFORE));
+      await press("다시 시도");
+      await waitFor(() => {
+        expect(screen.queryByText(/^마지막 \d{2}-\d{2}/)).toBeNull();
+      });
+    });
+  });
+});
+
+describe("작업 셋이 겹친 하루의 타임라인", () => {
+  const HOURS_LATER_MS = 3 * 60 * 60_000;
+  const later = (time: string) =>
+    new Date(Date.parse(time) + HOURS_LATER_MS).toISOString();
+  const isMorning = ({ work }: { work: string }) => work === "work-list";
+  const morningMs = sampleDay.actions
+    .filter(isMorning)
+    .map(({ startedAt }) => Date.parse(startedAt));
+  /** 어긋난 작업만 오전에 있고 나머지 작업은 세 시간 뒤에 있다. */
+  const driftedMorning: DayResponse = {
+    ...sampleDay,
+    actions: [
+      ...sampleDay.actions.filter(isMorning),
+      ...sampleDay.actions
+        .filter((action) => !isMorning(action))
+        .map((action) => ({
+          ...action,
+          startedAt: later(action.startedAt),
+          endedAt: action.endedAt && later(action.endedAt),
+        })),
+    ],
+    measured: {
+      ...sampleDay.measured,
+      to: later(sampleDay.measured.to ?? ""),
+      readAt: later(sampleDay.measured.readAt),
+    },
+  };
+  const floorRange = async () => (await findFloor()).getAttribute("aria-label");
+
+  describe("고른 것 없이 연 경우", () => {
+    test("마지막으로 어긋난 작업의 그날 처음부터 끝까지를 담고 막힘과 수를 보인다", async () => {
+      server.use(dayHandlers.day("sample-shop", LAST_DAY, driftedMorning));
+      await openAt(SHOP);
+      const board = await findBoard();
+
+      expect(
+        await within(board).findByRole("button", {
+          name: "sample-commit-guard 또 막힘",
+        }),
+      ).toBeDefined();
+      expect(
+        within(board).getByRole("button", { name: "sample-commit-guard 막힘" }),
+      ).toBeDefined();
+      const range = await floorRange();
+      expect(range).toContain(`${formatClock(morningMs[0] ?? 0)}부터`);
+      expect(
+        within(board).getByRole("button", { name: /retro\.md/ }),
+      ).toBeDefined();
+      expect(laneTexts(board)).toEqual([
+        "지시2번",
+        "설계행동3",
+        "계획행동2",
+        "구현행동6막힘2",
+        "리뷰행동6",
+        "회고행동1",
+        "마무리행동2",
+        "단계모름행동0",
+      ]);
+      expect(window.location.search).toBe("");
+
+      await press("이 작업의 때에 맞춤");
+      await waitFor(() => {
+        expect(searchValue("span")).not.toBeNull();
+      });
+      expect(await floorRange()).toBe(range);
+    });
+  });
+
+  describe("고른 작업의 행동이 짧은 것 하나뿐인 경우", () => {
+    test("가장 좁은 확대에서 멈춘다", async () => {
+      server.use(
+        dayHandlers.day("sample-shop", LAST_DAY, {
+          ...sampleDay,
+          actions: sampleDay.actions.filter(
+            ({ call, work }) => work !== "work-session" || call === "note-01",
+          ),
+        }),
+      );
+      await openAt(`${SHOP}?work=work-session`);
+      await findFloor();
+
+      expect(groupText("확대")).toMatch(/(^|\D)1분/);
+    });
+  });
+
+  describe("작업 하나를 골랐다가 모든 작업을 고른 경우", () => {
+    test("고르지 않은 작업의 네모에만 작업의 이름이 붙고, 모든 작업이면 붙지 않는다", async () => {
+      await openAt(`${SHOP}?work=work-cart&${centeredAt("list-09")}`);
+      const cartBoard = await findBoard();
+
+      expect(
+        await within(cartBoard).findByRole("button", {
+          name: /^목록에 거르기 더하기.*고치기 filter\.ts/,
+        }),
+      ).toBeDefined();
+      expect(
+        within(cartBoard).getByRole("button", {
+          name: /^고치기 cart\.test\.ts/,
+        }),
+      ).toBeDefined();
+      expect(laneTexts(cartBoard)).toEqual([
+        "지시1번",
+        "설계행동0",
+        "계획행동0",
+        "구현행동6",
+        "리뷰행동3",
+        "회고행동0",
+        "마무리행동0",
+        "단계모름행동1",
+      ]);
+      cleanup();
+
+      await openAt(`${SHOP}?work=all&${centeredAt("list-09")}`);
+      const board = await findBoard();
+
+      expect(
+        await within(board).findByRole("button", {
+          name: /^고치기 filter\.ts/,
+        }),
+      ).toBeDefined();
+      expect(
+        within(board).getByRole("button", { name: /^고치기 cart\.test\.ts/ }),
+      ).toBeDefined();
+      expect(laneTexts(board)).toContain("단계모름행동4");
+    });
+  });
+
+  describe("네모에 올린 경우", () => {
+    test("돈 시간을 보이고, 사용자를 기다린 행동이면 기다렸다고 보인다", async () => {
+      await openAt(SHOP);
+      const board = await findBoard();
+      await userEvent.hover(
+        await within(board).findByRole("button", {
+          name: /^고치기 filter\.ts/,
+        }),
+      );
+      const ran = await screen.findByRole("tooltip");
+      expect(ran.textContent).toContain("돈 시간 9초");
+
+      await userEvent.hover(
+        within(board).getByRole("button", { name: /^AskUserQuestion/ }),
+      );
+      await waitFor(() => {
+        const { textContent } = screen.getByRole("tooltip");
+        expect(textContent).toContain("사용자를 기다림");
+        expect(textContent).not.toContain("돈 시간");
+      });
+    });
+  });
+
+  describe("네모의 풍선이 뜬 경우", () => {
+    const openOn = async (show: (block: HTMLElement) => unknown) => {
+      await openAt(`${SHOP}?work=all&${centeredAt("list-07")}&span=60000`);
+      const block = await within(await findFloor()).findByRole("button", {
+        name: /^고치기 filter\.ts/,
+      });
+      await show(block);
+      await screen.findByRole("tooltip");
+
+      return block;
+    };
+
+    test("초점을 둬도 뜨고, 네모의 이름은 남고 풍선의 글이 설명으로 붙는다", async () => {
+      const block = await openOn((own) => act(() => own.focus()));
+
+      expect(block.getAttribute("aria-label")).toMatch(/^고치기 filter\.ts, /);
+      const described = block.getAttribute("aria-describedby");
+      expect(
+        described && document.getElementById(described)?.textContent,
+      ).toContain("돈 시간 9초");
+    });
+
+    test("구르거나 확대해 그 네모가 사라지면 풍선도 닫힌다", async () => {
+      const rolled = await openOn((own) => userEvent.hover(own));
+      fireEvent.wheel(await findFloor(), { deltaX: 5000 });
+      await waitFor(() => {
+        expect(rolled.isConnected).toBe(false);
+      });
+      await waitFor(() => {
+        expect(screen.queryByRole("tooltip")).toBeNull();
+      });
+
+      cleanup();
+      const zoomed = await openOn((own) => userEvent.hover(own));
+      act(() => {
+        window.history.pushState(
+          null,
+          "",
+          `${SHOP}?work=all&${centeredAt("note-01")}&span=60000`,
+        );
+        window.dispatchEvent(new PopStateEvent("popstate"));
+      });
+      await waitFor(() => {
+        expect(zoomed.isConnected).toBe(false);
+      });
+      await waitFor(() => {
+        expect(screen.queryByRole("tooltip")).toBeNull();
+      });
+    });
+
+    test("Esc나 누르기로 닫힌다", async () => {
+      await openOn((own) => userEvent.hover(own));
+      await userEvent.keyboard("{Escape}");
+      await waitFor(() => {
+        expect(screen.queryByRole("tooltip")).toBeNull();
+      });
+
+      cleanup();
+      const block = await openOn((own) => userEvent.hover(own));
+      await userEvent.click(block);
+      await waitFor(() => {
+        expect(screen.queryByRole("tooltip")).toBeNull();
+      });
+    });
+  });
+
+  describe("네모와 막힘 표시를 누른 경우", () => {
+    test("그 행동을 보던 때와 함께 주소에 담는다", async () => {
+      await openAt(`${SHOP}?work=work-list&${centeredAt("list-09")}`);
+      const board = await findBoard();
+      await userEvent.click(
+        await within(board).findByRole("button", {
+          name: /^고치기 filter\.ts/,
+        }),
+      );
+      await waitFor(() => {
+        expect(searchValue("action")).toBe("list-07");
+      });
+
+      await userEvent.click(
+        within(board).getByRole("button", {
+          name: "sample-commit-guard 또 막힘",
+        }),
+      );
+      await waitFor(() => {
+        expect(searchValue("action")).toBe("list-09");
+      });
+      expect(searchValue("work")).toBe("work-list");
+      expect(`at=${searchValue("at")}`).toBe(centeredAt("list-09"));
+    });
+  });
+
+  describe("아무 작업도 하지 않은 5분 넘는 틈이 보이는 경우", () => {
+    test("틈을 접고 그 길이를 알린다", async () => {
+      await openAt(`${SHOP}?${centeredAt("note-01")}`);
+      const board = await findBoard();
+
+      expect(
+        await within(board).findByRole("img", { name: "접은 틈 6분" }),
+      ).toBeDefined();
+    });
+  });
+
+  describe("단계 기록이 없는 날인 경우", () => {
+    test("행동을 단계 모름에 다 보이고 여섯 단계에는 기록이 없다고 쓴다", async () => {
+      server.use(
+        dayHandlers.day("sample-shop", LAST_DAY, {
+          ...sampleDay,
+          hasStageRecord: false,
+          actions: sampleDay.actions.map((action) => ({
+            ...action,
+            stage: "unknown",
+            stageSource: "none",
+          })),
+        }),
+      );
+      await openAt(SHOP);
+      const board = await findBoard();
+
+      expect(
+        await within(board).findByRole("button", {
+          name: /^고치기 filter\.ts/,
+        }),
+      ).toBeDefined();
+      expect(within(board).getAllByText("단계 기록 없음")).toHaveLength(6);
+      expect(laneTexts(board)).toContain("단계모름행동20막힘2");
+    });
+  });
+});
+
+describe("타임라인의 머리", () => {
+  describe("작업을 고른 경우", () => {
+    test("보던 때를 두고 그 작업의 막힘 수를 그날의 수와 함께 보인다", async () => {
+      await openAt(`${SHOP}?work=work-list&${centeredAt("list-09")}`);
+      await findFloor();
+      expect(groupText("훅 막음")).toContain("2/2");
+      await userEvent.click(
+        screen.getByRole("button", {
+          name: /^작업 고르기.*목록에 거르기 더하기/,
+        }),
+      );
+      const names = (await screen.findAllByRole("menuitemradio")).map(
+        ({ textContent }) => textContent,
+      );
+      expect(names).toEqual([
+        expect.stringContaining("모든 작업"),
+        expect.stringMatching(/목록에 거르기 더하기.*어긋남/),
+        expect.stringMatching(/shop-cart-total(?!.*어긋남)/),
+        expect.stringMatching(/sess-notes.*세션/),
+      ]);
+      await userEvent.keyboard("{Escape}");
+
+      await pickWork(/shop-cart-total/);
+      await waitFor(() => {
+        expect(searchValue("work")).toBe("work-cart");
+      });
+      expect(`at=${searchValue("at")}`).toBe(centeredAt("list-09"));
+      expect(groupText("훅 막음")).toContain("0/2");
+
+      await pickWork(/모든 작업/);
+      await waitFor(() => {
+        expect(searchValue("work")).toBe("all");
+      });
+      expect(groupText("훅 막음")).toMatch(/(?<!\/)2$/);
+    });
+  });
+
+  describe("고른 작업의 때를 누른 경우", () => {
+    test("그 작업의 처음과 끝이 다 보인다", async () => {
+      await openAt(`${SHOP}?work=work-list&${centeredAt("list-09")}`);
+      const board = await findBoard();
+      await findFloor();
+      expect(
+        within(board).queryByRole("button", { name: /retro\.md/ }),
+      ).toBeNull();
+      await press("이 작업의 때에 맞춤");
+
+      expect(
+        await within(board).findByRole("button", { name: /retro\.md/ }),
+      ).toBeDefined();
+      expect(
+        within(board).getByRole("button", { name: /PRD\.md/ }),
+      ).toBeDefined();
+    });
+  });
+
+  describe("5분을 보다가 넓히고 좁히고 하루에 맞춘 경우", () => {
+    test("가운데의 때를 두고 보이는 길이를 바꾸고, 맞추면 하루가 다 보인다", async () => {
+      await openAt(`${SHOP}?work=all&${centeredAt("list-07")}&span=300000`);
+      const floor = await findFloor();
+      expect(groupText("확대")).toContain("5분");
+
+      await press("넓게 보기");
+      await waitFor(() => {
+        expect(searchValue("span")).toBe("600000");
+      });
+      expect(groupText("확대")).toContain("10분");
+      expect(`at=${searchValue("at")}`).toBe(centeredAt("list-07"));
+
+      await press("좁게 보기");
+      await waitFor(() => {
+        expect(searchValue("span")).toBe("300000");
+      });
+      expect(`at=${searchValue("at")}`).toBe(centeredAt("list-07"));
+
+      await press("한 화면에 맞춤");
+      const firstMs = Date.parse(sampleDay.actions[0]?.startedAt ?? "");
+      await waitFor(() => {
+        expect(floor.getAttribute("aria-label")).toContain(
+          `${formatClock(firstMs)}부터`,
+        );
+      });
+      expect(
+        within(floor).getByRole("button", { name: /notes\.md/ }),
+      ).toBeDefined();
+    });
+  });
+
+  describe("바닥이 1440 창의 1230px보다 좁은 경우", () => {
+    test("때만 담긴 주소면 1분의 폭을 지키고 보이는 길이를 줄인다", async () => {
+      await openAt(`${SHOP}?work=all&${centeredAt("list-07")}`);
+      await findFloor();
+
+      expect(groupText("확대")).toContain("4분");
+    });
+  });
+
+  describe("빈 바닥을 끈 경우", () => {
+    test("손을 떼면 옮긴 때를 주소에 담는다", async () => {
+      await openAt(`${SHOP}?work=all&${centeredAt("list-07")}&span=300000`);
+      const floor = await findFloor();
+      const search = window.location.search;
+      const beforeMs = Number(searchValue("at"));
+      Object.assign(floor, {
+        setPointerCapture: () => {},
+        hasPointerCapture: () => true,
+        releasePointerCapture: () => {},
+      });
+      const user = userEvent.setup();
+      await user.pointer([
+        {
+          keys: "[MouseLeft>]",
+          target: floor,
+          coords: { clientX: 500, clientY: 300 },
+        },
+        { coords: { clientX: 550, clientY: 300 } },
+        { coords: { clientX: 600, clientY: 300 } },
+      ]);
+      expect(window.location.search).toBe(search);
+      await user.pointer({ keys: "[/MouseLeft]" });
+
+      await waitFor(() => {
+        expect(Number(searchValue("at"))).toBe(beforeMs - 30_000);
+      });
+      expect(searchValue("span")).toBe("300000");
+    });
+  });
+});
+
+describe("고른 행동의 상세", () => {
+  describe("네모를 누른 경우", () => {
+    test("행동의 값을 보이고, 닫으면 보던 때를 두고 초점이 타임라인의 그 행동으로 돌아간다", async () => {
+      await openAt(SHOP);
+      const board = await findBoard();
+      const block = await within(board).findByRole("button", {
+        name: /^고치기 filter\.ts/,
+      });
+      await userEvent.click(block);
+
+      const text = plainText(await findDetail());
+      expect(text).toContain("고치기filter.ts");
+      expect(text).toContain(`시각${secondsOf("list-07")}`);
+      expect(text).toContain("돈시간9초");
+      expect(text).toContain("다음행동까지11초");
+      expect(text).toContain("작업목록에거르기더하기");
+      expect(text).toContain("단계구현추정");
+      expect(text).not.toContain("막힘의이어짐");
+
+      const at = searchValue("at");
+      await press("닫기");
+      await waitFor(() => {
+        expect(
+          screen.queryByRole("complementary", { name: "상세" }),
+        ).toBeNull();
+      });
+      expect(searchValue("action")).toBeNull();
+      expect(searchValue("at")).toBe(at);
+      expect(document.activeElement).toBe(await findFloor());
+      expect(await currentName()).toMatch(/^고치기 filter\.ts/);
+    });
+  });
+
+  describe("상세가 열려 바닥이 좁아진 경우", () => {
+    const WIDE_X = 1000;
+    const NARROW_X = 600;
+    const WIDE_MS = 300_000;
+    const NARROW_HALF_MS = (WIDE_MS * NARROW_X) / WIDE_X / 2;
+    const pickedMs = Number(centeredAt("list-07").slice(3));
+    /** 부르면 바닥의 폭이 바뀐다. */
+    const stubWidths = () => {
+      const resizes = new Set<(width: number) => void>();
+      vi.stubGlobal(
+        "ResizeObserver",
+        class {
+          private resize: ((width: number) => void) | undefined;
+          constructor(
+            private readonly onResize: (
+              entries: { target: Element; contentRect: DOMRectInit }[],
+            ) => void,
+          ) {}
+          observe(target: Element) {
+            this.resize = (width) =>
+              this.onResize([{ target, contentRect: { width, height: 600 } }]);
+            resizes.add(this.resize);
+            this.resize(WIDE_X);
+          }
+          unobserve() {}
+          disconnect() {
+            if (this.resize) resizes.delete(this.resize);
+          }
+        },
+      );
+
+      return (width: number) =>
+        act(() => {
+          for (const resize of resizes) resize(width);
+        });
+    };
+    const selectAwayFrom = async (awayMs: number) => {
+      const resizeTo = stubWidths();
+      await openAt(`${SHOP}?work=all&at=${pickedMs + awayMs}&span=${WIDE_MS}`);
+      await userEvent.click(
+        await within(await findFloor()).findByRole("button", {
+          name: /^고치기 filter\.ts/,
+        }),
+      );
+      await findDetail();
+      expect(searchValue("at")).toBe(String(pickedMs + awayMs));
+      resizeTo(NARROW_X);
+      await waitFor(() => {
+        expect(searchValue("span")).toBe(String(NARROW_HALF_MS * 2));
+      });
+    };
+
+    test.each([
+      ["왼쪽", 130_000],
+      ["오른쪽", -130_000],
+    ])(
+      "고른 행동이 %s 끝에 있었으면 보이는 만큼만 옮긴다",
+      async (_, awayMs) => {
+        await selectAwayFrom(awayMs);
+
+        const movedMs = Number(searchValue("at")) - pickedMs;
+        expect(Math.abs(movedMs)).toBeLessThan(NARROW_HALF_MS);
+        expect(Math.sign(movedMs)).toBe(Math.sign(awayMs));
+        expect(searchValue("action")).toBe("list-07");
+      },
+    );
+
+    test("고른 행동이 그대로 보이면 보던 때를 둔다", async () => {
+      await selectAwayFrom(30_000);
+
+      expect(searchValue("at")).toBe(String(pickedMs + 30_000));
+    });
+  });
+
+  describe("기록에 그대로 있지 않은 값인 경우", () => {
+    test("단계를 어디서 알았는지와 모르는 것을 말로 보인다", async () => {
+      expect(plainText(await openDetail("list-05"))).toContain(
+        "앞행동에서이은단계",
+      );
+      expect(plainText(await openDetail("cart-07"))).toContain("단계밖");
+
+      const waited = plainText(await openDetail("list-ask"));
+      expect(waited).toContain("돈시간사용자를기다림");
+
+      const running = plainText(await openDetail("cart-08"));
+      expect(running).toContain("끝을모름");
+      expect(running).toContain("50초추정");
+    });
+
+    test("맡긴 에이전트의 행동이면 맡긴 행동이나 찾지 못한 까닭을 보인다", async () => {
+      expect(plainText(await openDetail("help-03"))).toContain(
+        `맡긴행동에이전트${secondsOf("list-11")}`,
+      );
+      expect(plainText(await openDetail("cart-help-02"))).toContain(
+        "부른곳모름",
+      );
+      expect(plainText(await openDetail("cart-help-01"))).toContain(
+        "맡긴행동이이날에없음",
+      );
+    });
+  });
+
+  describe("같은 훅에 또 막힌 네모를 누른 경우", () => {
+    test("막힘부터 통과까지를 때와 막힌 명령과 보인 글로 차례로 보인다", async () => {
+      const detail = await openDetail("list-09");
+      const chain = within(detail).getByRole("list", {
+        name: "막힘의 이어짐",
+      });
+      await within(chain).findByText("모두 고르는 말은 쓸 수 없다");
+      const instructedMs = Date.parse(sampleDay.instructions[2]?.at ?? "");
+
+      expect(
+        within(chain)
+          .getAllByRole("listitem")
+          .map((item) => plainText(item)),
+      ).toEqual([
+        expect.stringMatching(
+          new RegExp(
+            `^${secondsOf("list-08")}막힘.*samplesave--all.*바꾼파일을하나씩고른다`,
+          ),
+        ),
+        expect.stringMatching(
+          new RegExp(
+            `^${secondsOf("list-09")}또막힘.*samplesave--every.*모두고르는말은쓸수없다`,
+          ),
+        ),
+        expect.stringMatching(
+          new RegExp(`^${formatClockSeconds(instructedMs)}지시`),
+        ),
+        expect.stringMatching(
+          new RegExp(`^${secondsOf("list-10")}통과.*samplesavefilter\\.ts`),
+        ),
+      ]);
+      expect(plainText(detail)).toMatch(
+        /그뒤로이작업에서sample-commit-guard가막은것은0번이다/,
+      );
+    });
+
+    test("이 작업의 몇째 막힘인지 보이고, 앞 막힘으로 가면 그 때를 보인다", async () => {
+      const detail = await openDetail("list-09");
+      expect(plainText(detail)).toContain("이작업의막힘2/2");
+      expect(
+        within(detail)
+          .getByRole("button", { name: "뒤 막힘" })
+          .hasAttribute("disabled"),
+      ).toBe(true);
+      await userEvent.click(
+        within(detail).getByRole("button", { name: "앞 막힘" }),
+      );
+
+      await waitFor(() => {
+        expect(searchValue("action")).toBe("list-08");
+      });
+      expect(`at=${searchValue("at")}`).toBe(centeredAt("list-08"));
+      expect(plainText(await findDetail())).toContain("이작업의막힘1/2");
+    });
+  });
+
+  describe("막힌 명령이 길고 보인 글에 도구의 머리말이 붙은 경우", () => {
+    test("명령을 접어 두고 머리말을 뺀 글을 보이고, 누르면 명령을 펼친다", async () => {
+      server.use(
+        ruleHandlers.source("list-09", {
+          ...againSource,
+          blocked: command("sample save --every ".repeat(40)),
+          said: piece(
+            "PreToolUse:Bash hook error: [sample hook 10]: 모두 고르는 말은 쓸 수 없다",
+          ),
+        }),
+      );
+      const detail = await openDetail("list-09");
+
+      expect(
+        await within(detail).findByText("모두 고르는 말은 쓸 수 없다"),
+      ).toBeDefined();
+      const toggle = within(detail).getByRole("button", {
+        name: "명령 펼치기",
+      });
+      expect(toggle.getAttribute("aria-expanded")).toBe("false");
+      await userEvent.click(toggle);
+      expect(
+        within(detail)
+          .getByRole("button", { name: "명령 접기" })
+          .getAttribute("aria-expanded"),
+      ).toBe("true");
+    });
+  });
+
+  describe("장치가 보인 글이 긴 경우", () => {
+    test("글을 접어 두고, 누르면 펼치고 다시 누르면 접는다", async () => {
+      server.use(
+        ruleHandlers.source("list-09", {
+          ...againSource,
+          said: piece("모두 고르는 말은 쓸 수 없다\n".repeat(12)),
+        }),
+      );
+      const detail = await openDetail("list-09");
+      const toggle = await within(detail).findByRole("button", {
+        name: "글 펼치기",
+      });
+      expect(toggle.getAttribute("aria-expanded")).toBe("false");
+      await userEvent.click(toggle);
+
+      const close = within(detail).getByRole("button", { name: "글 접기" });
+      expect(close.getAttribute("aria-expanded")).toBe("true");
+      await userEvent.click(close);
+      expect(
+        within(detail).getByRole("button", { name: "글 펼치기" }),
+      ).toBeDefined();
+    });
+
+    test("짧으면 단추를 두지 않는다", async () => {
+      const detail = await openDetail("list-09");
+      await within(detail).findByText("모두 고르는 말은 쓸 수 없다");
+
+      expect(within(detail).queryByRole("button", { name: /^글 / })).toBeNull();
+    });
+  });
+
+  describe("막히지 않은 행동인 경우", () => {
+    const serveSource = (onAsk: (call: string) => void) =>
+      http.get<{ call: string }>(
+        "/api/actions/:call/source",
+        ({ params: { call } }) => {
+          onAsk(call);
+
+          return HttpResponse.json({
+            call,
+            action: command("sample test --watch"),
+          });
+        },
+      );
+
+    test("상세를 열 때마다 원문을 받아 한 일로 보이고, 올린 때에는 받지 않는다", async () => {
+      const asked: string[] = [];
+      server.use(serveSource((call) => asked.push(call)));
+      await openAt(`${SHOP}?work=all&${centeredAt("list-07")}`);
+      const block = await within(await findFloor()).findByRole("button", {
+        name: /^고치기 filter\.ts/,
+      });
+      await userEvent.hover(block);
+      await screen.findByRole("tooltip");
+      expect(asked).toEqual([]);
+      expect(document.body.textContent).not.toContain("sample test --watch");
+
+      await userEvent.click(block);
+      const detail = await findDetail();
+      expect(
+        within(detail).getByRole("heading", { name: "한 일" }),
+      ).toBeDefined();
+      expect(
+        await within(detail).findByText("sample test --watch"),
+      ).toBeDefined();
+      expect(asked).toEqual(["list-07"]);
+
+      await press("닫기");
+      await waitFor(() => {
+        expect(document.body.textContent).not.toContain("sample test --watch");
+      });
+      await userEvent.click(block);
+      await within(await findDetail()).findByText("sample test --watch");
+      expect(asked).toEqual(["list-07", "list-07"]);
+    });
+
+    test("원문을 받지 못하면 까닭을 보이고, 다시 시도하면 보인다", async () => {
+      server.use(dayHandlers.failedActionSource("list-07"));
+      const detail = await openDetail("list-07");
+      expect(
+        await within(detail).findByText("원문을 받지 못했다"),
+      ).toBeDefined();
+      expect(plainText(detail)).toContain("서버가기록을읽지못했다");
+      expect(plainText(detail)).toContain("돈시간9초");
+      await userEvent.click(
+        within(detail).getByRole("button", { name: "다시 시도" }),
+      );
+
+      expect(await within(detail).findByText("sample run")).toBeDefined();
+      expect(within(detail).queryByText("원문을 받지 못했다")).toBeNull();
+    });
+
+    test("막힌 행동에는 한 일을 두지 않는다", async () => {
+      const detail = await openDetail("list-08");
+      await within(detail).findByText("바꾼 파일을 하나씩 고른다");
+
+      expect(
+        within(detail).queryByRole("heading", { name: "한 일" }),
+      ).toBeNull();
+    });
+  });
+
+  describe("단계를 적은 줄이 있는 작업인 경우", () => {
+    const NO_OTHER = "이행동까지다른단계를적은기록이없다.";
+    const startOf = (
+      stage: WorkStagesResponse["starts"][number]["stage"],
+      startMs: number,
+    ) => ({
+      stage,
+      at: new Date(startMs).toISOString(),
+      todo: "할 일 없음",
+      why: "이유 없음",
+    });
+    const listMs = (call: string) => Number(centeredAt(call).slice(3));
+    const serveStarts = (starts: WorkStagesResponse["starts"]) =>
+      server.use(
+        dayHandlers.workStages("sample-shop", "work-list", {
+          ...sampleStages,
+          work: "work-list",
+          starts,
+        }),
+      );
+
+    test("그 단계를 시작했다고 적은 때를 보이고, 사이에 다른 단계가 없으면 그렇다고 쓴다", async () => {
+      serveStarts([
+        startOf("implement", listMs("list-06") - 60_000),
+        startOf("implement", listMs("list-06")),
+        startOf("review", listMs("list-11")),
+      ]);
+      const detail = await openDetail("list-07");
+
+      await waitFor(() => {
+        expect(plainText(detail)).toContain(
+          `${formatClock(listMs("list-06"))}에구현을시작했다고적었다.${NO_OTHER}`,
+        );
+      });
+    });
+
+    test("사이에 다른 단계를 적었으면 시작한 때만 쓴다", async () => {
+      serveStarts([
+        startOf("implement", listMs("list-06")),
+        startOf("design", listMs("list-06") + 1000),
+      ]);
+      const detail = await openDetail("list-07");
+
+      await waitFor(() => {
+        expect(plainText(detail)).toContain("에구현을시작했다고적었다.");
+      });
+      expect(plainText(detail)).not.toContain(NO_OTHER);
+    });
+
+    test("앞날에 적은 줄이면 날짜도 쓴다", async () => {
+      const yesterday = listMs("list-06") - 24 * 60 * 60_000;
+      serveStarts([startOf("review", yesterday)]);
+      const detail = await openDetail("list-11");
+
+      await waitFor(() => {
+        expect(plainText(detail)).toContain(
+          `${formatMoment(yesterday).replaceAll(" ", "")}에리뷰를시작했다고적었다.`,
+        );
+      });
+    });
+
+    test("그 단계의 줄이 행동 뒤에만 있으면 근거를 짓지 않는다", async () => {
+      serveStarts([
+        startOf("design", listMs("list-01")),
+        startOf("implement", listMs("list-07") + 1000),
+      ]);
+      const detail = await openDetail("list-07");
+      await within(detail).findByText("sample run");
+      await act(() => new Promise<void>((done) => setTimeout(done, 100)));
+
+      expect(plainText(detail)).not.toContain("시작했다고적었다");
+      expect(plainText(detail)).not.toContain(NO_OTHER);
+    });
+
+    test("줄을 받지 못하면 알리고, 다시 시도하면 근거가 보인다", async () => {
+      serveStarts([startOf("implement", listMs("list-06"))]);
+      server.use(dayHandlers.failedStages("sample-shop", "work-list"));
+      const detail = await openDetail("list-07");
+      expect(
+        await within(detail).findByText("단계를 적은 기록을 받지 못했다"),
+      ).toBeDefined();
+      await userEvent.click(
+        within(detail).getByRole("button", { name: "다시 시도" }),
+      );
+
+      await waitFor(() => {
+        expect(plainText(detail)).toContain("에구현을시작했다고적었다.");
+      });
+    });
+  });
+
+  describe("막힌 행동의 원문을 받지 못한 경우", () => {
+    test("행동의 값은 그대로 두고 까닭을 보이고, 다시 시도하면 원문이 보인다", async () => {
+      server.use(ruleHandlers.failedSource("list-08"));
+      const detail = await openDetail("list-08");
+      expect(
+        await within(detail).findByText(/원문을 받지 못했다/),
+      ).toBeDefined();
+      expect(plainText(detail)).toContain("서버가기록을읽지못했다");
+      expect(plainText(detail)).toContain("돈시간1초");
+      await userEvent.click(
+        within(detail).getByRole("button", { name: "다시 시도" }),
+      );
+
+      expect(
+        await within(detail).findByText("바꾼 파일을 하나씩 고른다"),
+      ).toBeDefined();
+      expect(within(detail).queryByText(/원문을 받지 못했다/)).toBeNull();
+    });
+  });
+});
+
+describe("타임라인의 키", () => {
+  const blockId = (call: string) => `action-${call}`;
+  const focusFloor = async () => {
+    const floor = await findFloor();
+    act(() => floor.focus());
+
+    return floor;
+  };
+  const expectCurrent = async (call: string) => {
+    await waitFor(async () => {
+      expect((await findFloor()).getAttribute("aria-activedescendant")).toBe(
+        blockId(call),
+      );
+    });
+    expect(document.getElementById(blockId(call))).not.toBeNull();
+  };
+
+  describe("고른 네모의 상세를 닫고 화살표와 Enter를 누른 경우", () => {
+    test("같은 작업의 다음 행동과 다음 막힘으로 옮기고, Enter를 누를 때 상세가 열린다", async () => {
+      await openAt(`${SHOP}?work=all&action=list-07`);
+      await findDetail();
+      await press("닫기");
+      await waitFor(() => {
+        expect(searchValue("action")).toBeNull();
+      });
+      await expectCurrent("list-07");
+
+      await userEvent.keyboard("{ArrowRight}");
+      await expectCurrent("list-ask");
+      await userEvent.keyboard("{ArrowDown}");
+      await expectCurrent("list-08");
+      expect(searchValue("action")).toBeNull();
+      expect(screen.queryByRole("complementary", { name: "상세" })).toBeNull();
+
+      await userEvent.keyboard("{Enter}");
+      await waitFor(() => {
+        expect(searchValue("action")).toBe("list-08");
+      });
+      expect(plainText(await findDetail())).toContain(
+        `시각${secondsOf("list-08")}`,
+      );
+    });
+  });
+
+  describe("상세가 열려 있는 경우", () => {
+    test("화살표가 고른 행동도 바꾼다", async () => {
+      await openAt(`${SHOP}?work=all&action=list-08`);
+      await findDetail();
+      await focusFloor();
+      await userEvent.keyboard("{ArrowDown}");
+
+      await waitFor(() => {
+        expect(searchValue("action")).toBe("list-09");
+      });
+      expect(plainText(await findDetail())).toContain(
+        `시각${secondsOf("list-09")}`,
+      );
+      await expectCurrent("list-09");
+    });
+  });
+
+  describe("고른 행동 없이 초점을 둔 경우", () => {
+    test("보는 때에 가장 가까운 행동에서 시작하고, 작업을 바꾸면 그 작업에서 시작한다", async () => {
+      await openAt(`${SHOP}?work=all&${centeredAt("list-07")}`);
+      await focusFloor();
+      await expectCurrent("list-07");
+      await userEvent.keyboard("{ArrowLeft}");
+      await expectCurrent("list-06");
+
+      await pickWork(/shop-cart-total/);
+      await waitFor(() => {
+        expect(searchValue("work")).toBe("work-cart");
+      });
+      await focusFloor();
+      await expectCurrent("cart-04");
+      await userEvent.keyboard("{ArrowRight}");
+      await expectCurrent("cart-help-02");
+    });
+  });
+
+  describe("다음 행동이 화면 안인 경우와 밖인 경우", () => {
+    test("안이면 보던 때를 두고, 밖이면 그 때가 보이게 옮긴다", async () => {
+      const halfMs = 30_000;
+      await openAt(
+        `${SHOP}?work=all&${centeredAt("list-07")}&span=${halfMs * 2}`,
+      );
+      await focusFloor();
+      await userEvent.keyboard("{ArrowRight}");
+      await expectCurrent("list-ask");
+      expect(`at=${searchValue("at")}`).toBe(centeredAt("list-07"));
+
+      await userEvent.keyboard("{ArrowDown}");
+      await expectCurrent("list-08");
+      const blockedMs = Number(centeredAt("list-08").slice(3));
+      await waitFor(() => {
+        expect(
+          Math.abs(Number(searchValue("at")) - blockedMs),
+        ).toBeLessThanOrEqual(halfMs);
+      });
+      expect(searchValue("span")).toBe(String(halfMs * 2));
+    });
+  });
+
+  describe("지금 행동을 두고 보는 때를 멀리 옮긴 경우", () => {
+    test("Enter를 누르면 그 행동의 상세를 열고 그 때를 보인다", async () => {
+      const halfMs = 30_000;
+      await openAt(
+        `${SHOP}?work=all&${centeredAt("list-07")}&span=${halfMs * 2}`,
+      );
+      await focusFloor();
+      await userEvent.keyboard("{ArrowRight}");
+      await expectCurrent("list-ask");
+      const askedMs = Number(centeredAt("list-ask").slice(3));
+      const map = await screen.findByRole("slider", { name: "보는 때" });
+      act(() => map.focus());
+      await userEvent.keyboard("{ArrowRight>8/}");
+      await waitFor(() => {
+        expect(Number(searchValue("at")) - askedMs).toBeGreaterThan(halfMs);
+      });
+
+      await focusFloor();
+      await expectCurrent("list-ask");
+      await userEvent.keyboard("{Enter}");
+      await waitFor(() => {
+        expect(searchValue("action")).toBe("list-ask");
+      });
+      expect(Math.abs(Number(searchValue("at")) - askedMs)).toBeLessThanOrEqual(
+        halfMs,
+      );
+    });
+  });
+
+  test("타임라인은 초점 자리 하나이고, 지금 행동의 단계와 막힘까지 읽는다", async () => {
+    await openAt(`${SHOP}?work=all&${centeredAt("list-09")}`);
+    const floor = await focusFloor();
+    await expectCurrent("list-09");
+
+    expect(floor.getAttribute("tabindex")).toBe("0");
+    const inside = within(floor).getAllByRole("button");
+    expect(inside.length).toBeGreaterThan(0);
+    expect(inside.filter(({ tabIndex }) => tabIndex >= 0)).toEqual([]);
+    const name = await currentName();
+    expect(name).toContain("구현");
+    expect(name).toContain("sample-commit-guard 또 막힘");
+  });
+
+  describe("화살표를 Alt · Ctrl · Meta와 같이 누른 경우", () => {
+    test("옮기지 않는다", async () => {
+      await openAt(`${SHOP}?work=all&${centeredAt("list-07")}`);
+      await focusFloor();
+      await expectCurrent("list-07");
+      await userEvent.keyboard(
+        "{Alt>}{ArrowRight}{/Alt}{Control>}{ArrowRight}{/Control}{Meta>}{ArrowRight}{/Meta}",
+      );
+
+      await expectCurrent("list-07");
+    });
+  });
+
+  describe("작은 지도에 초점이 있는 경우", () => {
+    test("화살표가 보는 때만 옮기고 고른 행동을 바꾸지 않는다", async () => {
+      await openAt(`${SHOP}?work=all&action=list-08&${centeredAt("list-08")}`);
+      await findDetail();
+      const map = await screen.findByRole("slider", { name: "보는 때" });
+      act(() => map.focus());
+      await userEvent.keyboard("{ArrowRight}");
+
+      await waitFor(() => {
+        expect(`at=${searchValue("at")}`).not.toBe(centeredAt("list-08"));
+      });
+      expect(searchValue("action")).toBe("list-08");
+    });
+  });
+
+  test("키 조작 안내에 타임라인의 키와 그림을 읽는 법을 쓴다", async () => {
+    await openAt(SHOP);
+    await findFloor();
+    await press("키 조작 안내");
+    const text = (await screen.findByRole("dialog", { name: "키 조작" }))
+      .textContent;
+
+    for (const word of [
+      "앞뒤 행동으로 옮기기",
+      "앞뒤 막힘으로 옮기기",
+      "상세 열기",
+      "왼쪽은 돈 시간, 오른쪽은 다음 행동까지",
+      "같은 훅에 또 막힘",
+      "커밋",
+      "PR · 머지",
+    ]) {
+      expect(text).toContain(word);
+    }
+  });
+});
+
+describe("기록이 바뀌었다는 알림", () => {
+  const running: DayResponse = {
+    ...sampleDay,
+    works: sampleDay.works.map((work) =>
+      work.key === "work-cart" ? { ...work, running: true } : work,
+    ),
+  };
+  const [lastAction] = sampleDay.actions.slice(-1);
+  if (!lastAction) throw new Error("견본에 행동이 없다");
+  const lastMs = Date.parse(lastAction.startedAt);
+  const NEW_MS = lastMs + 230_000;
+  /** 화면의 반보다 뒤에 시작한 행동이 하나 붙은 답이다. */
+  const grown: DayResponse = {
+    ...running,
+    actions: [
+      ...running.actions.slice(0, -1),
+      { ...lastAction, endedAt: new Date(lastMs + 5000).toISOString() },
+      {
+        ...lastAction,
+        call: "cart-09",
+        message: "msg-cart-09",
+        targetName: "new.ts",
+        tool: "Edit",
+        startedAt: new Date(NEW_MS).toISOString(),
+      },
+    ],
+    measured: {
+      ...running.measured,
+      readAt: new Date(NEW_MS + 10_000).toISOString(),
+    },
+  };
+  const AT_END = `${SHOP}?work=work-cart&${centeredAt("cart-08")}`;
+  /** 「도는 중」과 그 앞의 점선까지의 폭이다. */
+  const RUNNING_TEXT_X = 56;
+
+  /** 부를 때마다 `answer`를 부르고 세는 서버다. */
+  const serveCounted = () => {
+    const live = {
+      answer: (): Response | Promise<Response> => HttpResponse.json(running),
+      days: 0,
+      activities: 0,
+    };
+    server.use(
+      http.get(`/api/projects/sample-shop/days/${LAST_DAY}`, () => {
+        live.days += 1;
+
+        return live.answer();
+      }),
+      http.get(`/api/projects/sample-shop/activity/${LAST_DAY}`, () => {
+        live.activities += 1;
+
+        return HttpResponse.json(sampleActivity);
+      }),
+    );
+
+    return live;
+  };
+  const listening = () => {
+    const [source, ...others] = FakeEventSource.live;
+    if (!source) throw new Error("알림을 듣지 않는다");
+    expect(others).toEqual([]);
+
+    return source;
+  };
+  const openLive = async (path: string) => {
+    const live = serveCounted();
+    await openAt(path);
+    await findFloor();
+    await findStrip();
+    await waitFor(() => {
+      expect(live.activities).toBe(1);
+    });
+    act(() => listening().connect());
+
+    return live;
+  };
+  const notify = (projects: string[]) =>
+    act(() => listening().send(JSON.stringify({ projects })));
+  /** 더 부르지 않는 것을 보려고 부를 틈을 준다. */
+  const settle = () =>
+    act(() => new Promise<void>((done) => setTimeout(done, 50)));
+  const newButton = () => screen.queryByRole("button", { name: /^새 행동/ });
+
+  test("타임라인이 열린 동안 하나를 듣고, 떠나면 닫는다", async () => {
+    await openLive(AT_END);
+    expect(listening().url).toBe("/api/events");
+    cleanup();
+
+    expect(FakeEventSource.live).toEqual([]);
+  });
+
+  test("연 프로젝트가 들었을 때만 하루와 날마다의 수를 다시 받는다", async () => {
+    const live = await openLive(AT_END);
+    notify(["sample-notes"]);
+    act(() => {
+      listening().send("깨진 글");
+      listening().send(JSON.stringify({ project: "sample-shop" }));
+    });
+    await settle();
+    expect(live).toMatchObject({ days: 1, activities: 1 });
+
+    notify(["sample-notes", "sample-shop"]);
+    await waitFor(() => {
+      expect(live).toMatchObject({ days: 2, activities: 2 });
+    });
+  });
+
+  describe("하루의 끝을 보고 있는 경우", () => {
+    test("새 행동이 붙으면 그 행동이 보이게 따라간다", async () => {
+      const live = await openLive(AT_END);
+      live.answer = () => HttpResponse.json(grown);
+      notify(["sample-shop"]);
+
+      expect(
+        await within(await findFloor()).findByRole("button", {
+          name: /^고치기 new\.ts/,
+        }),
+      ).toBeDefined();
+      await waitFor(() => {
+        expect(
+          Math.abs(Number(searchValue("at")) - NEW_MS),
+        ).toBeLessThanOrEqual(120_000);
+      });
+      expect(newButton()).toBeNull();
+    });
+  });
+
+  describe("처음 연 범위를 그대로 보고 있는 경우", () => {
+    test("범위를 두고 새 행동의 수를 알린다", async () => {
+      const live = await openLive(`${SHOP}?work=work-cart`);
+      const placeOf = (call: string) =>
+        document.getElementById(`action-${call}`)?.style.left;
+      const calls = ["cart-01", "cart-08"];
+      await findFloor();
+      const places = calls.map(placeOf);
+      expect(places).not.toContain(undefined);
+      live.answer = () => HttpResponse.json(grown);
+      notify(["sample-shop"]);
+
+      expect(
+        await screen.findByRole("button", { name: "새 행동 1개" }),
+      ).toBeDefined();
+      expect(calls.map(placeOf)).toEqual(places);
+      expect(searchValue("at")).toBeNull();
+    });
+  });
+
+  describe("화면을 열어 둔 채 날이 넘어간 경우", () => {
+    test("연 날은 그대로 두고, 날짜 띠에 새 날이 생겨 그날의 행동을 열 수 있다", async () => {
+      const nextDay = "2026-12-02";
+      const startedAt = new Date(2026, 11, 2, 0, 5).toISOString();
+      const readAt = new Date(2026, 11, 2, 0, 6).toISOString();
+      const live = await openLive(AT_END);
+      live.answer = () =>
+        HttpResponse.json({
+          ...running,
+          measured: { ...running.measured, readAt },
+        });
+      server.use(
+        dayHandlers.day("sample-shop", nextDay, {
+          ...running,
+          day: nextDay,
+          actions: [
+            {
+              ...lastAction,
+              call: "cart-next-day",
+              tool: "Edit",
+              targetName: "next.ts",
+              startedAt,
+            },
+          ],
+          instructions: [],
+          measured: { ...running.measured, readAt },
+        }),
+      );
+      notify(["sample-shop"]);
+      await waitFor(() => {
+        expect(live.days).toBe(2);
+      });
+      await settle();
+      expect(await stripText()).toMatch(/^12-01/);
+
+      await pressOnStrip("{ArrowRight}");
+      expect(await stripText()).toMatch(/^12-02/);
+      expect(
+        await screen.findByRole("button", { name: /^고치기 next\.ts/ }),
+      ).toBeDefined();
+      expect(searchValue("day")).toBe(nextDay);
+    });
+  });
+
+  describe("날이 넘어간 뒤 창으로 돌아온 경우", () => {
+    test("주소에 날이 없어도 처음 연 날을 지키고, 새 날은 날짜 띠에서 연다", async () => {
+      const nextDay = "2026-12-02";
+      const readAt = new Date(2026, 11, 2, 0, 6).toISOString();
+      const live = await openLive(SHOP);
+      let lists = 0;
+      server.use(
+        http.get("/api/projects", () => {
+          lists += 1;
+
+          return HttpResponse.json({
+            projects: sampleProjects.projects.map((project) =>
+              project.key === "sample-shop"
+                ? { ...project, lastDay: nextDay }
+                : project,
+            ),
+            measured: { ...sampleProjects.measured, readAt },
+          });
+        }),
+        serveEmptyDay("sample-shop", nextDay),
+      );
+      act(() => {
+        window.dispatchEvent(new Event("focus"));
+      });
+      await waitFor(() => {
+        expect({ lists, days: live.days }).toEqual({ lists: 1, days: 2 });
+      });
+      await settle();
+      expect(searchValue("day")).toBeNull();
+      expect(await stripText()).toMatch(/^12-01/);
+
+      await pressOnStrip("{ArrowRight}");
+      expect(await screen.findByText("12-02에 한 작업 없음")).toBeDefined();
+    });
+  });
+
+  describe("탭이 가려진 경우", () => {
+    const setVisibility = (state: DocumentVisibilityState) =>
+      act(() => {
+        vi.spyOn(document, "visibilityState", "get").mockReturnValue(state);
+        document.dispatchEvent(
+          new Event("visibilitychange", { bubbles: true }),
+        );
+      });
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    test("듣기를 끊고, 돌아오면 다시 듣고 그 사이의 것을 한 번 받는다", async () => {
+      const live = await openLive(AT_END);
+      setVisibility("hidden");
+      expect(FakeEventSource.live).toEqual([]);
+
+      setVisibility("visible");
+      const source = listening();
+      await settle();
+      const before = live.days;
+      act(() => source.connect());
+      await waitFor(() => {
+        expect(live.days).toBe(before + 1);
+      });
+      await settle();
+      expect(live.days).toBe(before + 1);
+
+      notify(["sample-shop"]);
+      await waitFor(() => {
+        expect(live.days).toBe(before + 2);
+      });
+    });
+
+    test("다시 이으려고 기다리던 중에 가려지면 잇지 않는다", async () => {
+      await openLive(AT_END);
+      act(() => listening().refuse());
+      setVisibility("hidden");
+      await act(() => new Promise<void>((done) => setTimeout(done, 1100)));
+
+      expect(FakeEventSource.live).toEqual([]);
+    });
+  });
+
+  describe("다른 때를 보고 있는 경우", () => {
+    test("보던 때를 두고 새 행동의 수를 알리고, 누르면 끝으로 간다", async () => {
+      const live = await openLive(
+        `${SHOP}?work=work-cart&${centeredAt("cart-04")}`,
+      );
+      live.answer = () => HttpResponse.json(grown);
+      notify(["sample-shop"]);
+      const button = await screen.findByRole("button", {
+        name: "새 행동 1개",
+      });
+      expect(`at=${searchValue("at")}`).toBe(centeredAt("cart-04"));
+
+      await userEvent.click(button);
+      expect(
+        await within(await findFloor()).findByRole("button", {
+          name: /^고치기 new\.ts/,
+        }),
+      ).toBeDefined();
+      await waitFor(() => {
+        expect(newButton()).toBeNull();
+      });
+    });
+  });
+
+  describe("끝에 있지만 네모를 고른 경우", () => {
+    test("보던 때와 고른 행동을 두고 새 행동의 수를 알린다", async () => {
+      const live = await openLive(`${AT_END}&action=cart-08`);
+      await findDetail();
+      live.answer = () => HttpResponse.json(grown);
+      notify(["sample-shop"]);
+
+      expect(
+        await screen.findByRole("button", { name: "새 행동 1개" }),
+      ).toBeDefined();
+      expect(`at=${searchValue("at")}`).toBe(centeredAt("cart-08"));
+      expect(searchValue("action")).toBe("cart-08");
+      expect(await findDetail()).toBeDefined();
+    });
+  });
+
+  describe("다시 받는 동안 알림이 여러 번 온 경우", () => {
+    test("받는 중이라고 하지 않고, 끝난 뒤 한 번만 더 받는다", async () => {
+      const live = await openLive(AT_END);
+      let release: () => void = () => undefined;
+      const held = new Promise<void>((done) => {
+        release = done;
+      });
+      live.answer = async () => {
+        await held;
+
+        return HttpResponse.json(running);
+      };
+      notify(["sample-shop"]);
+      await waitFor(() => {
+        expect(live.days).toBe(2);
+      });
+      notify(["sample-shop"]);
+      notify(["sample-shop"]);
+      await settle();
+      expect(live.days).toBe(2);
+      expect(screen.queryByText("받는 중")).toBeNull();
+
+      live.answer = () => HttpResponse.json(grown);
+      release();
+      await waitFor(() => {
+        expect(live.days).toBe(3);
+      });
+      await settle();
+      expect(live.days).toBe(3);
+      expect(screen.queryByText("받는 중")).toBeNull();
+    });
+  });
+
+  describe("다시 받기가 실패한 경우", () => {
+    test("앞의 값을 두고 마지막으로 받은 때를 보이고, 다음 알림에 받으면 지운다", async () => {
+      const live = await openLive(AT_END);
+      live.answer = () =>
+        HttpResponse.json({ error: "unreadable" }, { status: 500 });
+      notify(["sample-shop"]);
+      expect(await screen.findByText(/^마지막 \d{2}-\d{2}/)).toBeDefined();
+      expect(await findFloor()).toBeDefined();
+
+      live.answer = () => HttpResponse.json(running);
+      notify(["sample-shop"]);
+      await waitFor(() => {
+        expect(screen.queryByText(/^마지막 \d{2}-\d{2}/)).toBeNull();
+      });
+    });
+  });
+
+  describe("연결이 끊긴 경우", () => {
+    test("다시 이어지면 그 사이의 것을 한 번 받는다", async () => {
+      const live = await openLive(AT_END);
+      await settle();
+      expect(live.days).toBe(1);
+      act(() => {
+        listening().drop();
+        listening().connect();
+      });
+
+      await waitFor(() => {
+        expect(live.days).toBe(2);
+      });
+      await settle();
+      expect(live.days).toBe(2);
+    });
+
+    test("서버가 오류로 닫았으면 새로 열고, 이어지면 한 번 받는다", async () => {
+      const live = await openLive(AT_END);
+      act(() => listening().refuse());
+      await waitFor(
+        () => {
+          expect(FakeEventSource.live).toHaveLength(1);
+        },
+        { timeout: 3000 },
+      );
+      act(() => listening().connect());
+
+      await waitFor(() => {
+        expect(live.days).toBe(2);
+      });
+    });
+  });
+
+  test("도는 작업을 처음 열면 도는 중이라는 글까지 화면에 든다", async () => {
+    await openLive(`${SHOP}?work=work-cart`);
+    const text = await within(await findFloor()).findByText("도는 중");
+
+    expect(Number.parseFloat(text.style.left)).toBeLessThanOrEqual(
+      FLOOR_X - RUNNING_TEXT_X,
+    );
+  });
+
+  test("도는 작업의 마지막 네모 뒤에만 도는 중이라고 쓴다", async () => {
+    await openLive(`${SHOP}?work=all&${centeredAt("cart-08")}`);
+    expect(
+      await within(await findFloor()).findAllByText("도는 중"),
+    ).toHaveLength(1);
+    cleanup();
+
+    server.use(dayHandlers.day("sample-shop", LAST_DAY, sampleDay));
+    await openAt(`${SHOP}?work=all&${centeredAt("cart-08")}`);
+    await findFloor();
+    await waitFor(() => {
+      expect(document.getElementById("action-cart-08")).not.toBeNull();
+    });
+    expect(screen.queryByText("도는 중")).toBeNull();
+  });
+});
+
+describe("고른 작업의 할 일과 이유", () => {
+  const CART = `${SHOP}?work=work-cart`;
+  const OPEN = "할 일과 이유 보기";
+  const CLOSE = "할 일과 이유 닫기";
+  const moment = (at: string | undefined) => formatMoment(Date.parse(at ?? ""));
+  const [dayOne, dayTwo, dayThree] = sampleStages.days;
+  const [design, implement, designAgain, review] = sampleStages.starts;
+  const serveStages = () =>
+    server.use(
+      dayHandlers.workStages("sample-shop", "work-cart", sampleStages),
+    );
+  const findPanel = () => screen.findByRole("region", { name: "할 일과 이유" });
+  /** 작업의 마지막 행동이 앞날의 끝과 같은 때에 시작하도록 옮긴 하루다. */
+  const dayBefore = () => {
+    const lastMs = Number(centeredAt("cart-08").slice(3));
+    const shiftMs = Date.parse(dayOne?.endedAt ?? "") - lastMs;
+    const shifted: unknown = JSON.parse(
+      JSON.stringify(sampleDay),
+      (_key, value: unknown) =>
+        typeof value === "string" && /^\d{4}-\d{2}-\d{2}T/.test(value)
+          ? new Date(Date.parse(value) + shiftMs).toISOString()
+          : value,
+    );
+
+    return { ...(shifted as typeof sampleDay), day: DAY_BEFORE };
+  };
+  const queryPanel = () =>
+    screen.queryByRole("region", { name: "할 일과 이유" });
+
+  test("누르면 단계마다 시작한 때와 가장 늦은 할 일과 이유를 보이고, 다시 누르면 닫는다", async () => {
+    serveStages();
+    await openAt(CART);
+    const button = await screen.findByRole("button", { name: OPEN });
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(queryPanel()).toBeNull();
+    await userEvent.click(button);
+
+    expect(
+      within(await findPanel())
+        .getAllByRole("listitem")
+        .map(plainText),
+    ).toEqual(
+      [
+        `설계 처음 ${moment(design?.at)} 다시 ${moment(designAgain?.at)} 할 일 합계를 서버에서 센다 이유 화면마다 따로 세면 어긋난다`,
+        `구현 ${moment(implement?.at)} 할 일 할 일 없음 이유 이유 없음`,
+        `리뷰 ${moment(review?.at)} 할 일 가림 이유 끝을 본다`,
+      ].map((text) => text.replaceAll(/\s/g, "")),
+    );
+    const close = screen.getByRole("button", { name: CLOSE });
+    expect(close.getAttribute("aria-expanded")).toBe("true");
+    await userEvent.click(close);
+    expect(queryPanel()).toBeNull();
+  });
+
+  test.each([
+    ["할 일 없음", /적지 않고 넘어갔다/],
+    ["이유 없음", /적지 않고 넘어갔다/],
+    ["가림", /비밀값 꼴이라 적지 않았다/],
+  ])("%s에 올리면 뜻을 보인다", async (word, meaning) => {
+    serveStages();
+    await openAt(CART);
+    await press(OPEN);
+    await userEvent.hover(within(await findPanel()).getByText(word));
+
+    expect((await screen.findByRole("tooltip")).textContent).toMatch(meaning);
+  });
+
+  describe("모든 작업을 고른 경우", () => {
+    test("단추를 두지 않고 부르지도 않는다", async () => {
+      let asked = 0;
+      server.use(
+        http.get("/api/projects/:project/works/:work/stages", () => {
+          asked += 1;
+
+          return HttpResponse.json(sampleStages);
+        }),
+      );
+      await openAt(`${SHOP}?work=all`);
+      await findFloor();
+      await act(() => new Promise<void>((done) => setTimeout(done, 50)));
+
+      expect(screen.queryByRole("button", { name: OPEN })).toBeNull();
+      expect(asked).toBe(0);
+    });
+  });
+
+  describe("단계를 적은 줄이 없는 작업으로 바꾼 경우", () => {
+    test("단추와 칸이 없어지고, 돌아오면 열린 채로 보인다", async () => {
+      serveStages();
+      await openAt(CART);
+      await press(OPEN);
+      await findPanel();
+      await pickWork(/^목록에 거르기 더하기/);
+      await waitFor(() => {
+        expect(queryPanel()).toBeNull();
+      });
+      expect(
+        screen.queryByRole("button", { name: /^할 일과 이유/ }),
+      ).toBeNull();
+
+      await pickWork(/^shop-cart-total/);
+      expect(await findPanel()).toBeDefined();
+    });
+  });
+
+  describe("받지 못한 경우", () => {
+    test("까닭을 보이고 바닥은 그대로 두고, 다시 시도하면 단추가 보인다", async () => {
+      serveStages();
+      server.use(dayHandlers.failedStages("sample-shop", "work-cart"));
+      await openAt(CART);
+      expect(
+        await screen.findByText(/할 일과 이유를 받지 못했다/),
+      ).toBeDefined();
+      expect(await findFloor()).toBeDefined();
+      expect(screen.queryByRole("button", { name: /에서 이어짐$/ })).toBeNull();
+      await press("다시 시도");
+
+      expect(await screen.findByRole("button", { name: OPEN })).toBeDefined();
+      expect(screen.queryByText(/할 일과 이유를 받지 못했다/)).toBeNull();
+    });
+  });
+
+  describe("여러 날에 걸친 작업인 경우", () => {
+    test("작업의 때에 날짜를 쓰고, 날짜 띠에서 그 작업의 날이라고 알린다", async () => {
+      serveStages();
+      await openAt(CART);
+
+      await waitFor(() => {
+        expect(
+          screen.getByRole("button", { name: "이 작업의 때에 맞춤" })
+            .textContent,
+        ).toBe(`${moment(dayOne?.startedAt)} – ${moment(dayThree?.endedAt)}`);
+      });
+      expect(await stripText()).toMatch(/ · 고른 작업의 날$/);
+
+      await pickWork(/^목록에 거르기 더하기/);
+      await waitFor(async () => {
+        expect(await stripText()).not.toMatch(/고른 작업의 날/);
+      });
+      expect(
+        screen.getByRole("button", { name: "이 작업의 때에 맞춤" }).textContent,
+      ).toMatch(/^\d{2}:\d{2} – \d{2}:\d{2}$/);
+    });
+
+    test("앞뒤로 이어진 때를 보이고, 누르면 할 일과 이유를 연 채로 그 날의 그 작업을 그때로 연다", async () => {
+      serveStages();
+      server.use(dayHandlers.day("sample-shop", DAY_BEFORE, dayBefore()));
+      await openAt(`${CART}&${centeredAt("cart-08")}`);
+      expect(
+        await within(await findFloor()).findByRole("button", {
+          name: `${moment(dayThree?.startedAt)} 에 이어짐`,
+        }),
+      ).toBeDefined();
+      cleanup();
+
+      await openAt(`${CART}&${centeredAt("cart-help-01")}`);
+      await press(OPEN);
+      await userEvent.click(
+        await within(await findFloor()).findByRole("button", {
+          name: `${moment(dayOne?.endedAt)} 에서 이어짐`,
+        }),
+      );
+
+      expect(
+        await within(await findFloor()).findByRole("button", {
+          name: `${moment(dayTwo?.startedAt)} 에 이어짐`,
+        }),
+      ).toBeDefined();
+      expect(searchValue("day")).toBe(DAY_BEFORE);
+      expect(searchValue("work")).toBe("work-cart");
+      expect(searchValue("at")).toBe(String(Date.parse(dayOne?.endedAt ?? "")));
+      expect(await findPanel()).toBeDefined();
+      await waitFor(async () => {
+        expect(document.activeElement).toBe(await findFloor());
+      });
+    });
+  });
+});
+
+describe("막힘 표시 옆의 글", () => {
+  const HOOK = "sample-commit-guard";
+  const openNear = async () => {
+    await openAt(`${SHOP}?work=work-list&${centeredAt("list-08")}&span=120000`);
+
+    return within(await findFloor());
+  };
+
+  test("처음 막힌 표시에는 훅의 이름을, 또 막힌 표시에는 또 막힘을 쓴다", async () => {
+    const floor = await openNear();
+
+    expect(floor.getByText(HOOK)).toBeDefined();
+    expect(floor.getByText("또 막힘")).toBeDefined();
+  });
+
+  test("고르지 않은 작업의 표시에는 쓰지 않는다", async () => {
+    const floor = await openNear();
+    expect(floor.getByText(HOOK)).toBeDefined();
+    await pickWork(/^shop-cart-total/);
+    await waitFor(() => {
+      expect(searchValue("work")).toBe("work-cart");
+    });
+
+    expect(floor.getByRole("button", { name: `${HOOK} 막힘` })).toBeDefined();
+    expect(floor.queryByText(HOOK)).toBeNull();
+    expect(floor.queryByText("또 막힘")).toBeNull();
+  });
+
+  test("다음 표시와 겹치면 이름을 뺀다", async () => {
+    const floor = await openNear();
+    expect(floor.getByText(HOOK)).toBeDefined();
+    await press("한 화면에 맞춤");
+
+    await waitFor(() => {
+      expect(floor.queryByText(HOOK)).toBeNull();
+    });
+    expect(floor.getByRole("button", { name: `${HOOK} 막힘` })).toBeDefined();
+  });
+
+  test("묶인 표시에는 수만 쓴다", async () => {
+    const soon = Number(centeredAt("list-08").slice(3)) + 10_000;
+    server.use(
+      dayHandlers.day("sample-shop", LAST_DAY, {
+        ...sampleDay,
+        actions: sampleDay.actions.map((action) =>
+          action.call === "list-09"
+            ? {
+                ...action,
+                startedAt: new Date(soon).toISOString(),
+                endedAt: new Date(soon + 1000).toISOString(),
+              }
+            : action,
+        ),
+      }),
+    );
+    const floor = await openNear();
+    expect(floor.getByText("또 막힘")).toBeDefined();
+    await press("한 화면에 맞춤");
+    const mark = await floor.findByRole("button", {
+      name: `${HOOK} 또 막힘 2번`,
+    });
+
+    expect(mark.textContent).toBe("2");
+    expect(floor.queryByText(HOOK)).toBeNull();
+    expect(floor.queryByText("또 막힘")).toBeNull();
+  });
+});
+
+describe("행동이 0인 단계의 줄", () => {
+  const laneOf = async (name: string) => {
+    const [lanes] = within(await findBoard()).getAllByRole("list");
+    if (!lanes) throw new Error("단계 칸의 목록이 없다");
+    const rows = within(lanes).getAllByRole("listitem");
+    const index = rows.findIndex(({ textContent }) =>
+      textContent.startsWith(name),
+    );
+    const heights = rows.map(({ style }) => Number.parseFloat(style.height));
+    const topY = heights.slice(0, index).reduce((sum, y) => sum + y, 0);
+
+    return { topY, heightY: heights[index] ?? 0 };
+  };
+  const heightOf = async (name: string) => (await laneOf(name)).heightY;
+  const EMPTY = ["리뷰", "회고", "마무리"];
+  const allHeights = async () =>
+    Promise.all(["설계", "계획", "구현", ...EMPTY, "단계 모름"].map(heightOf));
+
+  test("행동이 있는 단계보다 얇고 이름과 수가 보이며, 옮기거나 넓혀도 높이가 그대로다", async () => {
+    server.use(
+      dayHandlers.day("sample-shop", LAST_DAY, {
+        ...sampleDay,
+        actions: sampleDay.actions.filter(
+          ({ stage }) => !["review", "retro", "wrap-up"].includes(stage),
+        ),
+      }),
+    );
+    await openAt(`${SHOP}?work=all`);
+    await findFloor();
+    const before = await allHeights();
+    for (const name of EMPTY) {
+      expect(await heightOf(name)).toBeLessThan(await heightOf("계획"));
+      expect(laneTexts(await findBoard())).toContain(`${name}행동0`);
+    }
+
+    await press("한 화면에 맞춤");
+    expect(await allHeights()).toEqual(before);
+  });
+
+  test("고른 작업의 수로 가르고, 다른 작업의 흐린 네모가 놓인 줄은 지킨다", async () => {
+    await openAt(`${SHOP}?work=work-cart`);
+    await findFloor();
+    await press("한 화면에 맞춤");
+    const plan = await laneOf("계획");
+    expect(laneTexts(await findBoard())).toContain("계획행동0");
+    expect(plan.heightY).toBeLessThan(await heightOf("구현"));
+    expect(laneTexts(await findBoard())).toContain("설계행동0");
+    expect(await heightOf("설계")).toBeGreaterThan(plan.heightY);
+    const block = within(await findFloor()).getByRole("button", {
+      name: /step1\.md/,
+    });
+    const blockY = Number.parseFloat(block.style.top);
+    expect(blockY).toBeGreaterThanOrEqual(plan.topY);
+    expect(blockY + Number.parseFloat(block.style.height)).toBeLessThanOrEqual(
+      plan.topY + plan.heightY,
+    );
+
+    await pickWork(/^목록에 거르기 더하기/);
+    await waitFor(async () => {
+      expect(await heightOf("계획")).toBeGreaterThan(plan.heightY);
+    });
+  });
+
+  test("규칙 위반이 있으면 얇게 두지 않는다", async () => {
+    server.use(
+      dayHandlers.day("sample-shop", LAST_DAY, {
+        ...sampleDay,
+        violations: [
+          {
+            work: "work-cart",
+            stage: "plan",
+            at: sampleDay.measured.readAt,
+            rule: "sample-rule",
+          },
+        ],
+      }),
+    );
+    await openAt(`${SHOP}?work=work-cart`);
+    await findFloor();
+
+    expect(await heightOf("계획")).toBeGreaterThan(await heightOf("회고"));
+  });
+});
+
+describe("규칙 위반의 수", () => {
+  const at = sampleDay.measured.readAt;
+  const violations: DayResponse["violations"] = [
+    { work: "work-list", stage: "implement", at, rule: "sample-rule" },
+    { work: "work-list", stage: "implement", at, rule: "other-rule" },
+    { work: "work-cart", stage: "plan", at, rule: "sample-rule" },
+    { work: null, stage: "plan", at, rule: "sample-rule" },
+  ];
+  const serveViolations = (over: Partial<DayResponse> = {}) =>
+    server.use(
+      dayHandlers.day("sample-shop", LAST_DAY, {
+        ...sampleDay,
+        violations,
+        ...over,
+      }),
+    );
+  const lanes = async () => laneTexts(await findBoard()).join(" ");
+
+  test("고른 작업의 수를 그날의 수와 함께 보이고, 막음에는 더하지 않는다", async () => {
+    serveViolations();
+    await openAt(`${SHOP}?work=work-list`);
+    await findFloor();
+    expect(groupText("규칙 위반")).toContain("2/4");
+    expect(groupText("훅 막음")).toContain("2/2");
+    expect(await lanes()).toMatch(/구현행동6막힘2·위반2( |$)/);
+    expect(await lanes()).not.toMatch(/계획행동2위반/);
+
+    await pickWork(/^shop-cart-total/);
+    await waitFor(() => {
+      expect(groupText("규칙 위반")).toContain("1/4");
+    });
+    expect(await lanes()).toMatch(/계획행동0위반1( |$)/);
+    expect(await lanes()).not.toMatch(/구현행동6[^ ]*위반/);
+
+    await pickWork(/^모든 작업/);
+    await waitFor(() => {
+      expect(groupText("규칙 위반")).toMatch(/(?<!\/)4$/);
+    });
+    expect(await lanes()).toMatch(/계획행동2위반2( |$)/);
+  });
+
+  test("폭이 좁아 이름을 뺀 때에도, 올리거나 초점을 두면 이름을 보인다", async () => {
+    serveViolations();
+    await openAt(SHOP);
+    await findFloor();
+    await userEvent.hover(screen.getByRole("group", { name: "훅 막음" }));
+    expect((await screen.findByRole("tooltip")).textContent).toContain(
+      "훅 막음",
+    );
+    await userEvent.unhover(screen.getByRole("group", { name: "훅 막음" }));
+
+    act(() => {
+      screen.getByRole("group", { name: "규칙 위반" }).focus();
+    });
+    await waitFor(() => {
+      expect(screen.getByRole("tooltip").textContent).toContain("규칙 위반");
+    });
+  });
+
+  test("작업을 모르는 위반이 있을 때만 올리면 그 수를 보인다", async () => {
+    serveViolations();
+    await openAt(SHOP);
+    await findFloor();
+    await userEvent.hover(screen.getByRole("group", { name: "규칙 위반" }));
+    expect((await screen.findByRole("tooltip")).textContent).toContain(
+      "작업을 모르는 위반 1",
+    );
+    cleanup();
+
+    serveViolations({ violations: violations.slice(0, 3) });
+    await openAt(SHOP);
+    await findFloor();
+    await userEvent.hover(screen.getByRole("group", { name: "규칙 위반" }));
+    await act(() => new Promise<void>((done) => setTimeout(done, 400)));
+    expect(screen.queryByText(/작업을 모르는 위반/)).toBeNull();
+  });
+
+  describe("단계 기록이 없는 날인 경우", () => {
+    test("단계 칸에는 쓰지 않고 위에만 보인다", async () => {
+      serveViolations({ hasStageRecord: false });
+      await openAt(`${SHOP}?work=all`);
+      await findFloor();
+
+      expect(groupText("규칙 위반")).toContain("4");
+      expect(await lanes()).not.toContain("위반");
+    });
+  });
+});
+
+describe("커밋과 PR의 표시", () => {
+  type Made = (typeof sampleDay.actions)[number]["made"];
+  const LIST_ALL = `${SHOP}?work=work-list&${centeredAt("list-12")}&span=1800000`;
+  const serveMade = (
+    madeOf: Record<string, Made>,
+    endedAt: Record<string, string> = {},
+  ) =>
+    server.use(
+      dayHandlers.day("sample-shop", LAST_DAY, {
+        ...sampleDay,
+        actions: sampleDay.actions.map((action) => ({
+          ...action,
+          made: madeOf[action.call] ?? [],
+          endedAt: endedAt[action.call] ?? action.endedAt,
+        })),
+      }),
+    );
+  const endOf = (call: string) =>
+    formatClock(
+      Date.parse(
+        sampleDay.actions.find((action) => action.call === call)?.endedAt ?? "",
+      ),
+    );
+  const madeNames = async () =>
+    within(await findFloor())
+      .queryAllByRole("button", { name: / · 추정$/ })
+      .map((button) => button.getAttribute("aria-label"))
+      .toSorted();
+
+  test("고른 작업이 만든 것만 결과가 온 때와 추정이라는 말을 붙여 보인다", async () => {
+    serveMade({
+      "list-10": ["commit"],
+      "cart-05": ["commit"],
+      "list-12": ["commit"],
+      "list-14": ["pr"],
+      "list-15": ["merge"],
+    });
+    await openAt(LIST_ALL);
+
+    await waitFor(async () => {
+      expect(await madeNames()).toEqual(
+        [
+          `커밋 · ${endOf("list-10")} · 추정`,
+          `커밋 · ${endOf("list-12")} · 추정`,
+          `PR 만듦 · ${endOf("list-14")} · 추정`,
+          `머지 · ${endOf("list-15")} · 추정`,
+        ].toSorted(),
+      );
+    });
+
+    await pickWork(/^shop-cart-total/);
+    await waitFor(async () => {
+      expect(await madeNames()).toEqual([`커밋 · ${endOf("cart-05")} · 추정`]);
+    });
+
+    await pickWork(/^모든 작업/);
+    await waitFor(async () => {
+      expect(await madeNames()).toEqual([]);
+    });
+  });
+
+  test("누르면 그것을 만든 행동의 상세가 열린다", async () => {
+    serveMade({ "list-10": ["commit"] });
+    await openAt(LIST_ALL);
+    await press(`커밋 · ${endOf("list-10")} · 추정`);
+
+    expect(await findDetail()).toBeDefined();
+    expect(searchValue("action")).toBe("list-10");
+  });
+
+  test("작업의 때에 맞추면 마지막 행동의 표시까지 바닥 안에 든다", async () => {
+    serveMade({ "list-15": ["merge"] });
+    await openAt(`${SHOP}?work=work-list`);
+    await findFloor();
+    await press("이 작업의 때에 맞춤");
+    const mark = await screen.findByRole("button", {
+      name: `머지 · ${endOf("list-15")} · 추정`,
+    });
+
+    expect(Number.parseFloat(mark.style.left) + 24).toBeLessThanOrEqual(1000);
+  });
+
+  describe("같은 자리에 표시가 여럿인 경우", () => {
+    test("같은 것은 수로 묶고, 누르면 마지막 행동이 열린다", async () => {
+      serveMade(
+        { "list-06": ["commit"], "list-07": ["commit"] },
+        {
+          "list-06":
+            sampleDay.actions.find(({ call }) => call === "list-07")?.endedAt ??
+            "",
+        },
+      );
+      await openAt(LIST_ALL);
+      await waitFor(async () => {
+        expect(await madeNames()).toEqual([
+          `커밋 2개 · ${endOf("list-07")} · 추정`,
+        ]);
+      });
+      await press(`커밋 2개 · ${endOf("list-07")} · 추정`);
+
+      expect(await findDetail()).toBeDefined();
+      expect(searchValue("action")).toBe("list-07");
+    });
+
+    test("다른 것은 따로 보인다", async () => {
+      serveMade({ "list-10": ["commit", "pr"] });
+      await openAt(LIST_ALL);
+
+      await waitFor(async () => {
+        expect(await madeNames()).toEqual(
+          [
+            `커밋 · ${endOf("list-10")} · 추정`,
+            `PR 만듦 · ${endOf("list-10")} · 추정`,
+          ].toSorted(),
+        );
+      });
+    });
+  });
+
+  test("읽는 법에 두 표시의 뜻이 있다", async () => {
+    await openAt(SHOP);
+
+    expect(await screen.findByText("커밋")).toBeDefined();
+    expect(screen.getByText("PR · 머지")).toBeDefined();
+  });
+});
+
+describe("작은 지도", () => {
+  const AT_LIST_07 = `${SHOP}?work=all&${centeredAt("list-07")}&span=300000`;
+  const findWindow = async () => {
+    await findFloor();
+
+    return screen.findByRole("slider", { name: "보는 때" });
+  };
+
+  beforeEach(() => {
+    Object.assign(Element.prototype, {
+      setPointerCapture: () => {},
+      hasPointerCapture: () => true,
+      releasePointerCapture: () => {},
+    });
+  });
+
+  afterEach(() => {
+    for (const name of [
+      "setPointerCapture",
+      "hasPointerCapture",
+      "releasePointerCapture",
+    ]) {
+      Reflect.deleteProperty(Element.prototype, name);
+    }
+  });
+
+  describe("하루의 행동이 몇 분뿐인 경우", () => {
+    test("눈금에 같은 때를 두 번 쓰지 않는다", async () => {
+      server.use(
+        dayHandlers.day("sample-shop", LAST_DAY, {
+          ...sampleDay,
+          actions: sampleDay.actions.filter(({ call }) =>
+            ["list-04", "list-05", "list-06", "list-07"].includes(call),
+          ),
+        }),
+      );
+      await openAt(SHOP);
+      await findWindow();
+      const clocks = within(screen.getByRole("group", { name: "하루의 지도" }))
+        .getAllByText(/^\d{2}:\d{2}$/)
+        .map(({ textContent }) => textContent);
+
+      expect(clocks).toEqual([...new Set(clocks)]);
+    });
+  });
+
+  describe("창을 오른쪽으로 끈 경우", () => {
+    test("끄는 동안 바닥의 풍선에 뒤의 때를 보이고, 손을 떼면 그 때를 주소에 담는다", async () => {
+      await openAt(AT_LIST_07);
+      const slider = await findWindow();
+      const search = window.location.search;
+      const beforeMs = Number(searchValue("at"));
+      const user = userEvent.setup();
+      await user.pointer([
+        {
+          keys: "[MouseLeft>]",
+          target: slider,
+          coords: { clientX: 300, clientY: 20 },
+        },
+        { coords: { clientX: 340, clientY: 20 } },
+        { coords: { clientX: 400, clientY: 20 } },
+      ]);
+      const balloon = within(await findFloor()).getByText(/^\d{2}:\d{2}$/);
+      const shown = balloon.textContent;
+      expect(window.location.search).toBe(search);
+      await user.pointer({ keys: "[/MouseLeft]" });
+
+      await waitFor(() => {
+        expect(Number(searchValue("at"))).toBeGreaterThan(beforeMs);
+      });
+      expect(shown).toBe(formatClock(Number(searchValue("at"))));
+      expect(searchValue("span")).toBe("300000");
+    });
+  });
+
+  describe("지도의 빈 곳을 누른 경우", () => {
+    test("왼쪽 끝이면 하루의 처음으로 간다", async () => {
+      await openAt(AT_LIST_07);
+      await findWindow();
+      await userEvent.pointer({
+        keys: "[MouseLeft]",
+        target: screen.getByRole("group", { name: "하루의 지도" }),
+        coords: { clientX: 0, clientY: 20 },
+      });
+
+      await waitFor(() => {
+        expect(`at=${searchValue("at")}`).toBe(centeredAt("list-01"));
+      });
+    });
+  });
+
+  describe("창에서 화살표를 누른 경우", () => {
+    test("보이는 길이의 4분의 1씩 옮기고 보이는 처음과 끝을 읽는다", async () => {
+      await openAt(AT_LIST_07);
+      const slider = await findWindow();
+      const beforeMs = Number(searchValue("at"));
+      act(() => slider.focus());
+      await userEvent.keyboard("{ArrowRight}");
+      await waitFor(() => {
+        expect(Number(searchValue("at"))).toBe(beforeMs + 75_000);
+      });
+      expect((await findWindow()).getAttribute("aria-valuetext")).toBe(
+        `${formatClock(beforeMs - 75_000)}부터 ${formatClock(beforeMs + 225_000)}까지`,
+      );
+
+      await userEvent.keyboard("{ArrowLeft}{ArrowLeft}");
+      await waitFor(() => {
+        expect(Number(searchValue("at"))).toBe(beforeMs - 75_000);
+      });
+    });
+  });
+});
+
+describe("타임라인의 위와 아래 줄", () => {
+  const isBefore = (first: Element, second: Element) =>
+    (first.compareDocumentPosition(second) &
+      Node.DOCUMENT_POSITION_FOLLOWING) !==
+    0;
+
+  test("날짜 띠 · 막힘의 수 · 작업 고르기 · 확대 · 바닥 · 알림 · 지도의 차례다", async () => {
+    await openAt(SHOP);
+    const floor = await findFloor();
+    const inOrder = [
+      await findStrip(),
+      screen.getByRole("group", { name: "훅 막음" }),
+      screen.getByRole("button", { name: /^작업 고르기/ }),
+      screen.getByRole("group", { name: "확대" }),
+      floor,
+      screen.getByRole("status"),
+      await screen.findByRole("group", { name: "하루의 지도" }),
+    ];
+
+    for (const [index, element] of inOrder.slice(1).entries()) {
+      const previous = inOrder[index];
+      expect(previous && isBefore(previous, element)).toBe(true);
+    }
+  });
+
+  test("바닥의 아래에 네모와 또 막힘의 선을 읽는 법을 쓴다", async () => {
+    await openAt(SHOP);
+    const floor = await findFloor();
+
+    for (const text of [
+      "왼쪽은 돈 시간, 오른쪽은 다음 행동까지",
+      "같은 훅에 또 막힘",
+    ]) {
+      expect(isBefore(floor, screen.getByText(text))).toBe(true);
+    }
+  });
+
+  describe("행동이 없는 날인 경우", () => {
+    test("알림의 자리는 비어 있고 읽는 법과 지도는 없다", async () => {
+      await openAt(`${SHOP}?day=${DAY_BEFORE}`);
+      await screen.findByText("11-30에 한 작업 없음");
+
+      expect(screen.getByRole("status").textContent).toBe("");
+      expect(screen.queryByText("같은 훅에 또 막힘")).toBeNull();
+      expect(screen.queryByRole("group", { name: "하루의 지도" })).toBeNull();
+    });
+  });
+
+  describe("하루를 받는 동안", () => {
+    test("띠는 그 자리에 남고 다른 날을 고를 수 있다", async () => {
+      server.use(
+        http.get(
+          `/api/projects/sample-shop/days/${DAY_BEFORE}`,
+          () => new Promise<never>(() => undefined),
+        ),
+      );
+      await openAt(SHOP);
+      await findFloor();
+      const strip = await findStrip();
+      await pressOnStrip("{ArrowLeft}");
+      await waitFor(() => {
+        expect(searchValue("day")).toBe(DAY_BEFORE);
+      });
+      expect(screen.queryByRole("group", { name: "훅 막음" })).toBeNull();
+      expect(await findStrip()).toBe(strip);
+
+      await pressStripAt(29);
+      expect(await findFloor()).toBeDefined();
+      expect(document.activeElement).toBe(strip);
+    });
+  });
+});
+
+describe("못 읽은 에이전트 기록이 있는 날", () => {
+  test("그 수를 타임라인 위에 보인다", async () => {
+    await openAt(SHOP);
+
+    expect(await screen.findByText("못 읽은 에이전트 기록 1")).toBeDefined();
+  });
+});
+
+describe("화면 위의 알림을 닫은 경우", () => {
+  test("남은 알림의 닫기 단추로, 없으면 본문으로 초점이 간다", async () => {
+    server.use(
+      ruleHandlers.status({
+        ...status,
+        index: { ...status.index, problem: "denied" },
+      }),
+    );
+    await openAt(`${SHOP}?work=nowhere`);
+    await screen.findByText("주소의 작업을 기록에서 찾지 못했다");
+    const [first, second] = await screen.findAllByRole("button", {
+      name: "알림 닫기",
+    });
+    if (!first || !second) throw new Error("알림이 둘이 아니다");
+    await userEvent.click(first);
+
+    await waitFor(() => {
+      expect(screen.getAllByRole("button", { name: "알림 닫기" })).toHaveLength(
+        1,
+      );
+      expect(document.activeElement).toBe(
+        screen.getByRole("button", { name: "알림 닫기" }),
+      );
+    });
+    await press("알림 닫기");
+    await waitFor(() => {
+      expect(document.activeElement).toBe(screen.getByRole("main"));
+    });
+  });
+});
+
+describe("주소에 담긴 값", () => {
+  describe("기록에 있는 값인 경우", () => {
+    test("주소를 바꾸지 않고 알림도 띄우지 않는다", async () => {
+      const [action] = sampleDay.actions;
+      const atMs = Date.parse(action?.startedAt ?? "");
+      const search = `?day=${LAST_DAY}&work=${action?.work}&action=${action?.call}&at=${atMs}&span=60000`;
+      const received: string[] = [];
+      server.events.on("response:mocked", ({ request }) => {
+        const [, day] = /days\/(.+)$/.exec(request.url) ?? [];
+        if (day) received.push(day);
+      });
+      await openAt(`${SHOP}${search}`);
+      await findStrip();
+      await waitFor(() => {
+        expect(received).toEqual([LAST_DAY]);
+      });
+
+      expect(window.location.search).toBe(search);
+      expect(screen.queryByText(/기록에서 찾지 못했다/)).toBeNull();
+    });
+  });
+
+  describe("날의 꼴이 틀린 경우", () => {
+    test("마지막 날을 연다", async () => {
+      server.use(serveEmptyDay("sample-shop", LAST_DAY));
+      await openAt(`${SHOP}?day=2026-02-30`);
+
+      expect(await screen.findByText("12-01에 한 작업 없음")).toBeDefined();
+    });
+  });
+
+  describe("모르는 프로젝트인 경우", () => {
+    test("가장 늦게까지 일한 프로젝트를 열고 알린다", async () => {
+      await openAt("/p/nowhere/timeline");
+
+      expect(await findScreen("sample-shop")).toBeDefined();
+      expect(window.location.pathname).toBe(SHOP);
+      expect(
+        await screen.findByText("주소의 프로젝트를 기록에서 찾지 못했다"),
+      ).toBeDefined();
+    });
+  });
+
+  describe("그날에 없는 작업과 행동인 경우", () => {
+    test("받은 뒤에만 알리고 주소에서 뺀다", async () => {
+      let release = () => {};
+      const received = new Promise<void>((resolve) => {
+        release = resolve;
+      });
+      server.use(
+        http.get(`/api/projects/sample-shop/days/${LAST_DAY}`, async () => {
+          await received;
+          return HttpResponse.json(sampleDay);
+        }),
+      );
+      await openAt(`${SHOP}?work=nowhere&action=nothing`);
+      await findScreen("sample-shop");
+      expect(screen.queryByText(/기록에서 찾지 못했다/)).toBeNull();
+      release();
+
+      expect(
+        await screen.findByText("주소의 작업을 기록에서 찾지 못했다"),
+      ).toBeDefined();
+      expect(
+        screen.getByText("주소의 행동을 기록에서 찾지 못했다"),
+      ).toBeDefined();
+      await waitFor(() => {
+        expect(window.location.search).toBe("");
+      });
+      expect(
+        screen.getByText("주소의 작업을 기록에서 찾지 못했다"),
+      ).toBeDefined();
+    });
+  });
 });

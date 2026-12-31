@@ -8,6 +8,6 @@
     "test": "bun test"
   },
   "devDependencies": {
-    "@types/bun": "1.2.18"
+    "@types/bun": "1.5.0"
   }
 }
