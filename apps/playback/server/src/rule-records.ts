@@ -13,6 +13,7 @@ import {
   blockedByRepo,
   buildHookRows,
   createHookOf,
+  type ReadResults,
 } from "./model/hook-rows.ts";
 import { orderRows, type RepoOf, type SessionFacts } from "./model/rows.ts";
 import { buildRuleRows } from "./model/rule-rows.ts";
@@ -27,6 +28,7 @@ import { findStartFolder, type SessionIndex } from "./sources/session-index.ts";
 import {
   findSubagentFiles,
   type SessionEvents,
+  sessionOfFile,
 } from "./sources/session-log.ts";
 
 /** `lastDay`는 `isDay`를 지난 글자다. */
@@ -55,42 +57,82 @@ type Session = {
 
 type BlockedFiles = Map<string, SessionEvents[]>;
 
-const readBlockedFiles = async (
+/** 색인을 다 만들었으면 모든 세션을, 만드는 중이면 거절된 세션만 지금 파일에 맞춘다. */
+const refreshBlocks = async (
   { ruleLog, sessionFiles }: Logs,
   index: SessionIndex,
-): Promise<BlockedFiles> => {
-  const blocked = new Set(ruleLog.denies.map(({ session }) => session));
-  const sessions = await mapInBatches(
-    [...sessionFiles].filter(([id]) => blocked.has(id)),
-    async ([id, file]) => ({
-      id,
-      paths: [file, ...(await findSubagentFiles(file))],
-    }),
+): Promise<void> => {
+  const denied = new Set(ruleLog.denies.map(({ session }) => session));
+  const isReady = index.state().state === "ready";
+  const files = await mapInBatches(
+    [...sessionFiles].filter(([id]) => isReady || denied.has(id)),
+    async ([, file]) => [file, ...(await findSubagentFiles(file))],
   );
-  await index.refresh(sessions.flatMap(({ paths }) => paths));
+  await index.refresh(files.flat());
+};
+
+const resultsOf = (
+  { sessionFiles, removedCalls }: Logs,
+  index: SessionIndex,
+): ReadResults => {
+  if (sessionFiles.size === 0) return { none: "no-record" };
+  if (index.state().state === "building") return { none: "counting" };
+
+  return index.blockedResults().flatMap(({ file, ...result }) => {
+    const session = sessionOfFile(file);
+
+    return sessionFiles.has(session) && !removedCalls.has(result.call)
+      ? [{ ...result, session }]
+      : [];
+  });
+};
+
+const sessionsIn = (lines: { session: string | null }[]) =>
+  new Set(lines.flatMap(({ session }) => session ?? []));
+
+const resultSessions = (results: ReadResults) =>
+  sessionsIn("none" in results ? [] : results);
+
+/** 거절 줄 · 훅 기록의 막음 · 막힌 결과가 있는 세션이다. */
+const readBlockedFiles = async (
+  { ruleLog, hookLog, sessionFiles }: Logs,
+  results: ReadResults,
+  index: SessionIndex,
+): Promise<BlockedFiles> => {
+  const blocked = sessionsIn([
+    ...ruleLog.denies,
+    ...hookLog.lines.filter(({ outcome }) => outcome === "blocked"),
+  ]).union(resultSessions(results));
 
   return new Map(
-    sessions.map(({ id, paths }) => [
-      id,
-      paths.flatMap((path) => index.eventsOf(path) ?? []),
-    ]),
+    await mapInBatches(
+      [...sessionFiles].filter(([id]) => blocked.has(id)),
+      async ([id, file]) => {
+        const paths = [file, ...(await findSubagentFiles(file))];
+
+        return [
+          id,
+          paths.flatMap((path) => index.eventsOf(path) ?? []),
+        ] as const;
+      },
+    ),
   );
 };
 
+const sessionsInLogs = ({ ruleLog, hookLog }: Logs) =>
+  sessionsIn([
+    ...ruleLog.denies,
+    ...ruleLog.judgments,
+    ...ruleLog.loads,
+    ...hookLog.lines,
+  ]);
+
 const readSessions = (
-  { ruleLog, hookLog, sessionFiles }: Logs,
+  files: [string, string][],
   blockedFiles: BlockedFiles,
   { config: { tempRoots }, index }: Settings,
-): Promise<Session[]> => {
-  const { denies, judgments, loads } = ruleLog;
-  const named = new Set(
-    [...denies, ...judgments, ...loads, ...hookLog.lines].flatMap(
-      ({ session }) => session ?? [],
-    ),
-  );
-  const files = [...sessionFiles].filter(([id]) => named.has(id));
-
-  return mapInBatches(files, async ([id, file]) => {
+): Promise<Session[]> =>
+  mapInBatches(files, async ([id, file]) => {
     const startFolder = await findStartFolder(index, file);
 
     return {
@@ -102,7 +144,6 @@ const readSessions = (
       files: blockedFiles.get(id) ?? [],
     };
   });
-};
 
 const factsOf = (sessions: Session[]): SessionFacts =>
   new Map(
@@ -171,14 +212,29 @@ const readRepos = async (sessions: Session[], home: string) => {
 const readRecords = async (
   settings: Settings,
   logs: Logs,
+  results: ReadResults,
   blockedFiles: BlockedFiles,
 ) => {
-  const sessions = await readSessions(logs, blockedFiles, settings);
+  const inLogs = sessionsInLogs(logs);
+  const named = inLogs.union(resultSessions(results));
+  const sessions = await readSessions(
+    [...logs.sessionFiles].filter(([id]) => named.has(id)),
+    blockedFiles,
+    settings,
+  );
   for (const { kind, lines } of logs.ruleLog.unreadKinds) {
     console.log(`읽지 않는 종류: ${kind} ${lines}줄`);
   }
 
-  return { ...logs, sessions, repos: await readRepos(sessions, settings.home) };
+  return {
+    ...logs,
+    results,
+    sessions,
+    repos: await readRepos(
+      sessions.filter(({ id }) => inLogs.has(id)),
+      settings.home,
+    ),
+  };
 };
 
 const createRepoOf = ({ sessions, repos }: Records): RepoOf => {
@@ -195,16 +251,16 @@ const createRepoOf = ({ sessions, repos }: Records): RepoOf => {
 };
 
 const buildModel = (records: Records, now: Date) => {
-  const { ruleLog, hookLog, sessions, repos } = records;
+  const { ruleLog, hookLog, results, sessions, repos } = records;
   const { denies, judgments, loads } = ruleLog;
   const facts = factsOf(sessions);
   const repoOf = createRepoOf(records);
   const hooks = buildHookRows({
     denies,
     hookLines: hookLog.lines,
+    results,
     sessions: facts,
     hasRuleLog: ruleLog.first !== null,
-    now,
   });
   const rules = buildRuleRows({
     judgments,
@@ -251,9 +307,14 @@ export const createRuleReader = (settings: Settings) => {
   const { now, index } = settings;
 
   const readModel = async (logs: Logs) => {
-    const blockedFiles = await readBlockedFiles(logs, index);
+    await refreshBlocks(logs, index);
+    const results = resultsOf(logs, index);
+    const blockedFiles = await readBlockedFiles(logs, results, index);
 
-    return buildModel(await readRecords(settings, logs, blockedFiles), now());
+    return buildModel(
+      await readRecords(settings, logs, results, blockedFiles),
+      now(),
+    );
   };
 
   return {
@@ -267,7 +328,7 @@ export const createRuleReader = (settings: Settings) => {
       >
     > => {
       const { records, hooks, rules } = buildModel(
-        await readRecords(settings, logs, new Map()),
+        await readRecords(settings, logs, resultsOf(logs, index), new Map()),
         now(),
       );
 

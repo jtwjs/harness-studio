@@ -72,7 +72,7 @@ export type SessionTexts = {
 };
 
 /** 줄에서 값을 추리는 코드를 고쳐 나오는 값이 달라지면 올린다. 색인이 이 수로 다시 읽을 파일을 안다. */
-export const READER_VERSION = 2;
+export const READER_VERSION = 3;
 
 const SESSION_EXTENSION = ".jsonl";
 const HELPER_FOLDER = "subagents";

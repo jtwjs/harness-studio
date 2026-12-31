@@ -7,6 +7,7 @@ import type {
 } from "../contract.ts";
 import type { Deny } from "../sources/rule-log.ts";
 import type { SessionEvent, SessionEvents } from "../sources/session-log.ts";
+import { hookKeyOf } from "./blocks.ts";
 import { blockKeyOf, factOf, type SessionFacts, splitTests } from "./rows.ts";
 import { RUNNING_WITHIN_MS } from "./status-words.ts";
 
@@ -40,11 +41,21 @@ const patternOf = (deny: Deny, rowOf: RowOf) => {
   return rule === rowOf(deny) ? "" : rule;
 };
 
-/** 같은 규칙이면 같은 글자다. 훅을 모르는 거절은 규칙 값까지 같아야 한다. */
-export const ruleKeyOf = (deny: Deny, rowOf: RowOf) => {
+const kindOfRow = (row: string | null) => {
+  if (row === null) return "hook-outside";
+
+  return row === "" ? "hook-unknown" : "hook";
+};
+
+const ruleKeyOf = (deny: Deny, rowOf: RowOf) => {
   const row = rowOf(deny);
 
-  return JSON.stringify(row === "" ? [row, deny.rule] : [row]);
+  return hookKeyOf({
+    kind: kindOfRow(row),
+    hook: row ?? "",
+    call: deny.call,
+    deny,
+  });
 };
 
 const callsIn = (events: SessionEvent[]) =>

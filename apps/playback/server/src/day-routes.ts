@@ -64,16 +64,29 @@ type Project = {
   /** 고친 때가 늦은 것부터다. */
   files: SessionFile[];
 };
-type AgentSource = Pick<
-  Parameters<typeof buildDay>[0]["files"][number],
-  "session" | "agent" | "delegated"
-> & { path: string };
+type AgentSource = Pick<Agent, "session" | "agent" | "delegated"> & {
+  path: string;
+};
+
+type Agent = Parameters<typeof buildDay>[0]["files"][number];
 
 type SessionProjects = {
   keys: string[];
   /** 시험 세션과 프로젝트를 모르는 세션은 `null`이다. 시작 폴더가 아직 안 적힌 세션은 없다. */
   keyOf: Map<string, string | null>;
 };
+
+/** 지운 훅이 막은 결과는 훅이 막지 않은 실패로 본다. */
+const withoutRemovedBlocks = (agents: Agent[], removedCalls: Set<string>) =>
+  agents.map((agent): Agent => ({
+    ...agent,
+    events:
+      agent.events?.map((event) =>
+        event.kind === "result" && removedCalls.has(event.call)
+          ? { ...event, blockedBy: null }
+          : event,
+      ) ?? null,
+  }));
 
 const DAY_SHAPE = /^\d{4}-\d{2}-\d{2}$/;
 
@@ -554,7 +567,10 @@ export const createDayReader = (settings: Settings) => {
     ]);
 
     return {
-      files: await readDayAgents(project, fromMs, baseBranches),
+      files: withoutRemovedBlocks(
+        await readDayAgents(project, fromMs, baseBranches),
+        logs.removedCalls,
+      ),
       denies: logs.ruleLog.denies,
       hookLines: logs.hookLog.lines,
       titles,

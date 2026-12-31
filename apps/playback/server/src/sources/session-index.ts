@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { open, readFile, stat } from "node:fs/promises";
 import type { StatusResponse } from "../contract.ts";
+import type { BlockedBy } from "./blocked-by.ts";
 import { mapInBatches } from "./file-memory.ts";
 import { type PlacedLine, readLines } from "./log-lines.ts";
 import {
@@ -37,6 +38,13 @@ export type SessionIndex = {
   branchesOf: (files: string[]) => { file: string; branch: string }[];
   /** 그 부른 번호가 하나라도 든 모든 파일이다. */
   filesWith: (calls: string[]) => string[];
+  /** 색인에 든 모든 파일의 훅에 막힌 결과다. 이른 것부터고, 이어 연 세션이 베낀 것도 든다. */
+  blockedResults: () => {
+    file: string;
+    call: string;
+    atMs: number;
+    blockedBy: BlockedBy;
+  }[];
   /** 색인에 든 모든 파일에서 가장 이른 행동의 때다. */
   firstCallMs: () => number | null;
   /** 여러 파일에 있으면 가장 이른 때의 파일이다. */
@@ -265,6 +273,7 @@ export const openSessionIndex = async (
     callTimesOf: store.callTimesOf,
     branchesOf: store.branchesOf,
     filesWith: store.filesWith,
+    blockedResults: store.blockedResults,
     firstCallMs: store.firstCallMs,
     fileOf: store.fileOf,
     state: () => ({

@@ -85,6 +85,7 @@ const SCHEMA = [
   ) STRICT, WITHOUT ROWID`,
   `CREATE INDEX calls_by_name ON events (call, at_ms) WHERE kind = 'call'`,
   `CREATE INDEX calls_by_time ON events (file, at_ms, call) WHERE kind = 'call'`,
+  `CREATE INDEX blocked_results ON events (at_ms) WHERE blocked_by IS NOT NULL`,
   `CREATE TABLE notes (
     file INTEGER NOT NULL REFERENCES files (id) ON DELETE CASCADE,
     line_start INTEGER NOT NULL,
@@ -108,8 +109,7 @@ const readMade = (text: string): MadeKey[] =>
 const writeBlockedBy = (blockedBy: BlockedBy | null) =>
   blockedBy && JSON.stringify(blockedBy);
 
-const readBlockedBy = (text: string | null) =>
-  text === null ? null : (JSON.parse(text) as BlockedBy);
+const readBlockedBy = (text: string) => JSON.parse(text) as BlockedBy;
 
 type PlaceColumns = { branch: string | null; folder: string | null };
 type EventRow =
@@ -200,7 +200,8 @@ const eventOf = (row: EventRow): SessionEvent => {
         call: row.call,
         failed: row.failed === 1,
         userDecided: row.user_decided === 1,
-        blockedBy: readBlockedBy(row.blocked_by),
+        blockedBy:
+          row.blocked_by === null ? null : readBlockedBy(row.blocked_by),
         recorded: readMade(row.made),
         atMs: row.at_ms,
       };
@@ -431,6 +432,15 @@ export const createIndexQueries = (db: Database) => {
      ORDER BY events.at_ms, files.path LIMIT 1`,
   );
 
+  const blockedRows = db.query<
+    { file: string; call: string; atMs: number; blockedBy: string },
+    []
+  >(
+    `SELECT files.path AS file, call, at_ms AS atMs, blocked_by AS blockedBy
+     FROM events JOIN files ON files.id = events.file
+     WHERE blocked_by IS NOT NULL ORDER BY at_ms, files.path`,
+  );
+
   const stampOf = (path: string): FileStamp | null => {
     const row = stampRow.get({ path });
     if (row === null) return null;
@@ -502,6 +512,11 @@ export const createIndexQueries = (db: Database) => {
       branchPairs.all({ paths: JSON.stringify(paths) }),
     filesWith: (calls: string[]) =>
       callFiles.all({ calls: JSON.stringify(calls) }).map(({ path }) => path),
+    blockedResults: () =>
+      blockedRows.all().map(({ blockedBy, ...row }) => ({
+        ...row,
+        blockedBy: readBlockedBy(blockedBy),
+      })),
     firstCallMs: () => firstCall.get()?.atMs ?? null,
     fileOf: (call: string) => callFile.get({ call })?.path ?? null,
     close: () => db.close(),

@@ -2,10 +2,15 @@ import type { DayAction, DayResponse } from "../contract.ts";
 import type { HookLine } from "../sources/hook-log.ts";
 import type { Deny, Judgment } from "../sources/rule-log.ts";
 import type { SessionEvent } from "../sources/session-log.ts";
+import {
+  type BlockedResult,
+  type BlockSources,
+  gatherBlocks,
+  hookKeyOf,
+} from "./blocks.ts";
 import { findViolations } from "./day-violations.ts";
-import { createHookOf } from "./hook-rows.ts";
 import { onePerVerdict } from "./rule-rows.ts";
-import { findNext, type FoundNext, isRunning, ruleKeyOf } from "./scenes.ts";
+import { findNext, type FoundNext, isRunning } from "./scenes.ts";
 import { RUNNING_WITHIN_MS } from "./status-words.ts";
 import { groupWorks } from "./works.ts";
 
@@ -129,40 +134,34 @@ const resultsByCall = (files: ReadFile[]): Map<string, ResultEvent> =>
     ({ call }) => call,
   );
 
-export const createBlockersOf = (denies: Deny[], hookLines: HookLine[]) => {
-  const hookOf = createHookOf({ denies, hookLines });
-  const deniesByCall = Map.groupBy(denies, ({ call }) => call);
-  const blockedLines = Map.groupBy(
-    hookLines.filter(({ outcome }) => outcome === "blocked"),
+const blockedResultsIn = (files: ReadFile[]): BlockedResult[] =>
+  files.flatMap(({ session, events }) =>
+    events.flatMap((event) =>
+      event.kind === "result" && event.blockedBy !== null
+        ? [
+            {
+              session,
+              call: event.call,
+              atMs: event.atMs,
+              blockedBy: event.blockedBy,
+            },
+          ]
+        : [],
+    ),
+  );
+
+/** 하네스 밖의 훅은 넣지 않는다. */
+export const createBlockersOf = (sources: BlockSources) => {
+  const blocksByCall = Map.groupBy(
+    gatherBlocks(sources).filter(({ kind }) => kind !== "hook-outside"),
     ({ call }) => call,
   );
 
-  const allOf = (call: string): Blocker[] => {
-    const own = deniesByCall.get(call);
-    if (own === undefined) {
-      return (blockedLines.get(call) ?? []).map(({ hook }) => ({
-        hook,
-        key: JSON.stringify([hook]),
-      }));
-    }
-
-    return own.flatMap((deny) => {
-      const hook = hookOf(deny);
-
-      return hook === null ? [] : [{ hook, key: ruleKeyOf(deny, hookOf) }];
-    });
-  };
-
-  return (call: string): Blocker[] => {
-    const seen = new Set<string>();
-
-    return allOf(call).filter(({ key }) => {
-      const isFirst = !seen.has(key);
-      seen.add(key);
-
-      return isFirst;
-    });
-  };
+  return (call: string): Blocker[] =>
+    (blocksByCall.get(call) ?? []).map((block) => ({
+      hook: block.hook,
+      key: hookKeyOf(block),
+    }));
 };
 
 export type BlockLink = {
@@ -408,7 +407,11 @@ export const readRange = ({
   });
   const blockLinks = linkBlocks(
     calls,
-    createBlockersOf(denies, hookLines),
+    createBlockersOf({
+      denies,
+      hookLines,
+      results: blockedResultsIn(readFiles),
+    }),
     now,
   );
 

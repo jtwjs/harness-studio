@@ -7,7 +7,11 @@ import { firstFound } from "./sources/file-memory.ts";
 import { findSubagentFiles, readSessionTexts } from "./sources/session-log.ts";
 
 export const readSceneSource = async (
-  { ruleLog, hookLog, sessionFiles }: Logs,
+  {
+    ruleLog,
+    hookLog,
+    sessionFiles,
+  }: Pick<Logs, "ruleLog" | "hookLog" | "sessionFiles">,
   call: string,
   now: () => Date,
 ): Promise<

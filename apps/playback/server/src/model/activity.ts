@@ -42,7 +42,7 @@ export const buildActivity = ({
     };
   }
 
-  const blockersOf = createBlockersOf(denies, hookLines);
+  const blockersOf = createBlockersOf({ denies, hookLines, results: [] });
   const callsByDay = Map.groupBy(calls, ({ atMs }) => dayKey(new Date(atMs)));
   const firstRecorded = dayOfMs(firstCallMs);
   const firstBlocked = dayOfMs(firstBlockMsOf(denies, hookLines));

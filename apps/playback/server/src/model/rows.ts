@@ -62,16 +62,16 @@ export const countUndivided = (lines: SessionLine[], sessions: SessionFacts) =>
   lines.filter((line) => factOf(line, sessions) === undefined).length;
 
 /** 한 메시지에서 같이 막힌 줄은 같은 값이고, 메시지를 모르는 줄은 저마다 다른 값이다. */
-export const blockKeyOf = (
-  deny: Deny,
+export const blockKeyOf = <Line extends SessionLine & { call: string | null }>(
+  line: Line,
   sessions: SessionFacts,
-): string | Deny => {
+): string | Line => {
   const message =
-    deny.call === null
+    line.call === null
       ? undefined
-      : factOf(deny, sessions)?.messageOf.get(deny.call);
+      : factOf(line, sessions)?.messageOf.get(line.call);
 
-  return message === undefined ? deny : JSON.stringify([deny.session, message]);
+  return message === undefined ? line : JSON.stringify([line.session, message]);
 };
 
 export const statusOf = (
@@ -84,8 +84,11 @@ export const watching = (key: ReasonKey, n: number | null): RowStatus => ({
   reason: { key, n },
 });
 
-const statusRank = ({ status }: RuleRow) =>
-  status === null ? STATUS_ORDER.length : STATUS_ORDER.indexOf(status);
+/** 상태가 없는 줄은 맨 아래이고, 그 가운데 어느 훅인지 모르는 줄이 끝이다. */
+const statusRank = ({ kind, status }: RuleRow) =>
+  status === null
+    ? STATUS_ORDER.length + Number(kind === "hook-unknown")
+    : STATUS_ORDER.indexOf(status);
 
 const blockedRank = ({ blocked }: RuleRow) =>
   "value" in blocked ? blocked.value : -1;

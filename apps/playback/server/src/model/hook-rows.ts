@@ -1,11 +1,19 @@
 import type {
   Count,
+  NoCountKey,
   RepoCounts,
   RuleRow,
   StatusResponse,
 } from "../contract.ts";
 import { type HookLine, sawTarget } from "../sources/hook-log.ts";
 import type { Deny } from "../sources/rule-log.ts";
+import {
+  type BlockedResult,
+  type BlockSources,
+  gatherBlocks,
+  type HookBlockRecord,
+  isFromPlugin,
+} from "./blocks.ts";
 import {
   blockKeyOf,
   countUndivided,
@@ -20,7 +28,11 @@ import {
 } from "./rows.ts";
 import { DAILY_DAYS, MIN_SESSIONS } from "./status-words.ts";
 
-type HookSources = { denies: Deny[]; hookLines: HookLine[] };
+export { createHookOf } from "./blocks.ts";
+
+/** 읽지 못했으면 까닭이다. */
+export type ReadResults =
+  BlockedResult[] | { none: Extract<NoCountKey, "no-record" | "counting"> };
 
 type RowContext = { sessions: SessionFacts; hasRuleLog: boolean };
 
@@ -39,8 +51,6 @@ type RunCounts = {
   unseen: number;
   blocked: number;
 };
-
-const UNKNOWN_HOOK = "";
 
 /** 하네스 플러그인 1.14.0의 훅에서 모았다. */
 const OFF_LIST_NAMES = new Set([
@@ -62,36 +72,11 @@ const OFF_LIST_PREFIX = "rule-log-";
 const isOffListName = (name: string) =>
   OFF_LIST_NAMES.has(name) || name.startsWith(OFF_LIST_PREFIX);
 
-const isFromPlugin = (deny: Deny) => deny.origin !== "project";
-
-const nameBeforeSlash = (rule: string) =>
-  rule.includes("/") ? rule.slice(0, rule.indexOf("/")) : "";
-
-/** 훅을 모르면 빈 글자를, 플러그인의 것이 아닌 훅의 줄이면 `null`을 내는 함수를 만든다. */
-export const createHookOf = ({
-  denies,
-  hookLines,
-}: HookSources): ((deny: Deny) => string | null) => {
-  const names = new Set([
-    ...hookLines.map(({ hook }) => hook),
-    ...denies
-      .filter(isFromPlugin)
-      .flatMap(({ hook, rule }) => [hook ?? "", nameBeforeSlash(rule)]),
-  ]);
-
-  return (deny) => {
-    if (!isFromPlugin(deny)) return null;
-    if (deny.hook) return deny.hook;
-
-    const named = nameBeforeSlash(deny.rule);
-    if (named !== "") return named;
-
-    return names.has(deny.rule) ? deny.rule : UNKNOWN_HOOK;
-  };
-};
-
-const blocksOf = (denies: Deny[], sessions: SessionFacts): Block[] =>
-  [...Map.groupBy(denies, (deny) => blockKeyOf(deny, sessions)).values()].map(
+const blocksOf = (
+  lines: { session: string | null; call: string | null }[],
+  sessions: SessionFacts,
+): Block[] =>
+  [...Map.groupBy(lines, (line) => blockKeyOf(line, sessions)).values()].map(
     (together) => ({ session: together[0]?.session ?? null }),
   );
 
@@ -183,11 +168,11 @@ const hookStatus = (blocks: BlockCounts | null, runs: RunCounts): RowStatus => {
 
 const hookRow = (
   id: string,
-  denies: Deny[],
+  records: HookBlockRecord[],
   lines: HookLine[],
   { sessions, hasRuleLog }: RowContext,
 ): RuleRow => {
-  const { real, test } = splitTests(denies, sessions);
+  const { real, test } = splitTests(records, sessions);
   const blocks = blocksOf(real, sessions);
   const counts = countBlocks(blocks);
   const runs = countRuns(lines);
@@ -217,12 +202,16 @@ const hookRow = (
   };
 };
 
-const unknownHookRow = (denies: Deny[], sessions: SessionFacts): RuleRow => {
-  const { real, test } = splitTests(denies, sessions);
+const unnamedHookRow = (
+  kind: Exclude<HookBlockRecord["kind"], "hook">,
+  records: HookBlockRecord[],
+  sessions: SessionFacts,
+): RuleRow => {
+  const { real, test } = splitTests(records, sessions);
 
   return {
-    kind: "hook-unknown",
-    id: UNKNOWN_HOOK,
+    kind,
+    id: "",
     strength: null,
     status: null,
     reason: null,
@@ -244,42 +233,58 @@ const unknownHookRow = (denies: Deny[], sessions: SessionFacts): RuleRow => {
 export const buildHookRows = ({
   denies,
   hookLines,
+  results,
   sessions,
   hasRuleLog,
-}: HookSources & RowContext & { now: Date }): {
+}: Omit<BlockSources, "results"> & RowContext & { results: ReadResults }): {
   rows: RuleRow[];
   undividedLines: number;
   offListHooks: StatusResponse["offListHooks"];
 } => {
-  const deniesByHook = Map.groupBy(denies, createHookOf({ denies, hookLines }));
+  const unread = "none" in results ? results : null;
+  const blocks = gatherBlocks({
+    denies,
+    hookLines,
+    results: "none" in results ? [] : results,
+  });
+  const blocksByKind = Map.groupBy(blocks, ({ kind }) => kind);
+  const blocksByHook = Map.groupBy(
+    blocksByKind.get("hook") ?? [],
+    ({ hook }) => hook,
+  );
   const linesByHook = Map.groupBy(
     hookLines.filter(({ test }) => !test),
     ({ hook }) => hook,
   );
   const isOffList = (name: string) =>
-    isOffListName(name) && !deniesByHook.has(name);
+    isOffListName(name) && !blocksByHook.has(name);
 
-  const unknownDenies = deniesByHook.get(UNKNOWN_HOOK) ?? [];
   const names = new Set([
     ...hookLines.map(({ hook }) => hook),
-    ...[...deniesByHook.keys()].flatMap((name) => name ?? []),
+    ...blocksByHook.keys(),
   ]);
-  const listed = [...names].filter(
-    (name) => name !== UNKNOWN_HOOK && !isOffList(name),
+  const outside = unnamedHookRow(
+    "hook-outside",
+    blocksByKind.get("hook-outside") ?? [],
+    sessions,
   );
+  const unknown = blocksByKind.get("hook-unknown") ?? [];
 
   return {
     rows: [
-      ...listed.map((name) =>
-        hookRow(
-          name,
-          deniesByHook.get(name) ?? [],
-          linesByHook.get(name) ?? [],
-          { sessions, hasRuleLog },
+      ...[...names]
+        .filter((name) => !isOffList(name))
+        .map((name) =>
+          hookRow(
+            name,
+            blocksByHook.get(name) ?? [],
+            linesByHook.get(name) ?? [],
+            { sessions, hasRuleLog },
+          ),
         ),
-      ),
-      ...(unknownDenies.length > 0
-        ? [unknownHookRow(unknownDenies, sessions)]
+      unread === null ? outside : { ...outside, blocked: unread },
+      ...(unknown.length > 0
+        ? [unnamedHookRow("hook-unknown", unknown, sessions)]
         : []),
     ],
     undividedLines: countUndivided(denies.filter(isFromPlugin), sessions),
