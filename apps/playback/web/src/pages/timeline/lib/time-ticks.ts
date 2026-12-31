@@ -27,6 +27,8 @@ interface TickRange {
   toX: number;
   /** 이웃한 두 때의 가장 좁은 사이다. */
   gapX?: number;
+  /** 이웃한 두 때는 이보다 짧게 떨어지지 않는다. */
+  minStepMs?: number;
   /** 접은 틈의 가운데에서 이보다 가까우면 두지 않는다. */
   foldGapX?: number;
 }
@@ -38,11 +40,14 @@ export const placeTicks = ({
   fromX,
   toX,
   gapX = TICK_GAP_X,
+  minStepMs = 0,
   foldGapX = FOLD_LABEL_X,
 }: TickRange): TimeTick[] => {
   const { stepMs, boldMs } =
-    TICK_STEPS.find((step) => (step.stepMs / MINUTE_MS) * minuteX >= gapX) ??
-    WIDEST_STEP;
+    TICK_STEPS.find(
+      (step) =>
+        step.stepMs >= minStepMs && (step.stepMs / MINUTE_MS) * minuteX >= gapX,
+    ) ?? WIDEST_STEP;
   const fromMs = scale.toMs(fromX);
   const zoneMs = new Date(fromMs).getTimezoneOffset() * MINUTE_MS;
   const firstStep = Math.ceil((fromMs - zoneMs) / stepMs);

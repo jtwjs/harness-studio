@@ -1,6 +1,7 @@
 import type { DayAction } from "@/shared/api";
 
 import { IDLE_LIMIT_MS } from "../config/timeline.ts";
+import type { TimeSpan } from "../lib/time-scale.ts";
 import { agentPairsOf } from "./agent-pairs.ts";
 
 export type ActionSpan = {
@@ -35,6 +36,15 @@ const spanOf = (
         : Math.max(ownEndMs, nextEndMs ?? ownEndMs),
   };
 };
+
+/** 가장 이른 처음과 가장 늦은 끝이다. 비어 있으면 `null`이다. */
+export const outerSpan = (spans: TimeSpan[]): TimeSpan | null =>
+  spans.length === 0
+    ? null
+    : {
+        startMs: Math.min(...spans.map(({ startMs }) => startMs)),
+        endMs: Math.max(...spans.map(({ endMs }) => endMs)),
+      };
 
 export const spanActions = (
   actions: DayAction[],

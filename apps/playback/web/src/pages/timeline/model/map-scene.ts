@@ -1,5 +1,6 @@
 import { STAGE_LANES } from "../config/stage-lanes.ts";
 import { type MapBar, type MapSpan, layMapRow } from "../lib/map-layout.ts";
+import { MINUTE_MS } from "../lib/time-scale.ts";
 import { placeTicks, type TimeTick } from "../lib/time-ticks.ts";
 import type { BoardFrame } from "./board-frame.ts";
 import type { BoardAction, DayBoard } from "./day-board.ts";
@@ -44,6 +45,7 @@ export const placeMap = ({
       fromX: 0,
       toX: viewX - TICK_X,
       gapX: TICK_X,
+      minStepMs: MINUTE_MS,
       foldGapX: (folds[0]?.widthX ?? 0) / 2,
     }),
     folds,

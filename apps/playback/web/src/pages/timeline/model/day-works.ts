@@ -1,6 +1,7 @@
 import type { DayResponse } from "@/shared/api";
 
 import type { TimeSpan } from "../lib/time-scale.ts";
+import { outerSpan } from "./action-spans.ts";
 import type { BoardAction } from "./day-board.ts";
 
 export type DayWork = {
@@ -13,14 +14,6 @@ export type DayWork = {
   isRunning: boolean;
 };
 
-const spanOf = (actions: BoardAction[]): TimeSpan | null =>
-  actions.length === 0
-    ? null
-    : {
-        startMs: Math.min(...actions.map(({ span }) => span.startMs)),
-        endMs: Math.max(...actions.map(({ span }) => span.endMs)),
-      };
-
 export const listWorks = (
   works: DayResponse["works"],
   actions: BoardAction[],
@@ -30,7 +23,7 @@ export const listWorks = (
   return works.map(({ key, name, drifted, kind, running }) => ({
     key,
     name,
-    span: spanOf(actionsOf.get(key) ?? []),
+    span: outerSpan((actionsOf.get(key) ?? []).map(({ span }) => span)),
     isDrifted: drifted,
     isSession: kind === "session",
     isRunning: running,

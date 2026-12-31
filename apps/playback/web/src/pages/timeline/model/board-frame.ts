@@ -1,5 +1,5 @@
 import {
-  FIRST_LENGTH_MS,
+  DEFAULT_LENGTH_MS,
   FIT_EDGE_X,
   FOLD_X,
   FULL_FLOOR_X,
@@ -14,6 +14,7 @@ import {
 } from "../lib/view-window.ts";
 import type { TimeSpan } from "../lib/time-scale.ts";
 import type { DayBoard } from "./day-board.ts";
+import type { OpenedView } from "./opened-view.ts";
 
 /** 바닥이 지금 보이는 때와 확대다. */
 export type BoardFrame = {
@@ -26,7 +27,9 @@ export type BoardFrame = {
 interface FrameOptions {
   board: DayBoard;
   viewX: number;
-  centerMs: number;
+  opened: OpenedView;
+  /** 끌어 옮긴 때다. 옮기지 않았으면 `null`이다. */
+  draggedMs: number | null;
   /** 주소에 길이가 없으면 `undefined`다. */
   lengthMs: number | undefined;
   sides: ViewSides;
@@ -35,8 +38,9 @@ interface FrameOptions {
 export const frameBoard = ({
   board,
   viewX,
-  centerMs,
-  lengthMs = FIRST_LENGTH_MS * Math.min(1, viewX / FULL_FLOOR_X),
+  opened: { centerMs, range },
+  draggedMs,
+  lengthMs = DEFAULT_LENGTH_MS * Math.min(1, viewX / FULL_FLOOR_X),
   sides,
 }: FrameOptions): BoardFrame => {
   const viewport = createViewport({
@@ -48,7 +52,18 @@ export const frameBoard = ({
     edgeX: FIT_EDGE_X,
   });
 
-  return { viewport, view: viewport.openAt(centerMs, lengthMs), viewX };
+  const view = range
+    ? viewport.fitRange(range)
+    : viewport.openAt(centerMs, lengthMs);
+
+  return {
+    viewport,
+    view:
+      draggedMs === null
+        ? view
+        : viewport.openAt(draggedMs, viewport.lengthMs(view)),
+    viewX,
+  };
 };
 
 export const frameMap = (board: DayBoard, viewX: number): BoardFrame => {

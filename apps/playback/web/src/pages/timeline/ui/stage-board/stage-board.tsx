@@ -122,10 +122,12 @@ export const StageBoard = ({
       : frameBoard({
           board,
           viewX: width,
-          centerMs: draggedMs ?? opened.centerMs,
+          opened,
+          draggedMs,
           lengthMs,
           sides: seamSides(nextDays),
         });
+  const isFirstRange = opened.range !== null && draggedMs === null;
   const isResized = lengthMs !== search.span && draggedMs === null;
   const selected = itemOf(search.action ?? null);
   const frame =
@@ -134,7 +136,11 @@ export const StageBoard = ({
       : openedFrame;
   const current =
     held ??
-    (frame && nearestAction(board, { workKey, centerMs: frame.view.centerMs }));
+    (frame &&
+      nearestAction(board, {
+        workKey,
+        centerMs: isFirstRange ? opened.centerMs : frame.view.centerMs,
+      }));
   const currentCall = current?.action.call;
   const scene =
     frame &&
@@ -235,7 +241,7 @@ export const StageBoard = ({
       followed={{
         workKey,
         starts: listStarts(board, workKey),
-        hasSelected: search.action !== undefined,
+        isHeld: isFirstRange || search.action !== undefined,
       }}
       scrollerRef={scrollerRef}
       measureRef={measure}

@@ -82,7 +82,7 @@ export const listStarts = (board: DayBoard, workKey: string | null): number[] =>
 /** 고른 작업에서 `centerMs`에 가장 가까운 행동이다. 그런 행동이 없으면 `null`이다. */
 export const nearestAction = (
   board: DayBoard,
-  { workKey, centerMs }: OpenedView,
+  { workKey, centerMs }: Pick<OpenedView, "workKey" | "centerMs">,
 ): BoardAction | null => {
   const awayMs = ({ span }: BoardAction) => Math.abs(span.startMs - centerMs);
   const [nearest] = inWork(board, workKey).toSorted(

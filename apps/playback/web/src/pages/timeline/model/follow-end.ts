@@ -7,7 +7,8 @@ interface FollowEndOptions {
   seenMs: number;
   /** 보이는 처음과 끝이다. */
   view: TimeSpan;
-  hasSelected: boolean;
+  /** 네모를 골랐거나 처음 연 범위 그대로라, 화면을 저절로 옮기지 않는다. */
+  isHeld: boolean;
 }
 
 export const isShown = (atMs: number, { startMs, endMs }: TimeSpan): boolean =>
@@ -18,14 +19,14 @@ export const followEnd = ({
   starts,
   seenMs,
   view,
-  hasSelected,
+  isHeld,
 }: FollowEndOptions): { follows: boolean; newCount: number } => {
   const newStarts = starts.filter((startMs) => startMs > seenMs);
   if (newStarts.length === 0 || isShown(Math.max(...newStarts), view)) {
     return { follows: false, newCount: 0 };
   }
 
-  const follows = isShown(seenMs, view) && !hasSelected;
+  const follows = isShown(seenMs, view) && !isHeld;
 
   return { follows, newCount: follows ? 0 : newStarts.length };
 };
