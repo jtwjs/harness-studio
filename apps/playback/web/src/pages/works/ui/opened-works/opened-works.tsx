@@ -1,6 +1,7 @@
-import type { ComponentProps } from "react";
+import { type ComponentProps, useState } from "react";
 
 import { useChangeEvents, useOpenedDay } from "@/entities/day";
+import type { PeriodDays } from "@/shared/api";
 import { AsyncBoundary } from "@/shared/ui/async-boundary";
 import { Button } from "@/shared/ui/button";
 import { Message } from "@/shared/ui/message";
@@ -32,6 +33,7 @@ export const OpenedWorks = ({
   search,
   onListRetry,
 }: OpenedWorksProps) => {
+  const [carriedWork, setCarriedWork] = useState<string>();
   const { openPeriod, replaceView } = useWorksAddress();
   const { isRefreshing } = useChangeEvents(project.key);
   const { days = 1 } = search;
@@ -40,6 +42,11 @@ export const OpenedWorks = ({
 
   const openDay = (next: string) =>
     openPeriod(project.key, { days: search.days, day: next });
+
+  const pickDays = (picked: PeriodDays) => {
+    setCarriedWork(search.work);
+    replaceView(project.key, { ...search, days: picked });
+  };
 
   return (
     <WorksShell
@@ -52,9 +59,7 @@ export const OpenedWorks = ({
           days={days}
           day={day}
           today={today}
-          onDaysPick={(picked) =>
-            replaceView(project.key, { ...search, days: picked })
-          }
+          onDaysPick={pickDays}
           onDayOpen={openDay}
         />
       }
@@ -77,6 +82,7 @@ export const OpenedWorks = ({
           days={days}
           day={day}
           search={search}
+          carriedWork={carriedWork}
           isRefreshing={isRefreshing}
           onDayOpen={openDay}
         />

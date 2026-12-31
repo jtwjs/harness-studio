@@ -4,7 +4,8 @@ import { cn } from "@/shared/lib/cn";
 import { useRetryPlace } from "@/shared/model/retry-focus";
 import { Skeleton } from "@/shared/ui/skeleton";
 
-const COUNT_NAMES = ["훅 막음", "규칙 위반"];
+import { DEVICE_WORDS, DEVICES } from "../../config/devices";
+
 const NAME_WIDTHS = [132, 152, 108, 72];
 const CARD = "rounded-lg border border-line bg-surface";
 
@@ -35,24 +36,19 @@ export const WorksFrame = ({
 
 const WorksSkeleton = () => (
   <>
-    <div
-      className={cn(
-        CARD,
-        "flex flex-col gap-x-6 gap-y-3 px-4 py-3 wide:flex-row",
-      )}
-    >
-      <ul className="shrink-0 text-label wide:w-76">
-        {COUNT_NAMES.map((name) => (
-          <li key={name} className="flex h-6 items-center gap-2">
-            {name}
+    <div className={cn(CARD, "flex flex-col gap-x-6 px-4 py-3 wide:flex-row")}>
+      <ul className="flex shrink-0 gap-4 text-label wide:w-76 wide:flex-col wide:gap-0">
+        {DEVICES.map((device) => (
+          <li key={device} className="flex h-6 items-center gap-2">
+            {DEVICE_WORDS[device]}
             <Skeleton width={24} />
           </li>
         ))}
       </ul>
       <div className="flex min-w-0 flex-1 flex-col text-label font-medium">
         <p className="flex h-6 items-center">막히거나 위반한 때</p>
-        <div className="h-14 border-b border-line" />
-        <div className="h-4" />
+        <div className="mt-2 h-18 border-b border-line" />
+        <div className="mt-1 h-4" />
       </div>
     </div>
     <div className={CARD}>

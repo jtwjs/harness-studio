@@ -10,7 +10,14 @@ export {
   formatLength,
   formatMoment,
 } from "./model/format-time.ts";
-export { laterPeriod, movePeriod, periodWords } from "./model/period.ts";
+export {
+  countInSlots,
+  laterPeriod,
+  movePeriod,
+  type PeriodSlot,
+  periodSlots,
+  periodWords,
+} from "./model/period.ts";
 export { useChangeEvents } from "./model/use-change-events.ts";
 export { useOpenedDay } from "./model/use-opened-day.ts";
 export { useReadDay } from "./model/use-read-day.ts";
