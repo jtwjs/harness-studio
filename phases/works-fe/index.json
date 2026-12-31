@@ -21,15 +21,16 @@
     {
       "step": 3,
       "name": "period-chart",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 4c18e44"
+      "summary": "테스트 4c18e44 · 구현 2779160. 기간의 수와 쌓은 막대. 아직 오지 않은 칸은 고르지 못한다. 판정 둘 0. 진짜 기록은 안 봤다"
     },
     {
       "step": 4,
       "name": "works-table",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 cdf26fb"
     },
     {
       "step": 5,
