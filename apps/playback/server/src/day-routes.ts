@@ -5,6 +5,8 @@ import type {
   ActivityResponse,
   ApiErrorKey,
   DayResponse,
+  PeriodDays,
+  PeriodResponse,
   ProjectRow,
   SessionPlacesResponse,
   WorkStagesResponse,
@@ -13,8 +15,14 @@ import type { Logs } from "./logs.ts";
 import { buildActivity } from "./model/activity.ts";
 import { buildDay } from "./model/day.ts";
 import { dayKey } from "./model/hook-rows.ts";
+import { buildPeriod } from "./model/period-works.ts";
 import { nameProjects, placeSessions } from "./model/projects.ts";
-import { dayRangeOf, gatherCalls } from "./model/range-records.ts";
+import {
+  dayRangeOf,
+  gatherCalls,
+  periodRangeOf,
+  type RangeRecords,
+} from "./model/range-records.ts";
 import { buildWorkStages } from "./model/work-stages.ts";
 import {
   findParentBranches,
@@ -528,6 +536,34 @@ export const createDayReader = (settings: Settings) => {
     return [...dayAgents, ...(await readAgents(others))];
   };
 
+  const readRecords = async (
+    logs: Logs,
+    key: string,
+    fromMs: number,
+  ): Promise<
+    | Omit<RangeRecords, "range">
+    | Extract<ApiErrorKey, "not-found" | "unreadable">
+  > => {
+    const found = await findProject(logs, key);
+    if (typeof found === "string") return found;
+    const { project, projects } = found;
+
+    const [titles, baseBranches] = await Promise.all([
+      titlesOf(config, project.clone),
+      readBaseBranches(project.clone),
+    ]);
+
+    return {
+      files: await readDayAgents(project, fromMs, baseBranches),
+      denies: logs.ruleLog.denies,
+      hookLines: logs.hookLog.lines,
+      titles,
+      baseBranches,
+      judgments: judgmentsOf(project, projects, logs.ruleLog.judgments),
+      now: now(),
+    };
+  };
+
   return {
     readSessionProjects,
     readProjects: async (
@@ -563,28 +599,28 @@ export const createDayReader = (settings: Settings) => {
       | Omit<DayResponse, "measured">
       | Extract<ApiErrorKey, "not-found" | "unreadable">
     > => {
-      const found = await findProject(logs, key);
-      if (typeof found === "string") return found;
-      const { project, projects } = found;
+      const records = await readRecords(logs, key, dayRangeOf(day).fromMs);
 
-      const [titles, baseBranches] = await Promise.all([
-        titlesOf(config, project.clone),
-        readBaseBranches(project.clone),
-      ]);
-      const { fromMs } = dayRangeOf(day);
-      const files = await readDayAgents(project, fromMs, baseBranches);
+      return typeof records === "string"
+        ? records
+        : buildDay({ ...records, project: key, day });
+    },
+    /** `lastDay`는 `isDay`를 지난 글자다. 전체 색인이 끝나기를 기다리지 않는다. */
+    readPeriod: async (
+      logs: Logs,
+      key: string,
+      days: PeriodDays,
+      lastDay: string,
+    ): Promise<
+      | Omit<PeriodResponse, "measured">
+      | Extract<ApiErrorKey, "not-found" | "unreadable">
+    > => {
+      const { fromMs } = periodRangeOf(lastDay, days);
+      const records = await readRecords(logs, key, fromMs);
 
-      return buildDay({
-        project: key,
-        day,
-        files,
-        denies: logs.ruleLog.denies,
-        hookLines: logs.hookLog.lines,
-        titles,
-        baseBranches,
-        judgments: judgmentsOf(project, projects, logs.ruleLog.judgments),
-        now: now(),
-      });
+      return typeof records === "string"
+        ? records
+        : buildPeriod({ ...records, project: key, days, lastDay });
     },
     /** `lastDay`는 `isDay`를 지난 글자다. 전체 색인이 끝나기를 기다리지 않는다. */
     readActivity: async (

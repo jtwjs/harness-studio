@@ -41,6 +41,13 @@ const recordsOf = (
     .map(withoutWork),
 });
 
+/** 가장 늦게 끝난 행동의 때다. 결과가 없는 행동은 부른 때로 본다. */
+const lastEndOf = (actions: RangeRead["actions"]) =>
+  actions
+    .map(({ startedAt, endedAt }) => endedAt ?? startedAt)
+    .toSorted()
+    .at(-1);
+
 const stateOf = (
   { mergedKeys, runningKeys }: RangeRead,
   key: string,
@@ -62,8 +69,8 @@ const buildWork = (
 ): PeriodWork[] => {
   const { actions, runs, violations } = recordsOf(read, new Set([key]));
   const first = actions.at(0);
-  const last = actions.at(-1);
-  if (first === undefined || last === undefined) return [];
+  const endedAt = lastEndOf(actions);
+  if (first === undefined || endedAt === undefined) return [];
 
   return [
     {
@@ -77,7 +84,7 @@ const buildWork = (
       unreadAgentFiles: read.unread.filter((work) => work === key).length,
       state: stateOf(read, key),
       startedAt: first.startedAt,
-      endedAt: last.endedAt ?? last.startedAt,
+      endedAt,
       actions: actions.length,
       instructions: read.instructions.filter(({ work }) => work === key).length,
       commits: actions.filter(({ made }) => made.includes("commit")).length,

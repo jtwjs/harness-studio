@@ -9,6 +9,8 @@ import type {
   ChangeEvent,
   DayResponse,
   FolderKey,
+  PeriodDays,
+  PeriodResponse,
   ProjectsResponse,
   RuleDetailResponse,
   RulesResponse,
@@ -71,6 +73,7 @@ type Body =
   | ProjectsResponse
   | SessionPlacesResponse
   | DayResponse
+  | PeriodResponse
   | ActivityResponse
   | WorkStagesResponse
   | ApiError;
@@ -81,6 +84,7 @@ type Unmeasured =
   | Omit<ProjectsResponse, "measured">
   | Omit<SessionPlacesResponse, "measured">
   | Omit<DayResponse, "measured">
+  | Omit<PeriodResponse, "measured">
   | Omit<ActivityResponse, "measured">
   | Omit<WorkStagesResponse, "measured">;
 
@@ -259,21 +263,26 @@ const answerActivity = async (
       )
     : refuse("bad-request");
 
-const PERIOD_DAYS = ["1", "7", "30"];
+const PERIOD_DAYS = new Map<string, PeriodDays>([
+  ["1", 1],
+  ["7", 7],
+  ["30", 30],
+]);
 
-const answerPeriod = (
-  _: Context,
-  _project: string,
-  days: string,
+const answerPeriod = async (
+  context: Context,
+  project: string,
+  daysText: string,
   lastDay: string,
-) =>
-  Promise.resolve(
-    refuse(
-      PERIOD_DAYS.includes(days) && isDay(lastDay)
-        ? "unreadable"
-        : "bad-request",
-    ),
-  );
+) => {
+  const days = PERIOD_DAYS.get(daysText);
+
+  return days !== undefined && isDay(lastDay)
+    ? answerMeasured(context, (logs) =>
+        context.days.readPeriod(logs, project, days, lastDay),
+      )
+    : refuse("bad-request");
+};
 
 const answerWorkStages = (context: Context, project: string, work: string) =>
   answerMeasured(context, (logs) =>
