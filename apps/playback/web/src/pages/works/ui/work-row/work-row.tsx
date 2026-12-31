@@ -1,6 +1,7 @@
 import { ChevronRight } from "lucide-react";
 import type { KeyboardEvent, ReactNode } from "react";
 
+import { DEVICE_WORDS } from "@/entities/day";
 import type { PeriodWork } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { formatCount } from "@/shared/lib/format-count";
@@ -147,7 +148,8 @@ export const WorkRow = ({
 };
 
 const violationWords = (violations: PeriodWork["violations"]) =>
-  violations.length > 0 && `규칙 위반 ${formatCount(violations.length)}`;
+  violations.length > 0 &&
+  `${DEVICE_WORDS.rule} ${formatCount(violations.length)}`;
 
 const ReasonWords = ({
   work: { drifted, violations },

@@ -22,8 +22,10 @@ export const STATUS_WORDS = {
   watching: { word: "관찰 중", mark: "neutral" },
 } as const satisfies Record<StatusKey, MarkedWord>;
 
+export const AGAIN_WORD = "또 막힘";
+
 export const NEXT_WORDS = {
-  "blocked-again": { word: "또 막힘", mark: "blocked" },
+  "blocked-again": { word: AGAIN_WORD, mark: "blocked" },
   "blocked-other": { word: "다른 장치에 막힘", mark: "blocked" },
   success: { word: "통과", mark: "passed" },
   failure: { word: "실패", mark: "neutral" },

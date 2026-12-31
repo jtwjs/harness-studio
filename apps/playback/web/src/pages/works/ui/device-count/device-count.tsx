@@ -1,8 +1,9 @@
+import { DEVICE_WORDS } from "@/entities/day";
 import { cn } from "@/shared/lib/cn";
 import { formatCount } from "@/shared/lib/format-count";
 import { NoValue } from "@/shared/ui/no-value";
 
-import { type Device, DEVICE_WORDS, NO_RECORD } from "../../config/devices";
+import { type Device, NO_RECORD } from "../../config/devices";
 import { DeviceMark } from "../device-mark";
 
 interface DeviceCountProps {

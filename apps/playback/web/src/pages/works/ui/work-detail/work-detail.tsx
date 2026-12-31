@@ -3,6 +3,7 @@ import { X } from "lucide-react";
 import type { ReactNode } from "react";
 
 import { formatClock, formatMoment } from "@/entities/day";
+import { AGAIN_WORD } from "@/entities/rule";
 import type { PeriodResponse, PeriodWork } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { formatCount } from "@/shared/lib/format-count";
@@ -108,7 +109,7 @@ export const WorkDetail = ({ period, work, onClose }: WorkDetailProps) => {
               <DeviceCount device={device} count={counts[device]} />
               {device === "hook" && agains > 0 && (
                 <span className="font-semibold text-ink">
-                  {`또 막힘 ${formatCount(agains)}번`}
+                  {`${AGAIN_WORD} ${formatCount(agains)}번`}
                 </span>
               )}
             </div>

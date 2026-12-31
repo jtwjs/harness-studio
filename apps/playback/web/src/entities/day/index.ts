@@ -1,5 +1,9 @@
 export { dayQueries } from "./api/day-queries.ts";
-export { STAGE_SOURCE_WORDS, STAGE_WORDS } from "./config/day-words.ts";
+export {
+  DEVICE_WORDS,
+  STAGE_SOURCE_WORDS,
+  STAGE_WORDS,
+} from "./config/day-words.ts";
 export { type ActivityLevel, activityLevel } from "./model/activity-level.ts";
 export { activityWords } from "./model/activity-words.ts";
 export { shiftDay, shortDay } from "./model/calendar-day.ts";

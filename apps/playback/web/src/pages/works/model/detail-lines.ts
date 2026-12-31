@@ -1,5 +1,5 @@
 import { formatLength, STAGE_WORDS } from "@/entities/day";
-import { hookWord, NEXT_WORDS } from "@/entities/rule";
+import { AGAIN_WORD, hookWord, NEXT_WORDS } from "@/entities/rule";
 import type { BlockRun, PeriodViolation, PeriodWork } from "@/shared/api";
 
 export type RunLineContent = {
@@ -29,7 +29,7 @@ export type JudgedLineContent = {
 
 export type DetailLine = RunLineContent | JudgedLineContent;
 
-const AGAIN = { words: NEXT_WORDS["blocked-again"].word, isAgain: true };
+const AGAIN = { words: AGAIN_WORD, isAgain: true };
 const BLOCKED = { words: "막힘", isAgain: false };
 
 const runLine = (

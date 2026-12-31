@@ -1,4 +1,5 @@
 import {
+  DEVICE_WORDS,
   dayAt,
   formatClock,
   formatMoment,
@@ -8,7 +9,7 @@ import {
 import type { PeriodDays } from "@/shared/api";
 import { formatCount } from "@/shared/lib/format-count";
 
-import { DEVICE_WORDS, DEVICES, NO_RECORD } from "../config/devices.ts";
+import { DEVICES, NO_RECORD } from "../config/devices.ts";
 import { hasNoRecord, type PeriodBar } from "./period-bars.ts";
 
 export const SLOT_WORDS: Record<PeriodDays, string> = {
