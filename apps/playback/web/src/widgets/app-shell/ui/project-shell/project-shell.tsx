@@ -31,6 +31,8 @@ const MISSING_WORDS = {
   rule: "규칙을",
 };
 
+const MENU_KEY = { name: "메뉴 넓히고 줄이기", keys: ["m"] };
+
 const INDEX_POLL_MS = 2000;
 
 interface ProjectShellProps {
@@ -198,10 +200,11 @@ export const ProjectShell = ({
     <>
       <AppShell
         projects={
-          projects?.map(({ key, name, short }) => ({
+          projects?.map(({ key, name, short, lastDay }) => ({
             key,
             name,
             short,
+            hasRecords: lastDay !== null,
             href: hrefOf(key),
           })) ?? null
         }
@@ -253,7 +256,7 @@ const KeyGuide = ({ keys, legend, open, onOpenChange }: KeyGuideProps) => (
     onOpenChange={onOpenChange}
   >
     <ul className="flex flex-col gap-2 text-body">
-      {keys.map(({ name, keys: caps }) => (
+      {[...keys, MENU_KEY].map(({ name, keys: caps }) => (
         <li key={name} className="flex items-center justify-between">
           {name}
           <span className="flex gap-1">

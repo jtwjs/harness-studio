@@ -8,11 +8,16 @@ import { RailButton } from "../rail-button";
 import { UnreadFolderList } from "../unread-folder-list";
 
 interface FolderDialogProps {
+  isWidened: boolean;
   folders: ReadFolders;
   children?: ReactNode;
 }
 
-export const FolderDialog = ({ folders, children }: FolderDialogProps) => {
+export const FolderDialog = ({
+  isWidened,
+  folders,
+  children,
+}: FolderDialogProps) => {
   const [isOpen, setIsOpen] = useState(false);
   const { items, unread, note } = folders;
   const title = [
@@ -23,18 +28,20 @@ export const FolderDialog = ({ folders, children }: FolderDialogProps) => {
   return (
     <>
       <RailButton
-        label={title}
+        isWidened={isWidened}
+        icon={<Folder />}
+        name="읽은 폴더"
+        shrunkName={title}
+        badge={
+          unread.length > 0
+            ? { short: `${unread.length}`, full: `못 읽음 ${unread.length}` }
+            : undefined
+        }
+        aria-label={title}
         aria-haspopup="dialog"
         aria-expanded={isOpen}
         onClick={() => setIsOpen(true)}
-      >
-        <Folder />
-        {unread.length > 0 && (
-          <span className="absolute top-0.5 right-0 flex h-4 min-w-4 items-center justify-center rounded-md bg-rail-on px-1 text-label font-semibold text-on-rail-on">
-            {unread.length}
-          </span>
-        )}
-      </RailButton>
+      />
       <Dialog
         title={title}
         closeLabel="읽은 폴더 닫기"
