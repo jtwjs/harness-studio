@@ -30,6 +30,7 @@ const TEXT = "한 동작의 시험은 파일 <b>하나</b>에만 둔다";
 
 const at = (time: string) => new Date(`2026-${time}:00`).toISOString();
 const verdict = (time: string, over: Partial<Verdict> = {}): Verdict => ({
+  call: `judge-${time}`,
   at: at(time),
   result: "kept",
   project: "sample-shop",

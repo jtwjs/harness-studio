@@ -930,6 +930,7 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
         expect(verdicts).toEqual([
           {
             at: december(17, 20).toISOString(),
+            call: `agent-${december(17, 20).getTime()}`,
             result: "violated",
             project: NOTES,
             work: inBranch("feature/a"),
@@ -938,6 +939,7 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
           },
           {
             at: december(16, 20).toISOString(),
+            call: `agent-${december(16, 20).getTime()}`,
             result: "kept",
             project: SHOP,
             work: inBranch("feature/b"),
@@ -946,6 +948,7 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
           },
           {
             at: december(15, 20).toISOString(),
+            call: `agent-${december(15, 20).getTime()}`,
             result: "violated",
             project: SHOP,
             work: inBranch("feature/a"),

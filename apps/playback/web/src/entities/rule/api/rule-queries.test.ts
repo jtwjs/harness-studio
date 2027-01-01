@@ -216,6 +216,7 @@ const DETAIL: RuleDetailResponse = {
   ],
   verdicts: [
     ...VERDICT_RESULTS.map((result) => ({
+      call: "sample-call",
       at: AT,
       result,
       project: "sample-project",
@@ -224,6 +225,7 @@ const DETAIL: RuleDetailResponse = {
       places: ["sample.ts:1", "sample.ts:9"],
     })),
     {
+      call: null,
       at: AT,
       result: "kept",
       project: null,
