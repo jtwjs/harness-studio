@@ -16,7 +16,8 @@
       "step": 2,
       "name": "title-and-folded-source",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 435591c"
     },
     {
       "step": 3,
