@@ -50,6 +50,7 @@ export const FoldableText = ({
         <LinkButton
           aria-expanded={isExpanded}
           onClick={() => setIsExpanded(!isExpanded)}
+          className={cn(!isFramed && "-ml-1")}
         >
           {`${name} ${isExpanded ? "접기" : "펼치기"}`}
         </LinkButton>
