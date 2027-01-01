@@ -114,6 +114,7 @@ export type ToolResult = SessionLine & {
   failed: boolean;
   content?: string | { type: "text"; text: string }[];
   gitOperation?: GitOperation;
+  backgroundTaskId?: string;
 };
 export type UserText = SessionLine & {
   gitBranch?: string;
@@ -325,7 +326,7 @@ export const copiedToolUse = (over: Partial<CopiedToolUse> = {}) => {
 };
 
 export const toolResult = (over: Partial<ToolResult> = {}) => {
-  const { call, failed, content, gitOperation, ...line } = {
+  const { call, failed, content, gitOperation, backgroundTaskId, ...line } = {
     ...sessionDefaults,
     timestamp: "2026-12-01T01:00:01.000Z",
     call: SAMPLE_CALL,
@@ -336,7 +337,7 @@ export const toolResult = (over: Partial<ToolResult> = {}) => {
   return JSON.stringify({
     type: "user",
     ...line,
-    toolUseResult: { gitOperation },
+    toolUseResult: { gitOperation, backgroundTaskId },
     message: {
       content: [
         { type: "tool_result", tool_use_id: call, is_error: failed, content },
@@ -344,6 +345,28 @@ export const toolResult = (over: Partial<ToolResult> = {}) => {
     },
   });
 };
+
+/** 백그라운드로 돌린 셸 행동이 끝난 것을 알리는 줄이다. */
+export const taskNotice = ({
+  call = SAMPLE_CALL,
+  timestamp = "2026-12-01T01:03:00.000Z",
+  ...line
+}: Partial<SessionLine> & { call?: string | null } = {}) =>
+  JSON.stringify({
+    type: "queue-operation",
+    operation: "enqueue",
+    sessionId: SAMPLE_SESSION,
+    ...line,
+    timestamp,
+    content: [
+      "<task-notification>",
+      "<task-id>task-1</task-id>",
+      ...(call === null ? [] : [`<tool-use-id>${call}</tool-use-id>`]),
+      "<status>completed</status>",
+      "<summary>sample summary</summary>",
+      "</task-notification>",
+    ].join("\n"),
+  });
 
 export const userText = (over: Partial<UserText> = {}) => {
   const { content, ...line } = {

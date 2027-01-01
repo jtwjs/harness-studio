@@ -16,6 +16,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { dayRecords } from "../../fixtures/day-records.ts";
 import {
+  taskNotice,
   toolResult,
   toolUse,
   userText,
@@ -126,6 +127,28 @@ describe("세션 기록의 색인", () => {
         expect(index.eventsOf(file)).toEqual(await readSession(file));
         expect(index.factsOf(file)).toEqual(await readFirstFacts(file));
       }
+    });
+  });
+
+  context("백그라운드로 돌린 셸 행동이 든 기록인 경우", () => {
+    it("다시 켜도 백그라운드의 결과와 끝난 때가 남는다", async () => {
+      const file = writeLines("sess-0001", [
+        firstCall,
+        toolResult({ backgroundTaskId: "task-1" }),
+        taskNotice(),
+      ]);
+      await (await openIn(dataDir)).refreshAll([file]);
+
+      const index = await reopen();
+      expect(index.eventsOf(file)?.events).toMatchObject([
+        { kind: "call" },
+        { kind: "result", background: true },
+        {
+          kind: "background-end",
+          call: "toolu_sample_0001",
+          atMs: Date.parse("2026-12-01T01:03:00.000Z"),
+        },
+      ]);
     });
   });
 

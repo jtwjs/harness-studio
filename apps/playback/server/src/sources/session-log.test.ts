@@ -4,6 +4,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import {
   copiedToolUse,
+  taskNotice,
   toolResult,
   toolUse,
   userText,
@@ -41,6 +42,7 @@ const sampleResult = {
   blockedBy: null,
   atMs: RESULT_MS,
   recorded: [],
+  background: false,
 } as const;
 const sampleUser = {
   kind: "user",
@@ -405,6 +407,56 @@ describe("세션 기록 읽기", () => {
             { recorded: [...expected] },
           ]);
         }
+      });
+    });
+  });
+
+  describe("백그라운드로 돌린 셸 행동", () => {
+    context("결과에 백그라운드 작업의 번호가 있는 경우", () => {
+      it("그 결과를 백그라운드로 낸다", async () => {
+        const file = writeLines([toolResult({ backgroundTaskId: "task-1" })]);
+
+        expect((await readSession(file))?.events).toEqual([
+          { ...sampleResult, background: true },
+        ]);
+      });
+    });
+
+    context("끝났다는 알림의 줄이 있는 경우", () => {
+      it("부른 번호와 끝난 때만 내고, 마지막 행동의 때는 바꾸지 않는다", async () => {
+        const file = writeLines([toolResult(), taskNotice()]);
+
+        expect(await readSession(file)).toEqual({
+          events: [
+            sampleResult,
+            {
+              kind: "background-end",
+              call: "toolu_sample_0001",
+              atMs: Date.parse("2026-12-01T01:03:00.000Z"),
+            },
+          ],
+          lastMs: RESULT_MS,
+          brokenLines: 0,
+        });
+      });
+    });
+
+    context("부른 번호가 없는 알림이거나 알림이 아닌 줄인 경우", () => {
+      it("버리고 깨진 줄로 세지 않는다", async () => {
+        const lines = [
+          taskNotice({ call: null }),
+          withKeys(taskNotice(), { operation: "remove" }),
+          withKeys(taskNotice(), {
+            content: "see <tool-use-id>toolu_sample_0001</tool-use-id>",
+          }),
+          withKeys(taskNotice(), { content: undefined }),
+        ];
+
+        expect(await readSession(writeLines(lines))).toEqual({
+          events: [],
+          lastMs: null,
+          brokenLines: 0,
+        });
       });
     });
   });

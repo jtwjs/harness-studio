@@ -44,6 +44,7 @@ const result = (
   userDecided: false,
   blockedBy: null,
   recorded: [],
+  background: false,
   atMs: at(minute),
   ...over,
 });
