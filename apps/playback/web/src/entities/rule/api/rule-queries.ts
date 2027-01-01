@@ -5,6 +5,7 @@ import {
   requestJson,
   type RowKind,
   ruleDetailSchema,
+  ruleReasonsSchema,
   rulesSchema,
   sceneSourceSchema,
   statusSchema,
@@ -46,6 +47,24 @@ export const ruleQueries = {
         requestJson(
           `${detailPath(kind, id)}?${periodQuery(period)}`,
           ruleDetailSchema,
+        ),
+    }),
+  /** 모든 프로젝트의 까닭이 온다. */
+  reasons: (
+    rule: string,
+    { days, lastDay }: Pick<RulePeriod, "days" | "lastDay">,
+  ) =>
+    queryOptions({
+      queryKey: [
+        ...ruleQueries.all(),
+        "reasons",
+        rule,
+        { days, lastDay },
+      ] as const,
+      queryFn: () =>
+        requestJson(
+          `${detailPath("rule", rule)}/reasons?${periodQuery({ days, lastDay, project: null })}`,
+          ruleReasonsSchema,
         ),
     }),
   source: (call: string) =>

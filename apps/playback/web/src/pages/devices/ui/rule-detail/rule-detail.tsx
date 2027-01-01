@@ -68,6 +68,7 @@ export const RuleDetail = ({
     >
       <RuleDetailBody
         query={query}
+        reasonsQuery={ruleQueries.reasons(listed.id, period)}
         projects={projects}
         hasProjects={period.project === null}
       />

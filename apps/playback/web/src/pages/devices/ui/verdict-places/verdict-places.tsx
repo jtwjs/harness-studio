@@ -1,28 +1,44 @@
 import { useState } from "react";
 
 import { formatCount } from "@/shared/lib/format-count";
+import { Skeleton } from "@/shared/ui/skeleton";
 
 import {
+  NO_PLACE,
+  type PlaceReason,
   PLACES_PER_VERDICT,
-  type RuleVerdict,
+  type PlaceWithReason,
   splitAfterSlashes,
 } from "../../model/rule-verdicts";
 import { MoreButton } from "../more-button";
 
-export const VerdictPlaces = ({ places }: Pick<RuleVerdict, "places">) => {
+interface VerdictPlacesProps {
+  places: PlaceWithReason[];
+}
+
+export const VerdictPlaces = ({ places }: VerdictPlacesProps) => {
   const [isAll, setIsAll] = useState(false);
   const shown = isAll ? places : places.slice(0, PLACES_PER_VERDICT);
   const restCount = places.length - shown.length;
+  const unplaced = places.find(({ place }) => place === NO_PLACE);
 
-  if (places.length === 0) {
-    return <p className="text-ink-mute">자리 기록 없음</p>;
+  if (unplaced) {
+    return (
+      <>
+        <p className="text-ink-mute">자리 기록 없음</p>
+        <ReasonLine reason={unplaced.reason} />
+      </>
+    );
   }
 
   return (
     <>
-      <ul aria-label="위반한 자리">
-        {shown.map((place, index) => (
-          <Place key={`${place} ${index}`} place={place} />
+      <ul aria-label="위반한 자리" className="flex flex-col gap-1">
+        {shown.map(({ place, reason }, index) => (
+          <li key={`${place} ${index}`}>
+            <Place place={place} />
+            <ReasonLine reason={reason} />
+          </li>
         ))}
       </ul>
       {restCount > 0 && (
@@ -36,13 +52,9 @@ export const VerdictPlaces = ({ places }: Pick<RuleVerdict, "places">) => {
   );
 };
 
-interface PlaceProps {
-  place: string;
-}
-
 /** 조각이 `inline-block`이라 줄은 빗금 뒤에서 꺾이고, 한 줄보다 긴 조각만 안에서 꺾인다. */
-const Place = ({ place }: PlaceProps) => (
-  <li className="font-mono text-value-small text-ink-body">
+const Place = ({ place }: Pick<PlaceWithReason, "place">) => (
+  <p className="font-mono text-value-small text-ink-body">
     {splitAfterSlashes(place).map((piece, index) => (
       <span
         key={`${piece} ${index}`}
@@ -51,5 +63,22 @@ const Place = ({ place }: PlaceProps) => (
         {piece}
       </span>
     ))}
-  </li>
+  </p>
 );
+
+const ReasonLine = ({ reason }: { reason: PlaceReason }) => {
+  switch (reason.kind) {
+    case "found":
+      return <p className="wrap-anywhere text-ink">{reason.text}</p>;
+    case "none":
+      return <p className="text-ink-mute">까닭 기록 없음</p>;
+    case "waiting":
+      return (
+        <p className="flex h-4 items-center">
+          <Skeleton width={200} />
+        </p>
+      );
+    case "failed":
+      return null;
+  }
+};

@@ -18,9 +18,11 @@ import { DetailSection } from "../detail-section";
 import { RatioValue } from "../ratio-value";
 import { RuleProjects } from "../rule-projects";
 import { VerdictGroup } from "../verdict-group";
+import { ViolatedGroup } from "../violated-group";
 
 interface RuleDetailBodyProps {
   query: ReturnType<typeof ruleQueries.detail>;
+  reasonsQuery: ReturnType<typeof ruleQueries.reasons>;
   projects: Project[];
   /** 프로젝트마다의 줄을 둔다. */
   hasProjects: boolean;
@@ -28,6 +30,7 @@ interface RuleDetailBodyProps {
 
 export const RuleDetailBody = ({
   query,
+  reasonsQuery,
   projects,
   hasProjects,
 }: RuleDetailBodyProps) => {
@@ -90,13 +93,13 @@ export const RuleDetailBody = ({
           </div>
         )}
       </DetailSection>
-      {verdictGroups(verdicts ?? []).map(({ result, ...group }) => (
-        <VerdictGroup
-          key={result}
-          {...group}
-          hasPlaces={result === "violated"}
-        />
-      ))}
+      {verdictGroups(verdicts ?? []).map(({ result, ...group }) =>
+        result === "violated" ? (
+          <ViolatedGroup key={result} {...group} reasonsQuery={reasonsQuery} />
+        ) : (
+          <VerdictGroup key={result} {...group} />
+        ),
+      )}
     </>
   );
 };

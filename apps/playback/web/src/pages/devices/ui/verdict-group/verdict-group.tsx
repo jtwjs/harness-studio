@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { dayAt, formatMoment } from "@/entities/day";
 import { formatCount } from "@/shared/lib/format-count";
@@ -10,19 +10,21 @@ import {
 } from "../../model/rule-verdicts";
 import { sceneWorkName } from "../../model/scene-words";
 import { MoreButton } from "../more-button";
-import { VerdictPlaces } from "../verdict-places";
 
 interface VerdictGroupProps {
   title: string;
   verdicts: RuleVerdict[];
-  /** 줄마다 위반한 자리를 둔다. */
-  hasPlaces: boolean;
+  /** 머리와 줄 사이의 자리다. */
+  noteSlot?: ReactNode;
+  /** 줄마다 그 아래에 두는 것이다. */
+  detailOf?: (verdict: RuleVerdict) => ReactNode;
 }
 
 export const VerdictGroup = ({
   title,
   verdicts,
-  hasPlaces,
+  noteSlot,
+  detailOf,
 }: VerdictGroupProps) => {
   const [isAll, setIsAll] = useState(false);
   const shown = isAll ? verdicts : verdicts.slice(0, VERDICTS_PER_GROUP);
@@ -36,11 +38,12 @@ export const VerdictGroup = ({
           {formatCount(verdicts.length)}
         </span>
       </div>
+      {noteSlot}
       <ul aria-label={title} className="flex flex-col gap-1 px-4 pb-3">
         {shown.map((verdict, index) => (
           <li key={`${verdict.at} ${index}`}>
             <VerdictHead verdict={verdict} />
-            {hasPlaces && <VerdictPlaces places={verdict.places} />}
+            {detailOf?.(verdict)}
           </li>
         ))}
       </ul>
