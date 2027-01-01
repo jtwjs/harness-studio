@@ -24,7 +24,7 @@ import { createCountedBranchOf, groupWorks } from "./works.ts";
 type CallEvent = Extract<SessionEvent, { kind: "call" }>;
 type ResultEvent = Extract<SessionEvent, { kind: "result" }>;
 
-type AgentFile = {
+export type AgentFile = {
   session: string;
   /** 본 에이전트면 세션 번호다. */
   agent: string;
@@ -64,7 +64,7 @@ export const periodRangeOf = (lastDay: string, days: number): Range => {
 
 export const dayRangeOf = (day: string): Range => periodRangeOf(day, 1);
 
-const firstBy = <Item>(items: Item[], keyOf: (item: Item) => string) =>
+export const firstBy = <Item>(items: Item[], keyOf: (item: Item) => string) =>
   new Map(
     [...Map.groupBy(items, keyOf)].flatMap(([key, [first]]) =>
       first === undefined ? [] : [[key, first] as const],
@@ -131,7 +131,9 @@ export const gatherCalls = (files: AgentFile[], hookLines: HookLine[]) => {
   return { readFiles, calls, ownLines, trackOfCall };
 };
 
-const resultsByCall = (files: ReadFile[]): Map<string, ResultEvent> =>
+export const resultsByCall = (
+  files: Pick<ReadFile, "events">[],
+): Map<string, ResultEvent> =>
   firstBy(
     files.flatMap(({ events }) =>
       events.filter((event) => event.kind === "result"),

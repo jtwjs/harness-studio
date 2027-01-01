@@ -89,7 +89,7 @@ export const READER_VERSION = 4;
 const SESSION_EXTENSION = ".jsonl";
 const HELPER_FOLDER = "subagents";
 const AGENT_INFO_EXTENSION = ".meta.json";
-const SHELL_TOOL = "Bash";
+export const SHELL_TOOL = "Bash";
 
 /** 결과의 `pr.action`에서 간다. */
 const MADE_BY_PR_ACTION = new Map<string, MadeKey>([
