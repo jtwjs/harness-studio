@@ -531,57 +531,6 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
     });
   });
 
-  context("기간의 길이만 고른 경우", () => {
-    it.each([
-      ["모든 프로젝트", "", "2026-12-17"],
-      ["일찍 끝난 프로젝트", `&project=${SHOP}`, "2026-12-16"],
-      ["늦게 끝난 프로젝트", `&project=${NOTES}`, "2026-12-17"],
-    ])(
-      "마지막 행동이 있는 날로 끝나는 기간을 낸다: %s",
-      async (_, project, lastDay) => {
-        const list = await listOf(`days=7${project}`);
-
-        expect(list).toMatchObject({ days: 7, lastDay });
-        expect(list).toEqual(
-          await listOf(`days=7&lastDay=${lastDay}${project}`),
-        );
-      },
-    );
-
-    context("모르는 프로젝트인 경우", () => {
-      it("없다고 답한다", async () => {
-        expect(await ask("/api/rules?project=missing&days=7")).toEqual({
-          status: 404,
-          body: { error: "not-found" },
-        });
-      });
-    });
-
-    context("행동이 하나도 없는 경우", () => {
-      it("오늘로 끝나는 기간을 낸다", async () => {
-        rmSync(dirs.sessions, { recursive: true });
-        mkdirSync(dirs.sessions);
-
-        expect(await listOf("days=7")).toMatchObject({
-          days: 7,
-          lastDay: "2026-12-20",
-        });
-      });
-    });
-
-    context("세션 기록의 폴더를 읽지 못하는 경우", () => {
-      it("오늘로 끝나는 기간의 훅의 줄을 낸다", async () => {
-        rmSync(dirs.sessions, { recursive: true });
-        const list = await listOf("days=7");
-
-        expect(list.lastDay).toBe("2026-12-20");
-        expect(rowIn(list, "name-guard")).toMatchObject({
-          blocked: { value: 4 },
-        });
-      });
-    });
-  });
-
   context("기간을 고르지 않은 경우", () => {
     it("읽은 기록 전체를 센다", async () => {
       const list = await listOf(`project=${SHOP}`);

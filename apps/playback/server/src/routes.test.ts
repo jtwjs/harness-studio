@@ -675,20 +675,8 @@ describe("경로 가르기", () => {
       error: "bad-request",
     },
     {
-      when: "기간의 마지막 날이 없는 훅의 상세",
-      path: "/api/rules/hook/repeat-guard?days=7",
-      status: 400,
-      error: "bad-request",
-    },
-    {
-      when: "기간의 마지막 날이 없는 까닭",
-      path: "/api/rules/rule/sample-mixed/reasons?days=7",
-      status: 400,
-      error: "bad-request",
-    },
-    {
-      when: "마지막 날이 없고 모르는 길이의 기간",
-      path: "/api/rules?days=8",
+      when: "기간의 마지막 날이 없는 목록",
+      path: "/api/rules?days=7",
       status: 400,
       error: "bad-request",
     },

@@ -1857,28 +1857,25 @@ describe("프로젝트마다의 기간 기록", () => {
     const index = await openSessionIndex({ ...deps, repoRoots: [] });
 
     const logs = await readLogs(deps.config);
-    const days = createDayReader({ ...deps, index });
-    const projects = await days.findProjects(logs);
-    if (projects === null) return null;
-    const found = await days.readRangesWith(logs, {
-      projects,
-      project,
-      range: dayRangeOf(DAY),
-      blocks: gatherBlocks({
-        denies: logs.ruleLog.denies,
-        hookLines: logs.hookLog.lines,
-        results: [],
-      }),
-      matched: new Set(),
-    });
+    const found = await createDayReader({ ...deps, index }).readRangesWith(
+      logs,
+      {
+        project,
+        range: dayRangeOf(DAY),
+        blocks: gatherBlocks({
+          denies: logs.ruleLog.denies,
+          hookLines: logs.hookLog.lines,
+          results: [],
+        }),
+        matched: new Set(),
+      },
+    );
 
     return typeof found === "string" ? found : found.ranges;
   };
   const driftsOf = async (project: string | null) => {
     const ranges = await readRanges(project);
-    if (ranges === null || typeof ranges === "string") {
-      throw new Error(ranges ?? "프로젝트를 찾지 못했다");
-    }
+    if (typeof ranges === "string") throw new Error(ranges);
 
     return ranges.map((range) => ({
       project: range.project,
@@ -1913,15 +1910,12 @@ describe("프로젝트마다의 기간 기록", () => {
     });
   });
 
-  context("기록에 없는 프로젝트인 경우", () => {
-    it("찾지 못했다고 낸다", async () => {
+  context("프로젝트를 모르거나 세션 기록 폴더를 읽지 못하는 경우", () => {
+    it("까닭을 낸다", async () => {
       expect(await readRanges("no-such-project")).toBe("not-found");
-    });
-  });
-
-  context("세션 기록 폴더를 읽지 못하는 경우", () => {
-    it("프로젝트를 찾을 수 없다고 낸다", async () => {
-      expect(await readRanges(null, { sessionLogDir: null })).toBeNull();
+      expect(await readRanges(null, { sessionLogDir: null })).toBe(
+        "unreadable",
+      );
     });
   });
 });
