@@ -24,6 +24,10 @@ const row = (over: Partial<RuleRow>): RuleRow => ({
   guessed: 0,
   byProject: [],
   blockedEver: null,
+  violatedAt: [],
+  judgedAt: [],
+  judgedEver: null,
+  files: [],
   test: { blocked: 0, judged: 0 },
   ...over,
 });
