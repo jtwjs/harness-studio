@@ -1,0 +1,20 @@
+{
+  "project": "harness-studio",
+  "phase": "rules-reasons",
+  "docs": "docs/plans/playback-first-2026-12-29",
+  "after": ["rules-branch"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "read-reasons",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 2,
+      "name": "show-reasons",
+      "status": "pending",
+      "tdd": true
+    }
+  ]
+}

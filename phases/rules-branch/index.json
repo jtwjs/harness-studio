@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "drifted-branches",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 7f28c5a"
+      "summary": "테스트 6c0fef7. 규칙의 첫 수를 브랜치로 센다. 실제 기록의 규칙 149개에서 따로 센 비율과 같다"
     },
     {
       "step": 2,
