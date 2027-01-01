@@ -283,3 +283,40 @@ describe("바닥의 게이트 표시", () => {
     });
   });
 });
+
+describe("고른 행동이 부른 게이트", () => {
+  const TITLE = "부른 게이트 (추정)";
+  const openDetail = async (call: string) => {
+    await openAt(`${SHOP}?work=work-list&${centeredAt(call)}&action=${call}`);
+
+    return findDetail();
+  };
+
+  context("통과와 막힘이 바짝 붙어 돈 경우", () => {
+    it("바닥에 안 그린 통과까지 때의 차례로 이름 · 결과 · 까닭을 적는다", async () => {
+      const pass = check("list-07", { afterMs: 1000, name: "tests-unchanged" });
+      const blocked = check("list-07", {
+        afterMs: 2000,
+        outcome: "blocked",
+        reason: "failed",
+      });
+      serveChecks([pass, blocked, check("list-06")]);
+      const list = within(await openDetail("list-07")).getByRole("list", {
+        name: TITLE,
+      });
+
+      expect(within(list).getAllByRole("listitem").map(plainText)).toEqual([
+        `${formatClockSeconds(Date.parse(pass.at))}테스트보존통과`,
+        `${formatClockSeconds(Date.parse(blocked.at))}테스트실행막힘테스트가실패했다`,
+      ]);
+    });
+  });
+
+  context("부른 게이트가 없는 경우", () => {
+    it("칸을 두지 않는다", async () => {
+      serveChecks([check("list-06")]);
+
+      expect(within(await openDetail("list-07")).queryByText(TITLE)).toBeNull();
+    });
+  });
+});
