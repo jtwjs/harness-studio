@@ -2,9 +2,7 @@
   "project": "harness-studio",
   "phase": "rules-fe",
   "docs": "docs/plans/playback-first-2026-12-29",
-  "after": [
-    "rules-spec"
-  ],
+  "after": ["rules-spec"],
   "steps": [
     {
       "step": 1,
