@@ -1,0 +1,46 @@
+import type { Check } from "@/shared/api";
+
+import {
+  CHECK_NAME_WORDS,
+  CHECK_OUTCOME_WORDS,
+  CHECK_REASON_WORDS,
+  NO_REASON_WORD,
+  NOT_CHECKED_WORD,
+  SHARED_REASON_WORDS,
+} from "../config/check-words";
+
+const SEPARATOR = " · ";
+
+const reasonWord = (name: string, reason: string) =>
+  CHECK_REASON_WORDS.get(name)?.get(reason) ??
+  SHARED_REASON_WORDS.get(reason) ??
+  reason;
+
+/** 까닭 여럿을 `+`로 이어 적는 게이트는 `gate`뿐이다. */
+const splitReasons = ({ name, reason }: Check) => {
+  if (reason === null) return [];
+
+  return name === "gate" ? reason.split("+") : [reason];
+};
+
+export const checkTitle = ({ name, outcome }: Check): string =>
+  `${CHECK_NAME_WORDS.get(name) ?? name} ${CHECK_OUTCOME_WORDS[outcome]}`;
+
+/** 까닭 줄을 두지 않으면 `null`이다. */
+export const checkReason = (check: Check): string | null => {
+  const words = splitReasons(check).map((reason) =>
+    reasonWord(check.name, reason),
+  );
+
+  if (check.outcome === "error") {
+    return [NOT_CHECKED_WORD, ...words].join(SEPARATOR);
+  }
+  if (words.length > 0) return words.join(SEPARATOR);
+
+  return check.outcome === "blocked" ? NO_REASON_WORD : null;
+};
+
+export const checkGroupTitle = (checks: Check[]): string =>
+  [...Map.groupBy(checks, checkTitle)]
+    .map(([title, { length }]) => (length > 1 ? `${title} ${length}번` : title))
+    .join(SEPARATOR);
