@@ -26,6 +26,9 @@ interface HookDetailProps {
   listed: RuleRow;
   period: Parameters<typeof ruleQueries.detail>[2];
   projects: Project[];
+  /** 펼친 장면이다. */
+  openedScene: string | undefined;
+  onSceneToggle: (scene: string) => void;
   onClose: () => void;
 }
 
@@ -33,6 +36,8 @@ export const HookDetail = ({
   listed,
   period,
   projects,
+  openedScene,
+  onSceneToggle,
   onClose,
 }: HookDetailProps) => {
   const query = ruleQueries.detail(listed.kind, listed.id, period);
@@ -62,7 +67,7 @@ export const HookDetail = ({
           <X />
         </IconButton>
       </div>
-      <div className="steady-scrollbar min-h-0 flex-1 overflow-y-auto">
+      <div className="relative steady-scrollbar min-h-0 flex-1 overflow-y-auto">
         <HookCounts row={data?.row ?? listed} isNamed={isNamed} />
         <AsyncBoundary
           pendingFallback={<BodySkeleton />}
@@ -80,6 +85,8 @@ export const HookDetail = ({
             query={query}
             projects={projects}
             hasProjects={period.project === null}
+            openedScene={openedScene}
+            onSceneToggle={onSceneToggle}
           />
         </AsyncBoundary>
       </div>

@@ -71,6 +71,12 @@ export const OpenedDevices = ({
     else replaceView(picked);
   };
 
+  const toggleScene = (scene: string) =>
+    replaceView({
+      ...search,
+      scene: scene === search.scene ? undefined : scene,
+    });
+
   const closeDetail = () =>
     replaceView({ ...search, hook: undefined, scene: undefined });
 
@@ -101,6 +107,8 @@ export const OpenedDevices = ({
                   listed={selected}
                   period={{ days, lastDay: day, project }}
                   projects={projects}
+                  openedScene={search.scene}
+                  onSceneToggle={toggleScene}
                   onClose={closeDetail}
                 />
               ),

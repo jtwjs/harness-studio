@@ -12,6 +12,7 @@ import {
   isOverBlocked,
 } from "../../model/detail-counts";
 import { projectNameIn } from "../../model/hook-groups";
+import { BlockedScenes } from "../blocked-scenes";
 import { DetailSection } from "../detail-section";
 import { RatioValue } from "../ratio-value";
 
@@ -25,15 +26,19 @@ interface HookDetailBodyProps {
   projects: Project[];
   /** 프로젝트마다의 줄을 둔다. */
   hasProjects: boolean;
+  openedScene: string | undefined;
+  onSceneToggle: (scene: string) => void;
 }
 
 export const HookDetailBody = ({
   query,
   projects,
   hasProjects,
+  openedScene,
+  onSceneToggle,
 }: HookDetailBodyProps) => {
-  const { data } = useSuspenseQuery(query);
-  const { row, byProject, patterns, nextCounts } = data;
+  const { data, dataUpdatedAt } = useSuspenseQuery(query);
+  const { row, byProject, patterns, nextCounts, scenes } = data;
   const blocks = blockedCount(row);
   const shownProjects = hasProjects && byProject ? byProject : [];
 
@@ -105,6 +110,14 @@ export const HookDetailBody = ({
             ))}
           </ul>
         </DetailSection>
+      )}
+      {scenes.length > 0 && (
+        <BlockedScenes
+          scenes={scenes}
+          detail={{ queryKey: query.queryKey, updatedAt: dataUpdatedAt }}
+          openedScene={openedScene}
+          onSceneToggle={onSceneToggle}
+        />
       )}
     </>
   );

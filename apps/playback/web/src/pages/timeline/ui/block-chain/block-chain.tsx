@@ -4,11 +4,15 @@ import { type ReactNode, useState } from "react";
 
 import { formatClockSeconds } from "@/entities/day";
 import {
+  type ActionSource,
   AGAIN_WORD,
   BLOCKED_WORD,
   hookWord,
   NEXT_WORDS,
+  type Piece,
   ruleQueries,
+  SourceBoundary,
+  withoutHookHead,
 } from "@/entities/rule";
 import type { DayAction, DayResponse } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
@@ -25,15 +29,9 @@ import {
   isSameHookAgain,
   placeInWork,
 } from "../../model/block-chain";
-import {
-  type ActionSource,
-  type Piece,
-  sourceLine,
-  withoutHookHead,
-} from "../../model/source-words";
+import { sourceFailure, sourceLine } from "../../model/source-words";
 import { FoldableText } from "../foldable-text";
 import { SourceAction } from "../source-action";
-import { SourceBoundary } from "../source-boundary";
 
 const STEP_WORDS = {
   blocked: BLOCKED_WORD,
@@ -206,7 +204,10 @@ const StepBody = ({
   const { action } = step;
   if (isBlockedStep(step)) {
     return (
-      <SourceBoundary onRetry={action === readByEnd ? onEndRetry : undefined}>
+      <SourceBoundary
+        noteOf={sourceFailure}
+        onRetry={action === readByEnd ? onEndRetry : undefined}
+      >
         <BlockedBody action={action} isOpened={action === opened} />
       </SourceBoundary>
     );

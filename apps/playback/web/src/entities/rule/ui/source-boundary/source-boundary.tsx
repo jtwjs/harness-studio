@@ -4,23 +4,22 @@ import { useRetryPlace } from "@/shared/model/retry-focus";
 import { AsyncBoundary } from "@/shared/ui/async-boundary";
 import { RetryNote } from "@/shared/ui/retry-note";
 import { Skeleton } from "@/shared/ui/skeleton";
-import { failureReason } from "@/widgets/app-shell";
 
 interface SourceBoundaryProps {
+  noteOf: (error: Error) => { title: string; reason?: string };
   children: ReactNode;
   onRetry?: () => void;
 }
 
-export const SourceBoundary = ({ children, onRetry }: SourceBoundaryProps) => (
+export const SourceBoundary = ({
+  noteOf,
+  children,
+  onRetry,
+}: SourceBoundaryProps) => (
   <AsyncBoundary
     pendingFallback={<Skeleton width={200} />}
     rejectedFallback={({ error, reset, isRetrying }) => (
-      <RetryNote
-        title="원문을 받지 못했다"
-        reason={failureReason(error)}
-        isRetrying={isRetrying}
-        onRetry={reset}
-      />
+      <RetryNote {...noteOf(error)} isRetrying={isRetrying} onRetry={reset} />
     )}
     onRetry={onRetry}
   >

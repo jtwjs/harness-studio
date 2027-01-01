@@ -1,101 +1,121 @@
-import { Play } from "lucide-react";
-import type { ReactNode } from "react";
+import { ChevronRight } from "lucide-react";
+import type { ReactNode, Ref } from "react";
 
+import type { Scene } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
-import { NoValue } from "@/shared/ui/no-value";
-import { type StatusKind, StatusMark } from "@/shared/ui/status-mark";
 
-type SceneBlock = {
-  time: string;
-  pattern: string;
-  tool: string;
-  order: string;
-};
-
-type SceneAfter = {
-  /** 직후 결과의 기록이 없으면 `kind`가 `null`이다. */
-  kind: StatusKind | null;
-  word: string;
-  /** 바로 다음에도 막힌 장면에만 있다. */
-  next?: { pattern: string; isMissing: boolean };
-};
+import { AFTER_WORDS, NEXT_WORDS } from "../../config/status-words";
 
 interface SceneItemProps {
-  block: SceneBlock;
-  after: SceneAfter;
+  scene: Pick<
+    Scene,
+    "targetName" | "pattern" | "next" | "nextPattern" | "after"
+  >;
+  time: string;
+  workName: string;
+  track: string | null;
+  toolWord: string;
+  /** 작업 이름의 자리다. 링크를 둘 수 있게 펼치는 단추의 밖에 있다. */
+  workSlot: ReactNode;
   isOpen: boolean;
+  ref?: Ref<HTMLElement>;
   children: ReactNode;
   onToggle: () => void;
 }
 
 export const SceneItem = ({
-  block,
-  after,
+  scene: { targetName, pattern, next, nextPattern, after },
+  time,
+  workName,
+  track,
+  toolWord,
+  workSlot,
   isOpen,
+  ref,
   children,
   onToggle,
 }: SceneItemProps) => (
-  <div
+  <article
+    ref={ref}
+    aria-label={`${time} ${workName}`}
     className={cn(
-      "relative border-b border-line text-label last:border-b-0",
+      "relative text-label",
       isOpen &&
-        "before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-accent",
+        "before:absolute before:inset-y-0 before:left-0 before:z-1 before:w-0.5 before:bg-accent-ink",
     )}
   >
-    <button
-      type="button"
-      aria-expanded={isOpen}
-      onClick={onToggle}
-      className="group/scene flex w-full cursor-pointer flex-col gap-1 px-3 py-2 text-left focus-inset transition-colors hover:bg-surface-raised"
-    >
-      <span className="flex w-full items-center gap-3">
-        <Play
+    <div className="relative px-4 py-2 hover:bg-surface-raised">
+      <div className="flex h-6 items-center gap-2 pr-6">
+        <span className="shrink-0 font-mono text-value-small text-ink">
+          {time}
+        </span>
+        <span title={workName} className="min-w-0 truncate text-ink">
+          {workSlot}
+        </span>
+        {track !== null && (
+          <span
+            title={track}
+            className="min-w-0 shrink-2 truncate font-mono text-value-small text-ink-mute"
+          >
+            {track}
+          </span>
+        )}
+      </div>
+      <button
+        type="button"
+        aria-expanded={isOpen}
+        onClick={onToggle}
+        className="group/scene flex w-full cursor-pointer flex-col text-left outline-none after:absolute after:inset-0 focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-accent-ink"
+      >
+        <ChevronRight
           aria-hidden
-          className="size-2.5 shrink-0 fill-ink-mute stroke-none transition-transform duration-panel group-aria-expanded/scene:rotate-90"
+          className="absolute top-3 right-4 size-4 stroke-[1.5] text-ink-body transition-transform duration-panel group-aria-expanded/scene:rotate-90"
         />
-        <span className="min-w-15 shrink-0 font-mono text-value-small text-ink-mute">
-          {block.time}
+        <span className="flex h-5 w-full items-center gap-2 text-ink">
+          <span className="shrink-0">{toolWord}</span>
+          {targetName !== null && (
+            <span
+              title={targetName}
+              className="min-w-0 truncate font-mono text-value-small"
+            >
+              {targetName}
+            </span>
+          )}
+          <Pattern pattern={pattern} />
         </span>
-        <span
-          title={block.pattern}
-          className="min-w-0 truncate font-mono text-value text-ink"
-        >
-          {block.pattern}
+        <span className="flex h-5 w-full items-center gap-2">
+          <span className="shrink-0 text-ink-mute">다음 차례</span>
+          <span
+            className={cn(
+              "shrink-0 text-ink",
+              next === "blocked-again" && "font-semibold",
+            )}
+          >
+            {NEXT_WORDS[next].word}
+          </span>
+          {nextPattern !== null && <Pattern pattern={nextPattern} />}
+          {after === "still-blocked" && (
+            <span className="shrink-0 font-semibold text-ink">
+              {`· ${AFTER_WORDS[after]}`}
+            </span>
+          )}
         </span>
-        <span
-          title={block.tool}
-          className="min-w-0 truncate text-label text-ink-mute"
-        >
-          {block.tool}
-        </span>
-        <span className="ml-auto shrink-0 text-label">{block.order}</span>
-      </span>
-      <span className="flex w-full items-center gap-2 pl-23.5">
-        <span className="shrink-0 text-label text-ink-mute">직후</span>
-        <SceneResult {...after} />
-      </span>
-    </button>
+      </button>
+    </div>
     {isOpen && (
-      <div className="flex flex-col gap-1 pr-3 pb-3 pl-8.5">{children}</div>
+      <div className="flex flex-col gap-3 px-4 pt-1 pb-3">{children}</div>
     )}
-  </div>
+  </article>
 );
 
-const SceneResult = ({ kind, word, next }: SceneAfter) => (
-  <>
-    {kind === null ? (
-      <NoValue>{word}</NoValue>
-    ) : (
-      <StatusMark kind={kind}>{word}</StatusMark>
-    )}
-    {next?.isMissing && <NoValue>{next.pattern}</NoValue>}
-    {next && !next.isMissing && (
-      <span
-        title={next.pattern}
-        className="min-w-0 truncate font-mono text-value text-ink"
-      >
-        {next.pattern}
-      </span>
-    )}
-  </>
-);
+const Pattern = ({ pattern }: { pattern: string }) =>
+  pattern === "" ? (
+    <span className="shrink-0 text-ink-mute">상세 없음</span>
+  ) : (
+    <span
+      title={pattern}
+      className="min-w-0 truncate font-mono text-value-small text-ink"
+    >
+      {pattern}
+    </span>
+  );
