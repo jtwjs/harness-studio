@@ -8,7 +8,8 @@
       "step": 1,
       "name": "word-and-count-checks",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 7bb1ec5"
     },
     {
       "step": 2,
