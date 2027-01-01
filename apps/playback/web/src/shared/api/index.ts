@@ -1,5 +1,6 @@
 export type {
   ActionSourceResponse,
+  ActionWords,
   ActivityResponse,
   AfterKey,
   BlockRun,

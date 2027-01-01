@@ -1,4 +1,4 @@
-import { actionSourceOf, pieceOf } from "./action-source.ts";
+import { actionSourceOf, actionWordsOf, pieceOf } from "./action-source.ts";
 import type { ApiErrorKey, SceneSourceResponse } from "./contract.ts";
 import type { Logs } from "./logs.ts";
 import { type BlockedResult, gatherBlocks } from "./model/blocks.ts";
@@ -37,7 +37,7 @@ export const readSceneSource = async (
   );
   if (texts === null) return "unreadable";
 
-  const { session, actions, said } = texts;
+  const { session, actions, speech, said } = texts;
   const after = afterBlock({ call, blocks, session, now: now() });
   const blocked = actions.get(call);
   if (after === null || blocked === undefined) return "unreadable";
@@ -52,5 +52,6 @@ export const readSceneSource = async (
     said: said === null ? { none: "no-record" } : pieceOf(said),
     next: "none" in nextAction ? nextAction : actionSourceOf(nextAction),
     results,
+    ...actionWordsOf(blocked, speech),
   };
 };

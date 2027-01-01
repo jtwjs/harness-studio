@@ -216,6 +216,17 @@ export type ActionSource = { tool: string } & (
   /** `input`은 도구에 준 값의 JSON이다. */
   | { kind: "input"; path: string | null; input: Piece }
 );
+/** 행동을 부르며 적은 글이다. 막힌 장면이면 막힌 행동의 것이다. */
+export type ActionWords = {
+  /** 도구에 준 설명이다. 「왜」가 아니라 「무엇을 하나」다. 제목으로 모두 보여 자르지 않는다. 없거나 빈 글이면 `null`이다. */
+  description: string | null;
+  /** 같은 응답에서 이 행동 바로 앞에 한 말이다. 없으면 `null`이다. */
+  speech: {
+    text: Piece;
+    /** 이 말과 다음 말 사이에 같은 응답에서 부른 행동의 수다. 이 행동도 센다. */
+    calls: number;
+  } | null;
+};
 export type NoNextKey = Extract<
   NextKey,
   "none" | "user-interrupted" | "running"
@@ -228,7 +239,7 @@ export type SceneSourceResponse = {
   next: ActionSource | { none: NoNextKey };
   /** 이 호출을 막은 거절마다 하나다. 기록의 차례다. */
   results: ({ ruleValue: string } & Pick<Scene, "next" | "nextPattern">)[];
-};
+} & ActionWords;
 
 export type FolderKey = "rule-log" | "hook-log" | "session-log" | "data";
 export type FolderState =
@@ -408,5 +419,8 @@ export type WorkStagesResponse = {
   starts: { stage: StageKey; at: string; todo: string; why: string }[];
   measured: Measured;
 };
-export type ActionSourceResponse = { call: string; action: ActionSource };
+export type ActionSourceResponse = {
+  call: string;
+  action: ActionSource;
+} & ActionWords;
 export type ChangeEvent = { projects: string[] };

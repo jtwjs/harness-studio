@@ -1,6 +1,7 @@
 import type {
   ActionSource,
   ActionSourceResponse,
+  ActionWords,
   ApiErrorKey,
   Piece,
 } from "./contract.ts";
@@ -10,7 +11,7 @@ import {
   numberOf,
   textOf,
 } from "./sources/log-lines.ts";
-import { type Action, readAction } from "./sources/session-log.ts";
+import { type Action, readAction, type Speech } from "./sources/session-log.ts";
 
 const PIECE_LENGTH = 8000;
 const PATH_KEYS = new Set(["file_path", "offset", "limit", "pages"]);
@@ -71,14 +72,31 @@ export const actionSourceOf = ({ tool, input }: Action): ActionSource => {
   };
 };
 
+export const actionWordsOf = (
+  { input }: Action,
+  speech: Speech | null,
+): ActionWords => {
+  const description = textOf(fieldsOf(input).description)?.trim() ?? "";
+
+  return {
+    description: description === "" ? null : description,
+    speech: speech && { text: pieceOf(speech.text), calls: speech.calls },
+  };
+};
+
 /** 글이 들어 있으니 부르는 쪽은 값을 담아 두지 않는다. */
 export const readActionSource = async (
   file: string,
   call: string,
 ): Promise<ActionSourceResponse | Extract<ApiErrorKey, "unreadable">> => {
-  const action = await readAction(file, call);
+  const found = await readAction(file, call);
+  if (found === null) return "unreadable";
 
-  return action === null
-    ? "unreadable"
-    : { call, action: actionSourceOf(action) };
+  const { action, speech } = found;
+
+  return {
+    call,
+    action: actionSourceOf(action),
+    ...actionWordsOf(action, speech),
+  };
 };
