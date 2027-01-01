@@ -40,57 +40,51 @@ export const ActionDetail = ({
 
   return (
     <div className="flex shrink-0 flex-col gap-4 p-4">
-      <div className="sticky top-3 z-1 -mt-1 -mb-4 flex h-0 justify-end">
+      <div className="sticky top-0 z-1 -mx-4 -mt-4 flex items-start gap-2 bg-surface px-4 pt-4 pb-2">
+        <span
+          className={cn(
+            "flex size-5.5 shrink-0 items-center justify-center rounded-sm",
+            tone.run,
+            tone.onRun,
+          )}
+        >
+          <Icon aria-hidden className="size-3.5 stroke-[1.75]" />
+        </span>
+        {title === null ? (
+          <span className="flex h-lh items-center text-title">
+            <Skeleton width={180} />
+          </span>
+        ) : (
+          <h2 className="min-w-0 text-title wrap-anywhere text-ink">{title}</h2>
+        )}
         <IconButton
           label="닫기"
           onClick={onClose}
-          className="border-transparent bg-surface"
+          className="-my-1 ml-auto border-transparent"
         >
           <X />
         </IconButton>
       </div>
-      <div className="flex flex-col gap-2">
-        <div className="flex items-start gap-2 pr-9">
-          <span
-            className={cn(
-              "flex size-5.5 shrink-0 items-center justify-center rounded-sm",
-              tone.run,
-              tone.onRun,
-            )}
-          >
-            <Icon aria-hidden className="size-3.5 stroke-[1.75]" />
-          </span>
-          {title === null ? (
-            <span className="flex h-lh items-center text-title">
-              <Skeleton width={180} />
-            </span>
-          ) : (
-            <h2 className="min-w-0 text-title wrap-anywhere text-ink">
-              {title}
-            </h2>
+      <p className="-mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-label">
+        <span>{kind}</span>
+        <span className="font-mono text-value-small font-semibold text-ink">
+          {clock}
+        </span>
+        <span className="flex gap-1">
+          {run.name}
+          <span className="font-semibold text-ink">{run.value}</span>
+          {run.note && <span>{run.note}</span>}
+        </span>
+        <span className="flex items-center gap-1 font-semibold text-ink">
+          {isStageKnown && (
+            <span
+              aria-hidden
+              className={cn("size-2.5 rounded-xs border", tone.dot)}
+            />
           )}
-        </div>
-        <p className="flex flex-wrap items-center gap-x-4 gap-y-1 text-label">
-          <span>{kind}</span>
-          <span className="font-mono text-value-small font-semibold text-ink">
-            {clock}
-          </span>
-          <span className="flex gap-1">
-            {run.name}
-            <span className="font-semibold text-ink">{run.value}</span>
-            {run.note && <span>{run.note}</span>}
-          </span>
-          <span className="flex items-center gap-1 font-semibold text-ink">
-            {isStageKnown && (
-              <span
-                aria-hidden
-                className={cn("size-2.5 rounded-xs border", tone.dot)}
-              />
-            )}
-            {stage}
-          </span>
-        </p>
-      </div>
+          {stage}
+        </span>
+      </p>
       <ActionReason project={day.project} action={action} text={text} />
       {action.blocks.length > 0 && (
         <BlockChain day={day} blockedAction={action} onSelect={onSelect} />
