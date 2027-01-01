@@ -7,9 +7,9 @@ import {
   STOP_GATHER_X,
   STOP_STEP_Y,
 } from "../config/mark-sizes";
+import { type Area, isOver } from "./area";
 import { gatherMarks } from "./block-marks";
 
-export type Area = { x: number; endX: number; y: number; endY: number };
 type Point = { x: number; y: number };
 type Spot = {
   /** 같은 것끼리만 묶는다. */
@@ -20,12 +20,6 @@ type Spot = {
 };
 /** `x` · `y`는 표시의 가운데다. */
 export type SettledGroup<Mark> = Point & { marks: Mark[] };
-
-const isOver = (one: Area, other: Area) =>
-  one.x < other.endX &&
-  other.x < one.endX &&
-  one.y < other.endY &&
-  other.y < one.endY;
 
 const isFree = (area: Area, taken: Area[]) =>
   !taken.some((other) => isOver(area, other));

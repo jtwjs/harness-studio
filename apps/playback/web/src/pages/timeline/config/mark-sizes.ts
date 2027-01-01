@@ -1,5 +1,8 @@
 export const MARK_PAIR_GAP_X = 22;
 
+/** 행동의 네모 위 끝에서 표시의 가운데까지다. */
+export const MARK_ABOVE_Y = 7;
+
 /** 표시의 가운데에서 옆의 글까지다. */
 export const SIDE_TEXT_X = 13;
 

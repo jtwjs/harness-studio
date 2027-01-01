@@ -23,8 +23,11 @@ const splitReasons = ({ name, reason }: Check) => {
   return name === "gate" ? reason.split("+") : [reason];
 };
 
-export const checkTitle = ({ name, outcome }: Check): string =>
-  `${CHECK_NAME_WORDS.get(name) ?? name} ${CHECK_OUTCOME_WORDS[outcome]}`;
+export const checkName = ({ name }: Check): string =>
+  CHECK_NAME_WORDS.get(name) ?? name;
+
+export const checkTitle = (check: Check): string =>
+  `${checkName(check)} ${CHECK_OUTCOME_WORDS[check.outcome]}`;
 
 /** 까닭 줄을 두지 않으면 `null`이다. */
 export const checkReason = (check: Check): string | null => {
