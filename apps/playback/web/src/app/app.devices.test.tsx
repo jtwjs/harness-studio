@@ -284,21 +284,198 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
     );
   });
 
-  context("규칙과 게이트를 아직 보일 수 없는 경우", () => {
-    it("「훅 막음」만 모든 훅 줄의 수와 보이고, 나머지 둘은 고를 수 없다고 적는다", async () => {
+  describe("종류 고르기", () => {
+    const findKind = (name: RegExp) =>
+      screen.findByRole<HTMLInputElement>("radio", { name });
+    const HOOK_KIND = /훅 막음/;
+    const RULE_KIND = /규칙 위반/;
+    const pickRules = async () => userEvent.click(await findKind(RULE_KIND));
+    const serve = (over: Partial<RulesResponse>) =>
+      server.use(ruleHandlers.list({ ...RULES, ...over }));
+    const rule = (id: string, violated: number): Row => ({
+      ...RULE_ROW,
+      id,
+      judgments: { violated, kept: 5, notApplicable: 0, unknown: 0 },
+    });
+
+    it("처음에는 훅이 골라져 있고, 게이트는 고를 수 없다고 적는다", async () => {
       await openAt(HARNESS);
       const devices = await findDevices();
 
+      expect((await findKind(HOOK_KIND)).checked).toBe(true);
+      expect((await findKind(RULE_KIND)).checked).toBe(false);
+      expect(
+        screen.queryByRole("radiogroup", { name: "종류" }) ??
+          screen.queryByRole("group", { name: "종류" }),
+      ).not.toBeNull();
       expect(plainText(devices)).toContain("훅막음5");
       expect(
-        within(devices).getByText(
-          "게이트 막음과 규칙 위반은 아직 이 화면에서 볼 수 없다",
-        ),
+        within(devices).getByText("게이트 막음은 아직 이 화면에서 볼 수 없다"),
       ).toBeDefined();
-      for (const name of [/게이트 막음/, /규칙 위반/]) {
-        expect(screen.queryByRole("radio", { name })).toBeNull();
-        expect(screen.queryByRole("button", { name })).toBeNull();
-      }
+      expect(screen.queryByRole("radio", { name: /게이트 막음/ })).toBeNull();
+      expect(screen.queryByText(/규칙 위반은 아직/)).toBeNull();
+    });
+
+    context("「규칙 위반」을 고른 경우", () => {
+      it("지금 주소를 갈아 종류를 담고, 그 주소를 다시 열어도 그 종류다", async () => {
+        await openAt(`${HARNESS}?days=30&day=${DAY_BEFORE}`);
+        await findDevices();
+        const opened = window.history.length;
+        await pickRules();
+        await waitFor(() => {
+          expect(searchValue("kind")).toBe("rule");
+        });
+        expect(window.history.length).toBe(opened);
+        expect(searchValue("days")).toBe("30");
+        expect(searchValue("day")).toBe(DAY_BEFORE);
+
+        const address = `${window.location.pathname}${window.location.search}`;
+        cleanup();
+        await openAt(address);
+        await findDevices();
+        expect((await findKind(RULE_KIND)).checked).toBe(true);
+      });
+    });
+
+    context("화살표로 옮긴 경우", () => {
+      it("그 종류가 골라진다", async () => {
+        await openAt(HARNESS);
+        await findDevices();
+        const hooks = await findKind(HOOK_KIND);
+        act(() => hooks.focus());
+        await userEvent.keyboard("{ArrowDown}");
+
+        await waitFor(() => {
+          expect(searchValue("kind")).toBe("rule");
+        });
+        expect((await findKind(RULE_KIND)).checked).toBe(true);
+      });
+    });
+
+    context("훅의 상세를 열고 차례를 바꾼 채 종류를 바꾼 경우", () => {
+      it("상세가 닫히고 그 종류의 것만 주소에서 빠진다", async () => {
+        await openAt(
+          `${DEVICES}?days=30&hook=sample-hook&scene=sample-call&sort=blocked&dir=asc`,
+        );
+        expect(
+          await screen.findByRole("complementary", { name: "상세" }),
+        ).toBeDefined();
+        await pickRules();
+
+        await waitFor(() => {
+          expect(
+            screen.queryByRole("complementary", { name: "상세" }),
+          ).toBeNull();
+        });
+        expect(
+          ["hook", "scene", "rule", "sort", "dir"].map(searchValue),
+        ).toEqual([null, null, null, null, null]);
+        expect(searchValue("days")).toBe("30");
+        expect(searchValue("kind")).toBe("rule");
+      });
+    });
+
+    context("규칙에서 훅으로 돌아온 경우", () => {
+      it("종류가 주소에서 빠지고 훅의 표가 보인다", async () => {
+        await openAt(`${HARNESS}?kind=rule`);
+        await findDevices();
+        expect(screen.queryByRole("table", { name: "훅" })).toBeNull();
+        await userEvent.click(await findKind(HOOK_KIND));
+
+        expect(await screen.findByRole("table", { name: "훅" })).toBeDefined();
+        expect(searchValue("kind")).toBeNull();
+      });
+    });
+
+    context("고른 종류와 맞지 않는 값이 주소에 적힌 경우", () => {
+      it("규칙을 골랐으면 훅의 상세를 열지 않고, 못 찾았다고 알리지도 않는다", async () => {
+        await openAt(`${HARNESS}?kind=rule&hook=no-such-hook&scene=gone`);
+        await findDevices();
+
+        expect(
+          screen.queryByRole("complementary", { name: "상세" }),
+        ).toBeNull();
+        expect(screen.queryByText(/기록에서 찾지 못했다/)).toBeNull();
+      });
+
+      it("모르는 종류면 훅이 골라져 있다", async () => {
+        await openAt(`${HARNESS}?kind=gate`);
+        await findDevices();
+
+        expect((await findKind(HOOK_KIND)).checked).toBe(true);
+      });
+    });
+
+    context("규칙의 줄이 여럿인 경우", () => {
+      it("줄마다의 위반을 더한 수를 보인다", async () => {
+        serve({
+          recordedFrom: {
+            blocks: RULES.recordedFrom.blocks,
+            violations: "2026-11-05T00:00:00.000Z",
+          },
+          rows: [HOOK_ROW, rule("rule-a", 1_200), rule("rule-b", 7), RULE_ROW],
+        });
+        await openAt(HARNESS);
+
+        expect(plainText(await findDevices())).toContain("규칙위반1,207");
+      });
+    });
+
+    context("판정 기록이 없거나 기간 뒤에 시작한 경우", () => {
+      it.each([null, "2026-12-05T03:00:00.000Z"])(
+        "0이 아니라 「기록 없음」이라고 적는다: %s",
+        async (violations) => {
+          serve({
+            recordedFrom: { blocks: RULES.recordedFrom.blocks, violations },
+            rows: [
+              HOOK_ROW,
+              {
+                ...RULE_ROW,
+                judgments: NO_JUDGMENTS,
+                group: "not-judged",
+                drifted: NO_JUDGMENTS,
+                judgedAt: [],
+              },
+            ],
+          });
+          await openAt(HARNESS);
+
+          expect(plainText(await findDevices())).toContain("규칙위반기록없음");
+        },
+      );
+    });
+
+    context("판정은 있고 위반이 없는 경우", () => {
+      it("센 0을 보인다", async () => {
+        serve({
+          recordedFrom: {
+            blocks: RULES.recordedFrom.blocks,
+            violations: "2026-11-05T00:00:00.000Z",
+          },
+          rows: [HOOK_ROW, RULE_ROW],
+        });
+        await openAt(HARNESS);
+
+        expect(plainText(await findDevices())).toContain("규칙위반0");
+      });
+    });
+
+    context("목록에 없는 훅이 있는 경우", () => {
+      it("훅을 골랐을 때만 보인다", async () => {
+        server.use(
+          ruleHandlers.status({
+            ...status,
+            offListHooks: [{ name: "gone-hook", lines: 2, inTable: false }],
+          }),
+        );
+        await openAt(HARNESS);
+        expect(await screen.findByText("목록에 넣지 않은 훅")).toBeDefined();
+        await pickRules();
+
+        await waitFor(() => {
+          expect(screen.queryByText("목록에 넣지 않은 훅")).toBeNull();
+        });
+      });
     });
   });
 
