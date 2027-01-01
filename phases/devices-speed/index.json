@@ -21,15 +21,16 @@
     {
       "step": 3,
       "name": "server-picks-last-day",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 45b3418"
+      "summary": "테스트 45b3418 · 구현 007c8b1. 기간의 길이만 받으면 프로젝트 목록과 같은 함수로 마지막 날을 고른다. 판정 둘 통과"
     },
     {
       "step": 4,
       "name": "ask-list-first",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 89092ac"
     },
     {
       "step": 5,
