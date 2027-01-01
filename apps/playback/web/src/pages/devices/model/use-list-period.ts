@@ -18,7 +18,7 @@ export const addressPeriodOf = (
   { days = DEFAULT_DAYS, day }: DevicesSearch,
 ): ListPeriod => ({ days, lastDay: day ?? null, project });
 
-/** 장치의 목록을 부를 기간이다. 서버가 고른 날이 화면이 연 날과 다르면 화면이 연 날로 부른다. */
+/** 서버가 고른 날의 목록을 그대로 쓰면 머리에 보이는 기간과 표의 기간이 어긋난다. */
 export const useListPeriod = ({
   project,
   search,

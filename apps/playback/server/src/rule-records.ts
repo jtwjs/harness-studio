@@ -95,7 +95,7 @@ type RuleSources = Omit<
 
 const UNPLACED: Placed = { projectOf: null, drifts: [] };
 
-/** 색인을 다 만들었으면 모든 세션을, 만드는 중이면 거절된 세션만 지금 파일에 맞추고, 맞춘 파일을 낸다. */
+/** 색인을 만드는 중에 모든 세션을 맞추면 답이 색인을 다 만들 때까지 기다린다. */
 const refreshBlocks = async (
   { ruleLog, sessionFiles }: Logs,
   index: SessionIndex,
