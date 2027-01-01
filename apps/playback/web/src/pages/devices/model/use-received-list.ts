@@ -1,12 +1,17 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { useLatestReadDay } from "@/entities/day";
-import { type RulePeriod, ruleQueries } from "@/entities/rule";
+import { ruleQueries } from "@/entities/rule";
+import type { PeriodDays } from "@/shared/api";
 
 import { findPickedRow, type PickedSearch } from "./picked-row";
 
 interface ReceivedListOptions {
-  period: RulePeriod;
+  /** `null`이면 모든 프로젝트다. */
+  project: string | null;
+  days: PeriodDays;
+  /** 기간의 마지막 날이다. */
+  day: string;
   /** 프로젝트의 목록을 받은 날이다. */
   listedDay: string;
   search: PickedSearch;
@@ -14,12 +19,14 @@ interface ReceivedListOptions {
 
 /** 목록은 본문이 받고, 여기서는 받은 것을 읽기만 한다. */
 export const useReceivedList = ({
-  period,
+  project,
+  days,
+  day,
   listedDay,
   search,
 }: ReceivedListOptions) => {
   const { data, isPending } = useQuery({
-    ...ruleQueries.list(period),
+    ...ruleQueries.list({ days, lastDay: day, project }),
     enabled: false,
   });
   const today = useLatestReadDay({ measured: data?.measured, listedDay });

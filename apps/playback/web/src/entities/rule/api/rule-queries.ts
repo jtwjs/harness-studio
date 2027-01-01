@@ -1,4 +1,4 @@
-import { type QueryClient, queryOptions } from "@tanstack/react-query";
+import { queryOptions } from "@tanstack/react-query";
 
 import {
   type PeriodDays,
@@ -11,22 +11,18 @@ import {
   statusSchema,
 } from "@/shared/api";
 
-export type RulePeriod = {
+type RulePeriod = {
   days: PeriodDays;
   /** 기간의 마지막 날이다. */
   lastDay: string;
   /** `null`이면 모든 프로젝트다. */
   project: string | null;
 };
-type FirstPeriod = Omit<RulePeriod, "lastDay"> & {
-  /** `null`이면 마지막 행동이 있는 날을 서버가 고른다. */
-  lastDay: string | null;
-};
 
-const periodQuery = ({ days, lastDay, project }: FirstPeriod) =>
+const periodQuery = ({ days, lastDay, project }: RulePeriod) =>
   new URLSearchParams({
     days: String(days),
-    ...(lastDay === null ? {} : { lastDay }),
+    lastDay,
     ...(project === null ? {} : { project }),
   });
 
@@ -35,46 +31,14 @@ const detailPath = (kind: RowKind, id: string) =>
     ? `/api/rules/${kind}`
     : `/api/rules/${kind}/${encodeURIComponent(id)}`;
 
-const requestList = (period: FirstPeriod) =>
-  requestJson(`/api/rules?${periodQuery(period)}`, rulesSchema);
-
-/** 본 답을 남겨 두면, 목록을 다시 받을 때 옛 답이 쓰인다. */
-const takeFirstList = async (client: QueryClient, period: RulePeriod) => {
-  const first = [null, period.lastDay]
-    .map((lastDay) => ruleQueries.firstList({ ...period, lastDay }))
-    .find(({ queryKey }) => {
-      const state = client.getQueryState(queryKey);
-
-      // 꺼진 관찰자가 남긴 빈 칸을 `query`로 읽으면 요청이 하나 더 나간다.
-      return state?.status === "success" || state?.fetchStatus === "fetching";
-    });
-  if (first === undefined) return null;
-
-  try {
-    const answer = await client.query({ ...first, staleTime: "static" });
-
-    return answer.lastDay === period.lastDay ? answer : null;
-  } finally {
-    client.removeQueries({ queryKey: first.queryKey, exact: true });
-  }
-};
-
 export const ruleQueries = {
   all: () => ["rules"] as const,
   lists: () => [...ruleQueries.all(), "list"] as const,
-  /** 프로젝트의 목록을 기다리는 동안 먼저 부르는 답이다. 쓰는 쪽은 `list`다. */
-  firstList: (period: FirstPeriod) =>
-    queryOptions({
-      queryKey: [...ruleQueries.all(), "first-list", period] as const,
-      queryFn: () => requestList(period),
-      // 쓰지 않고 떠난 답이 다음에 열 때 쓰이면 옛 표가 보인다.
-      gcTime: 0,
-    }),
   list: (period: RulePeriod) =>
     queryOptions({
       queryKey: [...ruleQueries.lists(), period] as const,
-      queryFn: async ({ client }) =>
-        (await takeFirstList(client, period)) ?? requestList(period),
+      queryFn: () =>
+        requestJson(`/api/rules?${periodQuery(period)}`, rulesSchema),
     }),
   detail: (kind: RowKind, id: string, period: RulePeriod) =>
     queryOptions({

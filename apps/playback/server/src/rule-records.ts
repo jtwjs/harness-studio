@@ -14,7 +14,6 @@ import { gatherBlocks, type HookBlockRecord } from "./model/blocks.ts";
 import { gatherHookDrift, type HookDrift } from "./model/hook-drift.ts";
 import {
   buildRowsOfBlocks,
-  dayKey,
   detailByProject,
   type ProjectOf,
   type ReadResults,
@@ -48,21 +47,13 @@ import { findSubagentFiles, sessionOfFile } from "./sources/session-log.ts";
 export type Period = { days: PeriodDays; lastDay: string };
 /** `null`이면 고르지 않은 것이다. */
 export type RuleScope = { project: string | null; period: Period | null };
-/** `lastDay`가 `null`이면 마지막 날을 서버가 고른다. */
-export type ListScope = {
-  project: string | null;
-  period: Period | { days: PeriodDays; lastDay: null } | null;
-};
 
 type Settings = {
   config: Pick<Config, "tempRoots">;
   home: string;
   now: () => Date;
   index: SessionIndex;
-  days: Pick<
-    ReturnType<typeof createDayReader>,
-    "findProjects" | "readLastDays" | "readRangesWith"
-  >;
+  days: Pick<ReturnType<typeof createDayReader>, "readRangesWith">;
 };
 type Records = Awaited<ReturnType<typeof readRecords>>;
 type Blocks = { results: ReadResults; blocks: HookBlockRecord[] };
@@ -399,72 +390,34 @@ const NOT_FOR_HOOKS = {
 export const createRuleReader = (settings: Settings) => {
   const { now, index, days } = settings;
 
-  const gatherSources = async (logs: Logs) => {
+  /** 세션 기록의 폴더를 읽지 못해도, 프로젝트를 고르지 않았으면 훅의 줄은 낸다. */
+  const readHooks = async (logs: Logs, { project, period }: RuleScope) => {
+    const range = rangeOfPeriod(period);
     const matched = await refreshBlocks(logs, index);
     const found = readBlocks(logs, index);
+    const read = await days.readRangesWith(logs, {
+      project,
+      range,
+      blocks: found.blocks,
+      matched,
+    });
+    if (read === "not-found") return read;
+    if (read === "unreadable" && project !== null) return read;
 
-    return { matched, found, projects: await days.findProjects(logs) };
-  };
-  type Sources = Awaited<ReturnType<typeof gatherSources>>;
-
-  const settlePeriod = async (
-    { projects }: Sources,
-    { project, period }: ListScope,
-  ): Promise<Period | null> => {
-    if (period === null) return null;
-    const { days: length, lastDay } = period;
-    if (lastDay !== null) return { days: length, lastDay };
-
-    const rows = await days.readLastDays(
-      (projects ?? []).filter(
-        ({ row }) => project === null || row.key === project,
-      ),
-    );
-    const latest = rows
-      .flatMap((row) => row.lastDay ?? [])
-      .toSorted()
-      .at(-1);
-
-    return { days: length, lastDay: latest ?? dayKey(now()) };
-  };
-
-  /** 세션 기록의 폴더를 읽지 못해도, 프로젝트를 고르지 않았으면 훅의 줄은 낸다. */
-  const linkHooks = async (
-    logs: Logs,
-    { matched, found, projects }: Sources,
-    { project, period }: RuleScope,
-  ) => {
-    if (projects === null && project !== null) return "unreadable";
-    const range = rangeOfPeriod(period);
-
-    const ranges =
-      projects === null
-        ? null
-        : await days.readRangesWith(logs, {
-            projects,
-            project,
-            range,
-            blocks: found.blocks,
-            matched,
-          });
-    if (ranges === "not-found") return ranges;
-
-    const placed = ranges === null ? UNPLACED : placedOf(ranges);
+    const isPlaced = read !== "unreadable";
+    const placed = isPlaced ? placedOf(read) : UNPLACED;
     const records = await readRecords(settings, logs, found);
 
     return {
       records,
       placed,
-      ranges,
+      ranges: isPlaced ? read : null,
       range,
-      callOf: createCallReader(ranges === null ? [] : callsOf(ranges), now()),
+      callOf: createCallReader(isPlaced ? callsOf(read) : [], now()),
       hooks: buildHooks(records, placed, { project, range }),
     };
   };
-  type Hooks = Exclude<Awaited<ReturnType<typeof linkHooks>>, string>;
-
-  const readHooks = async (logs: Logs, scope: RuleScope) =>
-    linkHooks(logs, await gatherSources(logs), scope);
+  type Hooks = Exclude<Awaited<ReturnType<typeof readHooks>>, string>;
 
   const readPlacedRules = async (
     { records, ranges, range }: Hooks,
@@ -528,14 +481,9 @@ export const createRuleReader = (settings: Settings) => {
   return {
     readRules: async (
       logs: Logs,
-      asked: ListScope,
+      scope: RuleScope,
     ): Promise<Omit<RulesResponse, "measured"> | ScopeError> => {
-      const gathered = await gatherSources(logs);
-      const scope: RuleScope = {
-        project: asked.project,
-        period: await settlePeriod(gathered, asked),
-      };
-      const found = await linkHooks(logs, gathered, scope);
+      const found = await readHooks(logs, scope);
       if (typeof found === "string") return found;
       const { records, hooks } = found;
       const { ruleLog, hookLog } = records;

@@ -7,7 +7,6 @@ import { ProjectGate, ProjectListGate } from "@/widgets/app-shell";
 import { DEFAULT_DAYS, type DevicesSearch } from "../../model/devices-search";
 import { hasProjectColumn } from "../../model/hook-columns";
 import { useDevicesAddress } from "../../model/use-devices-address";
-import { useFirstList } from "../../model/use-first-list";
 import { DevicesBody } from "../devices-body";
 import { DevicesFrame } from "../devices-frame";
 import { DevicesShell } from "../devices-shell";
@@ -21,7 +20,6 @@ interface DevicesPageProps {
 
 export const DevicesPage = ({ project, search }: DevicesPageProps) => {
   const { replaceView } = useDevicesAddress();
-  useFirstList({ project, search });
   const { days = DEFAULT_DAYS, kind: device = "hook" } = search;
 
   const pickDevice = (picked: Device) =>

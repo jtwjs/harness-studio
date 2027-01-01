@@ -2,7 +2,8 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Navigate } from "@tanstack/react-router";
 
 import type { Device } from "@/entities/day";
-import { type RulePeriod, ruleQueries, type SortOrder } from "@/entities/rule";
+import { ruleQueries, type SortOrder } from "@/entities/rule";
+import type { PeriodDays } from "@/shared/api";
 import { type Project, RefetchNote, useRefetchNote } from "@/widgets/app-shell";
 
 import type { DevicesLayout } from "../../model/devices-layout";
@@ -17,7 +18,11 @@ import { RuleTable } from "../rule-table";
 
 interface DevicesSectionProps {
   projects: Project[];
-  period: RulePeriod;
+  /** `null`이면 모든 프로젝트다. */
+  project: string | null;
+  days: PeriodDays;
+  /** 기간의 마지막 날이다. */
+  day: string;
   search: DevicesSearch;
   layout: DevicesLayout;
   /** 다른 기간에서 이어받은 줄이다. 이 기간에 없어도 주소가 틀렸다고 알리지 않는다. */
@@ -32,7 +37,9 @@ interface DevicesSectionProps {
 
 export const DevicesSection = ({
   projects,
-  period,
+  project,
+  days,
+  day,
   search,
   layout,
   carriedRow,
@@ -42,8 +49,9 @@ export const DevicesSection = ({
   onRulePick,
   onSort,
 }: DevicesSectionProps) => {
-  const { days, lastDay: day } = period;
-  const query = useSuspenseQuery(ruleQueries.list(period));
+  const query = useSuspenseQuery(
+    ruleQueries.list({ days, lastDay: day, project }),
+  );
   const note = useRefetchNote({ query, isRefreshing });
   const picked = pickedRow(search);
   const isPickedMissing =

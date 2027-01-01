@@ -75,6 +75,7 @@ type AgentSource = Pick<Agent, "session" | "agent" | "delegated"> & {
 
 type Agent = Parameters<typeof buildDay>[0]["files"][number];
 
+type ScopeError = Extract<ApiErrorKey, "not-found" | "unreadable">;
 export type PlacedRanges = {
   /** 고르지 않은 프로젝트의 세션도 안다. 모르는 세션이면 `null`이다. */
   projectOf: (session: string | null) => string | null;
@@ -641,8 +642,6 @@ export const createDayReader = (settings: Settings) => {
   };
 
   return {
-    findProjects,
-    readLastDays,
     readSessionProjects,
     readProjects: async (
       logs: Logs,
@@ -686,13 +685,11 @@ export const createDayReader = (settings: Settings) => {
     readRangesWith: async (
       logs: Logs,
       {
-        projects,
         project: key,
         range,
         blocks,
         matched,
       }: {
-        projects: Project[];
         /** 고른 프로젝트의 열쇠다. `null`이면 모든 프로젝트다. */
         project: string | null;
         range: Range;
@@ -701,7 +698,9 @@ export const createDayReader = (settings: Settings) => {
         /** 이 요청에서 이미 색인에 맞춘 파일이다. */
         matched: ReadonlySet<string>;
       },
-    ): Promise<PlacedRanges | Extract<ApiErrorKey, "not-found">> => {
+    ): Promise<PlacedRanges | ScopeError> => {
+      const projects = await findProjects(logs);
+      if (projects === null) return "unreadable";
       const chosen = projects.filter(
         ({ row }) => key === null || row.key === key,
       );

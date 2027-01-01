@@ -89,7 +89,7 @@ export type RuleRow = {
 /** `NextKey`를 적은 차례이고 0인 결과는 없다. */
 export type NextCounts = { next: NextKey; blocked: number }[];
 export type RulesResponse = {
-  /** `project` · `days` · `lastDay`는 쿼리로 받은 값이다. `null`이면 모든 프로젝트이고 읽은 기록 전체다. `days`만 받았으면 `lastDay`는 고른 프로젝트에서 마지막 행동이 있는 날이고, 행동이 없으면 오늘이다. */
+  /** `project` · `days` · `lastDay`는 쿼리로 받은 값이다. `null`이면 모든 프로젝트이고 읽은 기록 전체다. */
   project: string | null;
   days: PeriodDays | null;
   lastDay: string | null;

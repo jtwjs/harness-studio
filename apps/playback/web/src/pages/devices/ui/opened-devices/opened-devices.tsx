@@ -64,9 +64,10 @@ export const OpenedDevices = ({
     addressDay: search.day,
     listedDay,
   });
-  const period = { days, lastDay: day, project };
   const { isPending, today, selected } = useReceivedList({
-    period,
+    project,
+    days,
+    day,
     listedDay,
     search,
   });
@@ -124,7 +125,7 @@ export const OpenedDevices = ({
                   <RuleDetail
                     key={picked}
                     listed={selected}
-                    period={period}
+                    period={{ days, lastDay: day, project }}
                     projects={projects}
                     onClose={closeDetail}
                   />
@@ -132,7 +133,7 @@ export const OpenedDevices = ({
                   <HookDetail
                     key={picked}
                     listed={selected}
-                    period={period}
+                    period={{ days, lastDay: day, project }}
                     projects={projects}
                     openedScene={search.scene}
                     onSceneToggle={toggleScene}
@@ -168,7 +169,9 @@ export const OpenedDevices = ({
           >
             <DevicesSection
               projects={projects}
-              period={period}
+              project={project}
+              days={days}
+              day={day}
               search={search}
               layout={layout}
               carriedRow={carriedRow}
