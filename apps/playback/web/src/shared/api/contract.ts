@@ -24,6 +24,7 @@ export type {
   RowKind,
   RuleDetailResponse,
   RuleGroup,
+  RuleReasonsResponse,
   RuleRow,
   RulesResponse,
   Scene,

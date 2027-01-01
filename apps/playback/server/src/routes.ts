@@ -14,6 +14,7 @@ import type {
   PeriodResponse,
   ProjectsResponse,
   RuleDetailResponse,
+  RuleReasonsResponse,
   RulesResponse,
   SceneSourceResponse,
   SessionPlacesResponse,
@@ -22,9 +23,11 @@ import type {
 } from "./contract.ts";
 import { createDayReader, createProjectFinder, isDay } from "./day-routes.ts";
 import { type Logs, measuredOf, readLogs } from "./logs.ts";
+import { readRuleReasons } from "./reason-source.ts";
 import {
   createRuleReader,
   type Period,
+  rangeOfPeriod,
   type RuleScope,
 } from "./rule-records.ts";
 import { readSceneSource } from "./scene-source.ts";
@@ -73,6 +76,7 @@ type Body =
   | StatusResponse
   | RulesResponse
   | RuleDetailResponse
+  | RuleReasonsResponse
   | SceneSourceResponse
   | ActionSourceResponse
   | ProjectsResponse
@@ -197,7 +201,10 @@ const answerStatus = async (context: Context) => {
 
 const answerText = (
   source:
-    SceneSourceResponse | ActionSourceResponse | keyof typeof ERROR_STATUS,
+    | SceneSourceResponse
+    | ActionSourceResponse
+    | RuleReasonsResponse
+    | keyof typeof ERROR_STATUS,
 ) => {
   if (typeof source === "string") return refuse(source);
 
@@ -284,6 +291,19 @@ const answerRules = (asked: Asked) =>
 
 const answerRule = (asked: Asked, id: string) =>
   answerScoped(asked, (logs, scope) => asked.rules.readRule(logs, scope, id));
+
+const answerReasons = async ({ config, query }: Asked, id: string) => {
+  const scope = scopeOf(query);
+  if (scope === null) return refuse("bad-request");
+
+  return answerText(
+    await readRuleReasons(
+      await readLogs(config),
+      id,
+      rangeOfPeriod(scope.period),
+    ),
+  );
+};
 
 const answerHook = (asked: Asked, name: string) =>
   answerScoped(asked, (logs, scope) => asked.rules.readHook(logs, scope, name));
@@ -381,6 +401,11 @@ const ROUTES: Route[] = [
     shape: "/api/rules/rule/:id",
     path: /^\/api\/rules\/rule\/([^/]+)$/,
     answer: answerRule,
+  },
+  {
+    shape: "/api/rules/rule/:id/reasons",
+    path: /^\/api\/rules\/rule\/([^/]+)\/reasons$/,
+    answer: answerReasons,
   },
   {
     shape: "/api/rules/hook/:name",

@@ -71,6 +71,9 @@ type Session = {
 
 const EVERY_TIME: Range = { fromMs: -Infinity, toMs: Infinity };
 
+export const rangeOfPeriod = (period: Period | null): Range =>
+  period === null ? EVERY_TIME : periodRangeOf(period.lastDay, period.days);
+
 type Placed = {
   /** 세션 기록을 읽지 못해 가를 수 없으면 `null`이다. */
   projectOf: ProjectOf | null;
@@ -410,8 +413,7 @@ export const createRuleReader = (settings: Settings) => {
 
   /** 세션 기록의 폴더를 읽지 못해도, 프로젝트를 고르지 않았으면 훅의 줄은 낸다. */
   const readHooks = async (logs: Logs, { project, period }: RuleScope) => {
-    const range =
-      period === null ? EVERY_TIME : periodRangeOf(period.lastDay, period.days);
+    const range = rangeOfPeriod(period);
     await refreshBlocks(logs, index);
     const found = readBlocks(logs, index);
     const read = await days.readRangesWith(logs, project, range, found.blocks);

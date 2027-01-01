@@ -145,6 +145,8 @@ export type Scene = {
   after: AfterKey;
 };
 export type RuleVerdict = {
+  /** 그 판정을 부른 번호다. 기록에 번호가 없으면 `null`이다. */
+  call: string | null;
   at: string;
   result: keyof JudgmentCounts;
   project: string | null;
@@ -181,6 +183,16 @@ export type RuleDetailResponse = {
   nextCounts: NextCounts | null;
   fixedAt: "unknown";
   measured: Measured;
+};
+/** 고른 기간의 위반 가운데 까닭을 찾은 자리만 든다. 프로젝트로 거르지 않는다. */
+export type RuleReasonsResponse = {
+  reasons: {
+    /** `RuleVerdict.call`과 같은 번호다. */
+    call: string;
+    /** `RuleVerdict.places`의 글자 그대로다. 자리를 적지 않은 위반이면 빈 글자다. */
+    place: string;
+    reason: string;
+  }[];
 };
 
 /** `text`는 앞 8,000자이고 `length`는 전체 글자 수다. 글자는 유니코드 코드 포인트로 센다. */

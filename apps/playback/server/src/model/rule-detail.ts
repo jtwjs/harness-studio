@@ -84,6 +84,7 @@ export const buildRuleDetail = ({
 
   return {
     verdicts: verdicts.map(({ judgment, project, work, branch, places }) => ({
+      call: judgment.call,
       at: new Date(judgment.atMs).toISOString(),
       result: RESULT_KEYS[judgment.result],
       project,

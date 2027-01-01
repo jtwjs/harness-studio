@@ -9,6 +9,7 @@ import type {
   PeriodResponse,
   ProjectsResponse,
   RuleDetailResponse,
+  RuleReasonsResponse,
   RulesResponse,
   SceneSourceResponse,
   SessionPlacesResponse,
@@ -155,6 +156,7 @@ const scene = z.object({
 });
 
 const ruleVerdict = z.object({
+  call: z.string().nullable(),
   at: z.string(),
   result: judgmentCounts.keyof(),
   project: z.string().nullable(),
@@ -249,6 +251,14 @@ export const ruleDetailSchema = matching<RuleDetailResponse>()(
     nextCounts: nextCounts.nullable(),
     fixedAt: z.literal("unknown"),
     measured,
+  }),
+);
+
+export const ruleReasonsSchema = matching<RuleReasonsResponse>()(
+  z.object({
+    reasons: z.array(
+      z.object({ call: z.string(), place: z.string(), reason: z.string() }),
+    ),
   }),
 );
 
