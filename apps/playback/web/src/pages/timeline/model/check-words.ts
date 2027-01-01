@@ -8,6 +8,7 @@ import {
   NOT_CHECKED_WORD,
   SHARED_REASON_WORDS,
 } from "../config/check-words";
+import type { CheckCount } from "./count-checks";
 
 const SEPARATOR = " · ";
 
@@ -47,3 +48,13 @@ export const checkGroupTitle = (checks: Check[]): string =>
   [...Map.groupBy(checks, checkTitle)]
     .map(([title, { length }]) => (length > 1 ? `${title} ${length}번` : title))
     .join(SEPARATOR);
+
+/** 부른 행동을 모두 찾았으면 `null`이다. */
+export const unlinkedWords = ({ ran, blocked }: CheckCount): string | null => {
+  if (ran === 0) return null;
+
+  return [
+    `부른 행동을 못 찾음 ${ran}번`,
+    ...(blocked > 0 ? [`막힘 ${blocked}번`] : []),
+  ].join(SEPARATOR);
+};

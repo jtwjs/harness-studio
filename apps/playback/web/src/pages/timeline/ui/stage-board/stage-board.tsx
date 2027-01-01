@@ -3,6 +3,7 @@ import { type ReactNode, useState } from "react";
 import { formatClock } from "@/entities/day";
 import type { DayResponse } from "@/shared/api";
 import { useElementWidth } from "@/shared/model/element-width";
+import { useIsWideWindow } from "@/shared/model/wide-window";
 import { Tooltip } from "@/shared/ui/tooltip";
 
 import { STAGE_LANES } from "../../config/stage-lanes";
@@ -97,9 +98,10 @@ export const StageBoard = ({
 
   const { width, measure } = useElementWidth();
   const { width: mapWidth, measure: measureMap } = useElementWidth();
+  const isWide = useIsWideWindow();
   const { workKey } = opened;
   const counts = countLanes(day, workKey);
-  const board = layDay(day, counts, true);
+  const board = layDay(day, counts, isWide);
   const works = listWorks(day.works, board.actions);
   const nextDays = workDays?.nextDays ?? [];
   const itemOf = (call: string | null) =>

@@ -9,15 +9,22 @@ const PADDING_Y = 10;
 /** 행동의 줄이 하나인 칸에도 들어가는 글의 줄 수다. */
 const FREE_LINES = 2;
 
-/** 단계 이름의 아래에 쓰는 줄이다. 넓은 화면에서 행동의 수는 이름과 한 줄이라 들지 않는다. */
-export const laneLines = (
+export type LaneTexts = {
+  /** 단계 이름과 한 줄에 쓴다. 좁은 화면이면 `null`이다. */
+  beside: string | null;
+  /** 단계 이름의 아래에 한 줄씩 쓴다. */
+  below: string[];
+};
+
+export const laneTexts = (
   { actions, blocks, violations, checks }: LaneCount,
   isWide: boolean,
-): string[] => {
+): LaneTexts => {
   const wordsOf = (counts: [string, number][]) =>
     counts
       .filter(([, count]) => count > 0)
       .map(([word, count]) => `${word} ${formatCount(count)}`);
+  const actionWords = `행동 ${formatCount(actions)}`;
   const devices = [
     wordsOf([
       ["훅 막힘", blocks],
@@ -30,15 +37,15 @@ export const laneLines = (
   ].filter((words) => words.length > 0);
 
   return isWide
-    ? devices.map((words) => words.join(" · "))
-    : [`행동 ${formatCount(actions)}`, ...devices.flat()];
+    ? { beside: actionWords, below: devices.map((words) => words.join(" · ")) }
+    : { beside: null, below: [actionWords, ...devices.flat()] };
 };
 
 /** 행동의 줄이 하나인 칸에도 들어가는 글이면 0이다. */
 export const laneTextY = (count: LaneCount | null, isWide: boolean): number => {
   if (!count) return 0;
 
-  const lines = laneLines(count, isWide).length;
+  const lines = laneTexts(count, isWide).below.length;
 
   return lines + 1 > FREE_LINES ? NAME_LINE_Y + lines * LINE_Y + PADDING_Y : 0;
 };
