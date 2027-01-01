@@ -12,6 +12,7 @@
 - docs/system/glossary.md
 - docs/system/works.md · docs/system/devices.md(틀려진 문장이 없는지만 본다)
 - .claude/design/DESIGN.md: 「막힘 표시」 · 「바닥과 단계 칸」
+- .claude/design/design-system-map.md: 타임라인 부품의 표
 
 ## 의도
 
@@ -27,6 +28,7 @@
 - `timeline.md` 7절: 새 파일의 자리를 더한다
 - `glossary.md`: 게이트 · 확인 · 부른 행동을 더한다. 「어긋난 작업」의 뜻은 바꾸지 않는다
 - `DESIGN.md`: 통과와 건너뜀의 모양, 오류가 건너뜀의 모양을 쓰는 것과 게이트 막힘을 아래로 내리는 것을 적는다
+- `.claude/design/design-system-map.md`: `CheckMark` · `CheckSign` · `ActionChecks`의 줄을 더한다. 그 표의 지금 꼴을 따른다
 - 핀치 PR이 고친 줄은 그대로 두고 그 위에 더한다
 
 ## Acceptance Criteria
