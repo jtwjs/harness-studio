@@ -234,30 +234,33 @@ describe("레포의 규칙 파일 읽기", () => {
       });
     });
 
-    context("파일 머리에 적힌 규칙과 본문의 규칙이 섞인 경우", () => {
-      it("저마다의 글을 내고, 머리에 글이 없으면 모른다고 낸다", async () => {
-        const text = [
-          "---",
-          "enforced:",
-          "  - id: sample-quoted",
-          "    by: 'eslint `sample/rule`'",
-          "    text: '머리의 글이다. id: sample-not-an-id'",
-          "  - id: sample-no-text",
-          "    by: 'eslint `sample/other`'",
-          "  - id: sample-bare",
-          "    text: 따옴표가 없는 글이다",
-          "---",
-          "- **[sample-body]** 본문의 글이다",
-        ].join("\n");
+    context(
+      "글이 있는 머리의 규칙, 글이 없는 머리의 규칙, 본문의 규칙이 섞인 경우",
+      () => {
+        it("있는 글은 저마다 내고 없는 글은 모른다고 낸다", async () => {
+          const text = [
+            "---",
+            "enforced:",
+            "  - id: sample-quoted",
+            "    by: 'eslint `sample/rule`'",
+            "    text: '머리의 글이다. id: sample-not-an-id'",
+            "  - id: sample-no-text",
+            "    by: 'eslint `sample/other`'",
+            "  - id: sample-bare",
+            "    text: 따옴표가 없는 글이다",
+            "---",
+            "- **[sample-body]** 본문의 글이다",
+          ].join("\n");
 
-        expect(await textsOf(text)).toEqual([
-          ["sample-quoted", "머리의 글이다. id: sample-not-an-id"],
-          ["sample-no-text", null],
-          ["sample-bare", "따옴표가 없는 글이다"],
-          ["sample-body", "본문의 글이다"],
-        ]);
-      });
-    });
+          expect(await textsOf(text)).toEqual([
+            ["sample-quoted", "머리의 글이다. id: sample-not-an-id"],
+            ["sample-no-text", null],
+            ["sample-bare", "따옴표가 없는 글이다"],
+            ["sample-body", "본문의 글이다"],
+          ]);
+        });
+      },
+    );
 
     context("파일 머리의 글이 여러 줄인 경우", () => {
       it("일부만 내지 않고 모른다고 낸다", async () => {

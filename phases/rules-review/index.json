@@ -18,6 +18,12 @@
       "status": "completed",
       "tdd": true,
       "summary": "기준 19628ee. 들여 써서 이어진 줄까지 규칙의 글로 낸다(05d3354). 이 레포의 규칙 134개 가운데 글이 달라진 것은 sysdoc-when 하나다. 네 폭에서 넘침 0"
+    },
+    {
+      "step": 3,
+      "name": "fix-rejudged-breaks",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": [

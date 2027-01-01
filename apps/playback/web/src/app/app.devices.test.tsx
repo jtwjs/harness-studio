@@ -1933,7 +1933,7 @@ describe("[장치]의 규칙 표", () => {
   });
 
   context("「판정 없음」을 편 경우", () => {
-    it("수의 칸이 비어 있고, 전에 판정한 적이 있으면 그 수를 적는다", async () => {
+    it("수의 칸을 비우고, 이 기간 전에 한 판정의 수만 글로 적는다", async () => {
       await openAt(PICKED);
       await openFold(UNJUDGED_FOLD);
 

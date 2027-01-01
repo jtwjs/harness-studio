@@ -793,34 +793,37 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
       });
     });
 
-    context("규칙 파일에서 지운 규칙의 판정이 있는 경우", () => {
-      it.each([`project=${SHOP}&${LAST_WEEK}`, LAST_WEEK])(
-        "기간 안에 판정이 있으면 줄을 내고, 기간 밖에만 있으면 내지 않는다: %s",
-        async (query) => {
-          appendFileSync(
-            join(dirs.ruleLog, "2026-12.jsonl"),
-            [
-              ...judge("shop-old", "feature/a", december(5, 40), {
-                "rule-gone-before": "어김",
-              }),
-              ...judge("shop-a", "feature/a", december(15, 40), {
-                "rule-gone-within": "지킴",
-              }),
-            ]
-              .map((line) => `${line}\n`)
-              .join(""),
-          );
-          const list = await listOf(query);
+    context(
+      "규칙 파일에서 지운 규칙 둘의 판정이 기간 안과 밖에 하나씩 있는 경우",
+      () => {
+        it.each([`project=${SHOP}&${LAST_WEEK}`, LAST_WEEK])(
+          "기간 안에서 판정한 규칙만 줄을 낸다: %s",
+          async (query) => {
+            appendFileSync(
+              join(dirs.ruleLog, "2026-12.jsonl"),
+              [
+                ...judge("shop-old", "feature/a", december(5, 40), {
+                  "rule-gone-before": "어김",
+                }),
+                ...judge("shop-a", "feature/a", december(15, 40), {
+                  "rule-gone-within": "지킴",
+                }),
+              ]
+                .map((line) => `${line}\n`)
+                .join(""),
+            );
+            const list = await listOf(query);
 
-          expect(rowIn(list, "rule-gone-within")).toMatchObject({
-            group: "kept",
-            strength: null,
-            files: [],
-          });
-          expect(rowIn(list, "rule-gone-before")).toBeUndefined();
-        },
-      );
-    });
+            expect(rowIn(list, "rule-gone-within")).toMatchObject({
+              group: "kept",
+              strength: null,
+              files: [],
+            });
+            expect(rowIn(list, "rule-gone-before")).toBeUndefined();
+          },
+        );
+      },
+    );
 
     context("본 클론에 규칙 폴더가 없고 다른 작업 폴더에는 있는 경우", () => {
       it("그 작업 폴더의 규칙을 낸다", async () => {

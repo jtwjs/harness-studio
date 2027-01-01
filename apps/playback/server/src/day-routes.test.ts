@@ -1159,35 +1159,41 @@ describe("작업이 일한 날", () => {
           touch(sessionFile("p", "resumed"), at(19, 22));
         };
 
-        it.each([
-          ["베꼈으면 더 늦게까지 이어진 이어 연 세션", true, "s:resumed"],
-          ["베끼지 않았으면 원래 세션", false, "s:owner"],
-        ])(
-          "맡긴 행동을 %s의 작업에 넣고, 그 키로 작업의 단계를 낸다",
-          async (_, isCopied, key) => {
-            writeResumed(isCopied);
-            const { handle, readAhead } = playbackWith();
-            await readAhead();
+        const expectNightWorkIn = async (isCopied: boolean, key: string) => {
+          writeResumed(isCopied);
+          const { handle, readAhead } = playbackWith();
+          await readAhead();
 
-            const { works, actions } = await dayOf(
-              `/api/projects/sample-shop/days/${TODAY}`,
-              handle,
-            );
-            const { status, body } = await ask<WorkStagesResponse>(
-              `/api/projects/sample-shop/works/${encodeURIComponent(key)}/stages`,
-              handle,
-            );
+          const { works, actions } = await dayOf(
+            `/api/projects/sample-shop/days/${TODAY}`,
+            handle,
+          );
+          const { status, body } = await ask<WorkStagesResponse>(
+            `/api/projects/sample-shop/works/${encodeURIComponent(key)}/stages`,
+            handle,
+          );
 
-            expect(actions.map(({ call, work }) => [call, work])).toEqual([
-              ["toolu_night", key],
-            ]);
-            expect(works.map(({ continuesBefore }) => continuesBefore)).toEqual(
-              [true],
-            );
-            expect(status).toBe(200);
-            expect(body.days.map(({ day }) => day)).toEqual([DAY, TODAY]);
-          },
-        );
+          expect(actions.map(({ call, work }) => [call, work])).toEqual([
+            ["toolu_night", key],
+          ]);
+          expect(works.map(({ continuesBefore }) => continuesBefore)).toEqual([
+            true,
+          ]);
+          expect(status).toBe(200);
+          expect(body.days.map(({ day }) => day)).toEqual([DAY, TODAY]);
+        };
+
+        context("이어 연 세션이 원래 세션의 행동을 베낀 경우", () => {
+          it("맡긴 행동을 이어 연 세션의 작업에 넣고, 그 키로 작업의 단계를 낸다", async () => {
+            await expectNightWorkIn(true, "s:resumed");
+          });
+        });
+
+        context("이어 연 세션이 원래 세션의 행동을 베끼지 않은 경우", () => {
+          it("맡긴 행동을 원래 세션의 작업에 넣고, 그 키로 작업의 단계를 낸다", async () => {
+            await expectNightWorkIn(false, "s:owner");
+          });
+        });
       },
     );
   });

@@ -283,8 +283,10 @@ describe("[장치]의 규칙 상세", () => {
     it("줄 끝의 브랜치에 전체 이름이 붙어 있다", async () => {
       await openAt(`${HARNESS}&rule=one-place`);
 
-      const branch = within(await findList(VIOLATED)).getByTitle("feature/pay");
-      expect(plainText(branch)).toBe("feature/pay");
+      const branch = within(await findList(VIOLATED)).getByText("feature/pay");
+      expect(branch.closest("[title]")?.getAttribute("title")).toBe(
+        "feature/pay",
+      );
     });
 
     context("한 때의 자리가 다섯인 경우", () => {
@@ -384,7 +386,7 @@ describe("[장치]의 규칙 상세", () => {
     });
 
     context("까닭을 받지 못한 경우", () => {
-      it("자리를 그대로 두고 알리며, 다시 시도하면 채운다", async () => {
+      it("자리를 그대로 두고 알리며, 「다시 시도」로 까닭을 채운다", async () => {
         server.use(ruleHandlers.failedReasons("one-place"));
         await openAt(`${HARNESS}&rule=one-place`);
         const detail = within(await findDetail());
@@ -599,7 +601,7 @@ describe("[장치]의 규칙 상세", () => {
   });
 
   context("상세를 받지 못한 경우", () => {
-    it("수는 표의 값으로 두고 까닭을 보이며, 다시 시도하면 채운다", async () => {
+    it("수는 표의 값으로 두고 까닭을 보이며, 「다시 시도」로 상세를 채운다", async () => {
       server.use(ruleHandlers.failedDetail("rule/one-place"));
       await openAt(`${HARNESS}&rule=one-place`);
       const detail = within(await findDetail());
