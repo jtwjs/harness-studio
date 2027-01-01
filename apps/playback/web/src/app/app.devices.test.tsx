@@ -213,6 +213,69 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
     vi.setSystemTime(Date.now() + 2000);
   };
 
+  context("장치의 목록이 프로젝트의 목록보다 1초 넘게 먼저 온 경우", () => {
+    it.each([
+      ["날이 없는 주소", HARNESS, { days: "7" }],
+      [
+        "날이 적힌 주소",
+        `${HARNESS}?day=${DAY_BEFORE}`,
+        { days: "7", lastDay: DAY_BEFORE },
+      ],
+    ])("장치의 목록을 또 부르지 않는다: %s", async (_, address, query) => {
+      const projects = Promise.withResolvers<void>();
+      server.use(dayHandlers.heldProjects(projects.promise, sampleProjects));
+      await openAt(address);
+      await waitFor(() => {
+        expect(asked).toEqual([query]);
+      });
+      // 답이 캐시에 든 뒤에 시계를 옮긴다.
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      passFreshTime();
+
+      projects.resolve();
+      await findDevices();
+      expect(asked).toEqual([query]);
+    });
+  });
+
+  context("앞 기간에 갔다가 뒤 기간으로 돌아온 경우", () => {
+    it("받아 둔 표를 바로 보인다", async () => {
+      await openAt(HARNESS);
+      await findDevices();
+      await press("앞 기간");
+      await waitFor(() => {
+        expect(asked).toHaveLength(2);
+      });
+      await findDevices();
+      server.use(
+        ruleHandlers.heldList(Promise.withResolvers<void>().promise, RULES),
+      );
+
+      await press("뒤 기간");
+      expect(await findDevices()).toBeDefined();
+      expect(screen.getByText("11-25 – 12-01")).toBeDefined();
+    });
+  });
+
+  context("보는 동안 다음 날의 행동이 생긴 뒤 기간의 길이를 바꾼 경우", () => {
+    it("연 날로 끝나는 목록을 한 번만 부른다", async () => {
+      await openAt(HARNESS);
+      await findDevices();
+      pickedDay = NEXT_DAY;
+      await userEvent.click(
+        within(await periodGroup()).getByRole("button", { name: "30일" }),
+      );
+      await waitFor(() => {
+        expect(searchValue("days")).toBe("30");
+      });
+      await findDevices();
+
+      expect(asked).toEqual([{ days: "7" }, { days: "30", lastDay: LAST_DAY }]);
+    });
+  });
+
   context("다른 탭에 갔다가 돌아온 경우", () => {
     it("앞의 표를 바로 보이고 목록을 다시 한 번 부른다", async () => {
       await openAt(DEVICES);

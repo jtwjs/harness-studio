@@ -162,6 +162,24 @@ describe("훅 기록 읽기", () => {
       });
     });
 
+    context("출처가 적힌 줄이 섞인 경우", () => {
+      it("그 줄을 빼고 출처마다 센 수를 낸다", async () => {
+        const lineFrom = (origin: string) =>
+          hookLine({ extra: ["call-sample", origin] });
+
+        const log = await readLines([
+          hookLine(),
+          lineFrom("project"),
+          lineFrom("gate"),
+          lineFrom("gate"),
+          lineFrom("later-origin"),
+        ]);
+
+        expect(log.lines).toEqual([sampleLine]);
+        expect(log.outsideLines).toEqual({ project: 1, gate: 2, other: 1 });
+      });
+    });
+
     context("칸이 모자란 줄과 시각을 읽을 수 없는 줄이 섞인 경우", () => {
       it("나머지를 읽고 건너뛴 수 2를 낸다", async () => {
         const log = await readLines([
