@@ -237,6 +237,31 @@ describe("레포의 규칙 파일 읽기", () => {
         ]);
       });
     });
+
+    context("파일 머리의 글이 여러 줄이거나 따옴표를 품은 경우", () => {
+      it("여러 줄이면 일부만 내지 않고 모른다고 내고, 겹친 따옴표는 하나로 낸다", async () => {
+        const text = [
+          "---",
+          "enforced:",
+          "  - id: sample-folded",
+          "    text: >",
+          "      첫 줄이다",
+          "      둘째 줄이다",
+          "  - id: sample-wrapped",
+          "    text: 첫 줄이다",
+          "      둘째 줄이다",
+          "  - id: sample-doubled",
+          "    text: '이름을 ''뜻''으로 짓는다'",
+          "---",
+        ].join("\n");
+
+        expect(await textsOf(text)).toEqual([
+          ["sample-folded", null],
+          ["sample-wrapped", null],
+          ["sample-doubled", "이름을 '뜻'으로 짓는다"],
+        ]);
+      });
+    });
   });
 
   describe("파일", () => {
