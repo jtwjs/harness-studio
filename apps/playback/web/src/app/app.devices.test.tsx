@@ -578,7 +578,11 @@ describe("[장치]의 훅이 막은 때", () => {
   context("하루를 고른 경우", () => {
     it("좁은 본문에서도 한 시간에 막대 하나다", async () => {
       stubWidths(596);
-      serve({ days: 1, rows: [rowWith(["2026-12-01T03:20:00"])] });
+      serve({
+        days: 1,
+        rows: [rowWith(["2026-12-01T03:20:00"])],
+        measured: { ...RULES.measured, readAt: iso("2026-12-01T10:00:00") },
+      });
       await openAt(`${HARNESS}?days=1`);
 
       expect(await readAt(`{Home}${"{ArrowRight}".repeat(3)}`)).toBe(
