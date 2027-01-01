@@ -2,7 +2,9 @@
   "project": "harness-studio",
   "phase": "fe-timeline-gates",
   "docs": "docs/plans/timeline-gates-2027-01-02",
-  "after": ["spec-timeline-gates"],
+  "after": [
+    "spec-timeline-gates"
+  ],
   "steps": [
     {
       "step": 1,
@@ -15,7 +17,8 @@
       "step": 2,
       "name": "settle-check-places",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 09506e2"
     },
     {
       "step": 3,

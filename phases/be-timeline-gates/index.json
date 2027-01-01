@@ -2,7 +2,9 @@
   "project": "harness-studio",
   "phase": "be-timeline-gates",
   "docs": "docs/plans/timeline-gates-2027-01-02",
-  "after": ["spec-timeline-gates"],
+  "after": [
+    "spec-timeline-gates"
+  ],
   "steps": [
     {
       "step": 1,
@@ -14,15 +16,16 @@
     {
       "step": 2,
       "name": "read-background-shells",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 de357fb"
+      "summary": "백그라운드로 돌린 셸 행동의 끝을 색인에 담는다. 테스트 de357fb · 구현 10345fa"
     },
     {
       "step": 3,
       "name": "link-checks",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 fad3dd7"
     },
     {
       "step": 4,
