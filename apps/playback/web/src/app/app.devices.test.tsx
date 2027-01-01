@@ -1034,8 +1034,13 @@ describe("[장치]의 규칙 카드", () => {
   });
 
   describe("판정된 규칙", () => {
-    const findJudged = () =>
-      screen.findByRole("group", { name: "판정된 규칙" });
+    const findJudged = async () =>
+      within(
+        await screen.findByRole("region", {
+          name: "장치의 목록",
+          busy: false,
+        }),
+      ).getByRole("group", { name: "판정된 규칙" });
     const groupsIn = (judged: HTMLElement) =>
       within(judged).getAllByRole("listitem").map(plainText);
     const ruleIn = (id: string, group: Row["group"]): Row => ({
