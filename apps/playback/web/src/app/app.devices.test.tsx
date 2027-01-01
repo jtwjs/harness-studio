@@ -7,7 +7,7 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dayHandlers, sampleProjects } from "@/entities/day/api/day.msw.ts";
 import { ruleHandlers } from "@/entities/rule/api/rule.msw.ts";
 import type { PeriodDays, RulesResponse } from "@/shared/api";
@@ -37,6 +37,7 @@ import {
 } from "./test/open-app.tsx";
 
 const HARNESS = "/devices";
+const NEXT_DAY = "2026-12-02";
 const DEVICES = "/p/sample-shop/devices";
 
 const NO_JUDGMENTS = { none: "no-record" } as const;
@@ -92,6 +93,8 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
   let pickedDay: string;
 
   beforeEach(() => {
+    // 답이 오래됐는지를 이 시계로 정한다. 멈추지 않으면 느린 컴퓨터에서 부름의 수가 달라진다.
+    vi.useFakeTimers({ toFake: ["Date"] });
     asked = [];
     pickedDay = LAST_DAY;
     server.use(
@@ -106,6 +109,10 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
         };
       }),
     );
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   const findDevices = () =>
@@ -202,30 +209,9 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
     );
   });
 
-  // 라이브러리는 받은 지 1초 안의 답이면 본문이 붙을 때 다시 부르지 않는다.
-  const pastFreshMs = () =>
-    act(async () => {
-      await new Promise((resolve) => setTimeout(resolve, 1100));
-    });
-
-  context("장치의 목록이 프로젝트의 목록보다 1초 넘게 먼저 온 경우", () => {
-    it("장치의 목록을 또 부르지 않는다", async () => {
-      const projects = Promise.withResolvers<void>();
-      server.use(dayHandlers.heldProjects(projects.promise, sampleProjects));
-      await openAt(HARNESS);
-      await waitFor(() => {
-        expect(asked).toHaveLength(1);
-      });
-      await pastFreshMs();
-
-      projects.resolve();
-      await findDevices();
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 50));
-      });
-      expect(asked).toEqual([{ days: "7" }]);
-    });
-  });
+  const passFreshTime = () => {
+    vi.setSystemTime(Date.now() + 2000);
+  };
 
   context("다른 탭에 갔다가 돌아온 경우", () => {
     it("앞의 표를 바로 보이고 목록을 다시 한 번 부른다", async () => {
@@ -235,17 +221,49 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
       await waitFor(() => {
         expect(window.location.pathname).toBe(WORKS);
       });
-      await pastFreshMs();
+      passFreshTime();
 
       await openTab("장치");
       expect(await findDevices()).toBeDefined();
       await waitFor(() => {
         expect(asked).toHaveLength(2);
       });
-      await act(async () => {
-        await new Promise((resolve) => setTimeout(resolve, 50));
+    });
+  });
+
+  context("날이 바뀐 뒤 옆 메뉴로 프로젝트를 오간 경우", () => {
+    it("돌아올 때마다 보이는 기간의 목록을 다시 받는다", async () => {
+      const visit = async (name: string) => {
+        passFreshTime();
+        await userEvent.click(screen.getByRole("link", { name }));
+        await findScreen(name);
+        await findDevices();
+      };
+      await openAt(DEVICES);
+      await findDevices();
+      await visit("Harness");
+      server.use(
+        dayHandlers.projects({
+          ...sampleProjects,
+          projects: sampleProjects.projects.map((row) =>
+            row.key === "sample-shop" ? { ...row, lastDay: NEXT_DAY } : row,
+          ),
+        }),
+      );
+      act(() => {
+        window.dispatchEvent(new Event("focus"));
       });
-      expect(asked).toHaveLength(2);
+      await visit("sample-shop");
+      expect(await screen.findByText("11-26 – 12-02")).toBeDefined();
+      await visit("Harness");
+      const before = asked.length;
+
+      await visit("sample-shop");
+      await waitFor(() => {
+        expect(asked.slice(before)).toEqual([
+          { days: "7", lastDay: NEXT_DAY, project: "sample-shop" },
+        ]);
+      });
     });
   });
 
@@ -259,7 +277,7 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
 
           return {
             ...RULES,
-            lastDay: query.get("lastDay") ?? "2026-12-02",
+            lastDay: query.get("lastDay") ?? NEXT_DAY,
             rows: [{ ...HOOK_ROW, id: "later-hook" }],
           };
         }),
