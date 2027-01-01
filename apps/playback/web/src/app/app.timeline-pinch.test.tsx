@@ -107,7 +107,7 @@ const blockX = async (call: string) => {
   return numberOf(block.style.left) + numberOf(inner?.style.left);
 };
 
-/** 시험 환경은 폭을 재지 못한다. 바닥까지 거슬러 올라가며 가로로 늘린 배수를 곱한다. */
+/** 시험 환경은 폭을 재지 못해 배수로 본다. */
 const stretchOf = (element: Element, floor: HTMLElement): number => {
   if (element === floor) return 1;
 
@@ -121,7 +121,6 @@ const stretchOf = (element: Element, floor: HTMLElement): number => {
     : own;
 };
 const CIRCLE = "동그라미";
-/** 바닥의 글자와 동그라미다. `isStretched`는 제 폭이 아닌 것이다. */
 const readShapes = (floor: HTMLElement) =>
   [...floor.querySelectorAll("*")].flatMap((element) => {
     const ownText = [...element.childNodes]
