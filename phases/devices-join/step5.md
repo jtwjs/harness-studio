@@ -13,9 +13,9 @@
 ## 작업
 
 - comment-hidden-only: 코드가 하는 일을 되풀이하는 주석을 지운다. `apps/playback/server/src/`의 `config.ts`(「같은 폴더가 여러 번 들어도」) · `model/rows.ts`(「훅 줄은 상태로 놓지 않는다」) · `model/range-records.ts`(「하네스 밖의 훅은 넣지 않는다」)
-- contract-validate-at-edge: `sources/session-index-store.ts`의 `readBlockedBy`가 `JSON.parse`의 결과를 `as`로 확정한다. `unknown`으로 받아 꼴을 보고 좁힌다. 꼴이 다르면 어떻게 할지는 색인의 다른 깨진 값과 같은 길을 쓴다. 같은 길이 없으면 멈추고 알린다
+- contract-validate-at-edge: `sources/session-index-store.ts`의 `readBlockedBy`가 `JSON.parse`의 결과를 `as`로 확정한다. `unknown`으로 받아 꼴을 보고 좁힌다. 꼴이 다르면 던진다. 지금 JSON이 아닐 때와 같다. 「훅 모름」으로 읽으면 색인의 꼴과 코드가 어긋난 잘못이 틀린 수로 숨는다. 오류의 글에 읽은 값을 넣지 않는다
 - contract-null-in-type: `model/scenes.ts`의 `createTogetherOf`, `sources/blocked-by.ts`의 `LEADING_NAME`과 `HOOK_FILE`을 쓰는 두 곳에서 두 번 이어진 `?.`를 없앤다
-- 고치지 않는 것: `shared/model/letter-keys/letter-keys-store.ts`의 `try/catch`. 저장소를 막은 브라우저에서 모듈을 읽다 던지면 앱이 열리지 않는다. `theme-store.ts`도 같은 꼴이다
+- 고치지 않는 것: `shared/model/letter-keys/letter-keys-store.ts`의 `try/catch`. 판정은 어김이라고 했지만 그 규칙(fail-catch-in-handler)의 `paths`는 `.tsx`만이라 이 파일에 걸리지 않는다. 지우면 저장소를 막은 브라우저에서 앱이 열리지 않는다
 
 ## Acceptance Criteria
 
