@@ -1,6 +1,11 @@
 import { type ComponentProps, useState } from "react";
 
-import { PeriodPicker, useChangeEvents, useOpenedDay } from "@/entities/day";
+import {
+  type Device,
+  PeriodPicker,
+  useChangeEvents,
+  useOpenedDay,
+} from "@/entities/day";
 import { ruleQueries } from "@/entities/rule";
 import type { PeriodDays } from "@/shared/api";
 import { AsyncBoundary } from "@/shared/ui/async-boundary";
@@ -31,6 +36,8 @@ interface OpenedDevicesProps extends Pick<
   /** 목록을 받은 날이다. */
   listedDay: string;
   search: DevicesSearch;
+  device: Device;
+  onDevicePick: (device: Device) => void;
 }
 
 export const OpenedDevices = ({
@@ -39,7 +46,9 @@ export const OpenedDevices = ({
   lastDay,
   listedDay,
   search,
+  device,
   onListRetry,
+  onDevicePick,
 }: OpenedDevicesProps) => {
   const [carriedHook, setCarriedHook] = useState<string>();
   const { openPeriod, openView, replaceView } = useDevicesAddress();
@@ -94,7 +103,9 @@ export const OpenedDevices = ({
           day={day}
           today={today}
           onDaysPick={pickDays}
-          onDayOpen={(next) => openPeriod({ days: search.days, day: next })}
+          onDayOpen={(next) =>
+            openPeriod({ days: search.days, day: next, kind: search.kind })
+          }
         />
       }
       detail={
@@ -124,7 +135,9 @@ export const OpenedDevices = ({
         {(layout) => (
           <AsyncBoundary
             key={`${project} ${days} ${day}`}
-            pendingFallback={<DevicesFrame loading={{ days, layout }} />}
+            pendingFallback={
+              <DevicesFrame loading={{ device, days, layout, onDevicePick }} />
+            }
             rejectedFallback={({ error, reset, isRetrying }) => (
               <Message
                 place="page"
@@ -140,9 +153,11 @@ export const OpenedDevices = ({
               days={days}
               day={day}
               search={search}
+              device={device}
               layout={layout}
               carriedHook={carriedHook}
               isRefreshing={isRefreshing}
+              onDevicePick={onDevicePick}
               onHookPick={pickHook}
               onSort={({ column, direction }) =>
                 replaceView({ ...search, sort: column, dir: direction })
