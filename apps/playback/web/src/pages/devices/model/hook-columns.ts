@@ -19,7 +19,7 @@ export const LEAD_WIDTH = `w-58 ${WIDE_LEAD_WIDTH}`;
 const BLOCKED_COLUMN: CountColumn = {
   key: "blocked",
   word: "막음",
-  width: "w-16",
+  width: "w-26",
 };
 
 export const RAN_COLUMN: CountColumn = {
@@ -46,9 +46,9 @@ export const tailWidth = ({
   isNarrow: boolean;
   hasProjects: boolean;
 }): string => {
-  if (isNarrow) return "w-16";
+  if (isNarrow) return "w-26";
 
-  return hasProjects ? "w-118" : "w-74";
+  return hasProjects ? "w-128" : "w-84";
 };
 
 /** 막은 프로젝트는 하네스에서 훅을 고르지 않았을 때만 보인다. */
