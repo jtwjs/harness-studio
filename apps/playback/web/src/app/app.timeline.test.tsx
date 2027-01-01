@@ -93,7 +93,7 @@ describe("작업 셋이 겹친 하루의 타임라인", () => {
         "지시2번",
         "설계행동3",
         "계획행동2",
-        "구현행동6막힘2",
+        "구현행동6훅막힘2",
         "리뷰행동6",
         "회고행동1",
         "마무리행동2",
@@ -392,7 +392,7 @@ describe("작업 셋이 겹친 하루의 타임라인", () => {
         }),
       ).toBeDefined();
       expect(within(board).getAllByText("단계 기록 없음")).toHaveLength(6);
-      expect(laneTexts(board)).toContain("단계모름행동20막힘2");
+      expect(laneTexts(board)).toContain("단계모름행동20훅막힘2");
     });
   });
 });
@@ -898,7 +898,7 @@ describe("규칙 위반의 수", () => {
     await findFloor();
     expect(groupText("규칙 위반")).toContain("2/4");
     expect(groupText("훅 막음")).toContain("2/2");
-    expect(await lanes()).toMatch(/구현행동6막힘2·위반2( |$)/);
+    expect(await lanes()).toMatch(/구현행동6훅막힘2·위반2( |$)/);
     expect(await lanes()).not.toMatch(/계획행동2위반/);
 
     await pickWork(/^shop-cart-total/);

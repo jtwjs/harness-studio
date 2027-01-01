@@ -1,0 +1,116 @@
+import { screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { describe, expect, it } from "vitest";
+import { dayHandlers, sampleDay } from "@/entities/day/api/day.msw.ts";
+import type { Check } from "@/shared/api";
+import { server } from "@/shared/msw/server.ts";
+import { context } from "@/shared/test/bdd.ts";
+import {
+  LAST_DAY,
+  SHOP,
+  centeredAt,
+  findBoard,
+  findFloor,
+  laneTexts,
+  openAt,
+  plainText,
+  prepareApp,
+} from "./test/open-app.tsx";
+
+/** `call`의 행동이 시작하고 `afterMs`가 지난 때에 돈 게이트다. */
+const check = (
+  call: string,
+  { afterMs = 0, ...over }: Partial<Check> & { afterMs?: number } = {},
+): Check => ({
+  source: "gate",
+  name: "tests-pass",
+  outcome: "passed",
+  reason: null,
+  at: new Date(Number(centeredAt(call).slice(3)) + afterMs).toISOString(),
+  call,
+  ...over,
+});
+const serveChecks = (checks: Check[]) =>
+  server.use(
+    dayHandlers.day("sample-shop", LAST_DAY, { ...sampleDay, checks }),
+  );
+const unlinked = (outcome: Check["outcome"]) =>
+  check("list-08", { outcome, call: null });
+const passes = Array.from({ length: 9 }, (_, index) =>
+  check("list-07", { afterMs: index * 100 }),
+);
+
+prepareApp();
+
+describe("단계 칸의 게이트 수", () => {
+  const implementLane = async () =>
+    laneTexts(await findBoard()).find((text) => text.startsWith("구현"));
+
+  context("통과 아홉과 막힘 하나가 바짝 붙어 돈 경우", () => {
+    it("바닥에 안 그린 통과까지 센다", async () => {
+      serveChecks([
+        ...passes,
+        check("list-07", { afterMs: 900, outcome: "blocked" }),
+      ]);
+      await openAt(SHOP);
+      await findFloor();
+
+      expect(await implementLane()).toBe("구현행동6훅막힘2게이트10·막힘1");
+    });
+  });
+
+  context("막힌 게이트가 없는 경우", () => {
+    it("돈 수만 쓴다", async () => {
+      serveChecks(passes);
+      await openAt(SHOP);
+      await findFloor();
+
+      expect(await implementLane()).toBe("구현행동6훅막힘2게이트9");
+    });
+  });
+});
+
+describe("그날의 게이트 막음", () => {
+  const findCount = () => screen.findByRole("group", { name: "게이트 막음" });
+  const readTip = async () => {
+    await userEvent.hover(await findCount());
+
+    return (await screen.findByRole("tooltip")).textContent;
+  };
+
+  context("부른 행동을 못 찾은 게이트가 둘이고 하나는 막힘인 경우", () => {
+    it("고른 작업의 수와 그날의 수를 나눠 쓰고, 못 찾은 수를 풍선에 쓴다", async () => {
+      serveChecks([
+        check("list-07", { outcome: "blocked" }),
+        unlinked("passed"),
+        unlinked("blocked"),
+      ]);
+      await openAt(SHOP);
+      await findFloor();
+
+      expect(plainText(await findCount())).toBe("게이트막음1/2");
+      expect(await readTip()).toContain("부른 행동을 못 찾음 2번 · 막힘 1번");
+    });
+  });
+
+  context("못 찾은 게이트에 막힘이 없는 경우", () => {
+    it("막힘의 수를 쓰지 않는다", async () => {
+      serveChecks([unlinked("passed")]);
+      await openAt(SHOP);
+      await findFloor();
+
+      expect(await readTip()).toMatch(/부른 행동을 못 찾음 1번(?! · 막힘)/);
+    });
+  });
+
+  context("모든 게이트의 부른 행동을 찾은 경우", () => {
+    it("못 찾았다는 글을 두지 않는다", async () => {
+      serveChecks(passes);
+      await openAt(SHOP);
+      await findFloor();
+
+      expect(plainText(await findCount())).toBe("게이트막음0/0");
+      expect(await readTip()).not.toContain("못 찾음");
+    });
+  });
+});
