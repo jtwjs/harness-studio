@@ -50,8 +50,8 @@
     {
       "step": 7,
       "name": "judged-rules",
-      "summary": "테스트 320b67b",
-      "status": "pending",
+      "summary": "테스트 320b67b · 고침 eaa3169. 규칙 판정의 어김 여섯을 고쳤다. 판정 둘 통과",
+      "status": "completed",
       "tdd": false
     }
   ]
