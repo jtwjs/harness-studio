@@ -56,15 +56,16 @@
     {
       "step": 8,
       "name": "list-checks-in-detail",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 f3862e6"
+      "summary": "고른 행동의 상세에 부른 게이트를 적는다. 테스트 f3862e6 · 구현 f07ac7d"
     },
     {
       "step": 9,
       "name": "explain-check-marks",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 b3fb5ca"
     }
   ]
 }
