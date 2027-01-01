@@ -5,6 +5,7 @@ import type { SortOrder } from "@/entities/rule";
 import type { PeriodDays, RuleRow, RulesResponse } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { useElementWidth } from "@/shared/model/element-width";
+import { useLetterKeys } from "@/shared/model/letter-keys";
 import { useIsWideWindow } from "@/shared/model/wide-window";
 import type { Project } from "@/widgets/app-shell";
 
@@ -17,7 +18,11 @@ import {
   quietWords,
 } from "../../model/hook-groups";
 import { hookKeyOf, hookNameOf } from "../../model/hook-key";
-import { hookRowMover, type RowStep } from "../../model/hook-row-mover";
+import {
+  focusedHook,
+  hookRowMover,
+  type RowStep,
+} from "../../model/hook-row-mover";
 import { hookScale } from "../../model/hook-scale";
 import { BlockedHead } from "../blocked-head";
 import { BlockedHookCells } from "../blocked-hook-cells";
@@ -86,10 +91,16 @@ export const HookTable = ({
     ...(isQuietOpen ? quiet : []),
     ...unnamed,
   ];
+  const shownHooks = shownRows.flatMap((row) => hookKeyOf(row) ?? []);
   const moveRow = hookRowMover({
-    hooks: shownRows.flatMap((row) => hookKeyOf(row) ?? []),
+    hooks: shownHooks,
     selectedHook,
     onHookPick,
+  });
+  const currentHook = () => selectedHook ?? focusedHook(shownHooks);
+  useLetterKeys({
+    KeyJ: () => moveRow(currentHook(), 1),
+    KeyK: () => moveRow(currentHook(), -1),
   });
   const projectNameOf = (project: string) => projectNameIn(projects, project);
 

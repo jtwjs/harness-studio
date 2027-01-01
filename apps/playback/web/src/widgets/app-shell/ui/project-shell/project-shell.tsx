@@ -234,6 +234,8 @@ export const ProjectShell = ({
 
 interface KeyGuideContent {
   keys: { name: string; keys: string[] }[];
+  /** 키를 켜고 끄는 자리다. */
+  switchSlot?: ReactNode;
   /** 그 화면의 그림을 읽는 법이다. */
   legend?: ReactNode;
 }
@@ -243,7 +245,13 @@ interface KeyGuideProps extends KeyGuideContent {
   onOpenChange: (open: boolean) => void;
 }
 
-const KeyGuide = ({ keys, legend, open, onOpenChange }: KeyGuideProps) => (
+const KeyGuide = ({
+  keys,
+  switchSlot,
+  legend,
+  open,
+  onOpenChange,
+}: KeyGuideProps) => (
   <Dialog
     title="키 조작"
     closeLabel="안내 닫기"
@@ -262,6 +270,7 @@ const KeyGuide = ({ keys, legend, open, onOpenChange }: KeyGuideProps) => (
         </li>
       ))}
     </ul>
+    {switchSlot}
     {legend && (
       <section className="flex flex-col gap-2 border-t border-line pt-3">
         <h3 className="text-heading text-ink">그림을 읽는 법</h3>

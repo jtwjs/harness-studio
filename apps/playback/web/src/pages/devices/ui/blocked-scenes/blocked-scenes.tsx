@@ -4,6 +4,7 @@ import { AGAIN_WORD, sceneKey } from "@/entities/rule";
 import type { Scene } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { formatCount } from "@/shared/lib/format-count";
+import { useLetterKeys } from "@/shared/model/letter-keys";
 import { LinkButton } from "@/shared/ui/link-button";
 
 import {
@@ -26,6 +27,10 @@ const scrollToScene = (scene: HTMLElement | null) => {
   if (scene?.offsetParent) scene.offsetParent.scrollTop = scene.offsetTop;
 };
 
+/** 앞의 장면이 접힌 뒤에 부른다. 초점이 가면 그 줄이 보이는 자리로 구른다. */
+const focusScene = (scene: HTMLElement | null) =>
+  scene?.querySelector<HTMLElement>("[aria-expanded]")?.focus();
+
 interface BlockedScenesProps {
   /** 새것부터다. */
   scenes: Scene[];
@@ -41,12 +46,48 @@ export const BlockedScenes = ({
   openedScene,
   onSceneToggle,
 }: BlockedScenesProps) => {
-  const [openedFirst] = useState(openedScene);
+  /** 누르지 않고 연 장면을 화면에 보이게 하는 법이다. */
+  const [arrival, setArrival] = useState({
+    scene: openedScene,
+    show: scrollToScene,
+  });
   const [{ pick, unfolded, limit }, setView] = useState(() =>
     firstScenesView(scenes, openedScene),
   );
   const groups = sceneGroups(pickScenes(scenes, pick));
   const restCount = groups.length - limit;
+  const shownGroups = groups.slice(0, limit).map((group) => {
+    const isUnfolded =
+      unfolded.includes(group.key) || hasEarlier(group, openedScene);
+
+    return {
+      key: group.key,
+      shown: isUnfolded ? [group.latest, ...group.earlier] : [group.latest],
+      foldedCount: isUnfolded ? 0 : group.earlier.length,
+    };
+  });
+
+  const moveScene = (step: -1 | 1) => {
+    const keys = shownGroups.flatMap(({ shown }) => shown.map(sceneKey));
+    const next = keys[keys.findIndex((key) => key === openedScene) + step];
+    if (next === undefined) return;
+
+    setArrival({ scene: next, show: focusScene });
+    onSceneToggle(next);
+  };
+  useLetterKeys({
+    BracketLeft: () => moveScene(-1),
+    BracketRight: () => moveScene(1),
+  });
+
+  const pickView = (picked: ScenePick) => {
+    setArrival({ scene: undefined, show: scrollToScene });
+    setView({ pick: picked, unfolded: [], limit: GROUPS_PER_PAGE });
+  };
+  const toggleByHand = (scene: string) => {
+    setArrival({ scene: undefined, show: scrollToScene });
+    onSceneToggle(scene);
+  };
 
   return (
     <section className="border-t border-line text-label">
@@ -58,51 +99,39 @@ export const BlockedScenes = ({
               key={option.pick}
               name={`${option.word} ${formatCount(pickScenes(scenes, option.pick).length)}`}
               isPicked={option.pick === pick}
-              onPick={() =>
-                setView({
-                  pick: option.pick,
-                  unfolded: [],
-                  limit: GROUPS_PER_PAGE,
-                })
-              }
+              onPick={() => pickView(option.pick)}
             />
           ))}
         </div>
         <span className="ml-auto text-ink-mute">작업마다 마지막 막힘</span>
       </div>
-      {groups.slice(0, limit).map((group) => {
-        const { key, latest, earlier } = group;
-        const isUnfolded =
-          unfolded.includes(key) || hasEarlier(group, openedScene);
-        const shown = isUnfolded ? [latest, ...earlier] : [latest];
+      {shownGroups.map(({ key, shown, foldedCount }) => (
+        <div key={key} className="border-t border-line">
+          {shown.map((scene) => {
+            const own = sceneKey(scene);
+            const isOpen = own === openedScene;
 
-        return (
-          <div key={key} className="border-t border-line">
-            {shown.map((scene) => {
-              const own = sceneKey(scene);
-
-              return (
-                <SceneLine
-                  key={own}
-                  ref={own === openedFirst ? scrollToScene : undefined}
-                  scene={scene}
-                  detail={detail}
-                  isOpen={own === openedScene}
-                  onToggle={() => onSceneToggle(own)}
-                />
-              );
-            })}
-            {!isUnfolded && earlier.length > 0 && (
-              <MoreButton
-                name={`${formatCount(earlier.length)}번 더 보기`}
-                onMore={() =>
-                  setView({ pick, limit, unfolded: [...unfolded, key] })
-                }
+            return (
+              <SceneLine
+                key={own}
+                ref={isOpen && own === arrival.scene ? arrival.show : undefined}
+                scene={scene}
+                detail={detail}
+                isOpen={isOpen}
+                onToggle={() => toggleByHand(own)}
               />
-            )}
-          </div>
-        );
-      })}
+            );
+          })}
+          {foldedCount > 0 && (
+            <MoreButton
+              name={`${formatCount(foldedCount)}번 더 보기`}
+              onMore={() =>
+                setView({ pick, limit, unfolded: [...unfolded, key] })
+              }
+            />
+          )}
+        </div>
+      ))}
       {restCount > 0 && (
         <MoreButton
           name={`작업 ${formatCount(restCount)}개 더 보기`}

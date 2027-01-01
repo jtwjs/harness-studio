@@ -10,6 +10,9 @@ export const rowStepOf = (key: string): RowStep | undefined => ROW_KEYS[key];
 
 export const hookRowId = (hook: string): string => `hook-row ${hook}`;
 
+export const focusedHook = (hooks: string[]): string | undefined =>
+  hooks.find((hook) => hookRowId(hook) === document.activeElement?.id);
+
 interface HookRowMoverOptions {
   /** 지금 보이는 줄이고 화면의 차례다. */
   hooks: string[];
@@ -17,11 +20,11 @@ interface HookRowMoverOptions {
   onHookPick: (hook: string) => void;
 }
 
-/** 상세가 열려 있으면 옮긴 줄의 상세를 연다. */
+/** 상세가 열려 있으면 옮긴 줄의 상세를 연다. 떠날 줄이 없으면 다음 줄은 첫 줄이다. */
 export const hookRowMover =
   ({ hooks, selectedHook, onHookPick }: HookRowMoverOptions) =>
-  (from: string, step: RowStep) => {
-    const next = hooks[hooks.indexOf(from) + step];
+  (from: string | undefined, step: RowStep) => {
+    const next = hooks[hooks.findIndex((hook) => hook === from) + step];
     if (next === undefined) return;
 
     document.getElementById(hookRowId(next))?.focus();
