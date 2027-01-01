@@ -42,6 +42,7 @@ const result = (
   call: id,
   failed: false,
   userDecided: false,
+  blockedBy: null,
   recorded: [],
   atMs: at(minute),
   ...over,
@@ -420,15 +421,18 @@ describe("고른 하루", () => {
 describe("훅에 막힌 행동", () => {
   const one = [file([...denied("a", 1), call("b", 2)])];
 
-  context("거절 줄이 있거나, 거절 줄 없이 훅 기록에만 막음이 있는 경우", () => {
-    it("거절 줄의 훅을 쓰고, 없을 때만 훅 기록의 훅을 쓴다", () => {
+  context("훅 기록에만 막음이 있는 훅이 있는 경우", () => {
+    it("거절 줄이 댄 다른 훅이 있어도 없어도 그 훅의 막음을 센다", () => {
       const line = hookLine("a", 1, {
         hook: "other-guard",
         outcome: "blocked",
       });
 
       expect(blocksOf(one, { denies: [deny("a")], hookLines: [line] })).toEqual(
-        [["a", "sample-guard", false]],
+        [
+          ["a", "sample-guard", false],
+          ["a", "other-guard", false],
+        ],
       );
       expect(blocksOf(one, { hookLines: [line] })).toEqual([
         ["a", "other-guard", false],
@@ -441,6 +445,40 @@ describe("훅에 막힌 행동", () => {
       expect(
         blocksOf(one, { denies: [deny("a", { origin: "project" })] }),
       ).toEqual([]);
+    });
+  });
+
+  context("막음이 세션 기록의 막힌 결과에만 있는 경우", () => {
+    const blockedBy = {
+      via: "file",
+      hook: "sample-guard",
+      from: "harness",
+    } as const;
+    const onlyResults = (by: ResultEvent["blockedBy"]) => [
+      file(
+        ["a", "b"].flatMap((id, index) => [
+          call(id, index + 1),
+          result(id, index + 1, { failed: true, blockedBy: by }),
+        ]),
+      ),
+    ];
+
+    it("거절 줄이 있는 막힘처럼 훅과 또 막힘을 낸다", () => {
+      expect(blocksOf(onlyResults(blockedBy), {})).toEqual([
+        ["a", "sample-guard", false],
+        ["b", "sample-guard", true],
+      ]);
+    });
+
+    it("훅도 규칙 값도 모르는 막힘끼리는 또 막힘으로 보지 않는다", () => {
+      expect(blocksOf(onlyResults({ via: "unknown" }), {})).toEqual([
+        ["a", "", false],
+        ["b", "", false],
+      ]);
+    });
+
+    it("하네스 밖의 훅의 막힘은 넣지 않는다", () => {
+      expect(blocksOf(onlyResults({ via: "outside" }), {})).toEqual([]);
     });
   });
 

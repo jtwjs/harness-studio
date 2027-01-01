@@ -1,20 +1,10 @@
 import type { Count, Ratio, RuleRow } from "@/shared/api";
 
-type SortColumn =
-  | "status"
-  | "name"
-  | "kind"
-  | "blocked"
-  | "blockedRate"
-  | "againInSession"
-  | "sessions";
-type SortOrder = {
-  column: SortColumn;
-  direction: "ascending" | "descending";
-};
-type SortValue = number | string | null;
+const countValue = (count: Count | null) =>
+  count !== null && "value" in count ? count.value : null;
 
-const countValue = (count: Count) => ("value" in count ? count.value : null);
+const partValue = (ratio: Ratio | null) =>
+  ratio !== null && "part" in ratio ? ratio.part : null;
 
 const ratioValue = (ratio: Ratio | null) =>
   ratio !== null && "whole" in ratio && ratio.whole > 0
@@ -22,41 +12,31 @@ const ratioValue = (ratio: Ratio | null) =>
     : null;
 
 const VALUE_OF = {
-  name: ({ id }) => id,
-  kind: ({ kind }) => kind,
+  drifted: ({ drifted }) => partValue(drifted),
   blocked: ({ blocked }) => countValue(blocked),
-  blockedRate: ({ blockedRate }) => ratioValue(blockedRate),
+  ran: ({ ran }) => countValue(ran),
   againInSession: ({ againInSession }) => countValue(againInSession),
-  sessions: ({ sessions }) => countValue(sessions),
-} satisfies Record<Exclude<SortColumn, "status">, (row: RuleRow) => SortValue>;
+  blockedRate: ({ blockedRate }) => ratioValue(blockedRate),
+} satisfies Record<string, (row: RuleRow) => number | null>;
 
-const createValueOf = (rows: RuleRow[], column: SortColumn) => {
-  if (column !== "status") return VALUE_OF[column];
+export type SortColumn = keyof typeof VALUE_OF;
+export type SortOrder = { column: SortColumn; direction: "asc" | "desc" };
 
-  const received = [...new Set(rows.map(({ status }) => status))];
-
-  return ({ status }: RuleRow) => received.indexOf(status);
-};
-
-const compare = (a: SortValue, b: SortValue, sign: 1 | -1) => {
-  if (a === b) return 0;
-  if (a === null) return 1;
-  if (b === null) return -1;
-
-  return a < b ? -sign : sign;
-};
-
-/** 값이 없는 줄은 방향과 상관없이 뒤에, 「훅 미상」은 맨 뒤에 놓는다. */
+/** 값이 없는 줄은 어느 차례든 뒤이고, 값이 같으면 받은 차례다. */
 export const sortRows = (
   rows: RuleRow[],
   { column, direction }: SortOrder,
 ): RuleRow[] => {
-  const valueOf = createValueOf(rows, column);
-  const sign = direction === "ascending" ? 1 : -1;
+  const valueOf = VALUE_OF[column];
+  const sign = direction === "asc" ? 1 : -1;
 
-  return rows.toSorted(
-    (a, b) =>
-      Number(a.kind === "hook-unknown") - Number(b.kind === "hook-unknown") ||
-      compare(valueOf(a), valueOf(b), sign),
-  );
+  return rows.toSorted((a, b) => {
+    const left = valueOf(a);
+    const right = valueOf(b);
+    if (left === null || right === null) {
+      return Number(left === null) - Number(right === null);
+    }
+
+    return (left - right) * sign;
+  });
 };

@@ -9,7 +9,7 @@ import {
 } from "@/entities/day/api/day.msw.ts";
 import { formatClock, formatClockSeconds, formatMoment } from "@/entities/day";
 import { ruleHandlers } from "@/entities/rule/api/rule.msw.ts";
-import type { WorkStagesResponse } from "@/shared/api";
+import type { DayResponse, WorkStagesResponse } from "@/shared/api";
 import { server } from "@/shared/msw/server.ts";
 import { context } from "@/shared/test/bdd.ts";
 import {
@@ -35,6 +35,8 @@ import {
   secondsOf,
   stripText,
 } from "./test/open-app.tsx";
+
+type HookBlock = DayResponse["actions"][number]["blocks"][number];
 
 const delay = (ms: number) =>
   new Promise<void>((resolve) => {
@@ -264,6 +266,70 @@ describe("고른 행동의 상세", () => {
       });
       expect(`at=${searchValue("at")}`).toBe(centeredAt("list-08"));
       expect(plainText(await findDetail())).toContain("이작업의막힘1/2");
+    });
+  });
+
+  context("훅 둘이 같이 막은 행동이 이어진 경우", () => {
+    const GUARD = "sample-commit-guard";
+    const OTHER = "sample-path-guard";
+    const againText = async (
+      first: HookBlock[],
+      second: HookBlock[],
+    ): Promise<string> => {
+      const blocksOf: Record<string, HookBlock[]> = {
+        "list-08": first,
+        "list-09": second,
+      };
+      server.use(
+        dayHandlers.day("sample-shop", LAST_DAY, {
+          ...sampleDay,
+          actions: sampleDay.actions.map((action) => ({
+            ...action,
+            blocks: blocksOf[action.call] ?? action.blocks,
+          })),
+        }),
+      );
+      const chain = within(await openDetail("list-09")).getByRole("list", {
+        name: "막힘의 이어짐",
+      });
+      await within(chain).findByText("모두 고르는 말은 쓸 수 없다");
+      const [, again] = within(chain).getAllByRole("listitem");
+      if (!again) throw new Error("둘째 막힘이 없다");
+
+      return plainText(again);
+    };
+
+    it("앞의 행동을 훅 둘이 막았으면 또 막은 훅의 이름을 쓴다", async () => {
+      expect(
+        await againText(
+          [
+            { hook: GUARD, again: false },
+            { hook: OTHER, again: false },
+          ],
+          [{ hook: GUARD, again: true }],
+        ),
+      ).toContain(`또막힘${GUARD}samplesave`);
+    });
+
+    it("다시 막은 행동을 훅 둘이 막았으면 또 막은 훅의 이름만 쓴다", async () => {
+      expect(
+        await againText(
+          [{ hook: GUARD, again: false }],
+          [
+            { hook: OTHER, again: false },
+            { hook: GUARD, again: true },
+          ],
+        ),
+      ).toContain(`또막힘${GUARD}samplesave`);
+    });
+
+    it("두 행동을 저마다 훅 하나가 막았으면 이름을 쓰지 않는다", async () => {
+      expect(
+        await againText(
+          [{ hook: GUARD, again: false }],
+          [{ hook: GUARD, again: true }],
+        ),
+      ).toContain("또막힘samplesave");
     });
   });
 

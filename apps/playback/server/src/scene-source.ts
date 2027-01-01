@@ -1,25 +1,34 @@
 import { actionSourceOf, pieceOf } from "./action-source.ts";
 import type { ApiErrorKey, SceneSourceResponse } from "./contract.ts";
 import type { Logs } from "./logs.ts";
-import { createHookOf } from "./model/hook-rows.ts";
-import { afterBlock, groupByCall } from "./model/scenes.ts";
+import { type BlockedResult, gatherBlocks } from "./model/blocks.ts";
+import { afterBlock } from "./model/scenes.ts";
 import { firstFound } from "./sources/file-memory.ts";
 import { findSubagentFiles, readSessionTexts } from "./sources/session-log.ts";
 
 export const readSceneSource = async (
-  { ruleLog, hookLog, sessionFiles }: Logs,
+  {
+    ruleLog,
+    hookLog,
+    sessionFiles,
+  }: Pick<Logs, "ruleLog" | "hookLog" | "sessionFiles">,
   call: string,
   now: () => Date,
+  /** 색인에 든 막힌 결과다. 없으면 거절 줄과 훅 기록으로만 찾는다. */
+  blockedResults: BlockedResult[] = [],
 ): Promise<
   SceneSourceResponse | Extract<ApiErrorKey, "not-found" | "unreadable">
 > => {
-  const denyOfCall = groupByCall(ruleLog.denies);
-  const denies = denyOfCall.get(call) ?? [];
-  const [deny] = denies;
-  if (deny === undefined) return "not-found";
+  const blocks = gatherBlocks({
+    denies: ruleLog.denies,
+    hookLines: hookLog.lines,
+    results: blockedResults,
+  });
+  const block = blocks.find((own) => own.call === call);
+  if (block === undefined) return "not-found";
 
   const sessionFile =
-    deny.session === null ? undefined : sessionFiles.get(deny.session);
+    block.session === null ? undefined : sessionFiles.get(block.session);
   if (sessionFile === undefined) return "unreadable";
 
   const texts = await firstFound(
@@ -29,14 +38,7 @@ export const readSceneSource = async (
   if (texts === null) return "unreadable";
 
   const { session, actions, said } = texts;
-  const after = afterBlock({
-    call,
-    denies,
-    session,
-    rowOf: createHookOf({ denies: ruleLog.denies, hookLines: hookLog.lines }),
-    denyOfCall,
-    now: now(),
-  });
+  const after = afterBlock({ call, blocks, session, now: now() });
   const blocked = actions.get(call);
   if (after === null || blocked === undefined) return "unreadable";
 

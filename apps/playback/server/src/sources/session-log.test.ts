@@ -38,6 +38,7 @@ const sampleResult = {
   call: "toolu_sample_0001",
   failed: true,
   userDecided: false,
+  blockedBy: null,
   atMs: RESULT_MS,
   recorded: [],
 } as const;

@@ -16,6 +16,8 @@ export type Config = {
   hookLogDir: string | null;
   sessionLogDir: string | null;
   workLogFile: string;
+  /** 사용자가 따로 둔 훅의 안내 글이다. 한 줄에 토막 하나다. */
+  outsideHooksFile: string;
   /** 설치된 하네스의 폴더다. */
   harnessDir: string | null;
   dataDir: string;
@@ -32,6 +34,7 @@ const SETTINGS = {
 } as const satisfies Record<FolderKey, string>;
 
 const WORK_LOG_SETTING = "PLAYBACK_WORK_LOG";
+const OUTSIDE_HOOKS_SETTING = "PLAYBACK_OUTSIDE_HOOKS";
 const HARNESS_SETTING = "PLAYBACK_HARNESS_DIR";
 
 const FIXED_TEMP_ROOTS = [
@@ -59,6 +62,9 @@ export const readConfig = (
     workLogFile:
       read(WORK_LOG_SETTING) ??
       join(configDir, "claude-harness", "work-log.jsonl"),
+    outsideHooksFile:
+      read(OUTSIDE_HOOKS_SETTING) ??
+      join(configDir, "harness-studio", "playback", "outside-hooks.txt"),
     harnessDir: read(HARNESS_SETTING),
     dataDir:
       read(SETTINGS.data) ?? join(stateDir, "harness-studio", "playback"),
@@ -91,6 +97,13 @@ export const isInside = (path: string, root: string) => {
     !isAbsolute(fromRoot)
   );
 };
+
+export const foldersInside = (folders: string[], roots: string[]) =>
+  new Set(
+    [...new Set(folders)].filter((folder) =>
+      roots.some((root) => isInside(folder, root)),
+    ),
+  );
 
 const MISSING_CODES = new Set(["ENOENT", "ENOTDIR"]);
 

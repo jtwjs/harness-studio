@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
-import { open, stat } from "node:fs/promises";
+import { open, readFile, stat } from "node:fs/promises";
 import type { StatusResponse } from "../contract.ts";
+import type { BlockedBy } from "./blocked-by.ts";
 import { mapInBatches } from "./file-memory.ts";
 import { type PlacedLine, readLines } from "./log-lines.ts";
 import {
@@ -37,6 +38,17 @@ export type SessionIndex = {
   branchesOf: (files: string[]) => { file: string; branch: string }[];
   /** 그 부른 번호가 하나라도 든 모든 파일이다. */
   filesWith: (calls: string[]) => string[];
+  /** 그 부른 번호가 든 파일마다 하나다. `message`는 메시지 번호다. */
+  messagesOf: (
+    calls: string[],
+  ) => { file: string; call: string; message: string }[];
+  /** 색인에 든 모든 파일의 훅에 막힌 결과다. 이른 것부터고, 이어 연 세션이 베낀 것도 든다. */
+  blockedResults: () => {
+    file: string;
+    call: string;
+    atMs: number;
+    blockedBy: BlockedBy;
+  }[];
   /** 색인에 든 모든 파일에서 가장 이른 행동의 때다. */
   firstCallMs: () => number | null;
   /** 여러 파일에 있으면 가장 이른 때의 파일이다. */
@@ -47,9 +59,25 @@ export type SessionIndex = {
 
 type ReadPart = Pick<FileUpdate, "events" | "notes"> & { end: number };
 type Stats = Pick<FileStamp, "size" | "mtimeMs">;
+/** 줄에서 값을 추리는 법이다. `version`이 다르면 이미 읽은 파일도 다시 읽는다. */
+type Reader = { version: number; outsidePhrases: string[] };
 type Progress = { totalFiles: number; readFiles: number };
 
 const FINGERPRINT_BYTES = 4096;
+
+const readOutsidePhrases = async (file: string): Promise<string[]> => {
+  const text = await readFile(file, "utf8").catch(() => "");
+
+  return text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line !== "");
+};
+
+const readerOf = (outsidePhrases: string[]): Reader => ({
+  version: Bun.hash.crc32(JSON.stringify([READER_VERSION, outsidePhrases])),
+  outsidePhrases,
+});
 
 /** 자리 바로 앞의 바이트만 본다. 그보다 앞이 바뀐 것은 모른다. */
 const fingerprintAt = async (path: string, end: number): Promise<string> => {
@@ -76,10 +104,11 @@ const findStart = async (
   path: string,
   size: number,
   before: FileStamp | null,
+  { version }: Reader,
 ): Promise<number> => {
   const canContinue =
     before !== null &&
-    before.readerVersion === READER_VERSION &&
+    before.readerVersion === version &&
     size > before.size &&
     (await fingerprintAt(path, before.end)) === before.fingerprint;
 
@@ -111,6 +140,7 @@ const readPart = async (
   path: string,
   from: number,
   known: FoundFacts,
+  { outsidePhrases }: Reader,
 ): Promise<ReadPart> => {
   const events: PlacedEvent[] = [];
   const notes: LineNote[] = [];
@@ -118,7 +148,7 @@ const readPart = async (
   let end = from;
 
   for await (const line of readLines(path, from)) {
-    const parsed = parseSessionLine(line);
+    const parsed = parseSessionLine(line, outsidePhrases);
     const after = addFacts(found, parsed.fields);
     events.push(
       ...parsed.events.map((event, nth) => ({
@@ -135,22 +165,29 @@ const readPart = async (
   return { events, notes, end };
 };
 
-const isCurrent = (stamp: FileStamp | null, { size, mtimeMs }: Stats) =>
+const isCurrent = (
+  stamp: FileStamp | null,
+  { size, mtimeMs }: Stats,
+  { version }: Reader,
+) =>
   stamp?.size === size &&
   stamp.mtimeMs === mtimeMs &&
-  stamp.readerVersion === READER_VERSION;
+  stamp.readerVersion === version;
+
+type Matching = { store: IndexQueries; reader: Reader };
 
 const readUpdate = async (
-  store: IndexQueries,
+  { store, reader }: Matching,
   path: string,
   { size, mtimeMs }: Stats,
   before: FileStamp | null,
 ): Promise<FileUpdate> => {
-  const from = await findStart(path, size, before);
+  const from = await findStart(path, size, before, reader);
   const { events, notes, end } = await readPart(
     path,
     from,
     store.factsBefore(path, from),
+    reader,
   );
   const fingerprint = await fingerprintAt(path, end);
 
@@ -158,23 +195,25 @@ const readUpdate = async (
     path,
     before,
     from,
-    stamp: { size, mtimeMs, readerVersion: READER_VERSION, end, fingerprint },
+    stamp: { size, mtimeMs, readerVersion: reader.version, end, fingerprint },
     events,
     notes,
   };
 };
 
-const createMatcher = (store: IndexQueries) => {
+const createMatcher = (matching: Matching) => {
+  const { store, reader } = matching;
   const running = new Map<string, Promise<void>>();
 
   /** 읽는 사이에 다른 서버가 고쳐 다시 해야 하면 `false`다. */
   const tryMatch = async (path: string): Promise<boolean> => {
     const before = store.stampOf(path);
     const stats = await stat(path).catch(() => null);
-    if (stats !== null && isCurrent(before, stats)) return true;
+    if (stats !== null && isCurrent(before, stats, reader)) return true;
 
     const update =
-      stats && (await readUpdate(store, path, stats, before).catch(() => null));
+      stats &&
+      (await readUpdate(matching, path, stats, before).catch(() => null));
     if (update !== null) return store.write(update);
     await store.remove(path);
 
@@ -204,16 +243,19 @@ export const findStartFolder = async (
   index.factsOf(file)?.startFolder ?? (await readFirstFacts(file)).startFolder;
 
 /** 세션 기록에서 추린 값을 자료 폴더에 두고, 바뀐 파일만 다시 읽는다. */
-export const openSessionIndex = (
+export const openSessionIndex = async (
   settings: Parameters<typeof openIndexStore>[0],
 ): Promise<SessionIndex> => {
+  const reader = readerOf(
+    await readOutsidePhrases(settings.config.outsideHooksFile),
+  );
   const { db, problem } = openIndexStore(settings);
   const store = createIndexQueries(db);
-  const match = createMatcher(store);
+  const match = createMatcher({ store, reader });
   let isReady = false;
   let shown: Progress = { totalFiles: 0, readFiles: 0 };
 
-  return Promise.resolve({
+  return {
     refresh: async (files) => {
       await mapInBatches([...new Set(files)], match);
     },
@@ -235,6 +277,8 @@ export const openSessionIndex = (
     callTimesOf: store.callTimesOf,
     branchesOf: store.branchesOf,
     filesWith: store.filesWith,
+    messagesOf: store.messagesOf,
+    blockedResults: store.blockedResults,
     firstCallMs: store.firstCallMs,
     fileOf: store.fileOf,
     state: () => ({
@@ -243,5 +287,5 @@ export const openSessionIndex = (
       problem,
     }),
     close: store.close,
-  });
+  };
 };

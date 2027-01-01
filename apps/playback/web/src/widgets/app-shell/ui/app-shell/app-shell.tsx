@@ -5,17 +5,26 @@ import { useRetryPlace } from "@/shared/model/retry-focus";
 import { useIsWideWindow } from "@/shared/model/wide-window";
 import { Skeleton } from "@/shared/ui/skeleton";
 
+import { HARNESS_NAME } from "../../config/harness";
 import { SHELL_EDGE } from "../../config/shell-edge";
 import { openInApp } from "../../lib/open-in-app";
 import type { ReadFolders } from "../../model/read-folders";
-import type { ScreenTab, ShellProject } from "../../model/shell-link";
+import type {
+  ScreenKey,
+  ScreenTab,
+  ShellProject,
+} from "../../model/shell-link";
 import { DetailPanel } from "../detail-panel";
 import { ProjectRail } from "../project-rail";
+import { ThemeButton } from "../theme-button";
 
 interface AppShellProps {
   /** 아직 받지 못했으면 `null`이다. */
   projects: ShellProject[] | null;
   currentProject: string | null;
+  harnessHref: string;
+  /** 프로젝트가 아니라 Harness를 열었다. */
+  isHarness?: boolean;
   /** 연 프로젝트가 없을 때의 화면 이름이다. */
   title?: string;
   tabs: ScreenTab[];
@@ -37,14 +46,17 @@ interface AppShellProps {
     content: ReactNode;
     onClose: () => void;
   };
+  onHarnessOpen: () => void;
   onProjectOpen: (key: string) => void;
-  onTabOpen: (key: string) => void;
+  onTabOpen: (key: ScreenKey) => void;
   onKeyGuideOpen: () => void;
 }
 
 export const AppShell = ({
   projects,
   currentProject,
+  harnessHref,
+  isHarness = false,
   title = "프로젝트 없음",
   tabs,
   headSlot,
@@ -54,6 +66,7 @@ export const AppShell = ({
   folders,
   folderSlot,
   detail,
+  onHarnessOpen,
   onProjectOpen,
   onTabOpen,
   onKeyGuideOpen,
@@ -61,15 +74,19 @@ export const AppShell = ({
   const isWide = useIsWideWindow();
   const isCovered = detail !== undefined && !isWide;
   const currentName = projects?.find(({ key }) => key === currentProject)?.name;
+  const projectTitle = projects ? (currentName ?? title) : null;
 
   return (
     <div className="relative flex h-dvh overflow-hidden">
       <ProjectRail
         projects={projects}
         currentProject={currentProject}
+        harnessHref={harnessHref}
+        isHarness={isHarness}
         folders={folders}
         folderSlot={folderSlot}
         inert={isCovered}
+        onHarnessOpen={onHarnessOpen}
         onProjectOpen={onProjectOpen}
         onKeyGuideOpen={onKeyGuideOpen}
       />
@@ -80,7 +97,7 @@ export const AppShell = ({
         className="isolate flex min-w-0 flex-1 flex-col outline-none"
       >
         <ScreenHead
-          title={projects ? (currentName ?? title) : null}
+          title={isHarness ? HARNESS_NAME : projectTitle}
           tabs={tabs}
           onTabOpen={onTabOpen}
         >
@@ -115,7 +132,7 @@ interface ScreenHeadProps {
   title: string | null;
   tabs: ScreenTab[];
   children?: ReactNode;
-  onTabOpen: (key: string) => void;
+  onTabOpen: (key: ScreenKey) => void;
 }
 
 const ScreenHead = ({ title, tabs, children, onTabOpen }: ScreenHeadProps) => {
@@ -150,11 +167,12 @@ const ScreenHead = ({ title, tabs, children, onTabOpen }: ScreenHeadProps) => {
           ))}
         </nav>
       )}
-      {children && (
-        <div className="flex h-10.75 shrink-0 items-center gap-2 pt-2.75 wide:ml-auto">
-          {children}
-        </div>
-      )}
+      <div className="-mr-1.5 flex h-10.75 shrink-0 items-start gap-4 pt-2.75 wide:ml-auto">
+        {children && (
+          <div className="flex h-full items-center gap-2">{children}</div>
+        )}
+        <ThemeButton />
+      </div>
     </header>
   );
 };

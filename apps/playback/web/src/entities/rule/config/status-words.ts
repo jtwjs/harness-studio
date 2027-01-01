@@ -16,7 +16,7 @@ export const STATUS_WORDS = {
   "again-across-sessions": { word: "세션 간 재발", mark: "blocked" },
   "measuring-after-fix": { word: "수정 후 측정 중", mark: "running" },
   "awaiting-judgment": { word: "판정 대기", mark: "estimate" },
-  "never-hit": { word: "차단 없음", mark: "passed" },
+  "never-hit": { word: "막음 없음", mark: "passed" },
   "nothing-to-see": { word: "검사 대상 없음", mark: "neutral" },
   "no-record": { word: "기록 없음", mark: "none" },
   watching: { word: "관찰 중", mark: "neutral" },
@@ -39,9 +39,9 @@ export const NEXT_WORDS = {
 export const AFTER_WORDS = {
   fixed: "수정 후 통과",
   detour: "우회",
-  "still-blocked": "최종 차단",
-  unknown: "미상",
-} as const satisfies Record<AfterKey, string>;
+  "still-blocked": "끝내 막힘",
+  unknown: null,
+} as const satisfies Record<AfterKey, string | null>;
 
 const sameWords = (short: string): ReasonWords => ({
   short,
@@ -61,8 +61,8 @@ const HOOK_REASONS = {
   "measuring-after-fix": sameWords("고친 뒤의 기록을 모으는 중이다"),
   "awaiting-judgment": sameWords("막았고 판정이 아직 없다"),
   "never-hit": {
-    short: "읽은 기록에 차단이 없다",
-    withCount: (count) => `읽은 기록에서 ${count}번 돌았고 차단은 0회다`,
+    short: "읽은 기록에 막음이 없다",
+    withCount: (count) => `읽은 기록에서 ${count}번 돌았고 막음은 0번이다`,
   },
   "nothing-to-see": sameWords("건너뛴 기록만 있다. 검사할 대상이 없었다"),
   "no-record": sameWords("훅이 돈 기록이 없다"),
@@ -81,21 +81,21 @@ const HOOK_REASONS = {
   "watching-other": sameWords("상태를 정할 기록이 더 필요하다"),
 } satisfies Record<ReasonKey, ReasonWords>;
 
-/** 「훅 미상」 줄에는 까닭이 없다. */
+/** 「하네스 밖의 훅」과 「훅 모름」 줄에는 까닭이 없다. */
 export const REASON_WORDS = {
   hook: HOOK_REASONS,
   rule: {
     ...HOOK_REASONS,
     "never-hit": {
-      short: "읽은 기록에 차단이 없다",
-      withCount: (count) => `지킴 판정이 ${count}번이고 어김은 0번이다`,
+      short: "판정에 위반이 없다",
+      withCount: (count) => `지킴 판정이 ${count}번이고 위반은 0번이다`,
     },
     "no-record": sameWords("판정한 기록도 읽힌 기록도 없다"),
     "watching-other": sameWords(
-      "어김 판정이 있고, 상태를 정할 기록이 더 필요하다",
+      "위반 판정이 있고, 상태를 정할 기록이 더 필요하다",
     ),
   },
 } satisfies Record<
-  Exclude<RowKind, "hook-unknown">,
+  Exclude<RowKind, "hook-outside" | "hook-unknown">,
   Record<ReasonKey, ReasonWords>
 >;

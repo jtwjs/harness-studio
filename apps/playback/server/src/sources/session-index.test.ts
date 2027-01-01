@@ -62,7 +62,11 @@ describe("세션 기록의 색인", () => {
 
   const openIn = async (dir: string, repoRoots: string[] = []) => {
     const config = readConfig(
-      { PLAYBACK_DATA_DIR: dir, PLAYBACK_SESSION_LOG_DIR: recordsDir },
+      {
+        PLAYBACK_DATA_DIR: dir,
+        PLAYBACK_SESSION_LOG_DIR: recordsDir,
+        PLAYBACK_OUTSIDE_HOOKS: join(root, "outside-hooks.txt"),
+      },
       root,
     );
     const index = await openSessionIndex({ config, repoRoots });
@@ -408,6 +412,100 @@ describe("세션 기록의 색인", () => {
         expect(whileOpen).not.toContain(text);
         expect(afterClose).not.toContain(text);
       }
+    });
+  });
+
+  context("훅에 막힌 결과가 든 경우", () => {
+    const PHRASE = "따로 둔 예시";
+    const blockedText = (message: string) =>
+      `PreToolUse:Bash hook error: [command hook 3]: ${message}`;
+    const writePhrases = (text: string) =>
+      writeFileSync(join(root, "outside-hooks.txt"), text);
+    const blockedByOf = (index: SessionIndex, file: string) =>
+      index
+        .eventsOf(file)
+        ?.events.flatMap((event) =>
+          event.kind === "result" ? [event.blockedBy] : [],
+        );
+
+    it("막은 훅만 두고, 실패가 아닌 결과에는 값이 없고, 안내 글과 토막은 어느 파일에도 없다", async () => {
+      writePhrases(`\n${PHRASE}\n\n`);
+      const file = writeLines("sess-0001", [
+        toolResult({ content: blockedText("[sample-guard] 막음: 예시 하나") }),
+        toolResult({ content: blockedText(`${PHRASE} 안내 글`) }),
+        toolResult({ content: blockedText("예시로 둔 안내 글") }),
+        toolResult({
+          content: [{ type: "text", text: blockedText("[sample-guard] 막음") }],
+        }),
+        toolResult({ content: "Exit code 1" }),
+        toolResult({
+          failed: false,
+          content: blockedText("[sample-guard] 막음: 예시 둘"),
+        }),
+      ]);
+      const index = await openIn(dataDir);
+      await index.refreshAll([file]);
+
+      expect(blockedByOf(index, file)).toEqual([
+        { via: "name", hook: "sample-guard" },
+        { via: "outside" },
+        { via: "unknown" },
+        { via: "name", hook: "sample-guard" },
+        null,
+        null,
+      ]);
+      closeAll();
+      const written = readdirSync(dataDir)
+        .map((name) => readFileSync(join(dataDir, name)).toString("utf8"))
+        .join("\n");
+      for (const text of [PHRASE, "안내 글", "막음", "hook error"]) {
+        expect(written).not.toContain(text);
+      }
+    });
+
+    it("안내 글의 파일을 읽지 못하면 없는 것처럼 열린다", async () => {
+      mkdirSync(join(root, "outside-hooks.txt"));
+      const file = writeLines("sess-0001", [
+        toolResult({ content: blockedText(`${PHRASE} 안내 글`) }),
+      ]);
+      const index = await openIn(dataDir);
+      await index.refreshAll([file]);
+
+      expect(blockedByOf(index, file)).toEqual([{ via: "unknown" }]);
+    });
+
+    it("훅 파일의 이름과 어디의 훅인지는 다시 켜도 같고 경로는 두지 않는다", async () => {
+      const file = writeLines("sess-0001", [
+        toolResult({
+          content:
+            "PreToolUse:Bash hook error: [/home/user/.claude/hooks/sample-guard.sh]: 예시",
+        }),
+      ]);
+      await (await openIn(dataDir)).refreshAll([file]);
+      const index = await reopen();
+
+      expect(blockedByOf(index, file)).toEqual([
+        { via: "file", hook: "sample-guard", from: "own" },
+      ]);
+    });
+
+    it("따로 둔 훅의 안내 글을 고치고 다시 켜면 그대로인 기록도 새 토막으로 가른다", async () => {
+      const file = writeLines("sess-0001", [
+        toolResult({ content: blockedText(`${PHRASE} 안내 글`) }),
+      ]);
+      const before = await openIn(dataDir);
+      await before.refreshAll([file]);
+      expect(blockedByOf(before, file)).toEqual([{ via: "unknown" }]);
+
+      writePhrases(PHRASE);
+      const after = await reopen();
+      await after.refreshAll([file]);
+      expect(blockedByOf(after, file)).toEqual([{ via: "outside" }]);
+
+      rmSync(join(root, "outside-hooks.txt"));
+      const removed = await reopen();
+      await removed.refreshAll([file]);
+      expect(blockedByOf(removed, file)).toEqual([{ via: "unknown" }]);
     });
   });
 

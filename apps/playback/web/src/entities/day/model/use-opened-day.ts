@@ -3,7 +3,11 @@ import { useState } from "react";
 import type { ProjectsResponse } from "@/shared/api";
 
 interface OpenedDayOptions {
-  project: Pick<ProjectsResponse["projects"][number], "key" | "lastDay">;
+  /** `key`가 `null`이면 모든 프로젝트다. */
+  project: {
+    key: string | null;
+    lastDay: ProjectsResponse["projects"][number]["lastDay"];
+  };
   /** 주소에 적힌 날이다. */
   addressDay: string | undefined;
   /** 프로젝트의 목록을 받은 날이다. */

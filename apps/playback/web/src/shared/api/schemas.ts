@@ -47,6 +47,8 @@ const measured = z.object({
   readAt: z.string(),
 });
 
+const periodDays = z.literal([1, 7, 30]);
+
 const status = z.enum([
   "harm-heavy",
   "again-in-session",
@@ -70,7 +72,7 @@ const reason = z.object({
 });
 
 const row = z.object({
-  kind: z.enum(["rule", "hook", "hook-unknown"]),
+  kind: z.enum(["rule", "hook", "hook-outside", "hook-unknown"]),
   id: z.string(),
   strength: z.enum(["must", "recommended"]).nullable(),
   status: status.nullable(),
@@ -85,7 +87,12 @@ const row = z.object({
   judgments: judgments.nullable(),
   violationRate: ratio.nullable(),
   noSession: z.number(),
-  daily: z.array(z.object({ day: z.string(), blocked: z.number() })),
+  group: z.enum(["drifted", "not-drifted", "no-block"]).nullable(),
+  drifted: ratio.nullable(),
+  blockedAt: z.array(z.string()),
+  guessed: z.number(),
+  byProject: z.array(z.object({ project: z.string(), blocked: z.number() })),
+  blockedEver: count.nullable(),
   test: z.object({ blocked: z.number(), judged: z.number() }),
 });
 
@@ -100,13 +107,25 @@ const next = z.enum([
   "no-record",
 ]);
 
+const nextCounts = z.array(z.object({ next, blocked: z.number() }));
+
 const scene = z.object({
   call: z.string().nullable(),
   at: z.string(),
   repo: z.string(),
   branch: z.string().nullable(),
   session: z.string().nullable(),
+  project: z.string().nullable(),
+  work: z
+    .object({
+      key: z.string(),
+      name: z.string(),
+      track: z.string().nullable(),
+    })
+    .nullable(),
   tool: z.string().nullable(),
+  targetName: z.string().nullable(),
+  guessed: z.boolean(),
   ruleValue: z.string(),
   pattern: z.string(),
   together: z.number(),
@@ -115,7 +134,6 @@ const scene = z.object({
   next,
   nextPattern: z.string().nullable(),
   after: z.enum(["fixed", "detour", "still-blocked", "unknown"]),
-  test: z.boolean(),
 });
 
 const piece = z.object({
@@ -160,6 +178,12 @@ const action = z.discriminatedUnion("kind", [
 
 export const rulesSchema = matching<RulesResponse>()(
   z.object({
+    project: z.string().nullable(),
+    days: periodDays.nullable(),
+    lastDay: z.string().nullable(),
+    recordedFrom: z.object({ blocks: z.string().nullable() }),
+    nextCounts,
+    noProjectBlocks: z.number(),
     rows: z.array(row),
     judgments: z.object({ must: judgments, recommended: judgments }),
     measured,
@@ -177,12 +201,21 @@ export const ruleDetailSchema = matching<RuleDetailResponse>()(
         judgments: judgments.nullable(),
       }),
     ),
+    byProject: z
+      .array(
+        z.object({
+          project: z.string(),
+          blocked: z.number(),
+          drifted: ratio,
+        }),
+      )
+      .nullable(),
     violationRateByWork: ratio.nullable(),
     pairs: z.array(z.object({ id: z.string(), together: z.number() })),
     patterns: z
       .array(z.object({ pattern: z.string(), blocked: z.number() }))
       .nullable(),
-    nextCounts: z.array(z.object({ next, blocked: z.number() })).nullable(),
+    nextCounts: nextCounts.nullable(),
     fixedAt: z.literal("unknown"),
     measured,
   }),
@@ -368,7 +401,7 @@ const periodWork = dayWork.omit({ kind: true, running: true }).extend({
 export const periodSchema = matching<PeriodResponse>()(
   z.object({
     project: z.string(),
-    days: z.literal([1, 7, 30]),
+    days: periodDays,
     lastDay: z.string(),
     recordedFrom: z.object({
       blocks: z.string().nullable(),

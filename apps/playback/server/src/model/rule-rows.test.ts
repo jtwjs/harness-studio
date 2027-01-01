@@ -80,7 +80,12 @@ describe("글 규칙의 줄 만들기", () => {
           judgments: NO_RECORD,
           violationRate: NO_RECORD,
           noSession: 0,
-          daily: [],
+          group: null,
+          drifted: null,
+          blockedAt: [],
+          guessed: 0,
+          byProject: [],
+          blockedEver: null,
           test: { blocked: 0, judged: 0 },
         },
       ]);

@@ -93,6 +93,31 @@ export const chainOf = (
   };
 };
 
+const hooksOf = ({ blocks }: DayAction) => [
+  ...new Set(blocks.map(({ hook }) => hook)),
+];
+
+/** 줄에 이름을 쓸 훅이다. 또 막힘은 훅 하나씩만 막았으면 이름이 없어도 어느 훅인지 안다. */
+export const namedHooks = (step: ChainStep, steps: ChainStep[]): string[] => {
+  if (step.kind === "blocked-other") return hooksOf(step.action);
+  if (step.kind !== "blocked-again") return [];
+
+  const { action } = step;
+  const isAmbiguous = steps.some(
+    (other) =>
+      other.kind !== "instruction" &&
+      (other.action === action || other.action.nextCall === action.call) &&
+      hooksOf(other.action).length > 1,
+  );
+
+  return isAmbiguous
+    ? hooksOf({
+        ...action,
+        blocks: action.blocks.filter(({ again }) => again),
+      })
+    : [];
+};
+
 /** 바로 이어진 두 줄이 같은 훅에 막히고 또 막힌 것이다. */
 export const isSameHookAgain = (one: ChainStep, next: ChainStep): boolean =>
   one.kind !== "instruction" &&

@@ -11,6 +11,7 @@ import type { Judgment, Load } from "../sources/rule-log.ts";
 import {
   countUndivided,
   NO_RECORD,
+  NOT_COUNTED,
   type RepoOf,
   type RowStatus,
   type SessionFacts,
@@ -194,7 +195,7 @@ const ruleRow = ({
     judgments,
     violationRate: violationRateOf(verdicts, countVerdicts),
     noSession: 0,
-    daily: [],
+    ...NOT_COUNTED,
     test: { blocked: 0, judged: judgedInTest },
   };
 };

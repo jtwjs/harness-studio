@@ -1,6 +1,12 @@
 import type { ComponentProps } from "react";
 
-import { ProjectShell, screenTabs } from "@/widgets/app-shell";
+import {
+  harnessLink,
+  ProjectShell,
+  type ScreenKey,
+  screenLink,
+  screenTabs,
+} from "@/widgets/app-shell";
 
 import { useWorksAddress } from "../../model/use-works-address";
 import type { WorksSearch } from "../../model/works-search";
@@ -28,19 +34,18 @@ export const WorksShell = ({
   day,
   ...shell
 }: WorksShellProps) => {
-  const {
-    missing,
-    hrefOf,
-    timelineHrefOf,
-    openPeriod,
-    openTimeline,
-    dismissMissing,
-  } = useWorksAddress();
+  const { missing, hrefOf, linkHrefOf, openPeriod, openLink, dismissMissing } =
+    useWorksAddress();
 
-  const openTab = (tab: string) => {
-    if (currentProject === null) return;
-    if (tab === "timeline") openTimeline(currentProject, day);
-    else openPeriod(currentProject, { days, day });
+  const tabLink = (project: string, screen: ScreenKey) =>
+    screenLink({
+      project,
+      screen,
+      search: screen === "works" ? { days, day } : { day },
+    });
+
+  const openTab = (screen: ScreenKey) => {
+    if (currentProject !== null) openLink(tabLink(currentProject, screen));
   };
 
   return (
@@ -50,14 +55,15 @@ export const WorksShell = ({
       tabs={
         currentProject === null
           ? []
-          : screenTabs("works", {
-              timeline: timelineHrefOf(currentProject, day),
-              works: hrefOf(currentProject, { days, day }),
-            })
+          : screenTabs("works", (screen) =>
+              linkHrefOf(tabLink(currentProject, screen)),
+            )
       }
       missing={missing}
       keyGuide={KEY_GUIDE}
+      harnessHref={linkHrefOf(harnessLink({ days }))}
       hrefOf={(project) => hrefOf(project, { days })}
+      onHarnessOpen={() => openLink(harnessLink({ days }))}
       onProjectOpen={(project) => openPeriod(project, { days })}
       onTabOpen={openTab}
       onMissingClose={dismissMissing}

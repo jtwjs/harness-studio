@@ -1,21 +1,40 @@
 import { access } from "node:fs/promises";
 import { basename } from "node:path";
-import { type Config, isInside } from "./config.ts";
+import { readBlockedResults } from "./blocked-results.ts";
+import { type Config, foldersInside } from "./config.ts";
 import type {
   ApiErrorKey,
+  PeriodDays,
   RuleDetailResponse,
   RulesResponse,
+  Scene,
   StatusResponse,
 } from "./contract.ts";
+import type { createDayReader, PlacedRanges } from "./day-routes.ts";
 import type { Logs } from "./logs.ts";
+import { gatherBlocks, type HookBlockRecord } from "./model/blocks.ts";
+import { gatherHookDrift, type HookDrift } from "./model/hook-drift.ts";
 import {
-  blockedByRepo,
-  buildHookRows,
-  createHookOf,
+  buildRowsOfBlocks,
+  detailByProject,
+  type ProjectOf,
+  type ReadResults,
 } from "./model/hook-rows.ts";
-import { orderRows, type RepoOf, type SessionFacts } from "./model/rows.ts";
+import {
+  createCallReader,
+  isIn,
+  periodRangeOf,
+  type Range,
+} from "./model/range-records.ts";
+import {
+  firstBlockMsOf,
+  orderRows,
+  type RepoOf,
+  type SessionFacts,
+} from "./model/rows.ts";
 import { buildRuleRows } from "./model/rule-rows.ts";
-import { buildScenes, groupByCall, patternCounts } from "./model/scenes.ts";
+import { buildScenes, countNexts, patternCounts } from "./model/scenes.ts";
+import { trackOf } from "./model/works.ts";
 import { mapInBatches } from "./sources/file-memory.ts";
 import {
   findRepoRoot,
@@ -23,101 +42,131 @@ import {
   type RepoRules,
 } from "./sources/rule-files.ts";
 import { findStartFolder, type SessionIndex } from "./sources/session-index.ts";
-import {
-  findSubagentFiles,
-  type SessionEvents,
-} from "./sources/session-log.ts";
+import { findSubagentFiles, sessionOfFile } from "./sources/session-log.ts";
+
+/** `lastDay`는 `isDay`를 지난 글자다. */
+export type Period = { days: PeriodDays; lastDay: string };
+/** `null`이면 고르지 않은 것이다. */
+export type RuleScope = { project: string | null; period: Period | null };
 
 type Settings = {
   config: Pick<Config, "tempRoots">;
   home: string;
   now: () => Date;
   index: SessionIndex;
+  days: Pick<ReturnType<typeof createDayReader>, "readRangesWith">;
 };
 type Records = Awaited<ReturnType<typeof readRecords>>;
-type Model = ReturnType<typeof buildModel>;
+type Blocks = { results: ReadResults; blocks: HookBlockRecord[] };
 type Detail = Omit<RuleDetailResponse, "measured">;
-type FoundDetail = Detail | Extract<ApiErrorKey, "not-found">;
+type ScopeError = Extract<ApiErrorKey, "not-found" | "unreadable">;
+type FoundDetail = Detail | ScopeError;
 
 type Session = {
   id: string;
   startFolder: string | null;
   test: boolean;
-  /** 세션 파일과 서브에이전트의 파일마다 하나다. 막힌 적이 없거나 행동을 읽지 않았으면 비어 있다. */
-  files: SessionEvents[];
 };
 
-type BlockedFiles = Map<string, SessionEvents[]>;
+const EVERY_TIME: Range = { fromMs: -Infinity, toMs: Infinity };
 
-const readBlockedFiles = async (
+type Placed = {
+  /** 세션 기록을 읽지 못해 가를 수 없으면 `null`이다. */
+  projectOf: ProjectOf | null;
+  /** 고른 프로젝트마다 하나다. */
+  drifts: { project: string; drifts: HookDrift[] }[];
+};
+
+const UNPLACED: Placed = { projectOf: null, drifts: [] };
+
+/** 색인을 다 만들었으면 모든 세션을, 만드는 중이면 거절된 세션만 지금 파일에 맞춘다. */
+const refreshBlocks = async (
   { ruleLog, sessionFiles }: Logs,
   index: SessionIndex,
-): Promise<BlockedFiles> => {
-  const blocked = new Set(ruleLog.denies.map(({ session }) => session));
-  const sessions = await mapInBatches(
-    [...sessionFiles].filter(([id]) => blocked.has(id)),
-    async ([id, file]) => ({
-      id,
-      paths: [file, ...(await findSubagentFiles(file))],
-    }),
+): Promise<void> => {
+  const denied = new Set(ruleLog.denies.map(({ session }) => session));
+  const isReady = index.state().state === "ready";
+  const files = await mapInBatches(
+    [...sessionFiles].filter(([id]) => isReady || denied.has(id)),
+    async ([, file]) => [file, ...(await findSubagentFiles(file))],
   );
-  await index.refresh(sessions.flatMap(({ paths }) => paths));
-
-  return new Map(
-    sessions.map(({ id, paths }) => [
-      id,
-      paths.flatMap((path) => index.eventsOf(path) ?? []),
-    ]),
-  );
+  await index.refresh(files.flat());
 };
 
-const readSessions = (
-  { ruleLog, hookLog, sessionFiles }: Logs,
-  blockedFiles: BlockedFiles,
+const readBlocks = (logs: Logs, index: SessionIndex): Blocks => {
+  const { ruleLog, hookLog, sessionFiles } = logs;
+  const link = (results: ReadResults): Blocks => ({
+    results,
+    blocks: gatherBlocks({
+      denies: ruleLog.denies,
+      hookLines: hookLog.lines,
+      results: "none" in results ? [] : results,
+    }),
+  });
+  if (sessionFiles.size === 0) return link({ none: "no-record" });
+  if (index.state().state === "building") return link({ none: "counting" });
+
+  return link(readBlockedResults(logs, index));
+};
+
+const sessionsIn = (lines: { session: string | null }[]) =>
+  new Set(lines.flatMap(({ session }) => session ?? []));
+
+const sessionsInLogs = ({ ruleLog, hookLog }: Logs) =>
+  sessionsIn([
+    ...ruleLog.denies,
+    ...ruleLog.judgments,
+    ...ruleLog.loads,
+    ...hookLog.lines,
+  ]);
+
+const readSessions = async (
+  files: [string, string][],
   { config: { tempRoots }, index }: Settings,
 ): Promise<Session[]> => {
-  const { denies, judgments, loads } = ruleLog;
-  const named = new Set(
-    [...denies, ...judgments, ...loads, ...hookLog.lines].flatMap(
-      ({ session }) => session ?? [],
-    ),
+  const started = await mapInBatches(files, async ([id, file]) => ({
+    id,
+    startFolder: await findStartFolder(index, file),
+  }));
+  const testFolders = foldersInside(
+    started.flatMap(({ startFolder }) => startFolder ?? []),
+    tempRoots,
   );
-  const files = [...sessionFiles].filter(([id]) => named.has(id));
 
-  return mapInBatches(files, async ([id, file]) => {
-    const startFolder = await findStartFolder(index, file);
-
-    return {
-      id,
-      startFolder,
-      test:
-        startFolder !== null &&
-        tempRoots.some((root) => isInside(startFolder, root)),
-      files: blockedFiles.get(id) ?? [],
-    };
-  });
+  return started.map(({ id, startFolder }) => ({
+    id,
+    startFolder,
+    test: startFolder !== null && testFolders.has(startFolder),
+  }));
 };
 
-const factsOf = (sessions: Session[]): SessionFacts =>
-  new Map(
+const readFacts = (
+  sessions: Session[],
+  blocks: HookBlockRecord[],
+  index: SessionIndex,
+): SessionFacts => {
+  const messages = Map.groupBy(
+    index.messagesOf([...new Set(blocks.flatMap(({ call }) => call ?? []))]),
+    ({ file }) => sessionOfFile(file),
+  );
+
+  return new Map(
     sessions
       .filter(({ startFolder }) => startFolder !== null)
-      .map(({ id, test, files }) => [
+      .map(({ id, test }) => [
         id,
         {
           test,
           messageOf: new Map(
-            files
-              .flatMap(({ events }) => events)
-              .flatMap((event) =>
-                event.kind === "call"
-                  ? [[event.call, event.message] as const]
-                  : [],
-              ),
+            (messages.get(id) ?? []).map(({ call, message }) => [
+              call,
+              message,
+            ]),
           ),
         },
       ]),
   );
+};
 
 const isThere = (path: string) =>
   access(path).then(
@@ -165,14 +214,29 @@ const readRepos = async (sessions: Session[], home: string) => {
 const readRecords = async (
   settings: Settings,
   logs: Logs,
-  blockedFiles: BlockedFiles,
+  { results, blocks }: Blocks,
 ) => {
-  const sessions = await readSessions(logs, blockedFiles, settings);
+  const inLogs = sessionsInLogs(logs);
+  const named = inLogs.union(sessionsIn(blocks));
+  const sessions = await readSessions(
+    [...logs.sessionFiles].filter(([id]) => named.has(id)),
+    settings,
+  );
   for (const { kind, lines } of logs.ruleLog.unreadKinds) {
     console.log(`읽지 않는 종류: ${kind} ${lines}줄`);
   }
 
-  return { ...logs, sessions, repos: await readRepos(sessions, settings.home) };
+  return {
+    ...logs,
+    results,
+    blocks,
+    sessions,
+    facts: readFacts(sessions, blocks, settings.index),
+    repos: await readRepos(
+      sessions.filter(({ id }) => inLogs.has(id)),
+      settings.home,
+    ),
+  };
 };
 
 const createRepoOf = ({ sessions, repos }: Records): RepoOf => {
@@ -188,66 +252,140 @@ const createRepoOf = ({ sessions, repos }: Records): RepoOf => {
     (session === null ? undefined : repoBySession.get(session)) ?? repo;
 };
 
-const buildModel = (records: Records, now: Date) => {
-  const { ruleLog, hookLog, sessions, repos } = records;
-  const { denies, judgments, loads } = ruleLog;
-  const facts = factsOf(sessions);
-  const repoOf = createRepoOf(records);
-  const hooks = buildHookRows({
-    denies,
-    hookLines: hookLog.lines,
-    sessions: facts,
-    hasRuleLog: ruleLog.first !== null,
-    now,
-  });
-  const rules = buildRuleRows({
-    judgments,
-    loads,
-    repoRules: repos.rules,
-    sessions: facts,
-    repoOf,
-  });
-
-  return { records, facts, repoOf, hooks, rules, now };
-};
-
-const hookScenes = ({ records, facts, repoOf, now }: Model, id: string) => {
-  const { ruleLog, hookLog, sessions } = records;
-  const rowOf = createHookOf({
+const buildHooks = (
+  { ruleLog, hookLog, results, blocks, facts }: Records,
+  { projectOf, drifts }: Placed,
+  scope: { project: string | null; range: Range },
+) =>
+  buildRowsOfBlocks({
+    blocks,
     denies: ruleLog.denies,
     hookLines: hookLog.lines,
-  });
-  const denies = ruleLog.denies.filter((deny) => rowOf(deny) === id);
-
-  const { scenes, nextCounts } = buildScenes({
-    denies,
-    rowOf,
-    sessions: new Map(sessions.map(({ id: key, files }) => [key, files])),
-    facts,
-    denyOfCall: groupByCall(ruleLog.denies),
-    now,
+    results,
+    sessions: facts,
+    firstBlockMs: firstBlockMsOf(ruleLog.denies, hookLog.lines),
+    projectOf,
+    scope,
+    drifts: drifts.flatMap(({ drifts: own }) => own),
   });
 
-  return {
-    denies,
-    patterns: patternCounts({ denies, rowOf, facts }),
-    scenes: scenes.map((scene) => ({ ...scene, repo: repoOf(scene) })),
-    nextCounts,
-  };
+const buildRules = (records: Records) => {
+  const { ruleLog, facts, repos } = records;
+
+  return buildRuleRows({
+    judgments: ruleLog.judgments,
+    loads: ruleLog.loads,
+    repoRules: repos.rules,
+    sessions: facts,
+    repoOf: createRepoOf(records),
+  });
 };
 
+const placedOf = ({ projectOf, ranges }: PlacedRanges): Placed => ({
+  projectOf,
+  drifts: ranges.map(({ project, read }) => ({
+    project,
+    drifts: gatherHookDrift(read),
+  })),
+});
+
+/** 기준 브랜치의 세션은 작업이 아니라 뺀다. */
+const callsOf = ({ ranges }: PlacedRanges) =>
+  ranges.map(({ project, read: { calls, actions, works } }) => ({
+    project,
+    read: {
+      calls,
+      actions,
+      works: works
+        .filter(({ kind }) => kind === "work")
+        .map((work) => ({ ...work, track: trackOf(work) })),
+    },
+  }));
+
+const isoOf = (ms: number | null) =>
+  ms === null ? null : new Date(ms).toISOString();
+
 const NOT_FOR_HOOKS = {
+  byRepo: [],
+  pairs: [],
   violationRateByWork: null,
   fixedAt: "unknown",
-} as const satisfies Partial<RuleDetailResponse>;
+} satisfies Partial<RuleDetailResponse>;
 
 export const createRuleReader = (settings: Settings) => {
-  const { now, index } = settings;
+  const { now, index, days } = settings;
 
-  const readModel = async (logs: Logs) => {
-    const blockedFiles = await readBlockedFiles(logs, index);
+  const readAll = async (logs: Logs): Promise<Records> => {
+    await refreshBlocks(logs, index);
 
-    return buildModel(await readRecords(settings, logs, blockedFiles), now());
+    return readRecords(settings, logs, readBlocks(logs, index));
+  };
+
+  /** 세션 기록의 폴더를 읽지 못해도, 프로젝트를 고르지 않았으면 훅의 줄은 낸다. */
+  const readHooks = async (logs: Logs, { project, period }: RuleScope) => {
+    const range =
+      period === null ? EVERY_TIME : periodRangeOf(period.lastDay, period.days);
+    await refreshBlocks(logs, index);
+    const found = readBlocks(logs, index);
+    const read = await days.readRangesWith(logs, project, range, found.blocks);
+    if (read === "not-found") return read;
+    if (read === "unreadable" && project !== null) return read;
+
+    const isPlaced = read !== "unreadable";
+    const placed = isPlaced ? placedOf(read) : UNPLACED;
+    const records = await readRecords(settings, logs, found);
+
+    return {
+      records,
+      placed,
+      range,
+      callOf: createCallReader(isPlaced ? callsOf(read) : [], now()),
+      hooks: buildHooks(records, placed, { project, range }),
+    };
+  };
+  type Hooks = Exclude<Awaited<ReturnType<typeof readHooks>>, string>;
+
+  const countNextsOf = (
+    { records: { blocks, facts }, callOf }: Hooks,
+    counted: HookBlockRecord[],
+  ) => countNexts({ counted, blocks, followUpOf: callOf, facts });
+
+  /** 행동을 찾지 못한 장면도 세션으로 프로젝트를 안다. */
+  const scenesOf = (
+    { records, callOf, placed: { projectOf } }: Hooks,
+    counted: HookBlockRecord[],
+  ): Scene[] => {
+    const { blocks, facts } = records;
+    const repoOf = createRepoOf(records);
+
+    return buildScenes({ counted, blocks, facts, callOf }).map((scene) => {
+      const { session, repo } = scene;
+      const project = scene.project ?? projectOf?.(session) ?? null;
+
+      return {
+        ...scene,
+        project,
+        repo: repoOf({ session, repo: repo || (project ?? "") }),
+      };
+    });
+  };
+
+  /** 줄과 그 줄에 센 막힘이다. */
+  const findRow = (
+    { hooks }: Hooks,
+    kind: HookBlockRecord["kind"],
+    name: string,
+  ) => {
+    const isOwn = (line: { kind: string }, id: string) =>
+      line.kind === kind && id === name;
+    const row = hooks.rows.find((line) => isOwn(line, line.id));
+
+    return row === undefined
+      ? null
+      : {
+          row,
+          counted: hooks.counted.filter((line) => isOwn(line, line.hook)),
+        };
   };
 
   return {
@@ -260,27 +398,48 @@ export const createRuleReader = (settings: Settings) => {
         "undividedLines" | "unreadableRepos" | "offListHooks"
       >
     > => {
-      const { records, hooks, rules } = buildModel(
-        await readRecords(settings, logs, new Map()),
-        now(),
+      const records = await readRecords(
+        settings,
+        logs,
+        readBlocks(logs, index),
       );
+      const hooks = buildHooks(records, UNPLACED, {
+        project: null,
+        range: EVERY_TIME,
+      });
 
       return {
-        undividedLines: hooks.undividedLines + rules.undividedLines,
+        undividedLines:
+          hooks.undividedLines + buildRules(records).undividedLines,
         unreadableRepos: records.repos.unreadable,
         offListHooks: hooks.offListHooks,
       };
     },
-    readRules: async (logs: Logs): Promise<Omit<RulesResponse, "measured">> => {
-      const { hooks, rules } = await readModel(logs);
+    readRules: async (
+      logs: Logs,
+      scope: RuleScope,
+    ): Promise<Omit<RulesResponse, "measured"> | ScopeError> => {
+      const found = await readHooks(logs, scope);
+      if (typeof found === "string") return found;
+      const { records, hooks } = found;
+      const { ruleLog, hookLog } = records;
+      const rules = buildRules(records);
 
       return {
+        project: scope.project,
+        days: scope.period?.days ?? null,
+        lastDay: scope.period?.lastDay ?? null,
+        recordedFrom: {
+          blocks: isoOf(firstBlockMsOf(ruleLog.denies, hookLog.lines)),
+        },
+        nextCounts: countNextsOf(found, hooks.counted),
+        noProjectBlocks: hooks.noProjectBlocks,
         rows: orderRows([...hooks.rows, ...rules.rows]),
         judgments: rules.totals,
       };
     },
     readRule: async (logs: Logs, id: string): Promise<FoundDetail> => {
-      const { rules } = await readModel(logs);
+      const rules = buildRules(await readAll(logs));
       const row = rules.rows.find((rule) => rule.id === id);
       const counts = rules.details.get(id);
       if (row === undefined || counts === undefined) return "not-found";
@@ -289,42 +448,59 @@ export const createRuleReader = (settings: Settings) => {
         row,
         scenes: [],
         ...counts,
+        byProject: null,
         patterns: null,
         nextCounts: null,
         fixedAt: "unknown",
       };
     },
-    readHook: async (logs: Logs, name: string): Promise<FoundDetail> => {
-      const model = await readModel(logs);
-      const { hooks, facts, repoOf } = model;
-      const row = hooks.rows.find(
-        ({ kind, id }) => kind === "hook" && id === name,
-      );
-      if (row === undefined) return "not-found";
-
-      const { denies, patterns, scenes, nextCounts } = hookScenes(model, name);
+    readHook: async (
+      logs: Logs,
+      scope: RuleScope,
+      name: string,
+    ): Promise<FoundDetail> => {
+      const found = await readHooks(logs, scope);
+      if (typeof found === "string") return found;
+      const own = findRow(found, "hook", name);
+      if (own === null) return "not-found";
+      const { row, counted } = own;
+      const { records, range, placed } = found;
+      const { projectOf, drifts } = placed;
 
       return {
         ...NOT_FOR_HOOKS,
-        pairs: [],
         row,
-        scenes,
-        byRepo: blockedByRepo({ denies, sessions: facts, repoOf }),
-        patterns,
-        nextCounts,
+        scenes: scenesOf(found, counted),
+        byProject:
+          projectOf === null
+            ? []
+            : detailByProject({
+                row,
+                lines: records.hookLog.lines.filter((line) =>
+                  isIn(range, line),
+                ),
+                drifts,
+                projectOf,
+              }),
+        patterns: patternCounts({ blocks: counted, facts: records.facts }),
+        nextCounts: countNextsOf(found, counted),
       };
     },
-    readUnknownHook: async (logs: Logs): Promise<FoundDetail> => {
-      const model = await readModel(logs);
-      const row = model.hooks.rows.find(({ kind }) => kind === "hook-unknown");
-      if (row === undefined) return "not-found";
+    readUnnamedHook: async (
+      logs: Logs,
+      scope: RuleScope,
+      kind: Exclude<HookBlockRecord["kind"], "hook">,
+    ): Promise<FoundDetail> => {
+      const found = await readHooks(logs, scope);
+      if (typeof found === "string") return found;
+      const own = findRow(found, kind, "");
+      if (own === null) return "not-found";
 
       return {
         ...NOT_FOR_HOOKS,
-        pairs: [],
-        row,
-        scenes: hookScenes(model, row.id).scenes,
-        byRepo: [],
+        row: own.row,
+        scenes: scenesOf(found, own.counted),
+        byProject: null,
         patterns: null,
         nextCounts: null,
       };

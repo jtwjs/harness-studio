@@ -6,8 +6,10 @@ export type ShellProject = {
   href: string;
 };
 
+export type ScreenKey = "timeline" | "works" | "devices";
+
 export type ScreenTab = {
-  key: string;
+  key: ScreenKey;
   name: string;
   href: string;
   isCurrent: boolean;

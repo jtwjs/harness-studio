@@ -1,11 +1,22 @@
-import type { DayAction, DayResponse } from "../contract.ts";
+import type { DayAction, DayResponse, PeriodWork } from "../contract.ts";
 import type { HookLine } from "../sources/hook-log.ts";
 import type { Deny, Judgment } from "../sources/rule-log.ts";
 import type { SessionEvent } from "../sources/session-log.ts";
+import {
+  type BlockedResult,
+  type BlockSources,
+  gatherBlocks,
+  type HookBlockRecord,
+  hookKeyOf,
+} from "./blocks.ts";
 import { findViolations } from "./day-violations.ts";
-import { createHookOf } from "./hook-rows.ts";
 import { onePerVerdict } from "./rule-rows.ts";
-import { findNext, type FoundNext, isRunning, ruleKeyOf } from "./scenes.ts";
+import {
+  type CallRecord,
+  findNext,
+  type FollowUp,
+  isRunning,
+} from "./scenes.ts";
 import { RUNNING_WITHIN_MS } from "./status-words.ts";
 import { groupWorks } from "./works.ts";
 
@@ -21,7 +32,7 @@ type AgentFile = {
   /** 파일의 줄 차례다. 읽지 못한 파일은 `null`이다. */
   events: SessionEvent[] | null;
 };
-type ReadFile = AgentFile & { events: SessionEvent[] };
+type ReadFile = AgentFile & { events: SessionEvent[]; lastMs: number };
 
 /** 단계는 범위 앞의 행동에서 이어받아 여기서 붙이지 않는다. */
 type RangeAction = Omit<DayAction, "stage" | "stageSource">;
@@ -33,7 +44,7 @@ type OwnedCall = Pick<AgentFile, "session" | "agent" | "delegated"> &
   };
 /** `key`가 같으면 같은 훅이 막은 것이다. */
 type Blocker = { hook: string; key: string };
-type Range = { fromMs: number; toMs: number };
+export type Range = { fromMs: number; toMs: number };
 
 const ASKING_TOOL = "AskUserQuestion";
 
@@ -52,7 +63,7 @@ export const periodRangeOf = (lastDay: string, days: number): Range => {
 
 export const dayRangeOf = (day: string): Range => periodRangeOf(day, 1);
 
-const isIn = ({ fromMs, toMs }: Range, { atMs }: { atMs: number }) =>
+export const isIn = ({ fromMs, toMs }: Range, { atMs }: { atMs: number }) =>
   atMs >= fromMs && atMs < toMs;
 
 const firstBy = <Item>(items: Item[], keyOf: (item: Item) => string) =>
@@ -65,7 +76,7 @@ const firstBy = <Item>(items: Item[], keyOf: (item: Item) => string) =>
 const callsIn = ({ events }: ReadFile) =>
   events.filter((event) => event.kind === "call");
 
-const lastMsOf = ({ events }: ReadFile) =>
+const lastMsOf = (events: SessionEvent[]) =>
   events.reduce((latest, { atMs }) => Math.max(latest, atMs), -Infinity);
 
 /** 겹친 줄을 고를 차례다. 본 에이전트의 파일이 먼저고, 그다음은 더 늦게까지 이어진 파일이다. */
@@ -73,16 +84,15 @@ const orderFiles = (files: AgentFile[]): ReadFile[] =>
   files
     .flatMap((file) => {
       if (file.events === null) return [];
-      const read = { ...file, events: file.events };
+      const { events } = file;
 
-      return [{ read, lastMs: lastMsOf(read) }];
+      return [{ ...file, events, lastMs: lastMsOf(events) }];
     })
     .sort(
       (a, b) =>
-        Number(a.read.delegated !== null) - Number(b.read.delegated !== null) ||
+        Number(a.delegated !== null) - Number(b.delegated !== null) ||
         b.lastMs - a.lastMs,
-    )
-    .map(({ read }) => read);
+    );
 
 /** 때의 차례다. */
 const ownCalls = (files: ReadFile[]): OwnedCall[] => {
@@ -129,59 +139,113 @@ const resultsByCall = (files: ReadFile[]): Map<string, ResultEvent> =>
     ({ call }) => call,
   );
 
-export const createBlockersOf = (denies: Deny[], hookLines: HookLine[]) => {
-  const hookOf = createHookOf({ denies, hookLines });
-  const deniesByCall = Map.groupBy(denies, ({ call }) => call);
-  const blockedLines = Map.groupBy(
-    hookLines.filter(({ outcome }) => outcome === "blocked"),
+const blockedResultsIn = (files: AgentFile[]): BlockedResult[] =>
+  files.flatMap(({ session, events }) =>
+    (events ?? []).flatMap((event) =>
+      event.kind === "result" && event.blockedBy !== null
+        ? [
+            {
+              session,
+              call: event.call,
+              atMs: event.atMs,
+              blockedBy: event.blockedBy,
+            },
+          ]
+        : [],
+    ),
+  );
+
+export const blockersIn = (blocks: HookBlockRecord[]) => {
+  const blocksByCall = Map.groupBy(
+    blocks.filter(({ kind }) => kind !== "hook-outside"),
     ({ call }) => call,
   );
 
-  const allOf = (call: string): Blocker[] => {
-    const own = deniesByCall.get(call);
-    if (own === undefined) {
-      return (blockedLines.get(call) ?? []).map(({ hook }) => ({
-        hook,
-        key: JSON.stringify([hook]),
-      }));
-    }
-
-    return own.flatMap((deny) => {
-      const hook = hookOf(deny);
-
-      return hook === null ? [] : [{ hook, key: ruleKeyOf(deny, hookOf) }];
-    });
-  };
-
-  return (call: string): Blocker[] => {
-    const seen = new Set<string>();
-
-    return allOf(call).filter(({ key }) => {
-      const isFirst = !seen.has(key);
-      seen.add(key);
-
-      return isFirst;
-    });
-  };
+  return (call: string): Blocker[] =>
+    (blocksByCall.get(call) ?? []).map((block) => ({
+      hook: block.hook,
+      key: hookKeyOf(block),
+    }));
 };
+
+type BlockersOf = ReturnType<typeof blockersIn>;
+
+export const createBlockersOf = (sources: BlockSources): BlockersOf =>
+  blockersIn(gatherBlocks(sources));
 
 export type BlockLink = {
   message: CallEvent["message"];
   blocks: (Blocker & { again: boolean })[];
-  next: FoundNext;
-  /** 막힌 행동이 든 파일이 아직 도는 중인지다. */
-  isRunning: boolean;
-};
+} & FollowUp;
 
 const nextCallOf = ({ next }: Pick<BlockLink, "next">) =>
   next.kind === "call" ? next.call : null;
 
+const followUpOf = ({ event, file }: OwnedCall, now: Date): FollowUp => ({
+  next: findNext(file.events, event),
+  isRunning: isRunning(file, now),
+});
+
+type PlacedCalls = {
+  project: string;
+  read: {
+    calls: OwnedCall[];
+    actions: Pick<DayAction, "call" | "work">[];
+    works: Pick<PeriodWork, "key" | "name" | "track">[];
+  };
+};
+
+const createWorkOf = ({ actions, works }: PlacedCalls["read"]) => {
+  const keyOf = new Map(actions.map(({ call, work }) => [call, work]));
+  const workOfKey = new Map(
+    works.map(({ key, name, track }) => [key, { key, name, track }]),
+  );
+
+  return (call: string) => workOfKey.get(keyOf.get(call) ?? "") ?? null;
+};
+
+/** 읽은 기록에 없는 행동이면 `null`이다. 범위 밖의 행동은 작업이 `null`이다. */
+export const createCallReader = (
+  ranges: PlacedCalls[],
+  now: Date,
+): ((call: string) => CallRecord | null) => {
+  const placedOf = new Map(
+    ranges.flatMap(({ project, read }) => {
+      const workOf = createWorkOf(read);
+
+      return read.calls.map(
+        (own) => [own.call, { own, project, workOf }] as const,
+      );
+    }),
+  );
+
+  return (call) => {
+    const placed = placedOf.get(call);
+    if (placed === undefined) return null;
+    const { own, project, workOf } = placed;
+    const { event, file } = own;
+
+    return {
+      ...followUpOf(own, now),
+      tool: event.tool,
+      branch: event.branch,
+      targetName: event.targetName,
+      messageCalls: callsIn(file).filter(
+        ({ message }) => message === event.message,
+      ).length,
+      project,
+      work: workOf(call),
+    };
+  };
+};
+
 const linkBlocks = (
   calls: OwnedCall[],
-  blockersOf: (call: string) => Blocker[],
+  blockersOf: BlockersOf,
   now: Date,
 ): Map<string, BlockLink> => {
-  const blocked = calls.flatMap(({ call, event, file }) => {
+  const blocked = calls.flatMap((own) => {
+    const { call, event } = own;
     const blockers = blockersOf(call);
     if (blockers.length === 0) return [];
 
@@ -190,8 +254,7 @@ const linkBlocks = (
         call,
         message: event.message,
         blockers,
-        next: findNext(file.events, event),
-        isRunning: isRunning({ lastMs: lastMsOf(file) }, now),
+        ...followUpOf(own, now),
       },
     ];
   });
@@ -384,16 +447,16 @@ export type RangeRecords = {
  * `calls` · `ownLines` · `blockLinks` · `mergedKeys` · `runningKeys`는 범위 밖의 행동까지 본 것이고, 나머지는 범위 안의 것이다.
  * `unread`는 못 읽은 기록마다 그것을 적을 작업이다.
  */
-export const readRange = ({
+export const readLinkedRange = ({
   range,
   files,
-  denies,
+  blockersOf,
   hookLines,
   titles,
   baseBranches,
   judgments,
   now,
-}: RangeRecords) => {
+}: Omit<RangeRecords, "denies"> & { blockersOf: BlockersOf }) => {
   const { readFiles, calls, ownLines, trackOfCall } = gatherCalls(
     files,
     hookLines,
@@ -406,11 +469,7 @@ export const readRange = ({
     baseBranches,
     day: range,
   });
-  const blockLinks = linkBlocks(
-    calls,
-    createBlockersOf(denies, hookLines),
-    now,
-  );
+  const blockLinks = linkBlocks(calls, blockersOf, now);
 
   const actions = calls
     .filter((call) => isIn(range, call))
@@ -453,4 +512,17 @@ export const readRange = ({
     driftedKeys: findDrifted(actions, violations),
     ...findWorkStates(calls, results, workOf, now),
   };
+};
+
+export const readRange = (records: RangeRecords) => {
+  const { files, denies, hookLines } = records;
+
+  return readLinkedRange({
+    ...records,
+    blockersOf: createBlockersOf({
+      denies,
+      hookLines,
+      results: blockedResultsIn(files),
+    }),
+  });
 };

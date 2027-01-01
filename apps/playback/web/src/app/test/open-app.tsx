@@ -17,6 +17,11 @@ import type {
 } from "@/shared/api";
 import { server } from "@/shared/msw/server.ts";
 import { render } from "@/shared/test/render.tsx";
+import {
+  hookDetail,
+  HOOK_ROW,
+  UNKNOWN_HOOK_ROW,
+} from "@/shared/test/rule-samples.ts";
 
 export const LAST_DAY = "2026-12-01";
 
@@ -104,10 +109,12 @@ export const openAt = async (path: string, onRender = () => {}) => {
   window.history.replaceState(null, "", path);
   vi.resetModules();
   const { App } = await import("../app.tsx");
+  const { AppProviders } = await import("../providers/app-providers.tsx");
   render(
     <Profiler id="app" onRender={onRender}>
       <App />
     </Profiler>,
+    { wrapper: AppProviders },
   );
 };
 
@@ -198,6 +205,24 @@ export const isDisabled = (name: string) =>
 
 export const FLOOR_X = 1000;
 
+/** 폭을 재는 모든 자리가 이 폭(px)이 된다. 앱을 열기 전에 부른다. */
+export const stubWidths = (width: number) =>
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(
+        private readonly onResize: (
+          entries: { target: Element; contentRect: DOMRectInit }[],
+        ) => void,
+      ) {}
+      observe(target: Element) {
+        this.onResize([{ target, contentRect: { width, height: 600 } }]);
+      }
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+
 export const searchValue = (name: string) =>
   new URLSearchParams(window.location.search).get(name);
 
@@ -212,25 +237,12 @@ export const prepareApp = () => {
       addEventListener: () => {},
       removeEventListener: () => {},
     }));
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        constructor(
-          private readonly onResize: (
-            entries: { target: Element; contentRect: DOMRectInit }[],
-          ) => void,
-        ) {}
-        observe(target: Element) {
-          this.onResize([
-            { target, contentRect: { width: FLOOR_X, height: 600 } },
-          ]);
-        }
-        unobserve() {}
-        disconnect() {}
-      },
-    );
+    stubWidths(FLOOR_X);
     server.use(
       ruleHandlers.status(status),
+      ruleHandlers.detail("hook/:id", hookDetail(HOOK_ROW)),
+      ruleHandlers.detail("hook-outside", hookDetail(UNKNOWN_HOOK_ROW)),
+      ruleHandlers.detail("hook-unknown", hookDetail(UNKNOWN_HOOK_ROW)),
       dayHandlers.projects({
         ...sampleProjects,
         projects: sampleProjects.projects.toReversed(),

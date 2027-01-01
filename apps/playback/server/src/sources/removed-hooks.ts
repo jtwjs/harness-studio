@@ -5,10 +5,12 @@ const REMOVED_HOOKS = ["whole-read"];
 
 type Logs = { ruleLog: RuleLog; hookLog: HookLog };
 
+export const isRemovedHook = (hook: string) => REMOVED_HOOKS.includes(hook);
+
 const isRemovedDeny = ({ hook, rule }: Deny) =>
   hook === null
     ? REMOVED_HOOKS.some((name) => rule === name || rule.startsWith(`${name}/`))
-    : REMOVED_HOOKS.includes(hook);
+    : isRemovedHook(hook);
 
 export const withoutRemovedHooks = ({
   ruleLog,
@@ -23,7 +25,7 @@ export const withoutRemovedHooks = ({
   },
   hookLog: {
     ...hookLog,
-    lines: hookLog.lines.filter(({ hook }) => !REMOVED_HOOKS.includes(hook)),
+    lines: hookLog.lines.filter(({ hook }) => !isRemovedHook(hook)),
   },
   removedCalls: new Set(
     ruleLog.denies.filter(isRemovedDeny).flatMap(({ call }) => call ?? []),

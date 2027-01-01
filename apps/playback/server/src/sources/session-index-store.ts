@@ -3,6 +3,8 @@ import { chmodSync, closeSync, mkdirSync, openSync, rmSync } from "node:fs";
 import { join } from "node:path";
 import { type Config, dataFolderState } from "../config.ts";
 import type { MadeKey, StatusResponse } from "../contract.ts";
+import type { BlockedBy } from "./blocked-by.ts";
+import { fieldsOf, parseJson } from "./log-lines.ts";
 import {
   factsFrom,
   type FirstFacts,
@@ -77,12 +79,14 @@ const SCHEMA = [
     made TEXT,
     failed INTEGER,
     user_decided INTEGER,
+    blocked_by TEXT,
     branch TEXT,
     folder TEXT,
     PRIMARY KEY (file, line_start, nth)
   ) STRICT, WITHOUT ROWID`,
   `CREATE INDEX calls_by_name ON events (call, at_ms) WHERE kind = 'call'`,
   `CREATE INDEX calls_by_time ON events (file, at_ms, call) WHERE kind = 'call'`,
+  `CREATE INDEX blocked_results ON events (at_ms) WHERE blocked_by IS NOT NULL`,
   `CREATE TABLE notes (
     file INTEGER NOT NULL REFERENCES files (id) ON DELETE CASCADE,
     line_start INTEGER NOT NULL,
@@ -103,6 +107,26 @@ const readMade = (text: string): MadeKey[] =>
     .split(" ")
     .flatMap((word) => MADE_KEYS.find((made) => made === word) ?? []);
 
+const writeBlockedBy = (blockedBy: BlockedBy | null) =>
+  blockedBy && JSON.stringify(blockedBy);
+
+const readBlockedBy = (text: string): BlockedBy => {
+  const { via, hook, from } = fieldsOf(parseJson(text)?.value);
+
+  if (via === "outside" || via === "unknown") return { via };
+  if (typeof hook === "string") {
+    if (via === "name" || via === "text") return { via, hook };
+    if (
+      via === "file" &&
+      (from === "harness" || from === "other-plugin" || from === "own")
+    ) {
+      return { via, hook, from };
+    }
+  }
+
+  throw new Error("색인에 적힌 막음의 꼴을 모른다");
+};
+
 type PlaceColumns = { branch: string | null; folder: string | null };
 type EventRow =
   | ({
@@ -121,6 +145,7 @@ type EventRow =
       made: string;
       failed: number;
       user_decided: number;
+      blocked_by: string | null;
     }
   | ({ kind: "user"; at_ms: number } & PlaceColumns);
 
@@ -132,6 +157,7 @@ const NO_COLUMNS = {
   made: null,
   failed: null,
   user_decided: null,
+  blocked_by: null,
   branch: null,
   folder: null,
 };
@@ -158,6 +184,7 @@ const rowOf = (event: SessionEvent): EventRow => {
         made: writeMade(event.recorded),
         failed: Number(event.failed),
         user_decided: Number(event.userDecided),
+        blocked_by: writeBlockedBy(event.blockedBy),
       };
     case "user":
       return {
@@ -189,6 +216,8 @@ const eventOf = (row: EventRow): SessionEvent => {
         call: row.call,
         failed: row.failed === 1,
         userDecided: row.user_decided === 1,
+        blockedBy:
+          row.blocked_by === null ? null : readBlockedBy(row.blocked_by),
         recorded: readMade(row.made),
         atMs: row.at_ms,
       };
@@ -360,9 +389,9 @@ export const createIndexQueries = (db: Database) => {
   );
   const addEvent = db.query(
     `INSERT INTO events (file, line_start, nth, kind, at_ms, call, message, tool,
-       target_name, made, failed, user_decided, branch, folder)
+       target_name, made, failed, user_decided, blocked_by, branch, folder)
      VALUES ($file, $lineStart, $nth, $kind, $at_ms, $call, $message, $tool,
-       $target_name, $made, $failed, $user_decided, $branch, $folder)`,
+       $target_name, $made, $failed, $user_decided, $blocked_by, $branch, $folder)`,
   );
   const addNote = db.query<null, LineNote & { file: number }>(
     `INSERT INTO notes (file, line_start, kind, value)
@@ -417,6 +446,25 @@ export const createIndexQueries = (db: Database) => {
     `SELECT files.path FROM events JOIN files ON files.id = events.file
      WHERE events.kind = 'call' AND events.call = $call
      ORDER BY events.at_ms, files.path LIMIT 1`,
+  );
+
+  const blockedRows = db.query<
+    { file: string; call: string; atMs: number; blockedBy: string },
+    []
+  >(
+    `SELECT files.path AS file, call, at_ms AS atMs, blocked_by AS blockedBy
+     FROM events JOIN files ON files.id = events.file
+     WHERE blocked_by IS NOT NULL ORDER BY at_ms, files.path`,
+  );
+
+  const callMessages = db.query<
+    { file: string; call: string; message: string },
+    { calls: string }
+  >(
+    `SELECT files.path AS file, events.call, events.message
+     FROM json_each($calls) CROSS JOIN events ON events.call = value
+       JOIN files ON files.id = events.file
+     WHERE events.kind = 'call'`,
   );
 
   const stampOf = (path: string): FileStamp | null => {
@@ -490,6 +538,13 @@ export const createIndexQueries = (db: Database) => {
       branchPairs.all({ paths: JSON.stringify(paths) }),
     filesWith: (calls: string[]) =>
       callFiles.all({ calls: JSON.stringify(calls) }).map(({ path }) => path),
+    blockedResults: () =>
+      blockedRows.all().map(({ blockedBy, ...row }) => ({
+        ...row,
+        blockedBy: readBlockedBy(blockedBy),
+      })),
+    messagesOf: (calls: string[]) =>
+      callMessages.all({ calls: JSON.stringify(calls) }),
     firstCallMs: () => firstCall.get()?.atMs ?? null,
     fileOf: (call: string) => callFile.get({ call })?.path ?? null,
     close: () => db.close(),

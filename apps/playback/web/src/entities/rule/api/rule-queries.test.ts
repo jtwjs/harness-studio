@@ -40,7 +40,13 @@ const INDEX_PROBLEMS = every<NonNullable<StatusResponse["index"]["problem"]>>({
 const KINDS = every<Row["kind"]>({
   rule: true,
   hook: true,
+  "hook-outside": true,
   "hook-unknown": true,
+});
+const GROUPS = every<NonNullable<Row["group"]>>({
+  drifted: true,
+  "not-drifted": true,
+  "no-block": true,
 });
 const STRENGTHS = every<NonNullable<Row["strength"]>>({
   must: true,
@@ -118,6 +124,7 @@ const UNREADABLE_FILES = every<UnreadableFile>({
 });
 
 const HOOK = "sample-hook";
+const PERIOD = { days: 7, lastDay: "2026-12-29", project: null } as const;
 const CALL = "sample-call";
 const AT = "2026-12-29T05:02:00.000Z";
 const MEASURED = { from: AT, to: null, readAt: AT };
@@ -125,8 +132,15 @@ const PIECE = { text: "sample text", length: 9_000, cut: true };
 const JUDGMENTS = { violated: 1, kept: 2, notApplicable: 3, unknown: 4 };
 
 const RULES: RulesResponse = {
+  project: null,
+  days: null,
+  lastDay: null,
+  recordedFrom: { blocks: null },
+  nextCounts: NEXTS.map((next) => ({ next, blocked: 1 })),
+  noProjectBlocks: 2,
   rows: [
     ...KINDS.map((kind) => ({ ...ROW, kind })),
+    ...GROUPS.map((group) => ({ ...ROW, group })),
     ...STATUSES.map((status) => ({ ...ROW, status })),
     ...REASONS.map((key) => ({ ...ROW, reason: { key, n: 2 } })),
     ...STRENGTHS.map((strength) => ({
@@ -139,6 +153,9 @@ const RULES: RulesResponse = {
       ...ROW,
       status: null,
       reason: null,
+      group: null,
+      drifted: null,
+      blockedEver: null,
       blocked: { none },
       blockedRate: { none },
       judgments: { none },
@@ -151,16 +168,31 @@ const RULES: RulesResponse = {
   measured: MEASURED,
 };
 
+const RULES_IN_PERIOD: RulesResponse[] = ([1, 7, 30] as const).map((days) => ({
+  ...RULES,
+  project: "sample-project",
+  days,
+  lastDay: "2026-12-29",
+  recordedFrom: { blocks: AT },
+}));
+
 const DETAIL: RuleDetailResponse = {
   row: ROW,
   scenes: [
     ...NEXTS.map((next) => ({ ...SCENE, next, nextPattern: "sample-pattern" })),
     ...AFTERS.map((after) => ({ ...SCENE, after })),
+    { ...SCENE, targetName: "sample.ts", guessed: true },
+    {
+      ...SCENE,
+      work: { key: "sample-work", name: "sample-work", track: "sample-track" },
+    },
     {
       ...SCENE,
       call: null,
       branch: null,
       session: null,
+      project: null,
+      work: null,
       tool: null,
       alongside: null,
       nth: null,
@@ -169,6 +201,9 @@ const DETAIL: RuleDetailResponse = {
   byRepo: [
     { repo: "sample-repo", blocked: { value: 3 }, judgments: null },
     { repo: "other-repo", blocked: { value: 0 }, judgments: JUDGMENTS },
+  ],
+  byProject: [
+    { project: "sample-project", blocked: 3, drifted: { part: 1, whole: 12 } },
   ],
   violationRateByWork: { part: 0, whole: 0 },
   pairs: [{ id: "sample-rule", together: 2 }],
@@ -254,27 +289,83 @@ const receiveStatus = (status: StatusResponse) => {
 
   return createQueryClient().fetchQuery(ruleQueries.status());
 };
+const receiveRules = (rules: RulesResponse) => {
+  server.use(ruleHandlers.list(rules));
+
+  return createQueryClient().fetchQuery(
+    ruleQueries.list({
+      days: rules.days ?? 7,
+      lastDay: rules.lastDay ?? "2026-12-29",
+      project: rules.project,
+    }),
+  );
+};
 const receiveSource = (source: SceneSourceResponse) => {
   server.use(ruleHandlers.source(CALL, source));
 
   return createQueryClient().fetchQuery(ruleQueries.source(CALL));
 };
 
+describe("고른 기간과 프로젝트의 주소", () => {
+  const askedOf = async (project: string | null) => {
+    const asked: string[] = [];
+    server.use(
+      ruleHandlers.answeringList((query) => {
+        asked.push(query.toString());
+
+        return RULES;
+      }),
+    );
+    await createQueryClient().fetchQuery(
+      ruleQueries.list({ days: 30, lastDay: "2026-12-29", project }),
+    );
+
+    return asked.map((text) => Object.fromEntries(new URLSearchParams(text)));
+  };
+
+  context("프로젝트를 고른 경우", () => {
+    it("세 값을 쿼리로 보낸다", async () => {
+      expect(await askedOf("sample/project")).toEqual([
+        { days: "30", lastDay: "2026-12-29", project: "sample/project" },
+      ]);
+    });
+  });
+
+  context("프로젝트를 고르지 않은 경우", () => {
+    it("프로젝트를 보내지 않는다", async () => {
+      expect(await askedOf(null)).toEqual([
+        { days: "30", lastDay: "2026-12-29" },
+      ]);
+    });
+  });
+});
+
 describe("계약이 정한 값이 하나도 빠짐없이 든 답", () => {
   context("화면이 그 답을 받은 경우", () => {
     it("모든 값을 받아들인다", async () => {
       server.use(
-        ruleHandlers.list(RULES),
-        ruleHandlers.hookDetail(HOOK, DETAIL),
+        ruleHandlers.detail(`hook/${HOOK}`, DETAIL),
         ruleHandlers.status(STATUS),
       );
       const client = createQueryClient();
 
-      expect(await client.fetchQuery(ruleQueries.list())).toEqual(RULES);
-      expect(await client.fetchQuery(ruleQueries.detail("hook", HOOK))).toEqual(
-        DETAIL,
-      );
+      for (const rules of [RULES, ...RULES_IN_PERIOD]) {
+        expect(await receiveRules(rules)).toEqual(rules);
+      }
+      expect(
+        await client.fetchQuery(ruleQueries.detail("hook", HOOK, PERIOD)),
+      ).toEqual(DETAIL);
       expect(await client.fetchQuery(ruleQueries.status())).toEqual(STATUS);
+      for (const byProject of [null, []]) {
+        server.use(
+          ruleHandlers.detail(`hook/${HOOK}`, { ...DETAIL, byProject }),
+        );
+        expect(
+          await createQueryClient().fetchQuery(
+            ruleQueries.detail("hook", HOOK, PERIOD),
+          ),
+        ).toEqual({ ...DETAIL, byProject });
+      }
       for (const index of INDEXES) {
         expect(await receiveStatus({ ...STATUS, index })).toEqual({
           ...STATUS,

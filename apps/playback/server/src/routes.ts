@@ -1,6 +1,7 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { readActionSource } from "./action-source.ts";
+import { readBlockedResults } from "./blocked-results.ts";
 import { checkFolders, type Config, realPathOf } from "./config.ts";
 import type {
   ActionSourceResponse,
@@ -21,7 +22,11 @@ import type {
 } from "./contract.ts";
 import { createDayReader, createProjectFinder, isDay } from "./day-routes.ts";
 import { type Logs, measuredOf, readLogs } from "./logs.ts";
-import { createRuleReader } from "./rule-records.ts";
+import {
+  createRuleReader,
+  type Period,
+  type RuleScope,
+} from "./rule-records.ts";
 import { readSceneSource } from "./scene-source.ts";
 import { firstFound, mapInBatches } from "./sources/file-memory.ts";
 import { fieldsOf, numberOf, parseJson } from "./sources/log-lines.ts";
@@ -88,12 +93,14 @@ type Unmeasured =
   | Omit<ActivityResponse, "measured">
   | Omit<WorkStagesResponse, "measured">;
 
+type Asked = Context & { query: URLSearchParams };
+
 type Route = {
   /** 서버 로그에 쓰는 경로의 꼴이다. */
   shape: string;
   path: RegExp;
   /** `params`는 `path`의 묶음 차례다. */
-  answer: (context: Context, ...params: string[]) => Promise<Response>;
+  answer: (asked: Asked, ...params: string[]) => Promise<Response>;
 };
 
 const ERROR_STATUS = {
@@ -200,8 +207,18 @@ const answerText = (
   return response;
 };
 
-const answerSceneSource = async ({ config, now }: Context, call: string) =>
-  answerText(await readSceneSource(await readLogs(config), call, now));
+const answerSceneSource = async (
+  { config, now, index }: Context,
+  call: string,
+) => {
+  const file = index.fileOf(call);
+  if (file !== null) await index.refresh([file]);
+  const logs = await readLogs(config);
+
+  return answerText(
+    await readSceneSource(logs, call, now, readBlockedResults(logs, index)),
+  );
+};
 
 const answerActionSource = async ({ index }: Context, call: string) => {
   const file = index.fileOf(call);
@@ -223,17 +240,63 @@ const answerMeasured = async (
   return json({ ...found, measured: measuredOf(logs, now()) });
 };
 
-const answerRules = (context: Context) =>
-  answerMeasured(context, context.rules.readRules);
+const PERIOD_DAYS = new Map<string, PeriodDays>([
+  ["1", 1],
+  ["7", 7],
+  ["30", 30],
+]);
 
-const answerRule = (context: Context, id: string) =>
-  answerMeasured(context, (logs) => context.rules.readRule(logs, id));
+/** 꼴이 틀리면 `null`이다. */
+const periodOf = (daysText: string, lastDay: string): Period | null => {
+  const days = PERIOD_DAYS.get(daysText);
 
-const answerHook = (context: Context, name: string) =>
-  answerMeasured(context, (logs) => context.rules.readHook(logs, name));
+  return days !== undefined && isDay(lastDay) ? { days, lastDay } : null;
+};
 
-const answerUnknownHook = (context: Context) =>
-  answerMeasured(context, context.rules.readUnknownHook);
+/** 쿼리의 꼴이 틀리면 `null`이다. */
+const scopeOf = (query: URLSearchParams): RuleScope | null => {
+  const project = query.get("project");
+  const days = query.get("days");
+  const lastDay = query.get("lastDay");
+  if (days === null && lastDay === null) return { project, period: null };
+
+  const period = periodOf(days ?? "", lastDay ?? "");
+
+  return period && { project, period };
+};
+
+const answerScoped = async (
+  asked: Asked,
+  read: (
+    logs: Logs,
+    scope: RuleScope,
+  ) => Promise<Unmeasured | keyof typeof ERROR_STATUS>,
+) => {
+  const scope = scopeOf(asked.query);
+
+  return scope === null
+    ? refuse("bad-request")
+    : answerMeasured(asked, (logs) => read(logs, scope));
+};
+
+const answerRules = (asked: Asked) =>
+  answerScoped(asked, asked.rules.readRules);
+
+const answerRule = (asked: Asked, id: string) =>
+  answerScoped(asked, (logs) => asked.rules.readRule(logs, id));
+
+const answerHook = (asked: Asked, name: string) =>
+  answerScoped(asked, (logs, scope) => asked.rules.readHook(logs, scope, name));
+
+const answerUnknownHook = (asked: Asked) =>
+  answerScoped(asked, (logs, scope) =>
+    asked.rules.readUnnamedHook(logs, scope, "hook-unknown"),
+  );
+
+const answerOutsideHook = (asked: Asked) =>
+  answerScoped(asked, (logs, scope) =>
+    asked.rules.readUnnamedHook(logs, scope, "hook-outside"),
+  );
 
 const answerProjects = (context: Context) =>
   answerMeasured(context, async (logs) => {
@@ -263,25 +326,19 @@ const answerActivity = async (
       )
     : refuse("bad-request");
 
-const PERIOD_DAYS = new Map<string, PeriodDays>([
-  ["1", 1],
-  ["7", 7],
-  ["30", 30],
-]);
-
 const answerPeriod = async (
   context: Context,
   project: string,
   daysText: string,
   lastDay: string,
 ) => {
-  const days = PERIOD_DAYS.get(daysText);
+  const period = periodOf(daysText, lastDay);
 
-  return days !== undefined && isDay(lastDay)
-    ? answerMeasured(context, (logs) =>
-        context.days.readPeriod(logs, project, days, lastDay),
-      )
-    : refuse("bad-request");
+  return period === null
+    ? refuse("bad-request")
+    : answerMeasured(context, (logs) =>
+        context.days.readPeriod(logs, project, period.days, period.lastDay),
+      );
 };
 
 const answerWorkStages = (context: Context, project: string, work: string) =>
@@ -336,6 +393,11 @@ const ROUTES: Route[] = [
     answer: answerUnknownHook,
   },
   {
+    shape: "/api/rules/hook-outside",
+    path: /^\/api\/rules\/hook-outside$/,
+    answer: answerOutsideHook,
+  },
+  {
     shape: "/api/scenes/:call/source",
     path: /^\/api\/scenes\/([^/]+)\/source$/,
     answer: answerSceneSource,
@@ -388,7 +450,7 @@ const decode = (text: string) => {
 
 const answerApi = async (
   method: string,
-  pathname: string,
+  { pathname, searchParams }: URL,
   route: Route | undefined,
   prepare: () => Promise<Context>,
 ): Promise<Response> => {
@@ -400,21 +462,22 @@ const answerApi = async (
 
   return params.length < encoded.length
     ? refuse("bad-request")
-    : route.answer(await prepare(), ...params);
+    : route.answer({ ...(await prepare()), query: searchParams }, ...params);
 };
 
 const handle = async (
   { url, method }: Request,
   prepare: () => Promise<Context>,
 ): Promise<Response | null> => {
-  const { pathname } = new URL(url);
+  const address = new URL(url);
+  const { pathname } = address;
   if (!pathname.startsWith("/api/")) return null;
 
   const startedAt = performance.now();
   const route = ROUTES.find(({ path }) => path.test(pathname));
 
   try {
-    return await answerApi(method, pathname, route, prepare);
+    return await answerApi(method, address, route, prepare);
   } finally {
     const took = Math.round(performance.now() - startedAt);
     console.log(`${route?.shape ?? "/api/*"} ${took}ms`);
@@ -489,7 +552,7 @@ export const createPlayback = (
       ...deps,
       ...opened,
       days,
-      rules: createRuleReader({ ...deps, index: opened.index }),
+      rules: createRuleReader({ ...deps, index: opened.index, days }),
       projects,
       watch: createRecordWatch({
         look: () => lookAtRecords(deps),

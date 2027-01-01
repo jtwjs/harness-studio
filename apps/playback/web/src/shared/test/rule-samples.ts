@@ -19,7 +19,16 @@ export const HOOK_ROW: Row = {
   judgments: null,
   violationRate: null,
   noSession: 1,
-  daily: [{ day: "2026-12-29", blocked: 3 }],
+  group: "not-drifted",
+  drifted: { part: 0, whole: 12 },
+  blockedAt: [
+    "2026-12-29T03:10:00.000Z",
+    "2026-12-29T03:40:00.000Z",
+    "2026-12-29T05:02:00.000Z",
+  ],
+  guessed: 0,
+  byProject: [{ project: "sample-project", blocked: 3 }],
+  blockedEver: { value: 4 },
   test: { blocked: 1, judged: 0 },
 };
 
@@ -38,7 +47,12 @@ export const RULE_ROW: Row = {
   judgments: { violated: 0, kept: 5, notApplicable: 0, unknown: 0 },
   violationRate: { part: 0, whole: 5 },
   noSession: 0,
-  daily: [],
+  group: null,
+  drifted: null,
+  blockedAt: [],
+  guessed: 0,
+  byProject: [],
+  blockedEver: null,
   test: { blocked: 0, judged: 0 },
 };
 
@@ -55,8 +69,28 @@ export const UNKNOWN_HOOK_ROW: Row = {
   unseen: { none: "no-record" },
   blockedRate: { none: "no-record" },
   noSession: 0,
-  daily: [],
+  group: null,
+  drifted: null,
+  blockedEver: null,
 };
+
+/** 줄 말고는 비어 있는 상세다. */
+export const hookDetail = (row: Row): RuleDetailResponse => ({
+  row,
+  scenes: [],
+  byRepo: [],
+  byProject: [],
+  violationRateByWork: null,
+  pairs: [],
+  patterns: [],
+  nextCounts: [],
+  fixedAt: "unknown",
+  measured: {
+    from: "2026-11-05T00:00:00.000Z",
+    to: "2026-12-01T01:00:00.000Z",
+    readAt: "2026-12-01T01:01:00.000Z",
+  },
+});
 
 export const SCENE: Scene = {
   call: "sample-call",
@@ -64,7 +98,11 @@ export const SCENE: Scene = {
   repo: "sample-repo",
   branch: "sample-branch",
   session: "sample-session",
+  project: "sample-project",
+  work: { key: "sample-work", name: "sample-work", track: null },
   tool: "Bash",
+  targetName: null,
+  guessed: false,
   ruleValue: "sample-hook/sample-pattern",
   pattern: "sample-pattern",
   together: 1,
@@ -73,5 +111,4 @@ export const SCENE: Scene = {
   next: "success",
   nextPattern: null,
   after: "unknown",
-  test: false,
 };

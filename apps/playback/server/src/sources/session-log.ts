@@ -1,6 +1,7 @@
 import { readdir, readFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import type { MadeKey } from "../contract.ts";
+import { type BlockedBy, readBlockedBy } from "./blocked-by.ts";
 import {
   type Fields,
   fieldsOf,
@@ -36,6 +37,8 @@ export type SessionEvent =
       failed: boolean;
       /** 허락과 거절을 가르지 않는다. */
       userDecided: boolean;
+      /** 훅이 막은 결과가 아니면 `null`이다. */
+      blockedBy: BlockedBy | null;
       /** 결과에 적힌 만든 것이다. 만들었어도 안 적힌 결과가 많다. */
       recorded: readonly MadeKey[];
       atMs: number;
@@ -69,7 +72,7 @@ export type SessionTexts = {
 };
 
 /** 줄에서 값을 추리는 코드를 고쳐 나오는 값이 달라지면 올린다. 색인이 이 수로 다시 읽을 파일을 안다. */
-export const READER_VERSION = 1;
+export const READER_VERSION = 3;
 
 const SESSION_EXTENSION = ".jsonl";
 const HELPER_FOLDER = "subagents";
@@ -185,26 +188,42 @@ const isUserDecided = (line: Fields) => {
   return source !== null && source.startsWith("user_");
 };
 
+const resultText = ({ content }: Fields): string => {
+  if (!Array.isArray(content)) return textOf(content) ?? "";
+
+  return content
+    .filter(isFields)
+    .flatMap(({ type, text }) => (type === "text" ? (textOf(text) ?? []) : []))
+    .join("\n");
+};
+
 const resultEvent = (
   line: Fields,
   block: Fields,
   atMs: number,
+  outsidePhrases: string[],
 ): SessionEvent | null => {
   const call = textOf(block.tool_use_id);
   if (call === null) return null;
+  const failed = block.is_error === true;
 
   return {
     kind: "result",
     call,
-    failed: block.is_error === true,
+    failed,
     userDecided: isUserDecided(line),
+    blockedBy: failed ? readBlockedBy(resultText(block), outsidePhrases) : null,
     recorded: recordedOf(line),
     atMs,
   };
 };
 
 /** 꼭 있어야 할 값이 없는 행동은 `null`이다. */
-const eventsOf = (line: Fields, atMs: number): (SessionEvent | null)[] => {
+const eventsOf = (
+  line: Fields,
+  atMs: number,
+  outsidePhrases: string[],
+): (SessionEvent | null)[] => {
   switch (line.type) {
     case "assistant":
       return blocksOf(line, "tool_use").map((block) =>
@@ -213,7 +232,9 @@ const eventsOf = (line: Fields, atMs: number): (SessionEvent | null)[] => {
     case "user": {
       const results = blocksOf(line, "tool_result");
       if (results.length > 0) {
-        return results.map((block) => resultEvent(line, block, atMs));
+        return results.map((block) =>
+          resultEvent(line, block, atMs, outsidePhrases),
+        );
       }
 
       return isTypedText(line) ? [userEvent(line, atMs)] : [];
@@ -225,20 +246,14 @@ const eventsOf = (line: Fields, atMs: number): (SessionEvent | null)[] => {
   }
 };
 
-const resultText = ({ content }: Fields): string => {
-  if (!Array.isArray(content)) return textOf(content) ?? "";
-
-  return content
-    .filter(isFields)
-    .flatMap(({ type, text }) => (type === "text" ? (textOf(text) ?? []) : []))
-    .join("\n");
-};
-
 /** 깨진 줄은 `null`이다. */
-const parseLine = (value: unknown): SessionEvent[] | null => {
+const parseLine = (
+  value: unknown,
+  outsidePhrases: string[],
+): SessionEvent[] | null => {
   const line = fieldsOf(value);
   const atMs = Date.parse(textOf(line.timestamp) ?? "");
-  const events = eventsOf(line, atMs);
+  const events = eventsOf(line, atMs, outsidePhrases);
   if (events.length === 0) return [];
 
   const complete = events.filter((event) => event !== null);
@@ -259,12 +274,13 @@ export type SessionLine = {
   broken: boolean;
 };
 
-export const parseSessionLine = ({
-  text,
-  unterminated,
-}: LogLine): SessionLine => {
+/** 토막을 안 넘기면 따로 둔 훅이 막은 결과를 모르는 훅으로 가른다. */
+export const parseSessionLine = (
+  { text, unterminated }: LogLine,
+  outsidePhrases: string[] = [],
+): SessionLine => {
   const json = parseJson(text);
-  const events = json && parseLine(json.value);
+  const events = json && parseLine(json.value, outsidePhrases);
 
   return {
     fields: fieldsOf(json?.value),

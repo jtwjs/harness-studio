@@ -1,28 +1,25 @@
-import { useLocation, useNavigate, useRouter } from "@tanstack/react-router";
+import { useNavigate, useRouter } from "@tanstack/react-router";
 
-import type { MissingValue } from "@/widgets/app-shell";
+import { useMissingValues } from "@/shared/model/missing-values";
+import { useRouterLinks } from "@/shared/model/router-links";
 
 import type { TimelineSearch } from "./timeline-search";
 
 const TIMELINE = "/p/$project/timeline";
-const WORKS = "/p/$project/works";
 
 export const useTimelineAddress = () => {
   const navigate = useNavigate();
   const router = useRouter();
-  const missing = useLocation({ select: ({ state }) => state.missing ?? [] });
+  const missingValues = useMissingValues();
+  const routerLinks = useRouterLinks();
 
   return {
-    missing,
+    ...missingValues,
+    ...routerLinks,
     hrefOf: (project: string) =>
       router.buildLocation({ to: TIMELINE, params: { project } }).href,
-    worksHrefOf: (project: string, day: string | undefined) =>
-      router.buildLocation({ to: WORKS, params: { project }, search: { day } })
-        .href,
     openProject: (project: string) =>
       void navigate({ to: TIMELINE, params: { project } }),
-    openWorks: (project: string, day: string | undefined) =>
-      void navigate({ to: WORKS, params: { project }, search: { day } }),
     openDay: (
       project: string,
       day: string,
@@ -40,13 +37,6 @@ export const useTimelineAddress = () => {
         search,
         replace: true,
         state: true,
-      }),
-    dismissMissing: (value: MissingValue) =>
-      void navigate({
-        to: ".",
-        search: true,
-        replace: true,
-        state: { missing: missing.filter((shown) => shown !== value) },
       }),
   };
 };

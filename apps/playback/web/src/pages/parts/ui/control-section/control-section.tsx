@@ -81,9 +81,9 @@ export const ControlSection = () => {
         </PartSample>
         <PartSample name="Switch">
           <div className="flex gap-2">
-            <Switch aria-label="글자 키 쓰기" />
-            <Switch aria-label="글자 키 쓰기" defaultChecked />
-            <Switch aria-label="글자 키 쓰기" disabled />
+            <Switch aria-label="글자 키" />
+            <Switch aria-label="글자 키" defaultChecked />
+            <Switch aria-label="글자 키" disabled />
           </div>
         </PartSample>
         <PartSample name="Kbd">

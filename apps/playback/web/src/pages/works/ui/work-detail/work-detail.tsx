@@ -2,7 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { X } from "lucide-react";
 import type { ReactNode } from "react";
 
-import { formatClock, formatMoment } from "@/entities/day";
+import { DeviceCount, formatClock, formatMoment } from "@/entities/day";
 import { AGAIN_WORD } from "@/entities/rule";
 import type { PeriodResponse, PeriodWork } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
@@ -25,7 +25,6 @@ import {
   stateFact,
   workedWords,
 } from "../../model/work-facts";
-import { DeviceCount } from "../device-count";
 import { JudgedLine } from "../judged-line";
 
 const TICK_X = 4;

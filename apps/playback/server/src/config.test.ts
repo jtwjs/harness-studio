@@ -39,6 +39,18 @@ describe("설정 읽기", () => {
       );
     });
 
+    it("따로 둔 훅의 안내 글은 홈 폴더의 설정 폴더 아래다", () => {
+      expect(readConfig({}, HOME).outsideHooksFile).toBe(
+        join(
+          HOME,
+          ".config",
+          "harness-studio",
+          "playback",
+          "outside-hooks.txt",
+        ),
+      );
+    });
+
     it("자료 폴더는 홈 폴더의 상태 폴더 아래다", () => {
       expect(readConfig({}, HOME).dataDir).toBe(
         join(HOME, ".local", "state", "harness-studio", "playback"),
@@ -123,6 +135,7 @@ describe("폴더 상태 가르기", () => {
     hookLogDir: makeDir("hook-log"),
     sessionLogDir: makeDir("sessions"),
     workLogFile: join(root, "work-log.jsonl"),
+    outsideHooksFile: join(root, "outside-hooks.txt"),
     harnessDir: null,
     dataDir: join(root, "data"),
     tempRoots: [],
