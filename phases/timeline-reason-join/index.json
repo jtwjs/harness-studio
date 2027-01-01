@@ -7,15 +7,17 @@
     {
       "step": 1,
       "name": "system-docs",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "구현 0f42a7b(기준 7b2ab59). timeline.md와 용어집. devices.md는 틀려진 줄이 없어 안 고침. 판정 둘 · format:check 통과"
     },
     {
       "step": 2,
       "name": "check-in-real-browser",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "실제 브라우저(Aside), 지어낸 기록 1440 · 720: 바닥과 작은 지도의 창의 핀치는 보이는 길이만 바꾸고 visualViewport.scale은 1. 가장 좁은 끝(1440)도 1. 창 밖과 막는 코드를 뺀 빌드는 2. 막힌 행동은 왜가 막힘의 이어짐보다 앞(1440). Cmd와 + −는 기본 동작을 막고 0은 안 막음(흉내 낸 입력. 사람이 눌러 볼 것). 서버가 읽는 시간의 가운데(ms, 전/후, 번갈아 다섯 번): 큰 파일 31.4/31.5 · 273.7/284.8 · 653.6/634.5, 가운데 파일 2.1/2.2 · 10.7/11.8 · 22.3/21.9. 50ms 안이라 통과. 화면(ms, 전/후): 250/184 · 991/912 · 537/565 · 645/522. 실제 기록의 핀치 한 장면: 보통 하루 가운데 8 · 최대 41, 바쁜 하루 가운데 33 · 최대 241(옆으로 밀기는 가운데 25 · 최대 166)"
     }
   ]
 }
