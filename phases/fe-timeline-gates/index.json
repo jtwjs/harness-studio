@@ -35,15 +35,16 @@
     {
       "step": 5,
       "name": "show-check-counts",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 4c702cc"
+      "summary": "왼쪽 칸과 바닥 위에 게이트의 수를 보인다. 테스트 4c702cc · 구현 74f388c"
     },
     {
       "step": 6,
       "name": "move-hook-names",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 74f388c (새 테스트 없음)"
     },
     {
       "step": 7,
