@@ -22,7 +22,8 @@
       "step": 3,
       "name": "scoped-rule-rows",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 e11f4b1"
     },
     {
       "step": 4,
