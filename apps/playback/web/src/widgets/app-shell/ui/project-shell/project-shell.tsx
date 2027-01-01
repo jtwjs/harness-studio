@@ -20,6 +20,7 @@ import { readFolders, unreadRuleLogWords } from "../../model/read-folders";
 import type { ScreenKey, ScreenTab } from "../../model/shell-link";
 import { useNoticeFocus } from "../../model/use-notice-focus";
 import { AppShell } from "../app-shell";
+import { LetterKeySwitch } from "../letter-key-switch";
 import { SessionPlaces } from "../session-places";
 
 const MISSING_WORDS = {
@@ -235,8 +236,6 @@ export const ProjectShell = ({
 
 interface KeyGuideContent {
   keys: { name: string; keys: string[] }[];
-  /** 키를 켜고 끄는 자리다. */
-  switchSlot?: ReactNode;
   /** 그 화면의 그림을 읽는 법이다. */
   legend?: ReactNode;
 }
@@ -246,13 +245,7 @@ interface KeyGuideProps extends KeyGuideContent {
   onOpenChange: (open: boolean) => void;
 }
 
-const KeyGuide = ({
-  keys,
-  switchSlot,
-  legend,
-  open,
-  onOpenChange,
-}: KeyGuideProps) => (
+const KeyGuide = ({ keys, legend, open, onOpenChange }: KeyGuideProps) => (
   <Dialog
     title="키 조작"
     closeLabel="안내 닫기"
@@ -271,7 +264,7 @@ const KeyGuide = ({
         </li>
       ))}
     </ul>
-    {switchSlot}
+    <LetterKeySwitch />
     {legend && (
       <section className="flex flex-col gap-2 border-t border-line pt-3">
         <h3 className="text-heading text-ink">그림을 읽는 법</h3>
