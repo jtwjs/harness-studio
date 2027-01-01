@@ -1,0 +1,27 @@
+{
+  "project": "harness-studio",
+  "phase": "side-menu-widen",
+  "docs": ".claude/design/brief.md",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "widen-menu",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 2,
+      "name": "cover-on-narrow",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "check-real-screen",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
