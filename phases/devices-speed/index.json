@@ -43,8 +43,9 @@
     {
       "step": 6,
       "name": "devices-doc",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "글 c138b7a. 표를 부르는 차례 · 잰 값 · 상태의 답이 기록을 읽지 않는 것을 시스템 문서에 적었다. 판정 둘과 format:check 통과"
     }
   ]
 }
