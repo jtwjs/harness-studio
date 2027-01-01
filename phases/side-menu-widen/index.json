@@ -8,7 +8,8 @@
       "step": 1,
       "name": "widen-menu",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 1267556"
     },
     {
       "step": 2,
