@@ -411,7 +411,7 @@ describe("훅의 줄 만들기", () => {
   describe("시험 가르기", () => {
     context("임시 폴더에서 시작한 세션의 거절 줄이 섞인 경우", () => {
       it("시험으로 따로 세고 기본 수에 넣지 않는다", () => {
-        const { rows, undividedLines } = build({
+        const { rows } = build({
           denies: [
             deny(),
             deny({ session: "sess-test" }),
@@ -426,15 +426,14 @@ describe("훅의 줄 만들기", () => {
           sessions: { value: 1 },
           test: { blocked: 2, judged: 0 },
         });
-        expect(undividedLines).toBe(0);
       });
     });
 
     context(
       "세션 기록이 없어 시험인지 가리지 못하는 거절 줄이 있는 경우",
       () => {
-        it("기본 수에 넣고 가리지 못한 줄로 센다", () => {
-          const { rows, undividedLines } = build({
+        it("기본 수에 넣는다", () => {
+          const { rows } = build({
             denies: [
               deny(),
               deny({ session: "sess-gone" }),
@@ -443,7 +442,6 @@ describe("훅의 줄 만들기", () => {
           });
 
           expect(rowOf(rows, "sample-guard")?.blocked).toEqual({ value: 3 });
-          expect(undividedLines).toBe(2);
         });
       },
     );

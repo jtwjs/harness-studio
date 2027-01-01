@@ -18,8 +18,6 @@ import {
   hookLine,
   type RecordDirs,
   sampleRecords,
-  signalLine,
-  stageLine,
   type ToolResult,
   toolResult,
   toolUse,
@@ -90,62 +88,55 @@ afterEach(() => {
 });
 
 describe("상태 경로", () => {
-  it("읽은 기록의 상태와 목록에 넣지 않은 훅을 낸다", async () => {
-    const body = await status();
+  it("폴더와 읽기와 판과 색인의 상태만 낸다", async () => {
+    const { folders, ...rest } = await status();
 
-    expect(body.folders.map(({ key, state }) => [key, state])).toEqual([
+    expect(folders.map(({ key, state }) => [key, state])).toEqual([
       ["rule-log", "ok"],
       ["hook-log", "ok"],
       ["session-log", "ok"],
       ["data", "ok"],
     ]);
-    expect(body).toMatchObject({
-      brokenLines: 0,
-      unreadKinds: [],
-      widerHookLines: 0,
-      undividedLines: 0,
-      unreadableRepos: [],
-      offListHooks: [
-        { name: "auto-format", lines: 2, inTable: true },
-        { name: "rule-log-judge", lines: 1, inTable: true },
-        { name: "rule-log-observe", lines: 2, inTable: true },
-        { name: "rule-log-sample", lines: 1, inTable: false },
-      ],
-      unreadableFiles: [],
-      reading: false,
-      readAt: NOW.toISOString(),
-    });
+    expect(rest).toMatchObject({ reading: false, readAt: NOW.toISOString() });
+    expect(Object.keys(rest).sort()).toEqual([
+      "index",
+      "readAt",
+      "reading",
+      "records",
+    ]);
   });
 
-  context("깨진 줄과 읽지 않는 종류의 줄과 칸이 더 있는 줄이 섞인 경우", () => {
-    it("저마다 따로 센 수를 낸다", async () => {
-      appendFileSync(
-        join(dirs.ruleLog, "2026-12.jsonl"),
-        [
-          "{ broken",
-          signalLine({ at: "관측" }),
-          signalLine({ at: "관측" }),
-          signalLine({ at: "관측" }),
-          JSON.stringify({ ...JSON.parse(denyLine()), later: "x" }),
-          "",
-        ].join("\n"),
-      );
-      appendFileSync(
-        join(dirs.hookLog, "2026-12.tsv"),
-        `broken\n${hookLine({ track: "sample-track", extra: ["later"] })}\n`,
-      );
-      writeFileSync(dirs.workLog, `broken\n${stageLine()}\n`);
+  context("기록 파일을 끝까지 읽을 수 없는 경우", () => {
+    it("파일의 내용을 기다리지 않고 답한다", async () => {
+      const pipes = [
+        join(dirs.ruleLog, "2026-11.jsonl"),
+        join(dirs.hookLog, "2026-11.tsv"),
+      ];
+      Bun.spawnSync(["mkfifo", ...pipes]);
 
-      expect(await status()).toMatchObject({
-        brokenLines: 3,
-        unreadKinds: [{ kind: "관측", lines: 3 }],
-        widerHookLines: 1,
+      const answered = await Promise.race([
+        status(),
+        Bun.sleep(2000).then(() => null),
+      ]);
+      const writers = pipes.map((pipe) =>
+        openSync(pipe, constants.O_RDWR | constants.O_NONBLOCK),
+      );
+      await Bun.sleep(50);
+      writers.forEach((writer) => {
+        closeSync(writer);
       });
+
+      expect(answered?.folders.map(({ state }) => state)).toEqual([
+        "ok",
+        "ok",
+        "ok",
+        "ok",
+      ]);
     });
   });
 
   context("출처가 없는 옛 줄과 출처가 적힌 줄이 섞인 경우", () => {
-    it("출처가 적힌 줄은 훅의 줄과 수에서 빼고 출처마다 센 수를 낸다", async () => {
+    it("출처가 적힌 줄은 훅의 줄과 수에서 뺀다", async () => {
       const before = await rules();
       const lineFrom = (origin: string, over: Parameters<typeof hookLine>[0]) =>
         hookLine({ word: "blocked", extra: ["call-sample", origin], ...over });
@@ -161,18 +152,15 @@ describe("상태 경로", () => {
         ].join("\n"),
       );
 
-      expect((await rules()).rows).toEqual(before.rows);
-      expect(await status()).toMatchObject({
-        outsideHookLines: { project: 1, gate: 2, other: 1 },
-        widerHookLines: 0,
-        brokenLines: 0,
-      });
+      const after = await rules();
+      expect(after.rows).toEqual(before.rows);
+      expect(after.offListHooks).toEqual(before.offListHooks);
     });
   });
 
   context("지운 훅의 막음 · 통과 · 거절 줄이 옛 기록에 있는 경우", () => {
-    it("목록과 상태에 나오지 않고 다른 수도 그대로다", async () => {
-      const before = { rows: (await rules()).rows, status: await status() };
+    it("목록의 줄과 목록에 넣지 않은 훅에 나오지 않는다", async () => {
+      const before = await rules();
       appendFileSync(
         join(dirs.hookLog, "2026-12.tsv"),
         [
@@ -186,20 +174,18 @@ describe("상태 경로", () => {
         `${denyLine({ hook: "whole-read", rule: "whole-read", call: "toolu_removed" })}\n`,
       );
 
-      expect((await rules()).rows).toEqual(before.rows);
-      expect(await status()).toEqual(before.status);
+      const after = await rules();
+      expect(after.rows).toEqual(before.rows);
+      expect(after.offListHooks).toEqual(before.offListHooks);
     });
   });
 
   context("규칙 기록 폴더에 읽을 권한이 없는 파일이 있는 경우", () => {
-    it("읽히는 파일을 그대로 세고 못 읽은 파일의 수를 낸다", async () => {
+    it("읽히는 파일을 그대로 센다", async () => {
       const locked = join(dirs.ruleLog, "2026-11.jsonl");
       writeFileSync(locked, `${denyLine()}\n`);
       chmodSync(locked, 0);
 
-      expect((await status()).unreadableFiles).toEqual([
-        { key: "rule-log", files: 1 },
-      ]);
       expect((await detail("hook/detail-guard")).row.blocked).toEqual({
         value: 3,
       });
@@ -207,10 +193,9 @@ describe("상태 경로", () => {
   });
 
   context("세션이 일한 레포의 폴더가 지워진 경우", () => {
-    it("그 레포의 이름을 내고 위반은 프로젝트를 모르는 것으로 센다", async () => {
+    it("위반은 프로젝트를 모르는 것으로 센다", async () => {
       rmSync(join(dirs.repos, "sample-repo"), { recursive: true });
 
-      expect((await status()).unreadableRepos).toEqual(["sample-repo"]);
       expect((await rules()).noProjectViolations).toBe(1);
     });
   });
@@ -228,6 +213,29 @@ describe("상태 경로", () => {
       });
       expect(row.blocked).toEqual({ none: "no-record" });
       expect(row.ran).toEqual({ value: 2 });
+    });
+  });
+});
+
+describe("목록에 넣지 않은 훅", () => {
+  const OFF_LIST: RulesResponse["offListHooks"] = [
+    { name: "auto-format", lines: 2, inTable: true },
+    { name: "rule-log-judge", lines: 1, inTable: true },
+    { name: "rule-log-observe", lines: 2, inTable: true },
+    { name: "rule-log-sample", lines: 1, inTable: false },
+  ];
+
+  it("규칙 목록의 답에 이름과 줄 수를 낸다", async () => {
+    expect((await rules()).offListHooks).toEqual(OFF_LIST);
+  });
+
+  context("프로젝트와 줄이 없는 기간을 고른 경우", () => {
+    it("모든 기록에서 센 수를 그대로 낸다", async () => {
+      const { body } = await ask(
+        "/api/rules?project=sample-repo&days=1&lastDay=2026-01-01",
+      );
+
+      expect((body as RulesResponse).offListHooks).toEqual(OFF_LIST);
     });
   });
 });
@@ -255,7 +263,7 @@ describe("서버를 켠 뒤 미리 읽기", () => {
       closeSync(writer);
       rmSync(pipe);
 
-      expect(during).toMatchObject({ reading: true, undividedLines: 0 });
+      expect(during).toMatchObject({ reading: true });
 
       await ahead;
 

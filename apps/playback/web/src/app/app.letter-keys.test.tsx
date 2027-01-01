@@ -48,6 +48,7 @@ const LIST: RulesResponse = {
   nextCounts: [{ next: "success", blocked: 6 }],
   noProjectBlocks: 0,
   noProjectViolations: 0,
+  offListHooks: [],
   rows: ROWS,
   judgments: { must: NO_JUDGMENTS, recommended: NO_JUDGMENTS },
   measured: {

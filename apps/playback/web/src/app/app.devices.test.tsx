@@ -47,6 +47,7 @@ const RULES: RulesResponse = {
   nextCounts: [{ next: "success", blocked: 5 }],
   noProjectBlocks: 0,
   noProjectViolations: 0,
+  offListHooks: [],
   rows: [
     HOOK_ROW,
     {
@@ -506,8 +507,8 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
     context("목록에 없는 훅이 있는 경우", () => {
       it("훅을 골랐을 때만 보인다", async () => {
         server.use(
-          ruleHandlers.status({
-            ...status,
+          ruleHandlers.list({
+            ...RULES,
             offListHooks: [{ name: "gone-hook", lines: 2, inTable: false }],
           }),
         );
@@ -1683,8 +1684,8 @@ describe("[장치]의 훅 표", () => {
   });
 
   describe("목록에 넣지 않은 훅", () => {
-    const serveOffList = (offListHooks: typeof status.offListHooks) =>
-      server.use(ruleHandlers.status({ ...status, offListHooks }));
+    const serveOffList = (offListHooks: RulesResponse["offListHooks"]) =>
+      server.use(ruleHandlers.list({ ...RULES, offListHooks }));
     const findOffList = () =>
       screen.findByRole("button", { name: /^목록에 넣지 않은 훅/ });
 

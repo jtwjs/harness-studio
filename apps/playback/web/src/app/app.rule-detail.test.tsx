@@ -115,6 +115,7 @@ const LIST: RulesResponse = {
   nextCounts: [],
   noProjectBlocks: 0,
   noProjectViolations: 0,
+  offListHooks: [],
   rows: [ONE_PLACE, OTHER, UNJUDGED],
   judgments: {
     must: { violated: 3, kept: 2, notApplicable: 1, unknown: 0 },

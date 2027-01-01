@@ -142,20 +142,13 @@ describe("폴더 상태 가르기", () => {
     ...over,
   });
 
-  const check = (
-    config: Config,
-    options: { repoRoots?: string[]; known?: boolean } = {},
-  ) =>
-    checkFolders({
-      config,
-      repoRoots: options.repoRoots ?? [],
-      hasKnownLines: () => Promise.resolve(options.known ?? true),
-    });
+  const check = (config: Config, options: { repoRoots?: string[] } = {}) =>
+    checkFolders({ config, repoRoots: options.repoRoots ?? [] });
 
   const rowOf = async (
     key: FolderKey,
     config: Config,
-    options: { repoRoots?: string[]; known?: boolean } = {},
+    options: { repoRoots?: string[] } = {},
   ) => {
     const folders = await check(config, options);
 
@@ -197,15 +190,7 @@ describe("폴더 상태 가르기", () => {
       });
     });
 
-    context("아는 꼴의 줄이 하나도 없는 경우", () => {
-      it("아는 줄이 없다고 낸다", async () => {
-        const row = await rowOf("rule-log", configOf(), { known: false });
-
-        expect(row).toMatchObject({ state: "no-known-lines" });
-      });
-    });
-
-    context("아는 꼴의 줄이 있는 경우", () => {
+    context("폴더가 열리지만 아는 줄이 없는 경우", () => {
       it("읽을 수 있다고 낸다", async () => {
         const row = await rowOf("rule-log", configOf());
 
