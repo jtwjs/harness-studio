@@ -1,0 +1,39 @@
+{
+  "project": "harness-studio",
+  "phase": "timeline-pinch",
+  "docs": "docs/plans/timeline-pinch-2027-01-02",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "sort-day-once",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 2,
+      "name": "bundle-action-lines",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "keep-shapes-while-pinching",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 4,
+      "name": "update-system-doc",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "check-real-pinch",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
