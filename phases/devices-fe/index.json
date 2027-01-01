@@ -38,15 +38,16 @@
     {
       "step": 5,
       "name": "blocked-scenes",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 589c47fcfd367399d50227509f4cc8526357303d"
+      "summary": "테스트 589c47fcfd367399d50227509f4cc8526357303d · 구현 7e69467. 막힌 장면을 작업마다 묶어 접힌 세 줄로 보이고, 펼친 때만 원문을 읽는다"
     },
     {
       "step": 6,
       "name": "timeline-again-hooks",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 53de99d79c91caa2b8d0164bc0a420e4a53f0148"
     },
     {
       "step": 7,
