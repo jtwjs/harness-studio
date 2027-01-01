@@ -224,9 +224,17 @@ describe("고른 행동의 상세", () => {
           for (const resize of resizes) resize(width);
         });
     };
-    const selectAwayFrom = async (awayMs: number) => {
+    const openAwayFrom = async (awayMs: number) => {
       const resizeTo = stubWidths();
       await openAt(`${SHOP}?work=all&at=${pickedMs + awayMs}&span=${WIDE_MS}`);
+      await findFloor();
+
+      return resizeTo;
+    };
+    const selectAndNarrow = async (
+      awayMs: number,
+      resizeTo: (width: number) => void,
+    ) => {
       await userEvent.click(
         await within(await findFloor()).findByRole("button", {
           name: /^고치기 filter\.ts/,
@@ -246,7 +254,7 @@ describe("고른 행동의 상세", () => {
     ])(
       "고른 행동이 %s 끝에 있었으면 보이는 만큼만 옮긴다",
       async (_, awayMs) => {
-        await selectAwayFrom(awayMs);
+        await selectAndNarrow(awayMs, await openAwayFrom(awayMs));
 
         const movedMs = Number(searchValue("at")) - pickedMs;
         expect(Math.abs(movedMs)).toBeLessThan(NARROW_HALF_MS);
@@ -256,9 +264,18 @@ describe("고른 행동의 상세", () => {
     );
 
     it("고른 행동이 그대로 보이면 보던 때를 둔다", async () => {
-      await selectAwayFrom(30_000);
+      await selectAndNarrow(30_000, await openAwayFrom(30_000));
 
       expect(searchValue("at")).toBe(String(pickedMs + 30_000));
+    });
+
+    it("보던 때를 그대로 두고 작업을 바꾼 뒤에도 고른 행동이 보인다", async () => {
+      const resizeTo = await openAwayFrom(130_000);
+      await pickWork(/^목록에 거르기 더하기/);
+      await selectAndNarrow(130_000, resizeTo);
+
+      const movedMs = Number(searchValue("at")) - pickedMs;
+      expect(Math.abs(movedMs)).toBeLessThan(NARROW_HALF_MS);
     });
   });
 
