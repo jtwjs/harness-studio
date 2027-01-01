@@ -1,6 +1,7 @@
 ---
 paths: ["apps/playback/web/src/**"]
 checked: 2026-12-29
+retired: ["fsd-helper-same-file"]
 enforced:
   - id: dep-down-only
     by: 'eslint `boundaries/dependencies` @ `apps/playback/web/**/*.ts*`'
@@ -57,4 +58,3 @@ entity끼리 여는 자리는 `entities/{제공}/@x/{소비}.ts` 하나다. 한 
 - 컴포넌트 이름은 PascalCase다. 테스트 · 스토리는 대상 파일 옆에 둔다(`test-beside-target`)
 - **[fsd-slice-names]** entity는 단수 명사, feature는 `{대상}-{행동}`이다(`article-create`)
 - **[fsd-one-component]** 파일 하나에 export 컴포넌트는 하나다 (장치: eslint `local/one-exported-component` @ `apps/playback/web/src/**/*.tsx`)
-- **[fsd-helper-same-file]** 보조 컴포넌트는 같은 파일에 둔다. 두 곳이 쓰거나, 상태 · 훅이 있거나, 300줄을 넘을 때만 뺀다. 늘 빼면 작은 파일이 쏟아진다

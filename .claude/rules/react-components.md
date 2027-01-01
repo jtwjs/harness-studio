@@ -18,7 +18,7 @@ enforced:
 
 - **[react-actions-outside]** 쿼리 · 뮤테이션 · effect는 화면 · 섹션이 쥐고, 표시 부품은 props만 받는다. 안 그러면 다른 화면과 스토리에서 못 쓴다
 - **[react-display-props-only]** `shared/ui` · `entities/*/ui`에서는 쿼리 도구(TanStack Query · swr)와 스토어를 import 하지 않는다. `AsyncBoundary`의 `QueryErrorResetBoundary`만 된다. 안 그러면 부품이 데이터에 묶인다 (장치: eslint `no-restricted-imports` "@tanstack/react-query" @ `apps/playback/web/src/{shared/ui,entities/*/ui}/**` · eslint `no-restricted-imports` "zustand" @ `apps/playback/web/src/{shared/ui,entities/*/ui}/**`)
-- **[calc-rules-in-model]** 필터 · 정렬 · 집계 · 표시 규칙은 `model/`의 순수 함수로 뺀다(업무를 모르는 계산은 `lib/`). 무엇을 테스트할지는 `testing.md`와 `testing-fe.md`의 표가 정한다. 컴포넌트에는 조립만 둔다. 안 그러면 규칙을 시험하려면 화면을 띄워야 한다
+- **[calc-rules-in-model]** 필터 · 정렬 · 집계와, 값에 따라 글이나 숫자의 꼴을 정하는 함수는 쓰는 곳이 하나여도 `model/`의 순수 함수로 뺀다(업무를 모르는 계산은 `lib/`). 무엇을 테스트할지는 `testing.md`와 `testing-fe.md`의 표가 정한다. 컴포넌트에는 조립만 둔다. 안 그러면 규칙을 시험하려면 화면을 띄워야 한다
 - **[state-copy-update]** 상태는 복사본으로 바꾼다. `prev.push`면 화면이 그대로다 (냄새 `mutable_data`) (장치: eslint `local/no-mutation-in-set-state` @ `apps/playback/web/src/**`)
 - **[react-no-habit-memo]** (권함) `memo` · `useMemo` · `useCallback`은 계산이 비쌀 때만 쓴다
 
@@ -39,7 +39,7 @@ Next에서는 바로 아래 두 줄(`fail-boundary` · `fail-boundary-places`) �
 - **[react-300-lines]** 파일이 300줄을 넘으면 섹션 · 훅 · 계산을 뺄 신호다. 막지는 않는다. 빈 줄 · 주석 · 테스트 · 스토리 · 픽스처 · 생성물은 안 센다 (냄새 `large_class`) (장치: eslint `max-lines` @ `apps/playback/web/src/**`)
 - **[react-one-folder]** 컴포넌트에 딸린 파일은 그 이름(kebab-case)의 폴더 하나에 모은다. FSD가 아닌 레포는 그 레포의 컴포넌트 폴더에서 같은 묶음을 둔다(이미 있는 꼴은 옮기지 않는다) (냄새 예외 `inconsistent_patterns` · `leftover_code`) (장치: eslint `local/component-folder` @ `apps/playback/web/src/**`)
 - **[react-folder-index]** 컴포넌트 폴더 밖에서는 그 폴더의 `index.ts`로만 가져온다. 안 그러면 안을 고칠 때 밖이 깨진다 (냄새 `insider_trading`)
-- **[react-folder-outside]** 훅과 `model`이 쓰는 타입은 `model/`에, 두 곳 이상이 쓰는 상수는 `config/`에, 보조 컴포넌트는 같은 파일이 기본이다(두 곳이 쓰거나, 상태 · 훅이 있거나, 300줄을 넘으면 뺀다). 기존 레포의 다른 꼴은 그대로 두고 과제마다 옮기지 않는다 (냄새 예외 `inconsistent_patterns` · `leftover_code`)
+- **[react-folder-outside]** 훅과 `model`이 쓰는 타입은 `model/`에, 두 곳 이상이 쓰는 상수는 `config/`에, 보조 컴포넌트는 같은 파일에 둔다(두 곳이 쓰거나, 상태 · 훅이 있거나, 300줄을 넘을 때만 뺀다). 늘 빼면 작은 파일이 쏟아진다. 기존 레포의 다른 꼴은 그대로 두고 과제마다 옮기지 않는다 (냄새 예외 `duplicated_code` · `inconsistent_patterns` · `leftover_code`)
 - **[react-a11y]** `eslint-plugin-jsx-a11y` 권장 규칙을 지킨다. 안 그러면 키보드로 못 쓴다 (장치: eslint `jsx-a11y/alt-text` · eslint `jsx-a11y/click-events-have-key-events`)
 - **[react-no-raw-html]** 남이 쓴 글(사용자 입력 · 외부 응답 · 로그)은 글자로 그린다. `dangerouslySetInnerHTML` · `innerHTML`로 넣어야 하면 거르는 함수 하나를 거친다. 안 그러면 그 글 안의 스크립트가 사용자 화면에서 돈다
 
@@ -49,8 +49,8 @@ Next에서는 바로 아래 두 줄(`fail-boundary` · `fail-boundary-places`) �
 
 - **[style-tokens]** 색 · 간격 · 글자 크기는 테마 토큰 클래스로만 쓴다. 임의 값(`w-[123px]`)은 이유를 PR에 쓴다
 - **[style-cn]** 조건부 클래스는 `shared/lib/cn.ts`의 `cn()` 하나로 합친다. 문자열로 이으면 무엇이 이길지 모른다
-- **[style-no-outer-margin]** 표시 부품은 바깥 여백(`m-*`)을 갖지 않는다. 간격은 부모가 정한다. `className`을 받아 `cn()`으로 자기 클래스 뒤에 합친다. 앞에 두면 부모가 준 클래스가 진다
-- **[style-variants]** 크기 · 강조 같은 변형은 `cva`로 한 곳에 정의한다
+- **[style-no-outer-margin]** 표시 부품의 맨 바깥 요소에는 바깥 여백(`m-*` · `ml-auto` · `-mx-*`)을 쓰지 않는다. 간격은 부모가 정한다. 부모가 클래스를 넘기는 부품만 `className`을 받아 `cn()`으로 자기 클래스 뒤에 합친다. 앞에 두면 부모가 준 클래스가 진다
+- **[style-variants]** 크기 · 강조처럼 이름으로 고르는 변형(`variant` · `size`)은 `cva`로 한 곳에 정의한다. 참 · 거짓으로 켜고 끄는 클래스는 `cn()`의 조건으로 써도 된다. 이름마다의 클래스가 흩어지면 하나를 바꿀 때 빠뜨린다
 - **[style-no-apply]** `@apply`와 컴포넌트 스타일 파일을 쓰지 않는다. 전역 CSS는 하나다. 되풀이되면 컴포넌트로 뺀다
 
 ## 폼
