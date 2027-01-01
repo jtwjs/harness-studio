@@ -55,4 +55,4 @@ FSD가 아닌 레포는 그 레포의 컴포넌트 폴더(예: `components/<이�
 
 - URL에서 만든 객체를 deps에 넣으면 참조가 매번 바뀌어 effect가 다시 돈다. 원시값이나 모듈 상수를 넣는다
 - 필드마다 setter 훅을 두면 옛 값을 잡은 채로 쓴다. 스키마 하나에 patch 한다
-- 필터 변경은 history replace, 화면 이동은 push다
+- 주소를 replace로 쓸지 push로 쓸지는 `hooks.md`의 `state-url-history`를 따른다
