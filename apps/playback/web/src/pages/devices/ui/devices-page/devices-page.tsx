@@ -1,10 +1,12 @@
 import { Navigate } from "@tanstack/react-router";
 import type { ComponentProps } from "react";
 
+import type { Device } from "@/entities/day";
 import { ProjectGate, ProjectListGate } from "@/widgets/app-shell";
 
 import { DEFAULT_DAYS, type DevicesSearch } from "../../model/devices-search";
 import { hasProjectColumn } from "../../model/hook-columns";
+import { useDevicesAddress } from "../../model/use-devices-address";
 import { DevicesBody } from "../devices-body";
 import { DevicesFrame } from "../devices-frame";
 import { DevicesShell } from "../devices-shell";
@@ -17,15 +19,30 @@ interface DevicesPageProps {
 }
 
 export const DevicesPage = ({ project, search }: DevicesPageProps) => {
-  const { days = DEFAULT_DAYS } = search;
+  const { replaceView } = useDevicesAddress();
+  const { days = DEFAULT_DAYS, kind: device = "hook" } = search;
+
+  const pickDevice = (picked: Device) =>
+    replaceView({
+      days: search.days,
+      day: search.day,
+      kind: picked === "rule" ? picked : undefined,
+    });
+
   const gate: Pick<
     ComponentProps<typeof ProjectListGate>,
     "project" | "pendingBody" | "renderShell"
   > = {
     project,
     pendingBody: (
-      <DevicesBody days={days} hasProjects={hasProjectColumn(project, search)}>
-        {(layout) => <DevicesFrame loading={{ days, layout }} />}
+      <DevicesBody
+        device={device}
+        days={days}
+        hasProjects={hasProjectColumn(project, search)}
+      >
+        {(layout) => (
+          <DevicesFrame loading={{ days, layout, onDevicePick: pickDevice }} />
+        )}
       </DevicesBody>
     ),
     renderShell: (frame) => (
@@ -47,6 +64,8 @@ export const DevicesPage = ({ project, search }: DevicesPageProps) => {
           project={null}
           lastDay={latest.lastDay}
           search={search}
+          device={device}
+          onDevicePick={pickDevice}
         />
       )}
     </ProjectListGate>
@@ -69,6 +88,8 @@ export const DevicesPage = ({ project, search }: DevicesPageProps) => {
           project={opened.key}
           lastDay={opened.lastDay}
           search={search}
+          device={device}
+          onDevicePick={pickDevice}
         />
       )}
     </ProjectGate>

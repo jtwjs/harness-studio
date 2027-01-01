@@ -1,12 +1,17 @@
+import type { Device } from "@/entities/day";
 import type { PeriodDays, RulesResponse } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 
 import { blockBars } from "../../model/block-bars";
 import type { DevicesLayout } from "../../model/devices-layout";
 import { hookBlocks } from "../../model/hook-blocks";
+import { ruleViolations } from "../../model/rule-violations";
+import { violationBars } from "../../model/violation-bars";
 import { BlockTimes } from "../block-times";
+import { JudgedRules } from "../judged-rules";
 import { KindLine } from "../kind-line";
 import { NextTurns } from "../next-turns";
+import { ViolationTimes } from "../violation-times";
 
 interface BlockSummaryProps {
   days: PeriodDays;
@@ -17,15 +22,26 @@ interface BlockSummaryProps {
     day: string;
     list: RulesResponse;
   } | null;
+  onDevicePick: (device: Device) => void;
 }
 
 export const BlockSummary = ({
   days,
-  layout: { columns, slotMinutes },
+  layout: { device, columns, slotMinutes },
   received,
+  onDevicePick,
 }: BlockSummaryProps) => {
   const { isNarrow } = columns;
-  const blocks = received && hookBlocks(received.list.rows);
+  const counts = received && {
+    hook: {
+      total: hookBlocks(received.list.rows),
+      leftOut: received.list.noProjectBlocks,
+    },
+    rule: {
+      total: ruleViolations(received.list, received.day),
+      leftOut: received.list.noProjectViolations,
+    },
+  };
 
   return (
     <div
@@ -34,33 +50,63 @@ export const BlockSummary = ({
         isNarrow && "flex-col gap-4",
       )}
     >
-      <KindLine blocks={blocks} width={isNarrow ? undefined : columns.leadX} />
-      <BlockTimes
-        className={isNarrow ? undefined : "flex-1"}
-        days={days}
-        slotMinutes={slotMinutes}
-        received={
-          received && {
-            bars: blockBars(received.list, {
-              days,
-              day: received.day,
-              slotMinutes,
-            }),
-            readAt: received.list.measured.readAt,
-          }
-        }
+      <KindLine
+        picked={device}
+        counts={counts}
+        width={isNarrow ? undefined : columns.leadX}
+        onPick={onDevicePick}
       />
-      <NextTurns
-        width={isNarrow ? undefined : columns.tailX}
-        received={
-          received &&
-          blocks && {
-            nextCounts: received.list.nextCounts,
-            blocks,
-            noProjectBlocks: received.list.noProjectBlocks,
-          }
-        }
-      />
+      {device === "hook" ? (
+        <>
+          <BlockTimes
+            className={isNarrow ? undefined : "flex-1"}
+            days={days}
+            slotMinutes={slotMinutes}
+            received={
+              received && {
+                bars: blockBars(received.list, {
+                  days,
+                  day: received.day,
+                  slotMinutes,
+                }),
+                readAt: received.list.measured.readAt,
+              }
+            }
+          />
+          <NextTurns
+            width={isNarrow ? undefined : columns.tailX}
+            received={
+              received &&
+              counts && {
+                nextCounts: received.list.nextCounts,
+                blocks: counts.hook.total,
+              }
+            }
+          />
+        </>
+      ) : (
+        <>
+          <ViolationTimes
+            className={isNarrow ? undefined : "flex-1"}
+            days={days}
+            slotMinutes={slotMinutes}
+            received={
+              received && {
+                bars: violationBars(received.list, {
+                  days,
+                  day: received.day,
+                  slotMinutes,
+                }),
+                readAt: received.list.measured.readAt,
+              }
+            }
+          />
+          <JudgedRules
+            rows={received && received.list.rows}
+            width={isNarrow ? undefined : columns.tailX}
+          />
+        </>
+      )}
     </div>
   );
 };

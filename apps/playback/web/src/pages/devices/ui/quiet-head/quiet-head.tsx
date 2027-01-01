@@ -1,5 +1,3 @@
-import { ChevronRight } from "lucide-react";
-
 import { NO_COUNT_WORDS } from "@/entities/day";
 import type { SortOrder } from "@/entities/rule";
 import type { RuleRow } from "@/shared/api";
@@ -8,6 +6,7 @@ import { formatCount } from "@/shared/lib/format-count";
 
 import { RAN_COLUMN } from "../../model/hook-columns";
 import { quietGroupWords } from "../../model/hook-groups";
+import { FoldName } from "../fold-name";
 import { SortHead } from "../sort-head";
 
 interface QuietHeadProps {
@@ -37,21 +36,10 @@ export const QuietHead = ({
         className,
       )}
     >
-      <div role="columnheader" className="min-w-0">
-        <button
-          type="button"
-          aria-expanded={isOpen}
-          onClick={onToggle}
-          className="group/fold flex h-8 max-w-full cursor-pointer items-center gap-2 rounded-sm whitespace-nowrap"
-        >
-          <ChevronRight
-            aria-hidden
-            className="size-4 shrink-0 text-ink-mute transition-transform duration-panel group-aria-expanded/fold:rotate-90"
-          />
-          <span className="text-heading text-ink group-hover/fold:underline">
-            막음 없음
-          </span>
-          <span className="text-label text-ink-mute">
+      <FoldName
+        title="막음 없음"
+        count={
+          <>
             <span className="font-mono">{formatCount(recorded)}</span>
             {unrecorded > 0 && (
               <>
@@ -59,12 +47,12 @@ export const QuietHead = ({
                 <span className="font-mono">{formatCount(unrecorded)}</span>
               </>
             )}
-          </span>
-          {spans !== "" && (
-            <span className="truncate text-label text-ink-mute">{spans}</span>
-          )}
-        </button>
-      </div>
+          </>
+        }
+        note={spans === "" ? undefined : spans}
+        isOpen={isOpen}
+        onToggle={onToggle}
+      />
       {isOpen && (
         <SortHead
           column={RAN_COLUMN.key}

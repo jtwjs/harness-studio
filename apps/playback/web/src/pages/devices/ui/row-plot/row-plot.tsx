@@ -1,24 +1,29 @@
 import { BarStack } from "@/entities/day";
 import type { RuleRow } from "@/shared/api";
 
-import { stackBlocks } from "../../model/block-bars";
-import type { HookScale } from "../../model/hook-scale";
+import type { RowScale } from "../../model/row-scale";
 import { NoRecordBar } from "../no-record-bar";
 
-const PLOT_Y = 47;
-const FLOOR_Y = 42;
-const BAR_Y = 38;
+const MARK_GAP_Y = 3;
+const MARK_Y = 4;
 
-interface HookPlotProps {
+interface RowPlotProps {
   row: RuleRow;
-  scale: HookScale;
+  scale: RowScale;
 }
 
-export const HookPlot = ({
+export const RowPlot = ({
   row,
-  scale: { axis, most, comeCount, ticks, barsOf },
-}: HookPlotProps) => {
-  const counts = barsOf(row).map(stackBlocks);
+  scale: {
+    size: { height, floorY, barY },
+    axis,
+    most,
+    comeCount,
+    ticks,
+    barsOf,
+  },
+}: RowPlotProps) => {
+  const { counts, markedIndexes } = barsOf(row);
 
   return (
     <div role="cell" className="min-w-0 flex-1 overflow-hidden">
@@ -29,26 +34,36 @@ export const HookPlot = ({
           <svg
             aria-hidden
             width={axis.width}
-            height={PLOT_Y}
+            height={height}
             shapeRendering="crispEdges"
             className="block"
           >
             {ticks.slice(1).map(({ index }) => (
               <path
                 key={index}
-                d={`M${axis.leftOf(index) + 0.5} 0V${PLOT_Y}`}
+                d={`M${axis.leftOf(index) + 0.5} 0V${height}`}
                 className="stroke-line"
               />
             ))}
             <BarStack
               bars={counts}
               axis={axis}
-              floorY={FLOOR_Y}
-              height={BAR_Y}
+              floorY={floorY}
+              height={barY}
               most={most}
               comeCount={comeCount}
               floor="row"
             />
+            {markedIndexes.map((index) => (
+              <rect
+                key={index}
+                x={axis.leftOf(index)}
+                y={floorY + MARK_GAP_Y}
+                width={axis.barX}
+                height={MARK_Y}
+                className="fill-ink"
+              />
+            ))}
           </svg>
         )
       )}

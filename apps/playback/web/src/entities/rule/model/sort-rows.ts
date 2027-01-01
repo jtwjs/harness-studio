@@ -11,12 +11,21 @@ const ratioValue = (ratio: Ratio | null) =>
     ? ratio.part / ratio.whole
     : null;
 
+const judgedValue = (
+  judgments: RuleRow["judgments"],
+  key: "violated" | "kept" | "notApplicable",
+) => (judgments !== null && "violated" in judgments ? judgments[key] : null);
+
 const VALUE_OF = {
   drifted: ({ drifted }) => partValue(drifted),
   blocked: ({ blocked }) => countValue(blocked),
   ran: ({ ran }) => countValue(ran),
   againInSession: ({ againInSession }) => countValue(againInSession),
   blockedRate: ({ blockedRate }) => ratioValue(blockedRate),
+  violated: ({ judgments }) => judgedValue(judgments, "violated"),
+  kept: ({ judgments }) => judgedValue(judgments, "kept"),
+  notApplicable: ({ judgments }) => judgedValue(judgments, "notApplicable"),
+  violationRate: ({ violationRate }) => ratioValue(violationRate),
 } satisfies Record<string, (row: RuleRow) => number | null>;
 
 export type SortColumn = keyof typeof VALUE_OF;

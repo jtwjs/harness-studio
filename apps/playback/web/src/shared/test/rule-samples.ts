@@ -106,6 +106,16 @@ export const hookDetail = (row: Row): RuleDetailResponse => ({
   },
 });
 
+/** 줄 말고는 비어 있는 규칙의 상세다. */
+export const ruleDetail = (row: Row): RuleDetailResponse => ({
+  ...hookDetail(row),
+  byProject: null,
+  verdicts: [],
+  ruleProjects: [],
+  patterns: null,
+  nextCounts: null,
+});
+
 export const SCENE: Scene = {
   call: "sample-call",
   at: "2026-12-29T05:02:00.000Z",

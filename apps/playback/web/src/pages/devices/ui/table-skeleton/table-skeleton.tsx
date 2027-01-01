@@ -1,25 +1,31 @@
 import { Skeleton } from "@/shared/ui/skeleton";
 
-import type { HookColumns } from "../../model/hook-columns";
+import type { TableColumns } from "../../model/table-columns";
 
 const ROWS = [128, 96, 112, 88];
 
-interface HookTableSkeletonProps {
-  columns: HookColumns;
+interface TableSkeletonProps {
+  /** 첫 묶음의 이름이다. */
+  title: string;
+  columns: TableColumns;
+  /** 줄의 높이(px)다. */
+  rowY: number;
 }
 
-export const HookTableSkeleton = ({
-  columns: { nameX, driftedX, projectX, counts },
-}: HookTableSkeletonProps) => (
+export const TableSkeleton = ({
+  title,
+  columns: { nameX, driftedX, textColumn, counts },
+  rowY,
+}: TableSkeletonProps) => (
   <div className="shrink-0 overflow-hidden rounded-lg border border-line bg-surface">
     <div className="flex h-9 items-center px-4 text-label font-medium whitespace-nowrap">
       <span className="shrink-0 text-heading text-ink" style={{ width: nameX }}>
-        어긋난 작업 있음
+        {title}
       </span>
       <span className="flex-1">어긋난 작업</span>
-      {projectX !== null && (
-        <span className="shrink-0 pl-6" style={{ width: projectX }}>
-          막은 프로젝트
+      {textColumn && (
+        <span className="shrink-0 pl-6" style={{ width: textColumn.width }}>
+          {textColumn.word}
         </span>
       )}
       {counts.map(({ key, word, width }) => (
@@ -31,7 +37,8 @@ export const HookTableSkeleton = ({
     {ROWS.map((nameWidth) => (
       <div
         key={nameWidth}
-        className="flex h-12 items-center border-t border-line px-4"
+        className="flex items-center border-t border-line px-4"
+        style={{ height: rowY }}
       >
         <span className="shrink-0" style={{ width: nameX }}>
           <Skeleton width={nameWidth} />
@@ -40,8 +47,8 @@ export const HookTableSkeleton = ({
           <Skeleton width={40} />
         </span>
         <span className="h-2 min-w-0 flex-1 rounded-xs bg-line" />
-        {projectX !== null && (
-          <span className="shrink-0 pl-6" style={{ width: projectX }}>
+        {textColumn && (
+          <span className="shrink-0 pl-6" style={{ width: textColumn.width }}>
             <Skeleton width={120} />
           </span>
         )}

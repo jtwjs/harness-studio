@@ -4,7 +4,7 @@ import { useLatestReadDay } from "@/entities/day";
 import { ruleQueries } from "@/entities/rule";
 import type { PeriodDays } from "@/shared/api";
 
-import { hookKeyOf } from "./hook-key";
+import { findPickedRow, type PickedSearch } from "./picked-row";
 
 interface ReceivedListOptions {
   /** `null`이면 모든 프로젝트다. */
@@ -14,8 +14,7 @@ interface ReceivedListOptions {
   day: string;
   /** 프로젝트의 목록을 받은 날이다. */
   listedDay: string;
-  /** 주소에 고른 훅이 없으면 `undefined`다. */
-  hook: string | undefined;
+  search: PickedSearch;
 }
 
 /** 목록은 본문이 받고, 여기서는 받은 것을 읽기만 한다. */
@@ -24,7 +23,7 @@ export const useReceivedList = ({
   days,
   day,
   listedDay,
-  hook,
+  search,
 }: ReceivedListOptions) => {
   const { data, isPending } = useQuery({
     ...ruleQueries.list({ days, lastDay: day, project }),
@@ -32,11 +31,8 @@ export const useReceivedList = ({
   });
   const today = useLatestReadDay({ measured: data?.measured, listedDay });
 
-  /** 목록을 받지 못했거나 그 기간에 없는 훅이면 없다. */
-  const selected =
-    hook === undefined
-      ? undefined
-      : data?.rows.find((row) => hookKeyOf(row) === hook);
+  /** 목록을 받지 못했거나 그 기간에 없는 줄이면 없다. */
+  const selected = data && findPickedRow(data.rows, search);
 
   return { isPending, today, selected };
 };

@@ -1,5 +1,5 @@
 /** 주소에 있었지만 기록에 없는 값이다. */
-export type MissingValue = "project" | "work" | "action" | "hook";
+export type MissingValue = "project" | "work" | "action" | "hook" | "rule";
 
 declare module "@tanstack/react-router" {
   interface HistoryState {

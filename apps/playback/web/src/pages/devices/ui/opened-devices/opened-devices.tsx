@@ -1,6 +1,11 @@
 import { type ComponentProps, useState } from "react";
 
-import { PeriodPicker, useChangeEvents, useOpenedDay } from "@/entities/day";
+import {
+  type Device,
+  PeriodPicker,
+  useChangeEvents,
+  useOpenedDay,
+} from "@/entities/day";
 import { ruleQueries } from "@/entities/rule";
 import type { PeriodDays } from "@/shared/api";
 import { AsyncBoundary } from "@/shared/ui/async-boundary";
@@ -10,7 +15,8 @@ import { failureReason, type Project } from "@/widgets/app-shell";
 
 import { DEFAULT_DAYS, type DevicesSearch } from "../../model/devices-search";
 import { hasProjectColumn } from "../../model/hook-columns";
-import { hookRowId } from "../../model/hook-row-mover";
+import { pickedRow } from "../../model/picked-row";
+import { rowIdOf } from "../../model/row-mover";
 import { useDevicesAddress } from "../../model/use-devices-address";
 import { useReceivedList } from "../../model/use-received-list";
 import { DevicesBody } from "../devices-body";
@@ -18,6 +24,7 @@ import { DevicesFrame } from "../devices-frame";
 import { DevicesSection } from "../devices-section";
 import { DevicesShell } from "../devices-shell";
 import { HookDetail } from "../hook-detail";
+import { RuleDetail } from "../rule-detail";
 
 interface OpenedDevicesProps extends Pick<
   ComponentProps<typeof DevicesShell>,
@@ -31,6 +38,8 @@ interface OpenedDevicesProps extends Pick<
   /** 목록을 받은 날이다. */
   listedDay: string;
   search: DevicesSearch;
+  device: Device;
+  onDevicePick: (device: Device) => void;
 }
 
 export const OpenedDevices = ({
@@ -39,9 +48,11 @@ export const OpenedDevices = ({
   lastDay,
   listedDay,
   search,
+  device,
   onListRetry,
+  onDevicePick,
 }: OpenedDevicesProps) => {
-  const [carriedHook, setCarriedHook] = useState<string>();
+  const [carriedRow, setCarriedRow] = useState<string>();
   const { openPeriod, openView, replaceView } = useDevicesAddress();
   const { isRefreshing } = useChangeEvents({
     project,
@@ -58,18 +69,18 @@ export const OpenedDevices = ({
     days,
     day,
     listedDay,
-    hook: search.hook,
+    search,
   });
+  const picked = pickedRow(search);
 
-  const pickDays = (picked: PeriodDays) => {
-    setCarriedHook(search.hook);
-    replaceView({ ...search, days: picked });
+  const pickDays = (next: PeriodDays) => {
+    setCarriedRow(picked);
+    replaceView({ ...search, days: next });
   };
 
-  const pickHook = (hook: string) => {
-    const picked = { ...search, hook, scene: undefined };
-    if (search.hook === undefined) openView(picked);
-    else replaceView(picked);
+  const pickRow = (next: DevicesSearch) => {
+    if (picked === undefined) openView(next);
+    else replaceView(next);
   };
 
   const toggleScene = (scene: string) =>
@@ -79,7 +90,12 @@ export const OpenedDevices = ({
     });
 
   const closeDetail = () =>
-    replaceView({ ...search, hook: undefined, scene: undefined });
+    replaceView({
+      ...search,
+      hook: undefined,
+      scene: undefined,
+      rule: undefined,
+    });
 
   return (
     <DevicesShell
@@ -94,25 +110,36 @@ export const OpenedDevices = ({
           day={day}
           today={today}
           onDaysPick={pickDays}
-          onDayOpen={(next) => openPeriod({ days: search.days, day: next })}
+          onDayOpen={(next) =>
+            openPeriod({ days: search.days, day: next, kind: search.kind })
+          }
         />
       }
       detail={
-        search.hook !== undefined && selected
+        picked !== undefined && selected
           ? {
-              id: search.hook,
-              ownerId: hookRowId(search.hook),
-              content: (
-                <HookDetail
-                  key={search.hook}
-                  listed={selected}
-                  period={{ days, lastDay: day, project }}
-                  projects={projects}
-                  openedScene={search.scene}
-                  onSceneToggle={toggleScene}
-                  onClose={closeDetail}
-                />
-              ),
+              id: picked,
+              ownerId: rowIdOf(picked),
+              content:
+                selected.kind === "rule" ? (
+                  <RuleDetail
+                    key={picked}
+                    listed={selected}
+                    period={{ days, lastDay: day, project }}
+                    projects={projects}
+                    onClose={closeDetail}
+                  />
+                ) : (
+                  <HookDetail
+                    key={picked}
+                    listed={selected}
+                    period={{ days, lastDay: day, project }}
+                    projects={projects}
+                    openedScene={search.scene}
+                    onSceneToggle={toggleScene}
+                    onClose={closeDetail}
+                  />
+                ),
               onClose: closeDetail,
             }
           : undefined
@@ -120,11 +147,17 @@ export const OpenedDevices = ({
       isListPending={isPending}
       onListRetry={onListRetry}
     >
-      <DevicesBody days={days} hasProjects={hasProjectColumn(project, search)}>
+      <DevicesBody
+        device={device}
+        days={days}
+        hasProjects={hasProjectColumn(project, search)}
+      >
         {(layout) => (
           <AsyncBoundary
             key={`${project} ${days} ${day}`}
-            pendingFallback={<DevicesFrame loading={{ days, layout }} />}
+            pendingFallback={
+              <DevicesFrame loading={{ days, layout, onDevicePick }} />
+            }
             rejectedFallback={({ error, reset, isRetrying }) => (
               <Message
                 place="page"
@@ -141,9 +174,13 @@ export const OpenedDevices = ({
               day={day}
               search={search}
               layout={layout}
-              carriedHook={carriedHook}
+              carriedRow={carriedRow}
               isRefreshing={isRefreshing}
-              onHookPick={pickHook}
+              onDevicePick={onDevicePick}
+              onHookPick={(hook) =>
+                pickRow({ ...search, hook, scene: undefined })
+              }
+              onRulePick={(rule) => pickRow({ ...search, rule })}
               onSort={({ column, direction }) =>
                 replaceView({ ...search, sort: column, dir: direction })
               }
