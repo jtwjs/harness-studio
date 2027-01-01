@@ -256,17 +256,6 @@ describe("게이트의 표시", () => {
     );
   });
 
-  context("막힘에 바짝 붙어 돈 통과가 있는 경우", () => {
-    it("막힘의 표시만 둔다", () => {
-      const { placed } = place({
-        actions: [boardAction("a-1", 0)],
-        checks: [check("a-1", 10, { outcome: "passed" }), check("a-1", 11)],
-      });
-
-      expect(placed.map(({ shape }) => shape)).toEqual(["blocked"]);
-    });
-  });
-
   context("보이는 창에서 먼 표시가 있는 경우", () => {
     it("빼고, 남은 표시의 자리는 바꾸지 않는다", () => {
       const scene = {

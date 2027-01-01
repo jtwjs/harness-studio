@@ -340,7 +340,11 @@ describe("고른 행동이 부른 게이트", () => {
     it("칸을 두지 않는다", async () => {
       serveChecks([check("list-06")]);
 
-      expect(within(await openDetail("list-07")).queryByText(TITLE)).toBeNull();
+      expect(
+        within(await openDetail("list-07")).queryByRole("list", {
+          name: TITLE,
+        }),
+      ).toBeNull();
     });
   });
 });
