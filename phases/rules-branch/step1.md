@@ -24,7 +24,9 @@
 - 브랜치가 없는 판정(`null`과 깃이 주는 `HEAD`)과 기준 브랜치의 판정은 두 집합에 넣지 않는다. 그 가운데 위반과 지킴의 수를 `leftOut`으로 낸다
 - 행동이 범위에 없어도 판정에 브랜치가 있으면 센다
 - 계약: `RuleDetailResponse`에 `leftOutOfDrift: number | null`을 더한다. 글 규칙만 값이 있다. 위반과 지킴 가운데 브랜치를 모르거나 기준 브랜치에서 해 `row.drifted`에 못 넣은 판정의 수다. 세지 못했으면 `null`이다. `RuleRow.drifted`와 `RuleProject.drifted`의 설명을 글 규칙은 브랜치로 센다고 맞춘다
-- 화면의 스키마(`apps/playback/web/src/shared/api/schemas.ts`의 `ruleDetailSchema`)에 같은 칸을 더한다. 화면의 모양은 step 2가 고친다
+- 계약: `RuleVerdict`에 `branch: string | null`을 더한다. 어긋난 브랜치로 센 이름이라 갈래 브랜치는 앞 이름이다. 기준 브랜치는 그 이름이고, 브랜치를 모르거나 프로젝트를 모르는 판정은 `null`이다
+- 앞 이름은 그 프로젝트가 받은 행동과 판정 전부에서 찾는다. 기간 밖의 것과 해당 없음 · 모름도 든다. 기간에 따라 이름이 달라지지 않게 하려는 것이다
+- 화면의 스키마(`apps/playback/web/src/shared/api/schemas.ts`의 `ruleDetailSchema`와 판정의 스키마)에 같은 칸을 더한다. 화면의 모양은 step 2가 고친다
 - 줄의 차례는 그대로 둔다: 묶음, 어긋난 것이 많은 것, 위반이 많은 것, id
 - [작업] · 타임라인 · 훅의 표가 세는 작업은 고치지 않는다
 - 멈춤: 없음

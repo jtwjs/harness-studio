@@ -14,7 +14,7 @@
 - .claude/rules/code-smells.md
 - 규칙 파일은 첫 파일을 쓰기 전에 읽는다
 - .claude/design/brief.md: 「화면의 낱말」
-- `apps/playback/web/src/pages/devices/` 아래 `ui/table-head` · `ui/table-skeleton` · `ui/rule-cells` · `ui/rule-detail-body` · `ui/rule-projects` · `model/rule-words.ts`
+- `apps/playback/web/src/pages/devices/` 아래 `ui/table-head` · `ui/table-skeleton` · `ui/rule-cells` · `ui/rule-detail-body` · `ui/rule-projects` · `ui/verdict-group` · `ui/more-button` · `model/rule-words.ts`
 
 ## 의도
 
@@ -25,6 +25,11 @@
 - 규칙의 표에서 첫 칸의 머리와, 규칙 상세의 같은 수의 이름이 「어긋난 브랜치」다. 뼈대의 머리도 종류를 따른다
 - 훅의 표와 상세는 「어긋난 작업」 그대로다
 - `leftOutOfDrift`가 1 이상이면 상세의 「어긋난 브랜치」 아래에 「브랜치를 모르거나 기준 브랜치에서 한 판정 N번은 빠져 있다」를 적는다. 0이나 `null`이면 적지 않는다
+- 그 문장을 적을지 가르는 셈은 `model/`에 둔다
+- 판정의 줄마다 줄 끝에 트랙 대신 `branch`를 보인다. 묶음 넷이 같다. 길면 앞을 줄이고 전체는 올리면 보인다. 작업의 이름과 링크는 그대로 둔다. `null`이면 비운다
+- 한 때의 자리가 셋보다 많으면 처음 셋만 보이고 「N곳 더 보기」로 나머지를 편다. 단추는 `more-button`을 같이 쓴다. 나중에 자리마다 까닭 한 줄이 붙을 수 있으니, 자리 하나를 부품 안에서 한 덩이로 둔다. 까닭의 칸은 지금 만들지 않는다
+- 경로는 빗금 뒤에서 먼저 꺾인다. 마지막 이름이 한 줄보다 길 때만 낱말 가운데서 꺾인다
+- 결정: 줄 끝의 브랜치와 자리 접기는 지휘가 정했다(2027-01-01, 되돌릴 수 있다)
 - 분모가 0일 때의 모양은 그대로 둔다
 - 좁은 폭에서도 칸의 이름이 잘리지 않는다
 - 코드에서 규칙의 이 수를 작업이라고 부르는 이름(`driftedWorks`)도 맞춘다
