@@ -1,9 +1,8 @@
-import type { ReactNode, Ref } from "react";
+import { type ReactNode, type Ref, useState } from "react";
 
 import { cn } from "@/shared/lib/cn";
 import { useLetterKeys } from "@/shared/model/letter-keys";
 import { useRetryPlace } from "@/shared/model/retry-focus";
-import { useSideMenu } from "@/shared/model/side-menu";
 import { useIsWideWindow } from "@/shared/model/wide-window";
 import { Skeleton } from "@/shared/ui/skeleton";
 
@@ -16,7 +15,11 @@ import type {
   ScreenTab,
   ShellProject,
 } from "../../model/shell-link";
+import { useMenuButtonFocus } from "../../model/use-menu-button-focus";
+import { useShellMenu } from "../../model/use-shell-menu";
+import { CoveringMenu } from "../covering-menu";
 import { DetailPanel } from "../detail-panel";
+import { FolderDialog } from "../folder-dialog";
 import { ProjectRail } from "../project-rail";
 import { SideMenuButton } from "../side-menu-button";
 import { ThemeButton } from "../theme-button";
@@ -74,33 +77,68 @@ export const AppShell = ({
   onTabOpen,
   onKeyGuideOpen,
 }: AppShellProps) => {
+  const [isFolderOpen, setIsFolderOpen] = useState(false);
   const isWide = useIsWideWindow();
-  const sideMenu = useSideMenu();
-  const isMenuWidened = isWide && sideMenu.isWidened;
-  const toggleMenu = () => {
-    if (isWide) sideMenu.toggle();
-  };
+  const menu = useShellMenu();
+  const menuButtonRef = useMenuButtonFocus();
   const isCovered = detail !== undefined && !isWide;
   const currentName = projects?.find(({ key }) => key === currentProject)?.name;
   const projectTitle = projects ? (currentName ?? title) : null;
 
-  useLetterKeys({ KeyM: isCovered ? undefined : toggleMenu });
+  useLetterKeys({ KeyM: isCovered ? undefined : menu.press });
+
+  const openFolders = () => setIsFolderOpen(true);
+  const openHarnessFromMenu = () => {
+    menu.close();
+    onHarnessOpen();
+  };
+  const openProjectFromMenu = (key: string) => {
+    menu.close();
+    onProjectOpen(key);
+  };
+  const rail = {
+    projects,
+    currentProject,
+    harnessHref,
+    isHarness,
+    folders,
+    isFolderOpen,
+  };
 
   return (
     <div className="relative flex h-dvh overflow-hidden">
       <ProjectRail
-        isWidened={isMenuWidened}
-        projects={projects}
-        currentProject={currentProject}
-        harnessHref={harnessHref}
-        isHarness={isHarness}
-        folders={folders}
-        folderSlot={folderSlot}
+        {...rail}
+        isWidened={menu.isWidened}
         inert={isCovered}
         onHarnessOpen={onHarnessOpen}
         onProjectOpen={onProjectOpen}
+        onFolderOpen={openFolders}
         onKeyGuideOpen={onKeyGuideOpen}
       />
+      <CoveringMenu
+        open={menu.isCovering}
+        onClose={menu.close}
+        onClosed={menu.onClosed}
+      >
+        <ProjectRail
+          {...rail}
+          isWidened
+          onHarnessOpen={openHarnessFromMenu}
+          onProjectOpen={openProjectFromMenu}
+          onFolderOpen={() => menu.closeThen(openFolders)}
+          onKeyGuideOpen={() => menu.closeThen(onKeyGuideOpen)}
+        />
+      </CoveringMenu>
+      {folders && (
+        <FolderDialog
+          folders={folders}
+          open={isFolderOpen}
+          onOpenChange={setIsFolderOpen}
+        >
+          {folderSlot}
+        </FolderDialog>
+      )}
       <main
         ref={mainRef}
         tabIndex={-1}
@@ -110,7 +148,11 @@ export const AppShell = ({
         <ScreenHead
           title={isHarness ? HARNESS_NAME : projectTitle}
           menuButton={
-            <SideMenuButton isWidened={isMenuWidened} onToggle={toggleMenu} />
+            <SideMenuButton
+              ref={menuButtonRef}
+              isWidened={menu.isWidened}
+              onPress={menu.press}
+            />
           }
           tabs={tabs}
           onTabOpen={onTabOpen}

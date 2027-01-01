@@ -1,14 +1,13 @@
-import { Cable, CircleQuestionMark, FolderGit2 } from "lucide-react";
-import type { ComponentProps, ReactNode } from "react";
+import { Cable, CircleQuestionMark, Folder, FolderGit2 } from "lucide-react";
+import type { ComponentProps } from "react";
 
 import { cn } from "@/shared/lib/cn";
 import { Skeleton } from "@/shared/ui/skeleton";
 
 import { HARNESS_NAME } from "../../config/harness";
 import { openInApp } from "../../lib/open-in-app";
-import type { ReadFolders } from "../../model/read-folders";
+import { folderCountWords, type ReadFolders } from "../../model/read-folders";
 import type { ShellProject } from "../../model/shell-link";
-import { FolderDialog } from "../folder-dialog";
 import { RailButton } from "../rail-button";
 import { RailItem } from "../rail-item";
 
@@ -24,10 +23,11 @@ interface ProjectRailProps {
   isHarness: boolean;
   /** 받는 중이면 `null`이고, 받지 못했으면 `undefined`다. */
   folders: ReadFolders | null | undefined;
-  folderSlot?: ReactNode;
-  inert: boolean;
+  isFolderOpen: boolean;
+  inert?: boolean;
   onHarnessOpen: () => void;
   onProjectOpen: (key: string) => void;
+  onFolderOpen: () => void;
   onKeyGuideOpen: () => void;
 }
 
@@ -38,10 +38,11 @@ export const ProjectRail = ({
   harnessHref,
   isHarness,
   folders,
-  folderSlot,
+  isFolderOpen,
   inert,
   onHarnessOpen,
   onProjectOpen,
+  onFolderOpen,
   onKeyGuideOpen,
 }: ProjectRailProps) => (
   <div
@@ -102,9 +103,12 @@ export const ProjectRail = ({
         <RailSkeleton isWidened={isWidened} bar={FOLDER_BAR} />
       )}
       {folders && (
-        <FolderDialog isWidened={isWidened} folders={folders}>
-          {folderSlot}
-        </FolderDialog>
+        <FolderButton
+          isWidened={isWidened}
+          folders={folders}
+          isOpen={isFolderOpen}
+          onOpen={onFolderOpen}
+        />
       )}
       <RailButton
         isWidened={isWidened}
@@ -155,6 +159,39 @@ const RailLink = ({ href, isCurrent, onOpen, ...item }: RailLinkProps) => (
     )}
   </RailItem>
 );
+
+interface FolderButtonProps {
+  isWidened: boolean;
+  folders: ReadFolders;
+  isOpen: boolean;
+  onOpen: () => void;
+}
+
+const FolderButton = ({
+  isWidened,
+  folders,
+  isOpen,
+  onOpen,
+}: FolderButtonProps) => {
+  const label = folderCountWords(folders);
+  const count = folders.unread.length;
+
+  return (
+    <RailButton
+      isWidened={isWidened}
+      icon={<Folder />}
+      name="읽은 폴더"
+      shrunkName={label}
+      badge={
+        count > 0 ? { short: `${count}`, full: `못 읽음 ${count}` } : undefined
+      }
+      aria-label={label}
+      aria-haspopup="dialog"
+      aria-expanded={isOpen}
+      onClick={onOpen}
+    />
+  );
+};
 
 interface RailSkeletonProps {
   isWidened: boolean;
