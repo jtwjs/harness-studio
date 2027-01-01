@@ -37,6 +37,7 @@ type ReadFile = AgentFile & { events: SessionEvent[]; lastMs: number };
 
 /** 단계는 범위 앞의 행동에서 이어받아 여기서 붙이지 않는다. */
 type RangeAction = Omit<DayAction, "stage" | "stageSource">;
+type LinkedAction = Pick<DayAction, "call" | "work" | "blocks" | "nextCall">;
 
 type OwnedCall = Pick<AgentFile, "session" | "agent" | "delegated"> &
   Pick<CallEvent, "call" | "branch" | "atMs"> & {
@@ -439,25 +440,19 @@ export type RangeRecords = {
   now: Date;
 };
 
-/**
- * `calls` · `ownLines` · `blockLinks` · `mergedKeys` · `runningKeys`는 범위 밖의 행동까지 본 것이고, 나머지는 범위 안의 것이다.
- * `unread`는 못 읽은 기록마다 그것을 적을 작업이다.
- */
-export const readLinkedRange = ({
+/** `calls` · `ownLines` · `workOf`는 범위 밖의 행동까지 본 것이다. */
+const placeRange = ({
   range,
   files,
-  blockersOf,
   hookLines,
   titles,
   baseBranches,
   judgments,
-  now,
-}: Omit<RangeRecords, "denies"> & { blockersOf: BlockersOf }) => {
+}: Omit<RangeRecords, "denies" | "now">) => {
   const { readFiles, calls, ownLines, trackOfCall } = gatherCalls(
     files,
     hookLines,
   );
-  const results = resultsByCall(readFiles);
   const { workOf, workOfBranch, works } = groupWorks({
     calls,
     trackOfCall,
@@ -465,37 +460,51 @@ export const readLinkedRange = ({
     baseBranches,
     day: range,
   });
-  const blockLinks = linkBlocks(calls, blockersOf, now);
 
+  return {
+    readFiles,
+    calls,
+    ownLines,
+    workOf,
+    works,
+    judgedRange: {
+      judgments: onePerVerdict(judgments).filter((line) => isIn(range, line)),
+      calls,
+      workOf,
+      workOfBranch,
+      dayKeys: new Set(works.map(({ key }) => key)),
+    },
+  };
+};
+
+const linkRange = (
+  {
+    calls,
+    ownLines,
+    workOf,
+    works,
+    judgedRange,
+  }: ReturnType<typeof placeRange>,
+  {
+    range,
+    blockersOf,
+    baseBranches,
+    judgments,
+    now,
+  }: Pick<RangeRecords, "range" | "baseBranches" | "judgments" | "now"> & {
+    blockersOf: BlockersOf;
+  },
+) => {
+  const blockLinks = linkBlocks(calls, blockersOf, now);
   const actions = calls
     .filter((call) => isIn(range, call))
-    .flatMap((own): RangeAction[] => {
-      const work = workOf.get(own.call);
-      if (work === undefined) return [];
+    .flatMap(({ call }): LinkedAction[] => {
+      const work = workOf.get(call);
 
-      return [
-        {
-          ...recordedValues(own, results.get(own.call)),
-          work,
-          ...blockValues(blockLinks.get(own.call)),
-        },
-      ];
+      return work === undefined
+        ? []
+        : [{ call, work, ...blockValues(blockLinks.get(call)) }];
     });
-
-  const keysInRange = new Set(works.map(({ key }) => key));
-  const workInRange = (call: string) => {
-    const work = workOf.get(call);
-
-    return work !== undefined && keysInRange.has(work) ? work : null;
-  };
-  const judgedRange = {
-    judgments: onePerVerdict(judgments).filter((line) => isIn(range, line)),
-    calls,
-    workOf,
-    workOfBranch,
-    dayKeys: keysInRange,
-  };
-  const violations = findViolations(judgedRange);
   const countedBranchOf = createCountedBranchOf({
     known: new Set([...calls, ...judgments].map(({ branch }) => branch)),
     baseBranches,
@@ -507,22 +516,26 @@ export const readLinkedRange = ({
     blockLinks,
     actions,
     works,
-    instructions: instructionsIn(readFiles, range, workInRange),
-    unread: worksOfUnread(files, readFiles, range, workInRange),
     judged: placeJudgments(judgedRange).map((placed) => ({
       ...placed,
       branch: countedBranchOf(placed.judgment),
     })),
-    violations,
-    driftedKeys: findDrifted(actions, violations),
-    ...findWorkStates(calls, results, workOf, now),
   };
 };
 
-export const readRange = (records: RangeRecords) => {
-  const { files, denies, hookLines } = records;
+/** `calls` · `ownLines` · `blockLinks`는 범위 밖의 행동까지 본 것이고, 나머지는 범위 안의 것이다. */
+export const readLinkedRange = (
+  records: Omit<RangeRecords, "denies"> & { blockersOf: BlockersOf },
+) => linkRange(placeRange(records), records);
 
-  return readLinkedRange({
+/**
+ * `mergedKeys` · `runningKeys`도 범위 밖의 행동까지 본 것이다.
+ * `unread`는 못 읽은 기록마다 그것을 적을 작업이다.
+ */
+export const readRange = (records: RangeRecords) => {
+  const { range, files, denies, hookLines, now } = records;
+  const placed = placeRange(records);
+  const linked = linkRange(placed, {
     ...records,
     blockersOf: createBlockersOf({
       denies,
@@ -530,4 +543,31 @@ export const readRange = (records: RangeRecords) => {
       results: blockedResultsIn(files),
     }),
   });
+  const { readFiles, calls, workOf, judgedRange } = placed;
+
+  const results = resultsByCall(readFiles);
+  const ownOf = new Map(calls.map((own) => [own.call, own]));
+  const actions = linked.actions.flatMap((action): RangeAction[] => {
+    const own = ownOf.get(action.call);
+
+    return own === undefined
+      ? []
+      : [{ ...recordedValues(own, results.get(own.call)), ...action }];
+  });
+  const workInRange = (call: string) => {
+    const work = workOf.get(call);
+
+    return work !== undefined && judgedRange.dayKeys.has(work) ? work : null;
+  };
+  const violations = findViolations(judgedRange);
+
+  return {
+    ...linked,
+    actions,
+    instructions: instructionsIn(readFiles, range, workInRange),
+    unread: worksOfUnread(files, readFiles, range, workInRange),
+    violations,
+    driftedKeys: findDrifted(actions, violations),
+    ...findWorkStates(calls, results, workOf, now),
+  };
 };

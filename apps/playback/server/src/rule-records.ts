@@ -55,7 +55,10 @@ type Settings = {
   home: string;
   now: () => Date;
   index: SessionIndex;
-  days: Pick<ReturnType<typeof createDayReader>, "readRangesWith">;
+  days: Pick<
+    ReturnType<typeof createDayReader>,
+    "findProjects" | "readRangesWith"
+  >;
 };
 type Records = Awaited<ReturnType<typeof readRecords>>;
 type Blocks = { results: ReadResults; blocks: HookBlockRecord[] };
@@ -88,18 +91,21 @@ type RuleSources = Omit<
 
 const UNPLACED: Placed = { projectOf: null, drifts: [] };
 
-/** 색인을 다 만들었으면 모든 세션을, 만드는 중이면 거절된 세션만 지금 파일에 맞춘다. */
+/** 색인을 다 만들었으면 모든 세션을, 만드는 중이면 거절된 세션만 지금 파일에 맞추고, 맞춘 파일을 낸다. */
 const refreshBlocks = async (
   { ruleLog, sessionFiles }: Logs,
   index: SessionIndex,
-): Promise<void> => {
+): Promise<ReadonlySet<string>> => {
   const denied = new Set(ruleLog.denies.map(({ session }) => session));
   const isReady = index.state().state === "ready";
   const files = await mapInBatches(
     [...sessionFiles].filter(([id]) => isReady || denied.has(id)),
     async ([, file]) => [file, ...(await findSubagentFiles(file))],
   );
-  await index.refresh(files.flat());
+  const matched = new Set(files.flat());
+  await index.refresh([...matched]);
+
+  return matched;
 };
 
 const readBlocks = (logs: Logs, index: SessionIndex): Blocks => {
@@ -414,22 +420,32 @@ export const createRuleReader = (settings: Settings) => {
   /** 세션 기록의 폴더를 읽지 못해도, 프로젝트를 고르지 않았으면 훅의 줄은 낸다. */
   const readHooks = async (logs: Logs, { project, period }: RuleScope) => {
     const range = rangeOfPeriod(period);
-    await refreshBlocks(logs, index);
+    const matched = await refreshBlocks(logs, index);
     const found = readBlocks(logs, index);
-    const read = await days.readRangesWith(logs, project, range, found.blocks);
-    if (read === "not-found") return read;
-    if (read === "unreadable" && project !== null) return read;
+    const projects = await days.findProjects(logs);
+    if (projects === null && project !== null) return "unreadable";
 
-    const isPlaced = read !== "unreadable";
-    const placed = isPlaced ? placedOf(read) : UNPLACED;
+    const ranges =
+      projects === null
+        ? null
+        : await days.readRangesWith(logs, {
+            projects,
+            project,
+            range,
+            blocks: found.blocks,
+            matched,
+          });
+    if (ranges === "not-found") return ranges;
+
+    const placed = ranges === null ? UNPLACED : placedOf(ranges);
     const records = await readRecords(settings, logs, found);
 
     return {
       records,
       placed,
-      ranges: isPlaced ? read : null,
+      ranges,
       range,
-      callOf: createCallReader(isPlaced ? callsOf(read) : [], now()),
+      callOf: createCallReader(ranges === null ? [] : callsOf(ranges), now()),
       hooks: buildHooks(records, placed, { project, range }),
     };
   };

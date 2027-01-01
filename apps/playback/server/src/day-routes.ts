@@ -75,7 +75,6 @@ type AgentSource = Pick<Agent, "session" | "agent" | "delegated"> & {
 
 type Agent = Parameters<typeof buildDay>[0]["files"][number];
 
-type ScopeError = Extract<ApiErrorKey, "not-found" | "unreadable">;
 export type PlacedRanges = {
   /** 고르지 않은 프로젝트의 세션도 안다. 모르는 세션이면 `null`이다. */
   projectOf: (session: string | null) => string | null;
@@ -519,10 +518,16 @@ export const createDayReader = (settings: Settings) => {
     };
   };
 
-  const readAgents = async (files: SessionFile[]) => {
+  /** `matched`는 이 요청에서 이미 색인에 맞춘 파일이다. */
+  const readAgents = async (
+    files: SessionFile[],
+    matched: ReadonlySet<string>,
+  ) => {
     const found = await mapInBatches(files, agentsOf);
     const agents = found.flat();
-    await index.refresh(agents.map(({ path }) => path));
+    await index.refresh(
+      agents.map(({ path }) => path).filter((path) => !matched.has(path)),
+    );
 
     return agents.map(({ path, ...agent }) => ({
       ...agent,
@@ -575,22 +580,38 @@ export const createDayReader = (settings: Settings) => {
   /** `fromMs`부터의 행동이 든 세션과, 그 행동의 작업을 정하거나 같은 브랜치에서 일한 그 앞의 세션이다. */
   const readDayAgents = async (
     project: Project,
-    fromMs: number,
-    baseBranches: string[],
+    {
+      fromMs,
+      baseBranches,
+      matched,
+    }: {
+      fromMs: number;
+      baseBranches: string[];
+      matched: ReadonlySet<string>;
+    },
   ) => {
     const dayFiles = project.files.filter(
       ({ changedMs }) => changedMs >= fromMs,
     );
-    const dayAgents = await readAgents(dayFiles);
+    const dayAgents = await readAgents(dayFiles, matched);
     const others = findOtherDeciding(project, dayFiles, baseBranches);
 
-    return [...dayAgents, ...(await readAgents(others))];
+    return [...dayAgents, ...(await readAgents(others, matched))];
   };
 
   const readProjectRecords = async (
     logs: Logs,
-    { project, projects }: { project: Project; projects: Project[] },
-    fromMs: number,
+    {
+      project,
+      projects,
+      fromMs,
+      matched,
+    }: {
+      project: Project;
+      projects: Project[];
+      fromMs: number;
+      matched: ReadonlySet<string>;
+    },
   ): Promise<Omit<RangeRecords, "range">> => {
     const [titles, baseBranches] = await Promise.all([
       titlesOf(config, project.clone),
@@ -599,7 +620,7 @@ export const createDayReader = (settings: Settings) => {
 
     return {
       files: withoutRemovedBlocks(
-        await readDayAgents(project, fromMs, baseBranches),
+        await readDayAgents(project, { fromMs, baseBranches, matched }),
         logs.removedCalls,
       ),
       denies: logs.ruleLog.denies,
@@ -616,10 +637,11 @@ export const createDayReader = (settings: Settings) => {
 
     return typeof found === "string"
       ? found
-      : readProjectRecords(logs, found, fromMs);
+      : readProjectRecords(logs, { ...found, fromMs, matched: new Set() });
   };
 
   return {
+    findProjects,
     readSessionProjects,
     readProjects: async (
       logs: Logs,
@@ -660,15 +682,25 @@ export const createDayReader = (settings: Settings) => {
         ? records
         : buildDay({ ...records, project: key, day });
     },
-    /** `key`가 `null`이면 모든 프로젝트다. `blocks`는 이미 이은 모든 막힘이다. */
     readRangesWith: async (
       logs: Logs,
-      key: string | null,
-      range: Range,
-      blocks: HookBlockRecord[],
-    ): Promise<PlacedRanges | ScopeError> => {
-      const projects = await findProjects(logs);
-      if (projects === null) return "unreadable";
+      {
+        projects,
+        project: key,
+        range,
+        blocks,
+        matched,
+      }: {
+        projects: Project[];
+        /** 고른 프로젝트의 열쇠다. `null`이면 모든 프로젝트다. */
+        project: string | null;
+        range: Range;
+        /** 이미 이은 모든 막힘이다. */
+        blocks: HookBlockRecord[];
+        /** 이 요청에서 이미 색인에 맞춘 파일이다. */
+        matched: ReadonlySet<string>;
+      },
+    ): Promise<PlacedRanges | Extract<ApiErrorKey, "not-found">> => {
       const chosen = projects.filter(
         ({ row }) => key === null || row.key === key,
       );
@@ -678,11 +710,12 @@ export const createDayReader = (settings: Settings) => {
       return {
         projectOf: createProjectOf(projects),
         ranges: await mapInBatches(chosen, async (project) => {
-          const records = await readProjectRecords(
-            logs,
-            { project, projects },
-            range.fromMs,
-          );
+          const records = await readProjectRecords(logs, {
+            project,
+            projects,
+            fromMs: range.fromMs,
+            matched,
+          });
 
           return {
             project: project.row.key,
@@ -754,6 +787,7 @@ export const createDayReader = (settings: Settings) => {
       const baseBranches = await readBaseBranches(project.clone);
       const files = await readAgents(
         await findSessionsOf(project, work, lines, baseBranches),
+        new Set(),
       );
       const { calls, trackOfCall } = gatherCalls(files, lines);
       const { stages } = await readWorkLog(config.workLogFile);
