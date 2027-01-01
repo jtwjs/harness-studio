@@ -30,14 +30,16 @@
     {
       "step": 4,
       "name": "body-width-layout",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 d9b0227 · c1aa9bd · 구현 dbe92e6. 배치와 막대의 길이를 본문에 남은 폭으로 고른다. 실제 기록으로 창 여섯 폭 · 상세 여닫음 · 하루와 7일과 30일의 36개 상태를 쟀고 날짜 글자와 막대의 겹침과 붙음이 모두 0이다(고치기 전 7일은 12개 상태 가운데 4개에서 겹치거나 붙고 2개는 그래프가 없었다). 경계 폭 넷을 3px씩 옮기며 낮은 창과 자리를 차지하는 스크롤바로도 봤고 배치가 오가지 않는다. 창 다섯 크기에서 상세를 여닫아도 누른 줄이 보이고 초점이 남는다"
     },
     {
       "step": 5,
       "name": "judged-rules",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 c1aa9bd · 구현 2fe2ebb. 주석 셋 · 색인의 막음을 읽는 단언 하나 · 이어진 `?.` 셋을 고쳤다"
     }
   ]
 }
