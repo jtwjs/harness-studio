@@ -5,7 +5,11 @@ import { AsyncBoundary } from "@/shared/ui/async-boundary";
 import { RetryNote } from "@/shared/ui/retry-note";
 import { failureReason } from "@/widgets/app-shell";
 
-import { placesWithReasons, type RuleVerdict } from "../../model/rule-verdicts";
+import {
+  placesWithReasons,
+  REASON_FAILED,
+  type RuleVerdict,
+} from "../../model/rule-verdicts";
 import { VerdictGroup } from "../verdict-group";
 import { VerdictPlaces } from "../verdict-places";
 
@@ -41,7 +45,7 @@ export const ViolatedGroup = ({
           rejectedFallback={({ error, reset, isRetrying }) => (
             <div className="px-4 pb-2">
               <RetryNote
-                title="까닭을 받지 못했다"
+                title={REASON_FAILED}
                 reason={failureReason(error)}
                 isRetrying={isRetrying}
                 onRetry={reset}

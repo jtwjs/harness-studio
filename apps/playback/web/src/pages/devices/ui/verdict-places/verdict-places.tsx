@@ -8,6 +8,7 @@ import {
   type PlaceReason,
   PLACES_PER_VERDICT,
   type PlaceWithReason,
+  REASON_FAILED,
   splitAfterSlashes,
 } from "../../model/rule-verdicts";
 import { MoreButton } from "../more-button";
@@ -79,6 +80,8 @@ const ReasonLine = ({ reason }: { reason: PlaceReason }) => {
         </p>
       );
     case "failed":
+      return <p className="text-ink-mute">{REASON_FAILED}</p>;
+    case "all-failed":
       return null;
   }
 };

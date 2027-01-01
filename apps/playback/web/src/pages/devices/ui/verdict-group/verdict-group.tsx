@@ -2,6 +2,7 @@ import { Link } from "@tanstack/react-router";
 import { type ReactNode, useState } from "react";
 
 import { dayAt, formatMoment } from "@/entities/day";
+import { cn } from "@/shared/lib/cn";
 import { formatCount } from "@/shared/lib/format-count";
 
 import {
@@ -39,7 +40,10 @@ export const VerdictGroup = ({
         </span>
       </div>
       {noteSlot}
-      <ul aria-label={title} className="flex flex-col gap-1 px-4 pb-3">
+      <ul
+        aria-label={title}
+        className={cn("flex flex-col px-4 pb-3", detailOf ? "gap-3" : "gap-1")}
+      >
         {shown.map((verdict, index) => (
           <li key={`${verdict.at} ${index}`}>
             <VerdictHead verdict={verdict} />

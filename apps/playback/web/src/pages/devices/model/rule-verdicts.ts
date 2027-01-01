@@ -2,10 +2,12 @@ import type { RuleDetailResponse, RuleReasonsResponse } from "@/shared/api";
 
 export type RuleVerdict = NonNullable<RuleDetailResponse["verdicts"]>[number];
 
-/** `none`은 받았는데 기록에 없다는 뜻이다. */
-type MissingReason = { kind: "none" | "waiting" | "failed" };
+/** `none`은 받았는데 기록에 없다는 뜻이다. `all-failed`는 까닭을 하나도 받지 못해 묶음의 머리 아래에서 한 번만 알린다. */
+type MissingReason = { kind: "none" | "waiting" | "failed" | "all-failed" };
 export type PlaceReason = { kind: "found"; text: string } | MissingReason;
 export type PlaceWithReason = { place: string; reason: PlaceReason };
+
+export const REASON_FAILED = "까닭을 받지 못했다";
 
 /** 서버는 자리를 적지 않은 위반의 까닭을 빈 글자에 붙여 준다. */
 export const NO_PLACE = "";
@@ -34,7 +36,9 @@ const missingReason = ({
   isFetched,
   isError,
 }: ReceivedReasons): MissingReason => {
-  if (reasons === undefined) return { kind: isFetched ? "failed" : "waiting" };
+  if (reasons === undefined) {
+    return { kind: isFetched ? "all-failed" : "waiting" };
+  }
   if (isFetching) return { kind: "waiting" };
 
   return { kind: isError ? "failed" : "none" };
