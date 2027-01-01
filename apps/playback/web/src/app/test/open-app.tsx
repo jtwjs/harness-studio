@@ -80,6 +80,14 @@ export const command = (text: string) => ({
   command: piece(text),
 });
 
+export const filterEdit = {
+  tool: "Edit",
+  kind: "edit" as const,
+  path: "src/filter.ts",
+  before: piece("const all = rows"),
+  after: piece("const some = rows.filter(isOpen)"),
+};
+
 export const firstSource: SceneSourceResponse = {
   call: "list-08",
   blocked: command("sample save --all"),
@@ -251,6 +259,12 @@ export const prepareApp = () => {
       periodHandlers.period({ ...samplePeriod, days: 7 }),
       periodHandlers.everyPeriod(),
       dayHandlers.noStages(),
+      dayHandlers.actionSource({
+        call: "list-07",
+        action: filterEdit,
+        description: null,
+        speech: null,
+      }),
       dayHandlers.everyActionSource(command("sample run")),
       ruleHandlers.source("list-08", firstSource),
       ruleHandlers.source("list-09", againSource),

@@ -420,6 +420,16 @@ export const dayHandlers = {
       unreadable,
       ONCE,
     ),
+  /** `released`가 끝날 때까지 답하지 않는다. */
+  heldActionSource: (released: Promise<void>, response: ActionSourceResponse) =>
+    http.get(
+      `/api/actions/${encodeURIComponent(response.call)}/source`,
+      async () => {
+        await released;
+
+        return HttpResponse.json(response);
+      },
+    ),
   /** 끝까지 답하지 않는다. */
   silentActionSource: (call: string) =>
     http.get(

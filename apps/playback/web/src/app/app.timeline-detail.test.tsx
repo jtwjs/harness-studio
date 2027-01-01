@@ -9,7 +9,11 @@ import {
 } from "@/entities/day/api/day.msw.ts";
 import { formatClock, formatClockSeconds, formatMoment } from "@/entities/day";
 import { ruleHandlers } from "@/entities/rule/api/rule.msw.ts";
-import type { DayResponse, WorkStagesResponse } from "@/shared/api";
+import type {
+  ActionSourceResponse,
+  DayResponse,
+  WorkStagesResponse,
+} from "@/shared/api";
 import { server } from "@/shared/msw/server.ts";
 import { context } from "@/shared/test/bdd.ts";
 import {
@@ -23,6 +27,7 @@ import {
   findBlock,
   findBoard,
   findDetail,
+  filterEdit,
   findFloor,
   firstSource,
   openAt,
@@ -76,6 +81,34 @@ const openDetail = async (call: string) => {
   return detail;
 };
 
+const toolInput = (tool: string, input: string) => ({
+  tool,
+  kind: "input" as const,
+  path: null,
+  input: piece(input),
+});
+
+const serveAction = (
+  call: string,
+  action: ActionSourceResponse["action"],
+  words: Partial<Pick<ActionSourceResponse, "description" | "speech">> = {},
+) =>
+  server.use(
+    dayHandlers.actionSource({
+      call,
+      action,
+      description: null,
+      speech: null,
+      ...words,
+    }),
+  );
+
+const findTitle = (detail: HTMLElement, name: string) =>
+  within(detail).findByRole("heading", { level: 2, name });
+
+const isExpanded = (button: HTMLElement) =>
+  button.getAttribute("aria-expanded") === "true";
+
 prepareApp();
 
 describe("고른 행동의 상세", () => {
@@ -88,13 +121,25 @@ describe("고른 행동의 상세", () => {
       });
       await userEvent.click(block);
 
-      const text = plainText(await findDetail());
-      expect(text).toContain("고치기filter.ts");
-      expect(text).toContain(`시각${secondsOf("list-07")}`);
-      expect(text).toContain("돈시간9초");
-      expect(text).toContain("다음행동까지11초");
-      expect(text).toContain("작업목록에거르기더하기");
-      expect(text).toContain("단계구현추정");
+      const detail = await findDetail();
+      await findTitle(detail, "고치기 · filter.ts");
+      await within(detail).findByRole("button", { name: "고친 내용 보기" });
+      const text = plainText(detail);
+      expect(text).toMatch(
+        new RegExp(
+          [
+            "고치기·filter\\.ts",
+            "고치기",
+            secondsOf("list-07"),
+            "돈시간9초",
+            "구현",
+            "다음행동까지11초",
+            "작업목록에거르기더하기",
+            "단계의근거훅기록에적힌단계.*추정",
+            "고친내용보기",
+          ].join(".*"),
+        ),
+      );
       expect(text).not.toContain("막힘의이어짐");
 
       const at = searchValue("at");
@@ -196,8 +241,7 @@ describe("고른 행동의 상세", () => {
       expect(waited).toContain("돈시간사용자를기다림");
 
       const running = plainText(await openDetail("cart-08"));
-      expect(running).toContain("끝을모름");
-      expect(running).toContain("50초추정");
+      expect(running).toMatch(/돈시간끝을모름.*50초추정.*작업shop-cart-total/);
     });
 
     it("맡긴 에이전트의 행동이면 맡긴 행동이나 찾지 못한 까닭을 보인다", async () => {
@@ -213,8 +257,113 @@ describe("고른 행동의 상세", () => {
     });
   });
 
+  context("설명이 있는 명령인 경우", () => {
+    it("설명을 제목으로 보이고 원문은 접어 두며, 누르면 편다", async () => {
+      serveAction("list-10", command("sample save filter.ts --dry"), {
+        description: "Check which files will be saved",
+      });
+      const detail = await openDetail("list-10");
+      await findTitle(detail, "Check which files will be saved");
+      const open = await within(detail).findByRole("button", {
+        name: "명령 보기",
+      });
+      expect(isExpanded(open)).toBe(false);
+      expect(
+        within(detail).queryByText("sample save filter.ts --dry"),
+      ).toBeNull();
+      await userEvent.click(open);
+
+      expect(
+        within(detail).getByText("sample save filter.ts --dry"),
+      ).toBeDefined();
+      expect(
+        isExpanded(within(detail).getByRole("button", { name: "명령 접기" })),
+      ).toBe(true);
+    });
+  });
+
+  context("명령의 설명이 아직 오지 않은 경우", () => {
+    it("제목을 비워 두고 때를 먼저 보이며, 설명이 오면 제목이 된다", async () => {
+      const answer = Promise.withResolvers<void>();
+      server.use(
+        dayHandlers.heldActionSource(answer.promise, {
+          call: "list-10",
+          action: command("sample run"),
+          description: "담을 파일을 확인한다",
+          speech: null,
+        }),
+      );
+      const detail = await openDetail("list-10");
+      expect(plainText(detail)).toContain("돈시간3초");
+      expect(
+        within(detail).queryByRole("heading", { level: 2, name: /./ }),
+      ).toBeNull();
+      answer.resolve();
+
+      expect(await findTitle(detail, "담을 파일을 확인한다")).toBeDefined();
+    });
+  });
+
+  context("설명이 없는 긴 명령인 경우", () => {
+    it("제목은 명령이고 원문을 모두 편 채로 보인다", async () => {
+      const text = "sample run --every ".repeat(40).trim();
+      serveAction("list-10", command(text));
+      const detail = await openDetail("list-10");
+
+      await findTitle(detail, "명령");
+      expect(await within(detail).findByText(text)).toBeDefined();
+      expect(
+        isExpanded(within(detail).getByRole("button", { name: "명령 접기" })),
+      ).toBe(true);
+      expect(
+        within(detail).queryByRole("button", { name: "명령 펼치기" }),
+      ).toBeNull();
+    });
+  });
+
+  context("명령도 읽기도 고치기도 아니거나 대상의 이름이 없는 경우", () => {
+    it.each([
+      ["맡긴 행동", "list-11", "Agent", "에이전트"],
+      ["그 밖의 도구", "note-02", "WebFetch", "WebFetch"],
+      ["이름 없는 읽기", "note-01", "Glob", "읽기"],
+    ])(
+      "설명이 없는 %s: 지금의 제목을 쓰고 원문을 편 채로 보인다",
+      async (_, call, tool, title) => {
+        serveAction(call, toolInput(tool, '{ "sample": "value" }'));
+        const detail = await openDetail(call);
+
+        await findTitle(detail, title);
+        expect(
+          await within(detail).findByText('{ "sample": "value" }'),
+        ).toBeDefined();
+        expect(
+          isExpanded(
+            within(detail).getByRole("button", { name: "도구에 준 값 접기" }),
+          ),
+        ).toBe(true);
+      },
+    );
+
+    it("설명이 있는 맡긴 행동: 설명을 제목으로 보이고 원문을 접는다", async () => {
+      serveAction("list-11", toolInput("Agent", '{ "sample": "value" }'), {
+        description: "바뀐 코드를 새 눈으로 본다",
+      });
+      const detail = await openDetail("list-11");
+
+      await findTitle(detail, "바뀐 코드를 새 눈으로 본다");
+      expect(
+        isExpanded(
+          await within(detail).findByRole("button", {
+            name: "도구에 준 값 보기",
+          }),
+        ),
+      ).toBe(false);
+      expect(within(detail).queryByText('{ "sample": "value" }')).toBeNull();
+    });
+  });
+
   context("같은 훅에 또 막힌 네모를 누른 경우", () => {
-    it("막힘부터 통과까지를 때와 막힌 명령과 보인 글로 차례로 보인다", async () => {
+    it("막힘부터 통과까지를 때와 보인 글로 차례로 보이고, 연 행동의 명령은 이어짐에 되풀이하지 않는다", async () => {
       const detail = await openDetail("list-09");
       const chain = within(detail).getByRole("list", {
         name: "막힘의 이어짐",
@@ -233,9 +382,7 @@ describe("고른 행동의 상세", () => {
           ),
         ),
         expect.stringMatching(
-          new RegExp(
-            `^${secondsOf("list-09")}또막힘.*samplesave--every.*모두고르는말은쓸수없다`,
-          ),
+          new RegExp(`^${secondsOf("list-09")}또막힘모두고르는말은쓸수없다$`),
         ),
         expect.stringMatching(
           new RegExp(`^${formatClockSeconds(instructedMs)}지시`),
@@ -308,7 +455,7 @@ describe("고른 행동의 상세", () => {
           ],
           [{ hook: GUARD, again: true }],
         ),
-      ).toContain(`또막힘${GUARD}samplesave`);
+      ).toContain(`또막힘${GUARD}모두고르는말은`);
     });
 
     it("다시 막은 행동을 훅 둘이 막았으면 또 막은 훅의 이름만 쓴다", async () => {
@@ -320,7 +467,7 @@ describe("고른 행동의 상세", () => {
             { hook: GUARD, again: true },
           ],
         ),
-      ).toContain(`또막힘${GUARD}samplesave`);
+      ).toContain(`또막힘${GUARD}모두고르는말은`);
     });
 
     it("두 행동을 저마다 훅 하나가 막았으면 이름을 쓰지 않는다", async () => {
@@ -329,16 +476,15 @@ describe("고른 행동의 상세", () => {
           [{ hook: GUARD, again: false }],
           [{ hook: GUARD, again: true }],
         ),
-      ).toContain("또막힘samplesave");
+      ).toContain("또막힘모두고르는말은");
     });
   });
 
-  context("막힌 명령이 길고 보인 글에 도구의 머리말이 붙은 경우", () => {
-    it("명령을 접어 두고 머리말을 뺀 글을 보이고, 누르면 명령을 펼친다", async () => {
+  context("보인 글에 도구의 머리말이 붙은 경우", () => {
+    it("머리말을 뺀 글을 보인다", async () => {
       server.use(
         ruleHandlers.source("list-09", {
           ...againSource,
-          blocked: command("sample save --every ".repeat(40)),
           said: piece(
             "PreToolUse:Bash hook error: [sample hook 10]: 모두 고르는 말은 쓸 수 없다",
           ),
@@ -349,16 +495,6 @@ describe("고른 행동의 상세", () => {
       expect(
         await within(detail).findByText("모두 고르는 말은 쓸 수 없다"),
       ).toBeDefined();
-      const toggle = within(detail).getByRole("button", {
-        name: "명령 펼치기",
-      });
-      expect(toggle.getAttribute("aria-expanded")).toBe("false");
-      await userEvent.click(toggle);
-      expect(
-        within(detail)
-          .getByRole("button", { name: "명령 접기" })
-          .getAttribute("aria-expanded"),
-      ).toBe("true");
     });
   });
 
@@ -396,12 +532,10 @@ describe("고른 행동의 상세", () => {
   });
 
   context("막히지 않은 행동인 경우", () => {
-    it("상세를 열면 원문을 받아 한 일로 보이고, 올린 때에는 받지 않는다", async () => {
+    it("상세를 열면 원문을 받고, 올린 때에는 받지 않는다", async () => {
       const asked: string[] = [];
       server.use(
-        dayHandlers.everyActionSource(command("sample test --watch"), (call) =>
-          asked.push(call),
-        ),
+        dayHandlers.everyActionSource(filterEdit, (call) => asked.push(call)),
       );
       await openAt(`${SHOP}?work=all&${centeredAt("list-07")}`);
       const block = await within(await findFloor()).findByRole("button", {
@@ -410,27 +544,26 @@ describe("고른 행동의 상세", () => {
       await userEvent.hover(block);
       await screen.findByRole("tooltip");
       expect(asked).toEqual([]);
-      expect(document.body.textContent).not.toContain("sample test --watch");
 
       await userEvent.click(block);
       const detail = await findDetail();
-      expect(
-        within(detail).getByRole("heading", { name: "한 일" }),
-      ).toBeDefined();
-      expect(
-        await within(detail).findByText("sample test --watch"),
-      ).toBeDefined();
+      await userEvent.click(
+        await within(detail).findByRole("button", { name: "고친 내용 보기" }),
+      );
+      expect(within(detail).getByText(filterEdit.before.text)).toBeDefined();
+      expect(within(detail).getByText(filterEdit.after.text)).toBeDefined();
       expect(asked).toEqual(["list-07"]);
     });
 
-    it("원문을 받지 못하면 까닭을 보이고, 다시 시도하면 보인다", async () => {
-      server.use(dayHandlers.failedActionSource("list-07"));
-      const detail = await openDetail("list-07");
+    it("원문을 받지 못하면 제목은 명령이고 까닭을 보이며, 다시 시도하면 보인다", async () => {
+      server.use(dayHandlers.failedActionSource("list-10"));
+      const detail = await openDetail("list-10");
       expect(
         await within(detail).findByText("원문을 받지 못했다"),
       ).toBeDefined();
       expect(plainText(detail)).toContain("서버가기록을읽지못했다");
-      expect(plainText(detail)).toContain("돈시간9초");
+      expect(plainText(detail)).toContain("돈시간3초");
+      await findTitle(detail, "명령");
       await userEvent.click(
         within(detail).getByRole("button", { name: "다시 시도" }),
       );
@@ -441,13 +574,25 @@ describe("고른 행동의 상세", () => {
   });
 
   context("막힌 행동인 경우", () => {
-    it("한 일을 두지 않는다", async () => {
+    it("막힌 행동의 설명이 제목이고, 명령은 이어짐이 아니라 맨 아래에 접어 둔다", async () => {
+      server.use(
+        ruleHandlers.source("list-08", {
+          ...firstSource,
+          description: "바뀐 파일을 모두 담는다",
+        }),
+      );
       const detail = await openDetail("list-08");
+      await findTitle(detail, "바뀐 파일을 모두 담는다");
       await within(detail).findByText("바꾼 파일을 하나씩 고른다");
 
-      expect(
-        within(detail).queryByRole("heading", { name: "한 일" }),
-      ).toBeNull();
+      expect(plainText(detail)).toMatch(
+        /막힘의이어짐.*작업목록에거르기더하기.*단계의근거.*명령보기$/,
+      );
+      expect(within(detail).queryByText("sample save --all")).toBeNull();
+      await userEvent.click(
+        within(detail).getByRole("button", { name: "명령 보기" }),
+      );
+      expect(within(detail).getByText("sample save --all")).toBeDefined();
     });
   });
 
@@ -518,7 +663,7 @@ describe("고른 행동의 상세", () => {
         startOf("implement", listMs("list-07") + 1000),
       ]);
       const detail = await openDetail("list-07");
-      await within(detail).findByText("sample run");
+      await within(detail).findByRole("button", { name: "고친 내용 보기" });
       await act(() => new Promise<void>((done) => setTimeout(done, 100)));
 
       expect(plainText(detail)).not.toContain("시작했다고적었다");
@@ -543,7 +688,7 @@ describe("고른 행동의 상세", () => {
   });
 
   context.each([
-    ["막히지 않은 행동", "list-07", "sample run"],
+    ["막히지 않은 행동", "list-10", "sample run"],
     ["막힌 행동", "list-08", "바꾼 파일을 하나씩 고른다"],
   ])("%s의 원문을 받은 경우", (_, call, text) => {
     it("상세를 닫았다 다시 열면 앞에 받은 글이 기다림 없이 보인다", async () => {
@@ -636,13 +781,13 @@ describe("고른 행동의 상세", () => {
       server.use(ruleHandlers.failedSource("list-09"));
       const detail = await openDetail("list-09");
       const chain = within(detail).getByRole("list", { name: "막힘의 이어짐" });
-      await within(chain).findByText("원문을 받지 못했다");
+      await within(detail).findByText("원문을 받지 못했다");
+      expect(within(chain).queryByText("원문을 받지 못했다")).toBeNull();
       const [end] = within(chain).getAllByRole("listitem").slice(-1);
       if (!end) throw new Error("이어짐의 끝 행동이 없다");
       expect(plainText(end)).toMatch(/통과명령$/);
-      expect(within(chain).getAllByRole("button")).toHaveLength(1);
       await userEvent.click(
-        within(chain).getByRole("button", { name: "다시 시도" }),
+        within(detail).getByRole("button", { name: "다시 시도" }),
       );
 
       expect(
@@ -663,15 +808,15 @@ describe("고른 행동의 상세", () => {
           name: "막힘의 이어짐",
         });
         await userEvent.click(
-          await within(chain).findByRole("button", { name: "다시 시도" }),
+          await within(detail).findByRole("button", { name: "다시 시도" }),
         );
 
-        const receiving = await within(chain).findByRole("button", {
+        const receiving = await within(detail).findByRole("button", {
           name: "받는 중",
         });
         expect(receiving.getAttribute("aria-disabled")).toBe("true");
         expect(document.activeElement).toBe(receiving);
-        expect(plainText(chain)).toContain("서버가기록을읽지못했다");
+        expect(plainText(detail)).toContain("서버가기록을읽지못했다");
 
         await userEvent.click(receiving);
         answer.resolve();
@@ -703,10 +848,10 @@ describe("고른 행동의 상세", () => {
           });
           await waitFor(() => {
             expect(
-              within(chain).getAllByRole("button", { name: "다시 시도" }),
+              within(detail).getAllByRole("button", { name: "다시 시도" }),
             ).toHaveLength(2);
           });
-          for (const retry of within(chain).getAllByRole("button", {
+          for (const retry of within(detail).getAllByRole("button", {
             name: "다시 시도",
           })) {
             await userEvent.click(retry);
@@ -715,7 +860,7 @@ describe("고른 행동의 상세", () => {
 
           expect(await within(chain).findByText(soonText)).toBeDefined();
           expect(
-            within(chain).getAllByRole("button", { name: "받는 중" }),
+            within(detail).getAllByRole("button", { name: "받는 중" }),
           ).toHaveLength(1);
         },
       );
@@ -732,9 +877,9 @@ describe("고른 행동의 상세", () => {
           ruleHandlers.failedSource("list-09"),
         );
         await openAt(`${SHOP}?work=all&action=list-09`, commits.onRender);
-        const retry = await within(
-          await screen.findByRole("list", { name: "막힘의 이어짐" }),
-        ).findByRole("button", { name: "다시 시도" });
+        const retry = await within(await findDetail()).findByRole("button", {
+          name: "다시 시도",
+        });
 
         const [client] = mount.mock.contexts.slice(-1);
         if (!(client instanceof QueryClient))
