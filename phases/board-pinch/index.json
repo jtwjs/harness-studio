@@ -22,9 +22,9 @@
     {
       "step": 3,
       "name": "pinch-on-map-and-keys",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 f450109 · bfdf2e0(키 안내 한 줄). 구현 46c1f7c는 판정 둘 통과(화면 510, 서버 703)",
+      "summary": "테스트 f450109 · bfdf2e0, 구현 46c1f7c · 8547ff1. 작은 지도의 창의 핀치, Cmd와 + −, 키 안내 한 줄. 판정 둘 통과",
       "error_message": "통과 판정: 첫 실행에서 [장치]의 규칙 상세 하나가 시간 한도에 걸림. 부하가 높을 때였고, 그 파일만 세 번 · 판정을 다시 한 번 돌려 모두 통과"
     }
   ]
