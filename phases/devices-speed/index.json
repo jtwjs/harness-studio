@@ -71,8 +71,8 @@
     {
       "step": 10,
       "name": "measured-range",
-      "summary": "",
-      "status": "pending",
+      "summary": "고침 ec16690. 문서의 잰 값을 범위로 고쳤다. 그 줄만 바뀌었고 잰 값과 맞는다",
+      "status": "completed",
       "tdd": false
     }
   ]
