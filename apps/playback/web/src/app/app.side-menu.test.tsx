@@ -1,4 +1,10 @@
-import { cleanup, fireEvent, screen, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dayHandlers, sampleProjects } from "@/entities/day/api/day.msw.ts";
@@ -105,7 +111,7 @@ describe("넓은 창의 옆 메뉴", () => {
     context("누르고 있는 경우", () => {
       it("한 번만 넓힌다", async () => {
         await openShop();
-        fireEvent.keyDown(document.body, { key: "m", code: "KeyM" });
+        await userEvent.keyboard("m");
         fireEvent.keyDown(document.body, {
           key: "m",
           code: "KeyM",
@@ -295,17 +301,15 @@ describe("넓은 창의 옆 메뉴", () => {
         );
         vi.spyOn(Element.prototype, "clientWidth", "get").mockReturnValue(100);
         await openShop();
-        await press(WIDEN);
+        await userEvent.keyboard("m");
 
-        await userEvent.hover(
-          within(menu()).getByRole("link", { name: "sample-shop" }),
-        );
-        await new Promise((done) => setTimeout(done, 400));
+        const focusOn = (name: string) => {
+          act(() => within(menu()).getByRole("link", { name }).focus());
+        };
+        focusOn("sample-shop");
         expect(screen.queryByRole("tooltip")).toBeNull();
 
-        await userEvent.hover(
-          within(menu()).getByRole("link", { name: "sample-notes" }),
-        );
+        focusOn("sample-notes");
         expect((await screen.findByRole("tooltip")).textContent).toBe(
           "sample-notes",
         );

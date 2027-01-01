@@ -205,9 +205,9 @@ describe("좁은 창의 옆 메뉴", () => {
   });
 
   describe("덮인 본문", () => {
-    it("초점이 가지 않고 j가 듣지 않는다. 메뉴가 사라진 뒤에는 j가 듣는다", async () => {
+    it("초점이 가지 않고 j가 듣지 않는다", async () => {
       await openAt(HARNESS);
-      const table = await screen.findByRole("table", { name: "훅" });
+      await screen.findByRole("table", { name: "훅" });
       const menu = await openMenu();
       const stops = within(menu).getAllByRole("link").length + 4;
       for (let count = 0; count < stops; count += 1) {
@@ -216,11 +216,19 @@ describe("좁은 창의 옆 메뉴", () => {
       }
       await userEvent.keyboard("j");
       expect(menu.contains(document.activeElement)).toBe(true);
+    });
 
-      await userEvent.keyboard("{Escape}");
-      await waitForClosed();
-      await userEvent.keyboard("j");
-      expect(table.contains(document.activeElement)).toBe(true);
+    context("메뉴를 닫은 경우", () => {
+      it("j가 다시 듣는다", async () => {
+        await openAt(HARNESS);
+        const table = await screen.findByRole("table", { name: "훅" });
+        await openMenu();
+        await userEvent.keyboard("{Escape}");
+        await waitForClosed();
+        await userEvent.keyboard("j");
+
+        expect(table.contains(document.activeElement)).toBe(true);
+      });
     });
   });
 
