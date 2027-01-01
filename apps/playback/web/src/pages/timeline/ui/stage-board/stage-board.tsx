@@ -99,7 +99,7 @@ export const StageBoard = ({
   const { width: mapWidth, measure: measureMap } = useElementWidth();
   const { workKey } = opened;
   const counts = countLanes(day, workKey);
-  const board = layDay(day, counts);
+  const board = layDay(day, counts, true);
   const works = listWorks(day.works, board.actions);
   const nextDays = workDays?.nextDays ?? [];
   const itemOf = (call: string | null) =>

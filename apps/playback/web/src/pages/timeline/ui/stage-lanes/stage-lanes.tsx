@@ -16,7 +16,9 @@ import {
 } from "../../lib/lane-stack";
 import type { LaneCounts } from "../../model/stage-lanes";
 
-const EMPTY_STACK = stackLanes(STAGE_LANES.map(() => 1));
+const EMPTY_STACK = stackLanes(
+  STAGE_LANES.map(() => ({ rowCount: 1, textY: 0 })),
+);
 
 interface StageLanesProps {
   stack?: LaneStack;

@@ -1,11 +1,18 @@
 import type { DayAction, DayResponse } from "@/shared/api";
 
 import type { STAGE_LANES } from "../config/stage-lanes.ts";
+import { type CheckCount, countChecks } from "./count-checks.ts";
 import { countDay, countInstructions, countViolations } from "./count-day.ts";
 
 export type StageLane = (typeof STAGE_LANES)[number];
 
-type LaneCount = { actions: number; blocks: number; violations: number };
+export type LaneCount = {
+  actions: number;
+  blocks: number;
+  violations: number;
+  /** 부른 행동을 찾은 것만 센다. */
+  checks: CheckCount;
+};
 export type LaneCounts = {
   instructions: number;
   /** 단계 기록이 없는 날의 여섯 단계는 `null`이다. */
@@ -20,25 +27,33 @@ export const laneOf = (
 
 /** `workKey`가 `null`이면 모든 작업을 센다. */
 export const countLanes = (
-  { actions, instructions, violations, hasStageRecord }: DayResponse,
+  { actions, instructions, violations, checks, hasStageRecord }: DayResponse,
   workKey: string | null,
 ): LaneCounts => {
-  const { stages } = countDay(
-    actions.map((action) => ({
-      ...action,
-      stage: laneOf(action, hasStageRecord),
-    })),
-    workKey,
-  );
-  const withViolations = (lane: StageLane): LaneCount => ({
+  const placed = actions.map((action) => ({
+    ...action,
+    stage: laneOf(action, hasStageRecord),
+  }));
+  const { stages } = countDay(placed, workKey);
+  const laneOfCall = new Map(placed.map(({ call, stage }) => [call, stage]));
+  const countLane = (lane: StageLane): LaneCount => ({
     ...stages[lane],
     violations: countViolations(
       violations.filter(({ stage }) => stage === lane),
       workKey,
     ),
+    checks: countChecks(
+      {
+        checks: checks.filter(
+          ({ call }) => call !== null && laneOfCall.get(call) === lane,
+        ),
+        actions,
+      },
+      workKey,
+    ),
   });
   const recorded = (lane: StageLane) =>
-    hasStageRecord ? withViolations(lane) : null;
+    hasStageRecord ? countLane(lane) : null;
 
   return {
     instructions: countInstructions(instructions, workKey),
@@ -49,7 +64,7 @@ export const countLanes = (
       review: recorded("review"),
       retro: recorded("retro"),
       "wrap-up": recorded("wrap-up"),
-      unknown: withViolations("unknown"),
+      unknown: countLane("unknown"),
     },
   };
 };
