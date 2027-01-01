@@ -14,15 +14,16 @@
     {
       "step": 2,
       "name": "light-status",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 e227e34"
+      "summary": "테스트 e227e34 · 구현 22834b9. 상태의 답이 기록을 읽지 않고, 목록에 넣지 않은 훅은 표의 답에 있다. 판정 둘 통과"
     },
     {
       "step": 3,
       "name": "server-picks-last-day",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 45b3418"
     },
     {
       "step": 4,
