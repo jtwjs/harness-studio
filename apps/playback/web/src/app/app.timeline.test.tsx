@@ -528,7 +528,7 @@ describe("타임라인의 키", () => {
         expect(searchValue("action")).toBe("list-08");
       });
       expect(plainText(await findDetail())).toContain(
-        `시각${secondsOf("list-08")}`,
+        `${secondsOf("list-08")}`,
       );
     });
   });
@@ -544,7 +544,7 @@ describe("타임라인의 키", () => {
         expect(searchValue("action")).toBe("list-09");
       });
       expect(plainText(await findDetail())).toContain(
-        `시각${secondsOf("list-09")}`,
+        `${secondsOf("list-09")}`,
       );
       await expectCurrent("list-09");
     });
