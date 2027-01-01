@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "update-system-docs",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 4bfbbef (새 테스트 없음)"
+      "summary": "시스템 문서 · 용어집 · 디자인 문서를 게이트의 표시에 맞춘다. 테스트 5cf98cc (새 테스트 없음) · 구현 51ef0b9"
     },
     {
       "step": 2,
