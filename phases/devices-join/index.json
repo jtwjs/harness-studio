@@ -26,6 +26,18 @@
       "status": "completed",
       "tdd": false,
       "summary": "기준 0972bb39e0dd3745edc3f577fed5f47698b05d44 · 구현 c9c46b8. 막음 칸을 넓혔다. 1440 · 1280 · 1100 · 720에서 추정 글과 그래프 사이가 27px 이상이다"
+    },
+    {
+      "step": 4,
+      "name": "body-width-layout",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 5,
+      "name": "judged-rules",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }
