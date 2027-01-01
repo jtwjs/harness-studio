@@ -1,5 +1,5 @@
 import {
-  createTimeScale,
+  createDayScale,
   MINUTE_MS,
   type TimeScale,
   type TimeSpan,
@@ -77,8 +77,9 @@ export const createViewport = ({
   sides = NO_SIDES,
   edgeX = 0,
 }: ViewportOptions): Viewport => {
+  const scaleAt = createDayScale({ spans, foldAfterMs, foldX });
   const scaleOf = ({ minuteX }: Pick<TimelineView, "minuteX">) =>
-    createTimeScale({ spans, foldAfterMs, foldX, minuteX });
+    scaleAt(minuteX);
   const lengthMs = ({ minuteX }: TimelineView) => (viewX / minuteX) * MINUTE_MS;
   const minuteXOf = (length: number) => (viewX * MINUTE_MS) / length;
 
