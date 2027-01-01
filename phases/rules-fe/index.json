@@ -29,7 +29,8 @@
       "step": 4,
       "name": "rule-table",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 c4af3cc"
     },
     {
       "step": 5,
