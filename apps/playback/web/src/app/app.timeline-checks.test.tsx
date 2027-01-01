@@ -145,14 +145,14 @@ describe("바닥의 게이트 표시", () => {
       const floor = await openWith(
         [
           check("list-06", { name: "gate", outcome: "blocked" }),
-          check("list-06", { afterMs: 40_000 }),
+          check("list-06", { afterMs: 32_000 }),
           check("list-07", {
-            afterMs: 15_000,
+            afterMs: 8_000,
             name: "local-verify",
             outcome: "skipped",
           }),
           check("list-07", {
-            afterMs: 55_000,
+            afterMs: 45_000,
             name: "tests-unchanged",
             outcome: "error",
           }),
