@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "zoom-math",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 1ae660f"
+      "summary": "테스트 1ae660f · 구현 a0ae604. 붙들고 확대하는 계산과 늘린 그림의 자리. 바뀐 부분 테스트 · 타입 검사 · 린트 · 빌드 통과. 상세의 단추 맞춤(6d6c5b3)과 머리 줄(75ab804)도 들었고 화면으로 봤다"
     },
     {
       "step": 2,
       "name": "pinch-on-floor",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 0c2381a"
     },
     {
       "step": 3,

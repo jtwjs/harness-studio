@@ -27,8 +27,9 @@
   - `onRedraw`와 `onSettle`은 가운데의 때가 아니라 보는 범위(`TimelineView`)를 넘긴다
   - 움직임을 끝내는 길은 하나다. 기다리던 멎음도 거기서 없앤다
 - `ui/stage-board/` · `model/board-frame.ts`: 끌어 옮긴 값이 길이도 갖는다. 주소의 때나 길이가 바뀌면 버리고 주소를 따른다
-- `ui/moving-board/`: 막대와 작업 고르기에 움직이는 보는 범위를 넘긴다. 바닥의 네모(`children`)는 다시 그리지 않는다. 때의 눈금과 바닥의 그림에 같은 늘리기를 건다. 늘리는 기준점은 왼쪽 끝이다
+- `ui/moving-board/`: 막대와 작업 고르기에 움직이는 보는 범위를 넘긴다. 바닥의 네모(`children`)는 다시 그리지 않는다. 때의 눈금과 바닥의 그림에 같은 늘리기를 건다. 늘리는 기준점은 바닥의 가운데다
 - 막대 · 단추 · 키 · 작업 고르기 · 지도 누르기는 움직이는 보는 범위에서 시작한다
+- 손가락 자리는 바닥의 왼쪽 끝(`getBoundingClientRect().left`)과 `frame.viewX`로 구한다. 시험 환경에서는 `getBoundingClientRect().width`가 0이다
 - `lib/view-window.ts`의 `shiftX`를 지운다
 - 예상 냄새
   - leftover_code: `shiftX`와 안 쓰는 `centerMs`만의 길을 지운다
