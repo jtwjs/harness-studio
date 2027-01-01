@@ -37,7 +37,6 @@ const groupArea = (point: Point, count: number): Area => {
   return count > 1 ? { ...mark, endX: mark.endX + MARK_COUNT_X } : mark;
 };
 
-/** 제자리, 한 칸 아래, 그다음은 빌 때까지 위로 찾는다. */
 const findFreeY = (homeY: number, isFreeAt: (y: number) => boolean) => {
   const near = [homeY, homeY + STOP_STEP_Y].find(isFreeAt);
   if (near !== undefined) return near;

@@ -68,7 +68,6 @@ interface FittedTexts<Check> {
   taken: Area[];
 }
 
-/** 훅 막힘의 글을 먼저 놓고, 남은 자리에 게이트의 글을 놓는다. */
 export const fitSideTexts = <Check extends NamedCheck>({
   marks,
   checks,
