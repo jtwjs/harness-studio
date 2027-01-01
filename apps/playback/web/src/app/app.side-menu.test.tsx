@@ -340,8 +340,14 @@ describe("넓은 창의 옆 메뉴", () => {
         ],
         [
           "초점",
-          (link: HTMLElement) => act(() => link.focus()),
-          (link: HTMLElement) => act(() => link.blur()),
+          (link: HTMLElement) => {
+            act(() => link.focus());
+            return Promise.resolve();
+          },
+          (link: HTMLElement) => {
+            act(() => link.blur());
+            return Promise.resolve();
+          },
         ],
       ])("풍선이 다시 뜨지 않는다: %s", async (_, enter, leave) => {
         await openShop();
