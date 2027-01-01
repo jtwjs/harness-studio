@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "kind-pick",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 297d927"
+      "summary": "테스트 7eda7ed. 훅 막음과 규칙 위반을 라디오로 고르고 주소에 담는다. 날을 옮겨도 종류가 남는다"
     },
     {
       "step": 2,

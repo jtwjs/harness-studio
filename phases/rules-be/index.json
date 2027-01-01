@@ -15,7 +15,8 @@
       "step": 2,
       "name": "judged-works",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 5e8823d"
     },
     {
       "step": 3,
