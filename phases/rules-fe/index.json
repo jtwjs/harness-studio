@@ -22,7 +22,8 @@
       "step": 3,
       "name": "violation-times",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 f66f420"
     },
     {
       "step": 4,
