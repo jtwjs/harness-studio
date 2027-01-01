@@ -1,0 +1,14 @@
+{
+  "project": "harness-studio",
+  "phase": "page-zoom",
+  "docs": "docs/plans/timeline-reason-2027-01-01",
+  "after": ["board-pinch"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "block-browser-zoom",
+      "status": "pending",
+      "tdd": true
+    }
+  ]
+}
