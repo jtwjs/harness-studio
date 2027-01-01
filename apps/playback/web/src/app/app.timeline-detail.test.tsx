@@ -134,7 +134,6 @@ const serveStarts = (starts: StageStart[]) =>
 const findReason = (detail: HTMLElement) =>
   within(detail).findByRole("region", { name: "왜" });
 
-/** 「왜」의 글이 이 꼴이 될 때까지 기다린다. */
 const expectReason = async (detail: HTMLElement, pattern: RegExp) => {
   const reason = await findReason(detail);
   await waitFor(() => {

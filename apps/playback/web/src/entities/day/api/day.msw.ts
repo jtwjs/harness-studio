@@ -420,7 +420,6 @@ export const dayHandlers = {
       unreadable,
       ONCE,
     ),
-  /** `released`가 끝날 때까지 답하지 않는다. */
   heldActionSource: (released: Promise<void>, response: ActionSourceResponse) =>
     http.get(
       `/api/actions/${encodeURIComponent(response.call)}/source`,
@@ -507,7 +506,6 @@ export const dayHandlers = {
       `/api/projects/${encodeURIComponent(project)}/works/${encodeURIComponent(work)}/stages`,
       () => HttpResponse.json(response),
     ),
-  /** 끝까지 답하지 않는다. */
   silentStages: () =>
     http.get(
       "/api/projects/:project/works/:work/stages",

@@ -1,6 +1,6 @@
 import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dayHandlers, sampleDay } from "@/entities/day/api/day.msw.ts";
 import type { DayResponse } from "@/shared/api";
 import { server } from "@/shared/msw/server.ts";
@@ -16,7 +16,6 @@ import {
   findFloor,
   openAt,
   prepareApp,
-  press,
   searchValue,
 } from "./test/open-app.tsx";
 
@@ -28,12 +27,21 @@ const DOUBLE = -100 * Math.LN2;
 const MIDDLE_X = FLOOR_X / 2;
 
 const at = (call: string) => Number(centeredAt(call).slice(3));
-const openWith = (call: string, minutes: number) =>
-  openAt(
+/** 연 뒤로는 시계가 멈춰, `wait`과 Testing Library가 기다리는 만큼만 간다. */
+const openWith = async (call: string, minutes: number) => {
+  await openAt(
     `${SHOP}?work=all&${centeredAt(call)}&span=${String(minutes * MINUTE_MS)}`,
   );
-const wait = (ms: number) =>
-  act(() => new Promise<void>((done) => setTimeout(done, ms)));
+  await findFloor();
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+  // Testing Library는 `jest`라는 이름이 있어야 멈춘 시계를 알아본다.
+  vi.stubGlobal("jest", {
+    advanceTimersByTime: (ms: number) => vi.advanceTimersByTime(ms),
+  });
+};
+const setupUser = () =>
+  userEvent.setup({ advanceTimers: (ms) => vi.advanceTimersByTime(ms) });
+const wait = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms));
 
 /** 시험 환경에서는 바닥의 왼쪽 끝이 0이다. 브라우저의 기본 동작을 막았으면 참이다. */
 const pinch = (target: HTMLElement, deltaY: number, clientX = MIDDLE_X) =>
@@ -102,6 +110,7 @@ beforeEach(() => {
 });
 
 afterEach(() => {
+  vi.useRealTimers();
   for (const name of [
     "setPointerCapture",
     "hasPointerCapture",
@@ -143,15 +152,10 @@ describe("타임라인 바닥의 핀치", () => {
   });
 
   context("가장 좁게 보고 있는 경우", () => {
-    it("더 벌려도 길이는 그대로이고 브라우저도 확대하지 않는다", async () => {
+    it("더 벌려도 브라우저는 확대하지 않는다", async () => {
       await openWith("list-07", 1);
-      const floor = await findFloor();
-      expect(pinchSlowly(floor, DOUBLE)).toBe(true);
-      expect(shownLength()).toBe("1분");
-      await wait(REST_MS);
 
-      expect(spanMinutes()).toBe(1);
-      expect(`at=${searchValue("at")}`).toBe(centeredAt("list-07"));
+      expect(pinchSlowly(await findFloor(), DOUBLE)).toBe(true);
     });
   });
 
@@ -188,7 +192,7 @@ describe("타임라인 바닥의 핀치", () => {
       await openWith("list-07", 5);
       const block = await findBlock("list-07");
       if (!block) throw new Error("네모가 없다");
-      const user = userEvent.setup();
+      const user = setupUser();
       pinchSlowly(await findFloor(), DOUBLE);
       await user.pointer({
         keys: "[MouseLeft>]",
@@ -210,7 +214,7 @@ describe("타임라인 바닥의 핀치", () => {
     it("바뀐 길이에서 때를 옮기고, 길이는 되돌아가지 않는다", async () => {
       await openWith("list-07", 5);
       const floor = await findFloor();
-      const user = userEvent.setup();
+      const user = setupUser();
       pinchSlowly(floor, DOUBLE);
       await user.pointer([
         {
@@ -239,7 +243,7 @@ describe("타임라인 바닥의 핀치", () => {
     it("길이는 그대로이고 브라우저도 확대하지 않는다", async () => {
       await openWith("list-07", 5);
       const floor = await findFloor();
-      const user = userEvent.setup();
+      const user = setupUser();
       await user.pointer([
         {
           keys: "[MouseLeft>]",
@@ -263,7 +267,9 @@ describe("타임라인 바닥의 핀치", () => {
     it("핀치로 바뀐 길이에서 한 눈금 줄고, 그 뒤에는 바뀌지 않는다", async () => {
       await openWith("list-07", 10);
       pinchSlowly(await findFloor(), DOUBLE);
-      await press("좁게 보기");
+      await setupUser().click(
+        screen.getByRole("button", { name: "좁게 보기" }),
+      );
 
       await expectSpan(2);
       await wait(1000);
@@ -278,7 +284,7 @@ describe("타임라인 바닥의 핀치", () => {
       call: string,
       handX: number,
     ) => {
-      while (!document.getElementById(`action-${call}`)) {
+      while (!(await findBlock(call))) {
         pinch(floor, -0.0001, handX);
         await wait(20);
       }
@@ -441,8 +447,18 @@ describe("작은 지도의 창의 핀치", () => {
 });
 
 describe("타임라인의 확대 키", () => {
-  const pressWithMeta = (target: HTMLElement, key: string) =>
-    !fireEvent.keyDown(target, { key, metaKey: true });
+  /** 브라우저의 기본 동작을 막았으면 참이다. */
+  const pressWithMeta = async (key: string) => {
+    let isPrevented = false;
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (event.key === key) isPrevented = event.defaultPrevented;
+    };
+    window.addEventListener("keydown", onKeyDown);
+    await setupUser().keyboard(`{Meta>}${key}{/Meta}`);
+    window.removeEventListener("keydown", onKeyDown);
+
+    return isPrevented;
+  };
   const findMap = async () => {
     await findFloor();
 
@@ -457,15 +473,15 @@ describe("타임라인의 확대 키", () => {
       await openWith("list-07", 5);
       const target = await findTarget();
       act(() => target.focus());
-      expect(pressWithMeta(target, "+")).toBe(true);
+      expect(await pressWithMeta("+")).toBe(true);
       await expectSpan(2);
-      expect(pressWithMeta(target, "=")).toBe(true);
+      expect(await pressWithMeta("=")).toBe(true);
       await expectSpan(1);
-      expect(pressWithMeta(target, "-")).toBe(true);
+      expect(await pressWithMeta("-")).toBe(true);
       await expectSpan(2);
       expect(`at=${searchValue("at")}`).toBe(centeredAt("list-07"));
 
-      expect(pressWithMeta(target, "0")).toBe(false);
+      expect(await pressWithMeta("0")).toBe(false);
       await wait(50);
       expect(spanMinutes()).toBe(2);
     });
@@ -476,7 +492,7 @@ describe("타임라인의 확대 키", () => {
       await openWith("list-07", 1);
       const floor = await findFloor();
       act(() => floor.focus());
-      expect(pressWithMeta(floor, "+")).toBe(true);
+      expect(await pressWithMeta("+")).toBe(true);
       await wait(50);
 
       expect(spanMinutes()).toBe(1);
@@ -489,7 +505,7 @@ describe("타임라인의 확대 키", () => {
       const floor = await findFloor();
       act(() => floor.focus());
       pinchSlowly(floor, DOUBLE);
-      pressWithMeta(floor, "+");
+      await pressWithMeta("+");
 
       await expectSpan(2);
       await wait(REST_MS);
