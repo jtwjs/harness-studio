@@ -338,18 +338,25 @@ const createSessionLookup = (index: SessionIndex, files: SessionFile[]) => {
 
       return session === undefined ? [] : [{ session, branch }];
     });
-  const sessionsWith = (calls: string[]) =>
-    index.filesWith(calls).flatMap((path) => sessionOf.get(path) ?? []);
+  const sessionsAt = (paths: string[]) =>
+    paths.flatMap((path) => sessionOf.get(path) ?? []);
+  const pathsIn = (isWanted: (session: string) => boolean) =>
+    [...sessionOf]
+      .filter(([, session]) => isWanted(session))
+      .map(([path]) => path);
   /** 이어 연 세션은 앞 세션의 행동을 베껴 갖고 있어, 어느 쪽의 것인지 정하려면 둘 다 본다. */
   const withCopies = (
     sessions: Set<string>,
     unasked: Set<string> = sessions,
   ): Set<string> => {
-    const paths = [...sessionOf]
-      .filter(([, session]) => unasked.has(session))
-      .map(([path]) => path);
-    const calls = index.callTimesOf(paths).map(({ call }) => call);
-    const found = new Set(sessionsWith(calls)).difference(sessions);
+    const found = new Set(
+      sessionsAt(
+        index.filesSharing(
+          pathsIn((session) => !sessions.has(session)),
+          pathsIn((session) => unasked.has(session)),
+        ),
+      ),
+    );
 
     return found.size === 0
       ? sessions
@@ -357,7 +364,7 @@ const createSessionLookup = (index: SessionIndex, files: SessionFile[]) => {
   };
 
   return {
-    sessionsWith,
+    sessionsWith: (calls: string[]) => sessionsAt(index.filesWith(calls)),
     withCopies,
     branches,
     sessionsOn: (wanted: Set<string>) =>
