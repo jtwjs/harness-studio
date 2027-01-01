@@ -35,9 +35,9 @@
     {
       "step": 5,
       "name": "shared-calls-in-index",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 15da7a4"
+      "summary": "테스트 15da7a4. 행동이 겹친 세션을 색인 안에서 찾는다. 실제 기록에서 바꾸기 전과 후의 답 236개([장치] · [작업] · 타임라인)가 모두 같다. 30일 목록은 번갈아 일곱 번 잰 가운데 값이 2,264ms에서 1,923ms로 줄었다(부하 11~16, 코어 8개)"
     }
   ]
 }
