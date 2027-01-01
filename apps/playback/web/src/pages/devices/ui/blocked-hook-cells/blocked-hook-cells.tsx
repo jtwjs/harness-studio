@@ -1,22 +1,21 @@
 import type { ReactNode } from "react";
 
 import { NO_COUNT_WORDS } from "@/entities/day";
-import type { SortColumn } from "@/entities/rule";
 import type { RuleRow } from "@/shared/api";
 import { formatCount } from "@/shared/lib/format-count";
 import { NoValue } from "@/shared/ui/no-value";
 
-import type { HookColumns } from "../../model/hook-columns";
+import type { HookColumns, HookCountKey } from "../../model/hook-columns";
 import { projectWords } from "../../model/hook-groups";
-import type { HookScale } from "../../model/hook-scale";
+import type { RowScale } from "../../model/row-scale";
 import { CountValue } from "../count-value";
-import { HookPlot } from "../hook-plot";
 import { RateValue } from "../rate-value";
 import { RatioValue } from "../ratio-value";
+import { RowPlot } from "../row-plot";
 
 interface BlockedHookCellsProps {
   row: RuleRow;
-  scale: HookScale;
+  scale: RowScale;
   columns: HookColumns;
   projectNameOf: (project: string) => string;
 }
@@ -29,7 +28,7 @@ export const BlockedHookCells = ({
   projectNameOf,
 }: BlockedHookCellsProps) => {
   const isNamed = row.kind === "hook";
-  const valueOf: Record<Exclude<SortColumn, "drifted">, ReactNode> = {
+  const valueOf: Record<HookCountKey, ReactNode> = {
     blocked: (
       <>
         {row.guessed > 0 && (
@@ -61,15 +60,15 @@ export const BlockedHookCells = ({
         {row.drifted && <RatioValue ratio={row.drifted} />}
       </div>
       {isNamed ? (
-        <HookPlot row={row} scale={scale} />
+        <RowPlot row={row} scale={scale} />
       ) : (
         <div role="cell" className="flex-1" />
       )}
-      {columns.projectX !== null && (
+      {columns.textColumn && (
         <div
           role="cell"
           className="shrink-0 truncate pl-6 text-label text-ink-mute"
-          style={{ width: columns.projectX }}
+          style={{ width: columns.textColumn.width }}
         >
           {isNamed && projectWords(row, projectNameOf)}
         </div>

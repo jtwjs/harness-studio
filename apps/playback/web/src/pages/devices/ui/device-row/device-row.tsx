@@ -3,36 +3,39 @@ import type { KeyboardEvent, ReactNode } from "react";
 
 import { cn } from "@/shared/lib/cn";
 
-import { hookRowId, type RowStep, rowStepOf } from "../../model/hook-row-mover";
+import { rowIdOf, type RowStep, rowStepOf } from "../../model/row-mover";
 
-interface HookRowProps {
+interface DeviceRowProps {
   /** 주소에서 이 줄을 가리키는 값이다. */
-  hook: string;
+  rowKey: string;
   name: string;
-  /** 기록에 있는 훅의 이름이다. 아니면 여러 훅을 모은 줄의 이름이다. */
+  /** 기록에 있는 장치의 이름이다. 아니면 여러 훅을 모은 줄의 이름이다. */
   isNamed: boolean;
   /** 이름의 아랫줄이다. */
   note?: string;
   isSelected: boolean;
   /** 이름 칸의 폭(px)이다. */
   nameX: number;
+  /** 줄의 높이(px)다. */
+  height: number;
   /** 이름 뒤의 칸들이다. */
   children: ReactNode;
   onPick: () => void;
   onMove: (step: RowStep) => void;
 }
 
-export const HookRow = ({
-  hook,
+export const DeviceRow = ({
+  rowKey,
   name,
   isNamed,
   note,
   isSelected,
   nameX,
+  height,
   children,
   onPick,
   onMove,
-}: HookRowProps) => {
+}: DeviceRowProps) => {
   const handleKeyDown = (event: KeyboardEvent) => {
     if (event.altKey || event.ctrlKey || event.metaKey) return;
 
@@ -48,16 +51,17 @@ export const HookRow = ({
       role="row"
       aria-selected={isSelected}
       className={cn(
-        "group relative flex h-12 items-center border-t border-line pr-1 pl-4",
+        "group relative flex items-center border-t border-line pr-1 pl-4",
         isSelected
           ? "bg-accent-soft before:absolute before:inset-y-0 before:left-0 before:w-0.5 before:bg-accent-ink"
           : "hover:bg-surface-raised",
       )}
+      style={{ height }}
     >
       <div className="flex shrink-0 flex-col pr-1" style={{ width: nameX }}>
         <div role="rowheader" className="flex min-w-0">
           <button
-            id={hookRowId(hook)}
+            id={rowIdOf(rowKey)}
             type="button"
             title={name}
             onClick={onPick}

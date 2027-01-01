@@ -15,7 +15,8 @@ import { failureReason, type Project } from "@/widgets/app-shell";
 
 import { DEFAULT_DAYS, type DevicesSearch } from "../../model/devices-search";
 import { hasProjectColumn } from "../../model/hook-columns";
-import { hookRowId } from "../../model/hook-row-mover";
+import { pickedRow } from "../../model/picked-row";
+import { rowIdOf } from "../../model/row-mover";
 import { useDevicesAddress } from "../../model/use-devices-address";
 import { useReceivedList } from "../../model/use-received-list";
 import { DevicesBody } from "../devices-body";
@@ -50,7 +51,7 @@ export const OpenedDevices = ({
   onListRetry,
   onDevicePick,
 }: OpenedDevicesProps) => {
-  const [carriedHook, setCarriedHook] = useState<string>();
+  const [carriedRow, setCarriedRow] = useState<string>();
   const { openPeriod, openView, replaceView } = useDevicesAddress();
   const { isRefreshing } = useChangeEvents({
     project,
@@ -71,13 +72,12 @@ export const OpenedDevices = ({
   });
 
   const pickDays = (picked: PeriodDays) => {
-    setCarriedHook(search.hook);
+    setCarriedRow(pickedRow(search));
     replaceView({ ...search, days: picked });
   };
 
-  const pickHook = (hook: string) => {
-    const picked = { ...search, hook, scene: undefined };
-    if (search.hook === undefined) openView(picked);
+  const pickRow = (picked: DevicesSearch) => {
+    if (pickedRow(search) === undefined) openView(picked);
     else replaceView(picked);
   };
 
@@ -112,7 +112,7 @@ export const OpenedDevices = ({
         search.hook !== undefined && selected
           ? {
               id: search.hook,
-              ownerId: hookRowId(search.hook),
+              ownerId: rowIdOf(search.hook),
               content: (
                 <HookDetail
                   key={search.hook}
@@ -131,12 +131,16 @@ export const OpenedDevices = ({
       isListPending={isPending}
       onListRetry={onListRetry}
     >
-      <DevicesBody days={days} hasProjects={hasProjectColumn(project, search)}>
+      <DevicesBody
+        device={device}
+        days={days}
+        hasProjects={hasProjectColumn(project, search)}
+      >
         {(layout) => (
           <AsyncBoundary
             key={`${project} ${days} ${day}`}
             pendingFallback={
-              <DevicesFrame loading={{ device, days, layout, onDevicePick }} />
+              <DevicesFrame loading={{ days, layout, onDevicePick }} />
             }
             rejectedFallback={({ error, reset, isRetrying }) => (
               <Message
@@ -153,12 +157,14 @@ export const OpenedDevices = ({
               days={days}
               day={day}
               search={search}
-              device={device}
               layout={layout}
-              carriedHook={carriedHook}
+              carriedRow={carriedRow}
               isRefreshing={isRefreshing}
               onDevicePick={onDevicePick}
-              onHookPick={pickHook}
+              onHookPick={(hook) =>
+                pickRow({ ...search, hook, scene: undefined })
+              }
+              onRulePick={(rule) => pickRow({ ...search, rule })}
               onSort={({ column, direction }) =>
                 replaceView({ ...search, sort: column, dir: direction })
               }

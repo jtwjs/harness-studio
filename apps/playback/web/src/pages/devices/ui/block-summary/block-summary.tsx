@@ -14,7 +14,6 @@ import { NextTurns } from "../next-turns";
 import { ViolationTimes } from "../violation-times";
 
 interface BlockSummaryProps {
-  device: Device;
   days: PeriodDays;
   layout: DevicesLayout;
   /** 받는 중이면 `null`이다. */
@@ -27,9 +26,8 @@ interface BlockSummaryProps {
 }
 
 export const BlockSummary = ({
-  device,
   days,
-  layout: { columns, slotMinutes },
+  layout: { device, columns, slotMinutes },
   received,
   onDevicePick,
 }: BlockSummaryProps) => {

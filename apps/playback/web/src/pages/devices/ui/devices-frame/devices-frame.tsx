@@ -1,9 +1,19 @@
 import type { ComponentProps, ReactNode } from "react";
 
+import type { Device } from "@/entities/day";
 import { useRetryPlace } from "@/shared/model/retry-focus";
 
+import { HOOK_ROW_Y } from "../../model/hook-columns";
+import { DRIFTED_TITLE } from "../../model/hook-groups";
+import { RULE_ROW_Y } from "../../model/rule-columns";
+import { VIOLATED_TITLE } from "../../model/rule-groups";
 import { BlockSummary } from "../block-summary";
-import { HookTableSkeleton } from "../hook-table-skeleton";
+import { TableSkeleton } from "../table-skeleton";
+
+const FIRST_GROUPS: Record<Device, { title: string; rowY: number }> = {
+  hook: { title: DRIFTED_TITLE, rowY: HOOK_ROW_Y },
+  rule: { title: VIOLATED_TITLE, rowY: RULE_ROW_Y },
+};
 
 interface DevicesFrameProps {
   /** 받는 중인 것이다. 주면 뼈대가 본문을 대신한다. */
@@ -26,9 +36,10 @@ export const DevicesFrame = ({ loading, children }: DevicesFrameProps) => {
       {loading ? (
         <>
           <BlockSummary {...loading} received={null} />
-          {loading.device === "hook" && (
-            <HookTableSkeleton columns={loading.layout.columns} />
-          )}
+          <TableSkeleton
+            {...FIRST_GROUPS[loading.layout.device]}
+            columns={loading.layout.columns}
+          />
         </>
       ) : (
         children

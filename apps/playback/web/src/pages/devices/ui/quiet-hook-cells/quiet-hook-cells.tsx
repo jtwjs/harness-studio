@@ -1,13 +1,13 @@
 import type { RuleRow } from "@/shared/api";
 
 import { RAN_COLUMN } from "../../model/hook-columns";
-import type { HookScale } from "../../model/hook-scale";
+import type { RowScale } from "../../model/row-scale";
 import { CountValue } from "../count-value";
-import { HookPlot } from "../hook-plot";
+import { RowPlot } from "../row-plot";
 
 interface QuietHookCellsProps {
   row: RuleRow;
-  scale: HookScale;
+  scale: RowScale;
   /** 그래프 뒤에 적는 글이다. 좁아서 이름의 아랫줄에 적었으면 없다. */
   facts?: string[];
   /** 그래프 뒤의 폭(px)이다. 위의 줄들과 그래프의 끝을 맞춘다. */
@@ -21,7 +21,7 @@ export const QuietHookCells = ({
   tailX,
 }: QuietHookCellsProps) => (
   <>
-    <HookPlot row={row} scale={scale} />
+    <RowPlot row={row} scale={scale} />
     <div className="flex shrink-0 items-center gap-4" style={{ width: tailX }}>
       {facts && (
         <div

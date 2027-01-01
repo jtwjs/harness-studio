@@ -3,7 +3,7 @@ import { ArrowDown, ArrowUp } from "lucide-react";
 import type { SortColumn, SortOrder } from "@/entities/rule";
 import { cn } from "@/shared/lib/cn";
 
-import { nextOrder } from "../../model/hook-columns";
+import { nextOrder } from "../../model/sort-order";
 
 const SORTS = {
   asc: { Arrow: ArrowUp, words: "ascending" },

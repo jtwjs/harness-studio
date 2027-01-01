@@ -35,11 +35,13 @@ export const DevicesPage = ({ project, search }: DevicesPageProps) => {
   > = {
     project,
     pendingBody: (
-      <DevicesBody days={days} hasProjects={hasProjectColumn(project, search)}>
+      <DevicesBody
+        device={device}
+        days={days}
+        hasProjects={hasProjectColumn(project, search)}
+      >
         {(layout) => (
-          <DevicesFrame
-            loading={{ device, days, layout, onDevicePick: pickDevice }}
-          />
+          <DevicesFrame loading={{ days, layout, onDevicePick: pickDevice }} />
         )}
       </DevicesBody>
     ),

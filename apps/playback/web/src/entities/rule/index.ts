@@ -7,7 +7,7 @@ export {
   readPathWords,
   withoutHookHead,
 } from "./model/source-words";
-export { formatBlockedRate } from "./model/format-ratio";
+export { formatBlockedRate, formatViolationRate } from "./model/format-ratio";
 export { hookWord } from "./model/hook-word";
 export { sceneKey } from "./model/scene-key";
 export { type SortColumn, type SortOrder, sortRows } from "./model/sort-rows";

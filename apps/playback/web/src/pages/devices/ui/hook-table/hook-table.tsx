@@ -7,42 +7,28 @@ import { useElementWidth } from "@/shared/model/element-width";
 import { useLetterKeys } from "@/shared/model/letter-keys";
 import type { Project } from "@/widgets/app-shell";
 
-import type { DevicesLayout } from "../../model/devices-layout";
+import type { HookLayout } from "../../model/devices-layout";
+import { HOOK_ROW_Y } from "../../model/hook-columns";
 import {
+  DRIFTED_TITLE,
   hasNeverRun,
   hookGroups,
   projectNameIn,
   quietWords,
 } from "../../model/hook-groups";
 import { hookKeyOf, hookNameOf } from "../../model/hook-key";
-import {
-  focusedHook,
-  hookRowMover,
-  type RowStep,
-} from "../../model/hook-row-mover";
 import { hookScale } from "../../model/hook-scale";
+import { focusedRow, rowMover, type RowStep } from "../../model/row-mover";
 import { useKeptRow } from "../../model/use-kept-row";
-import { BlockedHead } from "../blocked-head";
 import { BlockedHookCells } from "../blocked-hook-cells";
+import { DeviceRow } from "../device-row";
+import { DeviceTable } from "../device-table";
 import { GroupName } from "../group-name";
-import { HookRow } from "../hook-row";
 import { QuietHead } from "../quiet-head";
 import { QuietHookCells } from "../quiet-hook-cells";
+import { TableHead } from "../table-head";
 
-const HEAD_Y = 36;
-const ROW_Y = 48;
-const BORDERS_Y = 2;
-/** 창이 낮아도 이만큼의 줄은 보인다. 그보다 낮으면 화면이 구른다. */
-const LEAST_ROWS = 4;
 const NEVER_RUN = "아예 돌지 않았다";
-
-const scrollToSelected = (scroller: HTMLElement | null) => {
-  const row = scroller?.querySelector<HTMLElement>('[aria-selected="true"]');
-  if (scroller && row) {
-    scroller.scrollTop =
-      row.offsetTop - (scroller.clientHeight - row.offsetHeight) / 2;
-  }
-};
 
 interface HookTableProps {
   list: RulesResponse;
@@ -50,7 +36,7 @@ interface HookTableProps {
   /** 기간의 마지막 날이다. */
   day: string;
   projects: Project[];
-  layout: DevicesLayout;
+  layout: HookLayout;
   order: SortOrder;
   selectedHook: string | undefined;
   onHookPick: (hook: string) => void;
@@ -83,34 +69,35 @@ export const HookTable = ({
     ...(isQuietOpen ? quiet : []),
     ...unnamed,
   ];
-  const shownHooks = shownRows.flatMap((row) => hookKeyOf(row) ?? []);
-  const moveRow = hookRowMover({
-    hooks: shownHooks,
-    selectedHook,
-    onHookPick,
+  const rowKeys = shownRows.flatMap((row) => hookKeyOf(row) ?? []);
+  const moveRow = rowMover({
+    rowKeys,
+    selectedRow: selectedHook,
+    onRowPick: onHookPick,
   });
-  const currentHook = () => selectedHook ?? focusedHook(shownHooks);
+  const currentHook = () => selectedHook ?? focusedRow(rowKeys);
   useLetterKeys({
     KeyJ: () => moveRow(currentHook(), 1),
     KeyK: () => moveRow(currentHook(), -1),
   });
-  useKeptRow({ columns, keptHook: currentHook });
+  useKeptRow({ columns, keptRow: currentHook });
   const projectNameOf = (project: string) => projectNameIn(projects, project);
 
   const rowPropsOf = (row: RuleRow) => {
     const hook = hookKeyOf(row) ?? row.id;
 
     return {
-      hook,
+      rowKey: hook,
       name: hookNameOf(row),
       isNamed: row.kind === "hook",
       isSelected: hook === selectedHook,
+      height: HOOK_ROW_Y,
       onPick: () => onHookPick(hook),
       onMove: (step: RowStep) => moveRow(hook, step),
     };
   };
   const blockedRow = (row: RuleRow) => (
-    <HookRow
+    <DeviceRow
       key={`${row.kind} ${row.id}`}
       {...rowPropsOf(row)}
       nameX={columns.nameX}
@@ -121,14 +108,14 @@ export const HookTable = ({
         columns={columns}
         projectNameOf={projectNameOf}
       />
-    </HookRow>
+    </DeviceRow>
   );
   const quietRow = (row: RuleRow) => {
     const words = quietWords(row, { isPast });
     const facts = hasNeverRun(row) ? [words, NEVER_RUN] : [words];
 
     return (
-      <HookRow
+      <DeviceRow
         key={row.id}
         {...rowPropsOf(row)}
         note={columns.isNarrow ? facts.join(" · ") : undefined}
@@ -140,7 +127,7 @@ export const HookTable = ({
           facts={columns.isNarrow ? undefined : facts}
           tailX={columns.tailX}
         />
-      </HookRow>
+      </DeviceRow>
     );
   };
 
@@ -156,56 +143,46 @@ export const HookTable = ({
   );
 
   return (
-    <div
-      role="table"
-      aria-label="훅"
-      className="flex flex-col overflow-hidden rounded-lg border border-line bg-surface"
-      style={{
-        minHeight:
-          HEAD_Y + Math.min(shownRows.length, LEAST_ROWS) * ROW_Y + BORDERS_Y,
-      }}
+    <DeviceTable
+      label="훅"
+      columns={columns}
+      rowCount={shownRows.length}
+      rowY={HOOK_ROW_Y}
+      head={
+        isQuietOnly ? (
+          quietHead("px-4")
+        ) : (
+          <TableHead
+            title={DRIFTED_TITLE}
+            count={drifted.length}
+            plotName="막은 때"
+            columns={columns}
+            order={order}
+            onSort={onSort}
+          />
+        )
+      }
+      plotRef={measure}
     >
-      {isQuietOnly ? (
-        quietHead("px-4")
-      ) : (
-        <BlockedHead
-          count={drifted.length}
-          columns={columns}
-          order={order}
-          onSort={onSort}
-        />
-      )}
-      <div aria-hidden className="flex shrink-0 px-4">
-        <div className="shrink-0" style={{ width: columns.leadX }} />
-        <div ref={measure} className="min-w-0 flex-1" />
-        <div className="shrink-0" style={{ width: columns.tailX }} />
-      </div>
-      <div
-        ref={scrollToSelected}
-        className="relative steady-scrollbar min-h-0 [scrollbar-gutter:stable] overflow-y-auto"
-      >
-        {!isQuietOnly && (
-          <>
-            <div role="rowgroup">{drifted.map(blockedRow)}</div>
-            <div role="rowgroup">
-              <div
-                role="row"
-                className="flex h-9 items-center border-t border-line pr-1 pl-4"
-              >
-                <GroupName count={notDrifted.length}>
-                  어긋난 작업 없음
-                </GroupName>
-              </div>
-              {notDrifted.map(blockedRow)}
+      {!isQuietOnly && (
+        <>
+          <div role="rowgroup">{drifted.map(blockedRow)}</div>
+          <div role="rowgroup">
+            <div
+              role="row"
+              className="flex h-9 items-center border-t border-line pr-1 pl-4"
+            >
+              <GroupName count={notDrifted.length}>어긋난 작업 없음</GroupName>
             </div>
-          </>
-        )}
-        <div role="rowgroup">
-          {!isQuietOnly && quietHead("border-t border-line pr-1 pl-4")}
-          {isQuietOpen && quiet.map(quietRow)}
-        </div>
-        <div role="rowgroup">{unnamed.map(blockedRow)}</div>
+            {notDrifted.map(blockedRow)}
+          </div>
+        </>
+      )}
+      <div role="rowgroup">
+        {!isQuietOnly && quietHead("border-t border-line pr-1 pl-4")}
+        {isQuietOpen && quiet.map(quietRow)}
       </div>
-    </div>
+      <div role="rowgroup">{unnamed.map(blockedRow)}</div>
+    </DeviceTable>
   );
 };

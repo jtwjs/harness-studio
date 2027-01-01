@@ -1,6 +1,25 @@
 import { z } from "zod";
 
+import type { SortColumn } from "@/entities/rule";
 import type { PeriodDays } from "@/shared/api";
+
+const HOOK_SORTS = [
+  "drifted",
+  "blocked",
+  "ran",
+  "againInSession",
+  "blockedRate",
+] as const satisfies SortColumn[];
+const RULE_SORTS = [
+  "drifted",
+  "violated",
+  "kept",
+  "notApplicable",
+  "violationRate",
+] as const satisfies SortColumn[];
+
+export type HookSort = (typeof HOOK_SORTS)[number];
+export type RuleSort = (typeof RULE_SORTS)[number];
 
 const searchSchema = z.object({
   days: z.coerce
@@ -19,7 +38,7 @@ const searchSchema = z.object({
   /** 고른 규칙의 id다. */
   rule: z.string().min(1).optional().catch(undefined),
   sort: z
-    .enum(["drifted", "blocked", "ran", "againInSession", "blockedRate"])
+    .enum([...HOOK_SORTS, ...RULE_SORTS])
     .optional()
     .catch(undefined),
   dir: z.enum(["asc", "desc"]).optional().catch(undefined),
@@ -36,7 +55,13 @@ export const parseDevicesSearch = (
 ): DevicesSearch => {
   const { days, day, kind, hook, scene, rule, sort, dir } =
     searchSchema.parse(search);
-  const shared = { days, day, kind, sort, dir };
+  const sorts: readonly SortColumn[] =
+    kind === "rule" ? RULE_SORTS : HOOK_SORTS;
+  const order =
+    sort === undefined || sorts.includes(sort)
+      ? { sort, dir }
+      : { sort: undefined, dir: undefined };
+  const shared = { days, day, kind, ...order };
 
   return kind === "rule"
     ? { ...shared, hook: undefined, scene: undefined, rule }
