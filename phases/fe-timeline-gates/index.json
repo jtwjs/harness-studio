@@ -2,9 +2,7 @@
   "project": "harness-studio",
   "phase": "fe-timeline-gates",
   "docs": "docs/plans/timeline-gates-2027-01-02",
-  "after": [
-    "spec-timeline-gates"
-  ],
+  "after": ["spec-timeline-gates"],
   "steps": [
     {
       "step": 1,
@@ -23,15 +21,16 @@
     {
       "step": 3,
       "name": "place-board-checks",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 8d01084"
+      "summary": "확인을 부른 행동의 줄과 때에 표시로 놓는다. 테스트 8d01084 · 구현 43c1153"
     },
     {
       "step": 4,
       "name": "size-lanes-by-text",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 13aa628"
     },
     {
       "step": 5,
