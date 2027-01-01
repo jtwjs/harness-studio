@@ -12,10 +12,9 @@ export type TimeScale = {
   widthX: number;
 };
 
-interface TimeScaleOptions {
+interface DayScaleOptions {
   spans: TimeSpan[];
   foldAfterMs: number;
-  minuteX: number;
   /** 접은 틈 하나의 폭이다. `foldAfterMs`의 폭이 더 좁으면 그 폭으로 그린다. */
   foldX: number;
 }
@@ -31,14 +30,11 @@ const longGaps = (sortedSpans: TimeSpan[], foldAfterMs: number) => {
   });
 };
 
-export const createTimeScale = ({
+export const createDayScale = ({
   spans,
   foldAfterMs,
-  minuteX,
   foldX,
-}: TimeScaleOptions): TimeScale => {
-  const msX = minuteX / MINUTE_MS;
-  const foldedX = Math.min(foldX, foldAfterMs * msX);
+}: DayScaleOptions): ((minuteX: number) => TimeScale) => {
   const sortedSpans = spans.toSorted(
     (one, other) => one.startMs - other.startMs,
   );
@@ -47,44 +43,50 @@ export const createTimeScale = ({
     (last, { endMs }) => Math.max(last, endMs),
     firstMs,
   );
+  const gaps = longGaps(sortedSpans, foldAfterMs);
 
-  let foldedMs = 0;
-  const folds = longGaps(sortedSpans, foldAfterMs).map((gap, index) => {
-    const startX = (gap.startMs - firstMs - foldedMs) * msX + index * foldedX;
-    foldedMs += gap.endMs - gap.startMs;
+  return (minuteX) => {
+    const msX = minuteX / MINUTE_MS;
+    const foldedX = Math.min(foldX, foldAfterMs * msX);
 
-    return { ...gap, startX };
-  });
+    let foldedMs = 0;
+    const folds = gaps.map((gap, index) => {
+      const startX = (gap.startMs - firstMs - foldedMs) * msX + index * foldedX;
+      foldedMs += gap.endMs - gap.startMs;
 
-  const toX = (ms: number) => {
-    const fold = folds.findLast(({ startMs }) => startMs <= ms);
-    if (!fold) return (ms - firstMs) * msX;
+      return { ...gap, startX };
+    });
 
-    const { startMs, endMs, startX } = fold;
+    const toX = (ms: number) => {
+      const fold = folds.findLast(({ startMs }) => startMs <= ms);
+      if (!fold) return (ms - firstMs) * msX;
 
-    return ms < endMs
-      ? startX + ((ms - startMs) / (endMs - startMs)) * foldedX
-      : startX + foldedX + (ms - endMs) * msX;
-  };
+      const { startMs, endMs, startX } = fold;
 
-  const toMs = (x: number) => {
-    const fold = folds.findLast(({ startX }) => startX <= x);
-    if (!fold) return firstMs + x / msX;
+      return ms < endMs
+        ? startX + ((ms - startMs) / (endMs - startMs)) * foldedX
+        : startX + foldedX + (ms - endMs) * msX;
+    };
 
-    const { startMs, endMs, startX } = fold;
-    const insideX = x - startX;
+    const toMs = (x: number) => {
+      const fold = folds.findLast(({ startX }) => startX <= x);
+      if (!fold) return firstMs + x / msX;
 
-    return insideX < foldedX
-      ? startMs + (insideX / foldedX) * (endMs - startMs)
-      : endMs + (insideX - foldedX) / msX;
-  };
+      const { startMs, endMs, startX } = fold;
+      const insideX = x - startX;
 
-  return {
-    toX,
-    toMs,
-    folds,
-    startMs: firstMs,
-    endMs: lastMs,
-    widthX: toX(lastMs),
+      return insideX < foldedX
+        ? startMs + (insideX / foldedX) * (endMs - startMs)
+        : endMs + (insideX - foldedX) / msX;
+    };
+
+    return {
+      toX,
+      toMs,
+      folds,
+      startMs: firstMs,
+      endMs: lastMs,
+      widthX: toX(lastMs),
+    };
   };
 };

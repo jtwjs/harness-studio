@@ -43,6 +43,7 @@ export const BlockMark = ({ mark, onSelect }: BlockMarkProps) => {
         aria-current={isSelected || undefined}
         data-work={work ?? undefined}
         data-dim={mark.isDim || undefined}
+        data-keep-shape
         tabIndex={-1}
         onClick={() => onSelect(call)}
         className={cn(
@@ -51,7 +52,12 @@ export const BlockMark = ({ mark, onSelect }: BlockMarkProps) => {
             ? "outline-2 outline-accent-ink"
             : "hover:outline-1 hover:outline-ink",
         )}
-        style={{ left: x - CENTER, top: y - CENTER, width }}
+        style={{
+          left: x - CENTER,
+          top: y - CENTER,
+          width,
+          transformOrigin: `${CENTER}px 50%`,
+        }}
       >
         <svg aria-hidden width={width} height={HIT} className="block">
           {centers.map((center) => (

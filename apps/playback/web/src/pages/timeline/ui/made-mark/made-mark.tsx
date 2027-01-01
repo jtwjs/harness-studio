@@ -20,10 +20,11 @@ export const MadeMark = ({ made, onSelect }: MadeMarkProps) => {
         type="button"
         aria-label={words}
         aria-current={isSelected || undefined}
+        data-keep-shape
         tabIndex={-1}
         onClick={() => onSelect(call)}
         className={cn(
-          "absolute flex size-6 cursor-pointer items-center justify-center rounded-full -outline-offset-2",
+          "absolute flex size-6 origin-center cursor-pointer items-center justify-center rounded-full -outline-offset-2",
           isSelected
             ? "outline-2 outline-accent-ink"
             : "hover:outline-1 hover:outline-ink",

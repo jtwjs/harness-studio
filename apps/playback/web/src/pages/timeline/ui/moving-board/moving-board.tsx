@@ -20,6 +20,7 @@ import { isMoveKey } from "../../model/board-keys";
 import type { LaneCounts } from "../../model/stage-lanes";
 import { useBoardDrag } from "../../model/use-board-drag";
 import { type FollowedWork, useFollowEnd } from "../../model/use-follow-end";
+import { useKeptShapes } from "../../model/use-kept-shapes";
 import { useLitWork } from "../../model/use-lit-work";
 import { useZoomKeys } from "../../model/use-zoom-keys";
 import { DayRows } from "../day-rows";
@@ -115,6 +116,7 @@ export const MovingBoard = ({
     isMoving,
     onFollow: showCenter,
   });
+  useKeptShapes({ floorRef, drawn: children, scaleX: picture.scaleX });
   useLitWork({
     floorRef,
     drawn: children,

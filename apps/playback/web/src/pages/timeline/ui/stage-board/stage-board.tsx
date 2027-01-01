@@ -408,7 +408,8 @@ const Flag = ({ flag: { work, x, isDim, hasText } }: { flag: BoardFlag }) => (
   <div
     data-work={work}
     data-dim={isDim || undefined}
-    className="pointer-events-none absolute top-3.5 flex items-start gap-1.5 text-label font-medium whitespace-nowrap text-ink dim:text-ink-faint"
+    data-keep-shape
+    className="pointer-events-none absolute top-3.5 flex origin-left items-start gap-1.5 text-label font-medium whitespace-nowrap text-ink dim:text-ink-faint"
     style={{ left: x }}
   >
     <svg aria-hidden width={15} height={22} className="fill-current">
@@ -420,7 +421,8 @@ const Flag = ({ flag: { work, x, isDim, hasText } }: { flag: BoardFlag }) => (
 
 const RunningLine = ({ end: { x, hasText } }: { end: RunningEnd }) => (
   <div
-    className="pointer-events-none absolute inset-y-0 border-l border-dashed border-ink-faint pt-3.5 pl-2 text-label font-semibold whitespace-nowrap text-ink"
+    data-keep-shape
+    className="pointer-events-none absolute inset-y-0 origin-left border-l border-dashed border-ink-faint pt-3.5 pl-2 text-label font-semibold whitespace-nowrap text-ink"
     style={{ left: x }}
   >
     {hasText && "도는 중"}

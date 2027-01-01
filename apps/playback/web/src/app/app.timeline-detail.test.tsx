@@ -1054,9 +1054,11 @@ describe("고른 행동의 상세", () => {
           answer.resolve();
 
           expect(await within(chain).findByText(soonText)).toBeDefined();
-          expect(
-            within(detail).getAllByRole("button", { name: "받는 중" }),
-          ).toHaveLength(1);
+          await waitFor(() => {
+            expect(
+              within(detail).getAllByRole("button", { name: "받는 중" }),
+            ).toHaveLength(1);
+          });
         },
       );
     });

@@ -105,7 +105,8 @@ flowchart LR
 끌기와 확대:
 
 - 보이는 길이는 값 하나이고 막대 · 단추 · 핀치 · 키 · 주소가 같이 쓴다. 핀치의 배율을 따로 두면 막대가 말하는 길이와 그림이 어긋난다 (사용자가 정함)
-- 핀치하는 동안은 바닥의 그려 둔 그림을 글자까지 늘리고 네모를 다시 그리지 않는다. 늘린 그림이 바닥을 덮지 못할 때와 새 하루가 왔을 때만 다시 그린다. 사건마다 다시 그리면 그림이 손보다 늦다. 그동안 보이는 범위는 가운데의 때가 아니라 붙든 때와 그 자리에서 구한다. 새 하루가 접은 틈을 나누면, 가운데의 때가 같아도 손가락 자리의 때가 밀린다 (사용자가 정함)
+- 핀치하는 동안은 바닥의 그려 둔 그림을 늘리고 네모를 다시 그리지 않는다. 늘린 그림이 바닥을 덮지 못할 때와 새 하루가 왔을 때만 다시 그린다. 사건마다 다시 그리면 그림이 손보다 늦다. 그동안 보이는 범위는 가운데의 때가 아니라 붙든 때와 그 자리에서 구한다. 새 하루가 접은 틈을 나누면, 가운데의 때가 같아도 손가락 자리의 때가 밀린다 (사용자가 정함)
+- 핀치하는 동안 그림 안의 글자와 표시는 제 폭을 지킨다. 그림에 더하는 글자와 표시에는 `data-keep-shape`를 단다. 빠뜨리면 그것만 옆으로 퍼져, 벌리는 동안 이름을 읽을 수 없다 (사용자가 정함)
 - 타임라인의 화면이 떠 있는 동안에는 페이지 어디서든 브라우저의 핀치와 Cmd와 + −의 확대를 막는다. 바닥과 작은 지도에서만 막으면, 밖에서 시작한 핀치는 바닥으로 들어와도 막을 수 없어 화면 전체가 커진다 (사용자가 정함)
 - 작은 지도는 창 안팎 어디서 핀치해도 보이는 길이를 바꾼다. 창 안에서만 받으면, 좁은 창을 손가락으로 맞춰야 확대된다 (사용자가 정함)
 - 핀치하는 동안 시각 줄의 글자는 늘리지 않고 자리만 그림을 따라 옮긴다. 그림과 같이 늘리면 읽던 시각의 글자가 일그러진다 (사용자가 정함)
@@ -163,16 +164,18 @@ flowchart LR
 
 화면:
 
-| 하는 일                                   | 자리                                                       |
-| ----------------------------------------- | ---------------------------------------------------------- |
-| 하루의 답을 부르고, 바뀌면 다시 부른다    | `entities/day/`                                            |
-| 행동의 네모가 차지할 시간을 정한다        | `pages/timeline/model/action-spans.ts`                     |
-| 단계의 줄과 네모의 자리를 정한다          | `pages/timeline/model/day-board.ts`                        |
-| 고른 작업과 단계의 수를 더한다            | `pages/timeline/model/count-day.ts`                        |
-| 주소와 고른 것을 잇는다                   | `pages/timeline/model/use-timeline-address.ts`             |
-| 행동의 단계에서 할 일과 이유를 고른다     | `pages/timeline/model/stage-reasons.ts`의 `reasonOfAction` |
-| 끌기와 핀치를 받아 보이는 범위를 바꾼다   | `pages/timeline/model/use-board-drag.ts`                   |
-| 페이지 전체에서 브라우저의 확대를 막는다  | `pages/timeline/model/use-browser-zoom-block.ts`           |
-| 확대 키를 가른다                          | `pages/timeline/model/board-keys.ts`의 `zoomOfKey`         |
-| 보이는 길이와 가운데의 때를 셈한다        | `pages/timeline/lib/view-window.ts`                        |
-| 그려 둔 그림을 늘리고, 바닥을 덮는지 본다 | `pages/timeline/lib/stretched-picture.ts`                  |
+| 하는 일                                           | 자리                                                       |
+| ------------------------------------------------- | ---------------------------------------------------------- |
+| 하루의 답을 부르고, 바뀌면 다시 부른다            | `entities/day/`                                            |
+| 행동의 네모가 차지할 시간을 정한다                | `pages/timeline/model/action-spans.ts`                     |
+| 단계의 줄과 네모의 자리를 정한다                  | `pages/timeline/model/day-board.ts`                        |
+| 고른 작업과 단계의 수를 더한다                    | `pages/timeline/model/count-day.ts`                        |
+| 주소와 고른 것을 잇는다                           | `pages/timeline/model/use-timeline-address.ts`             |
+| 행동의 단계에서 할 일과 이유를 고른다             | `pages/timeline/model/stage-reasons.ts`의 `reasonOfAction` |
+| 끌기와 핀치를 받아 보이는 범위를 바꾼다           | `pages/timeline/model/use-board-drag.ts`                   |
+| 페이지 전체에서 브라우저의 확대를 막는다          | `pages/timeline/model/use-browser-zoom-block.ts`           |
+| 확대 키를 가른다                                  | `pages/timeline/model/board-keys.ts`의 `zoomOfKey`         |
+| 보이는 길이와 가운데의 때를 셈한다                | `pages/timeline/lib/view-window.ts`                        |
+| 그려 둔 그림을 늘리고, 바닥을 덮는지 본다         | `pages/timeline/lib/stretched-picture.ts`                  |
+| 늘린 그림 안에서 글자와 표시를 제 폭으로 되돌린다 | `pages/timeline/model/use-kept-shapes.ts`                  |
+| 행동을 잇는 선을 작업과 단계마다 하나로 묶는다    | `pages/timeline/model/link-bundles.ts`                     |

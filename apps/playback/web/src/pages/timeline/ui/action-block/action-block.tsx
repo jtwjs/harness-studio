@@ -98,9 +98,10 @@ const BlockText = ({ block, onRun }: { block: BoardBlock; onRun: string }) => {
 
   return (
     <span
+      data-keep-shape
       className={cn(
         "absolute inset-y-0 flex items-center gap-1 text-label font-medium whitespace-nowrap",
-        label.text ? "px-1.25" : "justify-center",
+        label.text ? "origin-left px-1.25" : "origin-center justify-center",
         isOnRun ? [onRun, "dim:text-ink-body"] : "text-ink dim:text-ink-mute",
       )}
       style={
