@@ -1,0 +1,30 @@
+{
+  "project": "harness-studio",
+  "phase": "devices-speed",
+  "docs": "",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "read-only-table-values",
+      "status": "pending",
+      "tdd": false
+    },
+    { "step": 2, "name": "light-status", "status": "pending", "tdd": true },
+    {
+      "step": 3,
+      "name": "server-picks-last-day",
+      "status": "pending",
+      "tdd": true
+    },
+    { "step": 4, "name": "ask-list-first", "status": "pending", "tdd": true },
+    {
+      "step": 5,
+      "name": "measure-real-records",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    },
+    { "step": 6, "name": "devices-doc", "status": "pending", "tdd": false }
+  ]
+}
