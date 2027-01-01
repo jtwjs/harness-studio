@@ -1819,7 +1819,7 @@ describe("[장치]의 규칙 표", () => {
   const NEVER_FOLD = /^걸린 적 없음/;
   const UNJUDGED_FOLD = /^판정 없음/;
   const COLUMNS = [
-    "어긋난작업",
+    "어긋난브랜치",
     "위반한때",
     "규칙이있는파일",
     "위반",
@@ -1884,7 +1884,7 @@ describe("[장치]의 규칙 표", () => {
   });
 
   context("위반 6과 지킴 44인 규칙인 경우", () => {
-    it("줄에 어긋난 작업 · 파일 · 세 판정의 수 · 위반 비율을 적는다", async () => {
+    it("줄에 어긋난 브랜치 · 파일 · 세 판정의 수 · 위반 비율을 적는다", async () => {
       await openAt(PICKED);
 
       expect(await cellsOf("wide-drift")).toEqual([
@@ -1916,7 +1916,7 @@ describe("[장치]의 규칙 표", () => {
   });
 
   context("해당 없음과 모름뿐인 규칙인 경우", () => {
-    it("「걸린 적 없음」에 있고 어긋난 작업과 위반 비율이 비어 있다", async () => {
+    it("「걸린 적 없음」에 있고 어긋난 브랜치와 위반 비율이 비어 있다", async () => {
       await openAt(PICKED);
       await openFold(NEVER_FOLD);
 
@@ -1974,7 +1974,7 @@ describe("[장치]의 규칙 표", () => {
   context("「위반」의 열 머리를 누른 경우", () => {
     it("많은 차례가 되고 주소에 담겨, 다시 열어도 그 차례다", async () => {
       await openAt(PICKED);
-      expect((await headOf("어긋난 작업")).getAttribute("aria-sort")).toBe(
+      expect((await headOf("어긋난 브랜치")).getAttribute("aria-sort")).toBe(
         "descending",
       );
       await pressHead("위반");
@@ -2030,7 +2030,7 @@ describe("[장치]의 규칙 표", () => {
         "many-broken",
         "few-judged",
       ]);
-      expect((await headOf("어긋난 작업")).getAttribute("aria-sort")).toBe(
+      expect((await headOf("어긋난 브랜치")).getAttribute("aria-sort")).toBe(
         "descending",
       );
     });
@@ -2040,9 +2040,9 @@ describe("[장치]의 규칙 표", () => {
     const LEFT_BY_WIDTH = [
       COLUMNS,
       COLUMNS.filter((name) => name !== "규칙이있는파일"),
-      ["어긋난작업", "위반한때", "위반", "지킴", "위반비율"],
-      ["어긋난작업", "위반한때", "위반", "위반비율"],
-      ["어긋난작업", "위반한때", "위반"],
+      ["어긋난브랜치", "위반한때", "위반", "지킴", "위반비율"],
+      ["어긋난브랜치", "위반한때", "위반", "위반비율"],
+      ["어긋난브랜치", "위반한때", "위반"],
     ];
 
     it.each([
@@ -2143,9 +2143,15 @@ describe("[장치]의 규칙 표", () => {
         await screen.findByRole("region", { name: "장치의 목록", busy: true }),
       );
 
-      for (const name of ["위반한 규칙", "규칙이 있는 파일", "위반 비율"]) {
+      for (const name of [
+        "위반한 규칙",
+        "어긋난 브랜치",
+        "규칙이 있는 파일",
+        "위반 비율",
+      ]) {
         expect(waiting.getByText(name)).toBeDefined();
       }
+      expect(waiting.queryByText("어긋난 작업")).toBeNull();
       expect(waiting.queryByText("돈 횟수")).toBeNull();
       expect(waiting.queryByText("막은 프로젝트")).toBeNull();
     });

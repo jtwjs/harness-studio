@@ -78,6 +78,7 @@ const DETAIL: RuleDetailResponse = {
     verdict("11-30T14:20", {
       result: "violated",
       work: { key: "pay", name: "결제 고치기", track: "pay-retry" },
+      branch: "feature/pay",
       places: ["src/a.test.ts:52", "src/b.test.ts:8"],
     }),
     verdict("11-29T11:00", { result: "violated", work: null }),
@@ -85,6 +86,7 @@ const DETAIL: RuleDetailResponse = {
       result: "violated",
       project: null,
       work: null,
+      branch: null,
       places: ["src/c.test.ts:3"],
     }),
     verdict("11-27T08:00"),
@@ -153,8 +155,8 @@ describe("[장치]의 규칙 상세", () => {
   const queryDetail = () =>
     screen.queryByRole("complementary", { name: "상세" });
 
-  context("위반 3과 지킴 2가 저마다 다른 작업의 것인 경우", () => {
-    it("규칙의 글과 파일, 세 수와 분모가 붙은 비율, 어긋난 작업과 잰 시각이 있다", async () => {
+  context("위반 3과 지킴 2가 저마다 다른 브랜치의 것인 경우", () => {
+    it("규칙의 글과 파일, 세 수와 분모가 붙은 비율, 어긋난 브랜치와 잰 시각이 있다", async () => {
       await openAt(`${HARNESS}&rule=one-place`);
       await findItems(VIOLATED);
 
@@ -163,18 +165,34 @@ describe("[장치]의 규칙 상세", () => {
         "필수",
         "testing.md",
         "위반3지킴2해당없음1위반비율60%·3/5",
-        "어긋난작업3/5",
+        "어긋난브랜치3/5",
         "판정6",
         "12-0110:01기준",
       ]) {
         expect(text).toContain(shown);
       }
+      expect(text).not.toContain("어긋난작업");
+      expect(text).not.toContain("빠져있다");
     });
 
     it("규칙의 글을 글자 그대로 보인다", async () => {
       await openAt(`${HARNESS}&rule=one-place`);
 
       expect(await within(await findDetail()).findByText(TEXT)).toBeDefined();
+    });
+  });
+
+  context("첫 수에 못 넣은 판정이 셋인 경우", () => {
+    it("몇 번이 왜 빠졌는지 적는다", async () => {
+      serve({ leftOutOfDrift: 3 });
+      await openAt(`${HARNESS}&rule=one-place`);
+      await findItems(VIOLATED);
+
+      expect(
+        within(await findDetail()).getByText(
+          "브랜치를 모르거나 기준 브랜치에서 한 판정 3번은 빠져 있다",
+        ),
+      ).toBeDefined();
     });
   });
 
@@ -197,12 +215,21 @@ describe("[장치]의 규칙 상세", () => {
   });
 
   describe("판정의 묶음", () => {
-    it("위반은 때 · 작업 · 트랙과 모든 자리를 새것부터 적는다", async () => {
+    const violatedAt = (places: string[]) =>
+      verdict("11-30T14:20", { result: "violated", places });
+    const findPlaces = async () =>
+      within(await findList(PLACES))
+        .getAllByRole("listitem")
+        .map(plainText);
+    const queryMore = async () =>
+      within(await findDetail()).queryByRole("button", { name: /더 보기$/ });
+
+    it("위반은 때 · 작업 · 브랜치와 자리를 새것부터 적는다", async () => {
       await openAt(`${HARNESS}&rule=one-place`);
 
       expect(await findItems(VIOLATED)).toEqual([
-        "11-3014:20결제고치기pay-retrysrc/a.test.ts:52src/b.test.ts:8",
-        "11-2911:00작업모름자리기록없음",
+        "11-3014:20결제고치기feature/paysrc/a.test.ts:52src/b.test.ts:8",
+        "11-2911:00작업모름feature/11-29T11:00자리기록없음",
         "11-2809:05작업모름src/c.test.ts:3",
       ]);
       expect(
@@ -210,12 +237,12 @@ describe("[장치]의 규칙 상세", () => {
       ).toHaveLength(2);
     });
 
-    it("다른 묶음은 때와 작업만 적고, 수가 0인 묶음은 없다", async () => {
+    it("다른 묶음은 때와 작업과 브랜치만 적고, 수가 0인 묶음은 없다", async () => {
       await openAt(`${HARNESS}&rule=one-place`);
 
       expect(await findItems(KEPT)).toEqual([
-        "11-2708:00일11-27T08:00",
-        "11-2608:00일11-26T08:00",
+        "11-2708:00일11-27T08:00feature/11-27T08:00",
+        "11-2608:00일11-26T08:00feature/11-26T08:00",
       ]);
       expect(await findItems(NOT_APPLICABLE)).toHaveLength(1);
       expect(await queryList(UNKNOWN)).toBeNull();
@@ -233,6 +260,49 @@ describe("[장치]의 규칙 상세", () => {
       expect(pathname).toBe("/p/sample-shop/timeline");
       expect(searchParams.get("day")).toBe("2026-11-30");
       expect(searchParams.get("work")).toBe("pay");
+    });
+
+    it("줄 끝의 브랜치에 전체 이름이 붙어 있다", async () => {
+      await openAt(`${HARNESS}&rule=one-place`);
+
+      const branch = within(await findList(VIOLATED)).getByTitle("feature/pay");
+      expect(plainText(branch)).toBe("feature/pay");
+    });
+
+    context("한 때의 자리가 다섯인 경우", () => {
+      it("셋만 보이고, 누르면 나머지를 보인다", async () => {
+        serve({
+          verdicts: [
+            violatedAt(["a.ts:1", "b.ts:2", "c.ts:3", "d.ts:4", "e.ts:5"]),
+          ],
+        });
+        await openAt(`${HARNESS}&rule=one-place`);
+        expect(await findPlaces()).toEqual(["a.ts:1", "b.ts:2", "c.ts:3"]);
+
+        await userEvent.click(
+          within(await findDetail()).getByRole("button", {
+            name: "2곳 더 보기",
+          }),
+        );
+        expect(await findPlaces()).toEqual([
+          "a.ts:1",
+          "b.ts:2",
+          "c.ts:3",
+          "d.ts:4",
+          "e.ts:5",
+        ]);
+        expect(await queryMore()).toBeNull();
+      });
+    });
+
+    context("한 때의 자리가 셋인 경우", () => {
+      it("모두 보이고 더 보기가 없다", async () => {
+        serve({ verdicts: [violatedAt(["a.ts:1", "b.ts:2", "c.ts:3"])] });
+        await openAt(`${HARNESS}&rule=one-place`);
+
+        expect(await findPlaces()).toHaveLength(3);
+        expect(await queryMore()).toBeNull();
+      });
     });
 
     context("한 묶음이 열 줄을 넘는 경우", () => {
@@ -321,7 +391,7 @@ describe("[장치]의 규칙 상세", () => {
       const text = await detailText();
       expect(text).toContain("sample.md");
       expect(text).toContain("판정없음");
-      for (const gone of ["위반비율", "어긋난작업", "위반한때", "지킨때"]) {
+      for (const gone of ["위반비율", "어긋난브랜치", "위반한때", "지킨때"]) {
         expect(text).not.toContain(gone);
       }
     });
