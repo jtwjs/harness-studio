@@ -69,7 +69,6 @@ export const ruleHandlers = {
 
       return HttpResponse.json(response);
     }),
-  /** 한 번만 실패한다. */
   failedList: () => http.get("/api/rules", unreadable, { once: true }),
   /** 화면이 모르는 꼴로 답한다. */
   oddList: (response: Record<string, unknown>) =>
@@ -96,7 +95,6 @@ export const ruleHandlers = {
 
       return HttpResponse.json(response);
     }),
-  /** 한 번만 실패한다. */
   failedDetail: (path: string) =>
     http.get(`/api/rules/${path}`, unreadable, { once: true }),
   reasons: (
@@ -120,7 +118,6 @@ export const ruleHandlers = {
 
       return HttpResponse.json(response);
     }),
-  /** 한 번만 실패한다. */
   failedReasons: (rule: string) =>
     http.get(`/api/rules/rule/${rule}/reasons`, unreadable, { once: true }),
   source: (
