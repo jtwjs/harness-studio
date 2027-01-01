@@ -80,6 +80,7 @@ const SCHEMA = [
     failed INTEGER,
     user_decided INTEGER,
     blocked_by TEXT,
+    background INTEGER,
     branch TEXT,
     folder TEXT,
     PRIMARY KEY (file, line_start, nth)
@@ -146,7 +147,9 @@ type EventRow =
       failed: number;
       user_decided: number;
       blocked_by: string | null;
+      background: number;
     }
+  | { kind: "background-end"; at_ms: number; call: string }
   | ({ kind: "user"; at_ms: number } & PlaceColumns);
 
 const NO_COLUMNS = {
@@ -158,6 +161,7 @@ const NO_COLUMNS = {
   failed: null,
   user_decided: null,
   blocked_by: null,
+  background: null,
   branch: null,
   folder: null,
 };
@@ -185,7 +189,10 @@ const rowOf = (event: SessionEvent): EventRow => {
         failed: Number(event.failed),
         user_decided: Number(event.userDecided),
         blocked_by: writeBlockedBy(event.blockedBy),
+        background: Number(event.background),
       };
+    case "background-end":
+      return { kind: event.kind, at_ms: event.atMs, call: event.call };
     case "user":
       return {
         kind: event.kind,
@@ -219,8 +226,11 @@ const eventOf = (row: EventRow): SessionEvent => {
         blockedBy:
           row.blocked_by === null ? null : readBlockedBy(row.blocked_by),
         recorded: readMade(row.made),
+        background: row.background === 1,
         atMs: row.at_ms,
       };
+    case "background-end":
+      return { kind: row.kind, call: row.call, atMs: row.at_ms };
     case "user":
       return {
         kind: row.kind,
@@ -389,9 +399,9 @@ export const createIndexQueries = (db: Database) => {
   );
   const addEvent = db.query(
     `INSERT INTO events (file, line_start, nth, kind, at_ms, call, message, tool,
-       target_name, made, failed, user_decided, blocked_by, branch, folder)
+       target_name, made, failed, user_decided, blocked_by, background, branch, folder)
      VALUES ($file, $lineStart, $nth, $kind, $at_ms, $call, $message, $tool,
-       $target_name, $made, $failed, $user_decided, $blocked_by, $branch, $folder)`,
+       $target_name, $made, $failed, $user_decided, $blocked_by, $background, $branch, $folder)`,
   );
   const addNote = db.query<null, LineNote & { file: number }>(
     `INSERT INTO notes (file, line_start, kind, value)

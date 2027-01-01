@@ -44,6 +44,7 @@ const result = (
   userDecided: false,
   blockedBy: null,
   recorded: [],
+  background: false,
   atMs: at(minute),
   ...over,
 });
@@ -118,6 +119,7 @@ const build = (files: File[], over: Partial<Input> = {}) =>
     files,
     denies: [],
     hookLines: [],
+    gateLines: [],
     titles: new Map(),
     baseBranches: ["main"],
     judgments: [],
@@ -132,6 +134,36 @@ const blocksOf = (files: File[], over: Partial<Input>) =>
   );
 
 describe("고른 하루", () => {
+  context("같은 게이트에 잇달아 막힌 작업인 경우", () => {
+    it("막힌 확인을 부른 행동과 같이 싣고, 어긋난 작업으로 보지 않는다", () => {
+      const gateAt = (minute: number) => ({
+        name: "tests-pass",
+        outcome: "blocked" as const,
+        reason: "failed",
+        startedMs: at(minute),
+        session: "sess-1",
+      });
+      const day = build(
+        [
+          file([
+            call("first", 1, { tool: "Bash" }),
+            result("first", 3),
+            call("second", 4, { tool: "Bash" }),
+            result("second", 6),
+          ]),
+        ],
+        { gateLines: [gateAt(2), gateAt(5)] },
+      );
+
+      expect(day.checks.map(({ outcome, call: by }) => [outcome, by])).toEqual([
+        ["blocked", "first"],
+        ["blocked", "second"],
+      ]);
+      expect(day.works.map(({ drifted }) => drifted)).toEqual([false]);
+      expect(day.actions.flatMap(({ blocks }) => blocks)).toEqual([]);
+    });
+  });
+
   context("본 에이전트와 맡긴 에이전트가 같이 일한 경우", () => {
     const day = build(
       [
