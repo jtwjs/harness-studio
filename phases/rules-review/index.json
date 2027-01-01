@@ -7,8 +7,10 @@
     {
       "step": 1,
       "name": "fix-rule-breaks",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 6c94d8a. 규칙에 어긋난 자리를 고쳤다(f2174c7). 테스트 전부 통과. 고치기 전과 그림 32장을 견줘 30장은 같고 2장은 시각 글자만 다르다",
+      "error_message": "첫 판정에서 「다시 시도」 초점 시험 하나가 실패했다. 프로젝트 목록이 늦게 오면 단추가 사라진 뒤 키를 눌렀다. 목록을 기다리게 고쳤다(817957f)"
     }
   ]
 }
