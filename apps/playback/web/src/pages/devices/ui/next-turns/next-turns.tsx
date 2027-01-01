@@ -1,12 +1,8 @@
 import { NO_COUNT_WORDS } from "@/entities/day";
 import { NEXT_WORDS } from "@/entities/rule";
 import type { Count, NextCounts } from "@/shared/api";
-import { cn } from "@/shared/lib/cn";
-import { formatCount } from "@/shared/lib/format-count";
-import { Skeleton } from "@/shared/ui/skeleton";
 
-const TITLE = "바로 다음 차례";
-const LOADING_ROWS = [40, 24, 88, 24];
+import { TailCounts } from "../tail-counts";
 
 interface NextTurnsProps {
   /** 받는 중이면 `null`이다. */
@@ -20,59 +16,20 @@ interface NextTurnsProps {
 }
 
 export const NextTurns = ({ received, width }: NextTurnsProps) => (
-  <div
-    role="group"
-    aria-label={TITLE}
-    className={cn(
-      "flex min-w-0 shrink-0 flex-col gap-1 text-label",
-      width !== undefined && "pl-6",
-    )}
-    style={{ width }}
-  >
-    <p className="flex h-5 items-center font-medium">{TITLE}</p>
-    {received ? (
-      <NextList {...received} />
-    ) : (
-      LOADING_ROWS.map((width, index) => (
-        <div key={index} className="flex h-5 items-center">
-          <Skeleton width={width} />
-        </div>
-      ))
-    )}
-  </div>
+  <TailCounts
+    title="바로 다음 차례"
+    items={
+      received &&
+      received.nextCounts.map(({ next, blocked }) => ({
+        key: next,
+        word: NEXT_WORDS[next].word,
+        count: blocked,
+      }))
+    }
+    empty={received && noNextWords(received.blocks)}
+    width={width}
+  />
 );
 
-type NextListProps = NonNullable<NextTurnsProps["received"]>;
-
-const NextList = ({ nextCounts, blocks }: NextListProps) => {
-  if (nextCounts.length === 0) {
-    return (
-      <p className="flex h-5 items-center text-ink-mute">
-        {"value" in blocks ? "막음 없음" : NO_COUNT_WORDS[blocks.none]}
-      </p>
-    );
-  }
-
-  const most = Math.max(...nextCounts.map(({ blocked }) => blocked));
-
-  return (
-    <ul aria-label={TITLE}>
-      {nextCounts.map(({ next, blocked }) => (
-        <li key={next} className="flex h-5 items-center gap-2">
-          <span className="w-24 shrink-0 whitespace-nowrap text-ink-body">
-            {NEXT_WORDS[next].word}
-          </span>
-          <span aria-hidden className="min-w-0 flex-1">
-            <span
-              className="block h-2 min-w-0.5 bg-ink"
-              style={{ width: `${(blocked / most) * 100}%` }}
-            />
-          </span>
-          <span className="w-14 shrink-0 text-right font-mono text-value-small font-semibold text-ink">
-            {formatCount(blocked)}
-          </span>
-        </li>
-      ))}
-    </ul>
-  );
-};
+const noNextWords = (blocks: Count): string =>
+  "value" in blocks ? "막음 없음" : NO_COUNT_WORDS[blocks.none];

@@ -6,9 +6,12 @@ import { blockBars } from "../../model/block-bars";
 import type { DevicesLayout } from "../../model/devices-layout";
 import { hookBlocks } from "../../model/hook-blocks";
 import { ruleViolations } from "../../model/rule-violations";
+import { violationBars } from "../../model/violation-bars";
 import { BlockTimes } from "../block-times";
+import { JudgedRules } from "../judged-rules";
 import { KindLine } from "../kind-line";
 import { NextTurns } from "../next-turns";
+import { ViolationTimes } from "../violation-times";
 
 interface BlockSummaryProps {
   device: Device;
@@ -55,7 +58,7 @@ export const BlockSummary = ({
         width={isNarrow ? undefined : columns.leadX}
         onPick={onDevicePick}
       />
-      {device === "hook" && (
+      {device === "hook" ? (
         <>
           <BlockTimes
             className={isNarrow ? undefined : "flex-1"}
@@ -81,6 +84,28 @@ export const BlockSummary = ({
                 blocks: counts.hook.total,
               }
             }
+          />
+        </>
+      ) : (
+        <>
+          <ViolationTimes
+            className={isNarrow ? undefined : "flex-1"}
+            days={days}
+            slotMinutes={slotMinutes}
+            received={
+              received && {
+                bars: violationBars(received.list, {
+                  days,
+                  day: received.day,
+                  slotMinutes,
+                }),
+                readAt: received.list.measured.readAt,
+              }
+            }
+          />
+          <JudgedRules
+            rows={received && received.list.rows}
+            width={isNarrow ? undefined : columns.tailX}
           />
         </>
       )}

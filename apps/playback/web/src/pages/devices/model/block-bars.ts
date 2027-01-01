@@ -20,6 +20,9 @@ export const SLOT_WORDS: Record<SlotMinutes, string> = {
   1440: "하루에 막대 하나",
 };
 
+/** 위 카드의 그래프의 크기(px)다. 바닥 위에서 막대가 쓰지 않는 자리에 가장 많은 수를 적는다. */
+export const CARD_PLOT_SIZE = { height: 102, floorY: 84, barY: 68 };
+
 const WEEK_MINUTES = 7 * 24 * 60;
 const WEEK_SLOTS: SlotMinutes[] = [60, 120, 240];
 /** 막대의 자리가 이보다 좁으면 막대가 이웃과 붙는다. */
@@ -42,7 +45,7 @@ export type BlockBar = PeriodSlot & {
   blocks: number | null;
 };
 
-interface BlockBarsOptions {
+export interface BarsOptions {
   days: PeriodDays;
   /** 기간의 마지막 날이다. */
   day: string;
@@ -52,7 +55,7 @@ interface BlockBarsOptions {
 /** 모든 훅 줄의 막음을 더해 칸마다 센다. */
 export const blockBars = (
   { rows, recordedFrom }: Pick<RulesResponse, "rows" | "recordedFrom">,
-  { days, day, slotMinutes }: BlockBarsOptions,
+  { days, day, slotMinutes }: BarsOptions,
 ): BlockBar[] => {
   const slots = periodSlots(day, days, slotMinutes);
   const counts = countInSlots(
@@ -75,14 +78,14 @@ export const blockBars = (
 export const stackBlocks = ({ blocks }: BlockBar): BarCounts =>
   blocks === null ? null : { hook: blocks };
 
-/** 막음이 가장 많은 칸 가운데 가장 앞의 것이다. 막음이 없으면 없다. */
-export const mostBlocked = (bars: BlockBar[]) => {
-  const most = Math.max(0, ...bars.map(({ blocks }) => blocks ?? 0));
+/** 수가 가장 많은 칸 가운데 가장 앞의 것이다. 모두 0이면 없다. */
+export const mostCounted = (counts: number[]) => {
+  const most = Math.max(0, ...counts);
 
   return most === 0
     ? undefined
     : {
-        index: bars.findIndex(({ blocks }) => blocks === most),
+        index: counts.indexOf(most),
         words: formatCount(most),
       };
 };
