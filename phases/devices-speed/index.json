@@ -7,18 +7,29 @@
     {
       "step": 1,
       "name": "read-only-table-values",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 5e860d6"
+      "summary": "테스트 5e860d6 · 구현 9cc3a49. 표가 쓰는 값만 내는 함수를 나누고, 한 요청에서 맞춘 파일을 또 맞추지 않는다. 판정 둘 통과"
     },
-    { "step": 2, "name": "light-status", "status": "pending", "tdd": true },
+    {
+      "step": 2,
+      "name": "light-status",
+      "status": "pending",
+      "tdd": true,
+      "summary": "테스트 e227e34"
+    },
     {
       "step": 3,
       "name": "server-picks-last-day",
       "status": "pending",
       "tdd": true
     },
-    { "step": 4, "name": "ask-list-first", "status": "pending", "tdd": true },
+    {
+      "step": 4,
+      "name": "ask-list-first",
+      "status": "pending",
+      "tdd": true
+    },
     {
       "step": 5,
       "name": "measure-real-records",
@@ -26,6 +37,11 @@
       "tdd": false,
       "kind": "measure"
     },
-    { "step": 6, "name": "devices-doc", "status": "pending", "tdd": false }
+    {
+      "step": 6,
+      "name": "devices-doc",
+      "status": "pending",
+      "tdd": false
+    }
   ]
 }
