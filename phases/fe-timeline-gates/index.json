@@ -28,15 +28,16 @@
     {
       "step": 4,
       "name": "size-lanes-by-text",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 13aa628"
+      "summary": "단계마다 게이트의 수를 세고 글이 세 줄부터 칸을 높인다. 테스트 13aa628 · 구현 86b2ae1"
     },
     {
       "step": 5,
       "name": "show-check-counts",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 4c702cc"
     },
     {
       "step": 6,
