@@ -1,4 +1,10 @@
-import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dayHandlers, sampleDay } from "@/entities/day/api/day.msw.ts";
@@ -10,10 +16,13 @@ import {
   FLOOR_X,
   LAST_DAY,
   SHOP,
+  WORKS,
   centeredAt,
   findBlock,
+  findBoard,
   findDetail,
   findFloor,
+  findScreen,
   openAt,
   prepareApp,
   searchValue,
@@ -28,11 +37,14 @@ const MIDDLE_X = FLOOR_X / 2;
 
 const at = (call: string) => Number(centeredAt(call).slice(3));
 /** 연 뒤로는 시계가 멈춰, `wait`과 Testing Library가 기다리는 만큼만 간다. */
-const openWith = async (call: string, minutes: number) => {
+const openWith = async (call: string, minutes: number, opened = "") => {
   await openAt(
-    `${SHOP}?work=all&${centeredAt(call)}&span=${String(minutes * MINUTE_MS)}`,
+    `${SHOP}?work=all&${centeredAt(call)}&span=${String(minutes * MINUTE_MS)}${opened}`,
   );
   await findFloor();
+  stopClock();
+};
+const stopClock = () => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
   // Testing Library는 `jest`라는 이름이 있어야 멈춘 시계를 알아본다.
   vi.stubGlobal("jest", {
@@ -65,6 +77,22 @@ const expectSpan = (minutes: number) =>
     expect(spanMinutes()).toBeCloseTo(minutes, 1);
   });
 const numberOf = (value: string | undefined) => Number.parseFloat(value ?? "0");
+/** 브라우저의 기본 동작을 막았으면 참이다. */
+const pressWithMeta = async (key: string) => {
+  const pressed: KeyboardEvent[] = [];
+  const onKeyDown = (event: KeyboardEvent) => pressed.push(event);
+  window.addEventListener("keydown", onKeyDown, { capture: true });
+  await setupUser().keyboard(`{Meta>}${key}{/Meta}`);
+  window.removeEventListener("keydown", onKeyDown, { capture: true });
+
+  return pressed.find((event) => event.key === key)?.defaultPrevented;
+};
+const findMapWindow = async () => {
+  await findFloor();
+
+  return screen.findByRole("slider", { name: "보는 때" });
+};
+const findTabs = () => screen.findByRole("navigation", { name: "화면" });
 /** 바닥의 왼쪽 끝에서 잰 네모의 자리다. */
 const blockX = async (call: string) => {
   const block = await findBlock(call);
@@ -356,11 +384,6 @@ describe("타임라인 바닥의 핀치", () => {
 });
 
 describe("작은 지도의 창의 핀치", () => {
-  const findWindow = async () => {
-    await findFloor();
-
-    return screen.findByRole("slider", { name: "보는 때" });
-  };
   const sidesOf = ({ style }: HTMLElement) => {
     const leftX = numberOf(style.left);
 
@@ -375,7 +398,7 @@ describe("작은 지도의 창의 핀치", () => {
   context("창 안에서 2배로 벌린 경우", () => {
     it("바닥의 보이는 길이가 절반이 되고, 손가락이 가리킨 때는 바닥의 그 자리에 있고, 브라우저는 확대하지 않는다", async () => {
       await openWith("list-07", 5);
-      const mapWindow = await findWindow();
+      const mapWindow = await findMapWindow();
       const beforeX = await blockX("list-07");
       expect(pinchSlowly(mapWindow, DOUBLE, middleOf(mapWindow))).toBe(true);
 
@@ -387,7 +410,7 @@ describe("작은 지도의 창의 핀치", () => {
   context("창 안에서 Ctrl을 누르고 마우스 휠을 한 칸 굴린 경우", () => {
     it("핀치처럼 보이는 길이를 바꾸고 브라우저는 확대하지 않는다", async () => {
       await openWith("list-07", 10);
-      const mapWindow = await findWindow();
+      const mapWindow = await findMapWindow();
       expect(pinch(mapWindow, -240, middleOf(mapWindow))).toBe(true);
 
       await expectSpan(5);
@@ -397,25 +420,13 @@ describe("작은 지도의 창의 핀치", () => {
   context("핀치하는 동안 창이 좁아져 손가락이 창 밖이 된 경우", () => {
     it("멎을 때까지 이어서 받고 브라우저는 확대하지 않는다", async () => {
       await openWith("list-07", 10);
-      const mapWindow = await findWindow();
+      const mapWindow = await findMapWindow();
       const handX = sidesOf(mapWindow).rightX - 1;
       expect(pinch(mapWindow, DOUBLE, handX)).toBe(true);
       const map = screen.getByRole("group", { name: "하루의 지도" });
       expect(pinch(map, DOUBLE, handX)).toBe(true);
 
       await expectSpan(2.5);
-    });
-  });
-
-  context("창 밖에서 핀치한 경우", () => {
-    it("막지 않고 보이는 길이도 그대로다", async () => {
-      await openWith("list-07", 5);
-      await findWindow();
-      const map = screen.getByRole("group", { name: "하루의 지도" });
-      expect(pinch(map, DOUBLE, 1)).toBe(false);
-      await wait(REST_MS);
-
-      expect(spanMinutes()).toBe(5);
     });
   });
 
@@ -433,7 +444,7 @@ describe("작은 지도의 창의 핀치", () => {
       async (side) => {
         server.use(dayHandlers.day("sample-shop", LAST_DAY, fiveHours));
         await openWith("list-07", 1);
-        const mapWindow = await findWindow();
+        const mapWindow = await findMapWindow();
         expect(mapWindow.style.width).toBe("8px");
         expect(pinch(mapWindow, -DOUBLE, sidesOf(mapWindow)[side])).toBe(true);
 
@@ -447,32 +458,33 @@ describe("작은 지도의 창의 핀치", () => {
 });
 
 describe("타임라인의 확대 키", () => {
-  /** 브라우저의 기본 동작을 막았으면 참이다. */
-  const pressWithMeta = async (key: string) => {
-    let isPrevented = false;
-    const onKeyDown = (event: KeyboardEvent) => {
-      if (event.key === key) isPrevented = event.defaultPrevented;
-    };
-    window.addEventListener("keydown", onKeyDown);
-    await setupUser().keyboard(`{Meta>}${key}{/Meta}`);
-    window.removeEventListener("keydown", onKeyDown);
-
-    return isPrevented;
-  };
-  const findMap = async () => {
-    await findFloor();
-
-    return screen.findByRole("slider", { name: "보는 때" });
-  };
+  const DETAIL = "&action=list-07";
 
   context.each([
-    ["바닥에", findFloor],
-    ["작은 지도의 창에", findMap],
-  ])("%s 초점이 있는 경우", (_, findTarget) => {
+    { place: "바닥에", find: findFloor },
+    { place: "작은 지도의 창에", find: findMapWindow },
+    { place: "네모에", find: () => findBlock("list-07") },
+    {
+      place: "확대 단추에",
+      find: () => screen.findByRole("button", { name: "좁게 보기" }),
+    },
+    {
+      place: "탭에",
+      find: async () =>
+        within(await findTabs()).getByRole("link", { name: "작업" }),
+    },
+    {
+      place: "상세의 닫기 단추에",
+      opened: DETAIL,
+      find: async () =>
+        within(await findDetail()).getByRole("button", { name: /닫기/ }),
+    },
+    { place: "아무 데도 안", find: () => Promise.resolve(document.body) },
+  ])("초점을 $place 둔 경우", ({ find, opened }) => {
     it("Cmd와 + −로 막대의 한 눈금씩 바꾸고, Cmd와 0은 브라우저에 남긴다", async () => {
-      await openWith("list-07", 5);
-      const target = await findTarget();
-      act(() => target.focus());
+      await openWith("list-07", 5, opened);
+      const target = await find();
+      act(() => target?.focus());
       expect(await pressWithMeta("+")).toBe(true);
       await expectSpan(2);
       expect(await pressWithMeta("=")).toBe(true);
@@ -510,6 +522,92 @@ describe("타임라인의 확대 키", () => {
       await expectSpan(2);
       await wait(REST_MS);
       expect(spanMinutes()).toBe(2);
+    });
+  });
+});
+
+describe("타임라인 화면의 브라우저 확대", () => {
+  const PLACES = [
+    {
+      place: "단계 이름 칸",
+      find: async () =>
+        within(await findBoard())
+          .getAllByRole("listitem")
+          .at(1),
+    },
+    {
+      place: "시각 줄",
+      find: async () =>
+        within(await findBoard())
+          .getAllByText(/^\d\d:\d\d$/)
+          .at(0),
+    },
+    {
+      place: "확대 줄",
+      find: () => screen.findByRole("group", { name: "확대" }),
+    },
+    { place: "탭 줄", find: findTabs },
+    {
+      place: "프로젝트 줄",
+      find: () => screen.findByRole("navigation", { name: "프로젝트" }),
+    },
+    {
+      place: "작은 지도의 창 밖",
+      find: () => screen.findByRole("group", { name: "하루의 지도" }),
+    },
+    { place: "상세", find: findDetail },
+  ];
+  const openPlace = async (find: () => Promise<HTMLElement | undefined>) => {
+    await openWith("list-07", 5, "&action=list-07");
+    const target = await find();
+    if (!target) throw new Error("핀치할 자리가 없다");
+
+    return target;
+  };
+
+  context.each(PLACES)("$place에서 핀치한 경우", ({ find }) => {
+    it("확대하지 않고, 보이는 길이도 그대로다", async () => {
+      const target = await openPlace(find);
+      expect(pinchSlowly(target, DOUBLE, 1)).toBe(true);
+      await wait(REST_MS);
+
+      expect(spanMinutes()).toBe(5);
+    });
+  });
+
+  context.each(PLACES)("$place에서 Ctrl 없이 구른 경우", ({ find }) => {
+    it("구르게 둔다", async () => {
+      const target = await openPlace(find);
+
+      expect(fireEvent.wheel(target, { deltaY: 100 })).toBe(true);
+      expect(fireEvent.wheel(target, { deltaX: 100 })).toBe(true);
+    });
+  });
+
+  context("하루를 받는 중인 경우", () => {
+    it("핀치해도 Cmd와 +를 눌러도 확대하지 않는다", async () => {
+      server.use(dayHandlers.silentDay("sample-shop", LAST_DAY));
+      await openAt(SHOP);
+      await findScreen("sample-shop");
+      stopClock();
+
+      expect(pinchSlowly(await findTabs(), DOUBLE)).toBe(true);
+      expect(await pressWithMeta("+")).toBe(true);
+    });
+  });
+
+  context("[작업]으로 옮긴 경우", () => {
+    it("핀치와 Cmd와 +를 브라우저에 남긴다", async () => {
+      await openWith("list-07", 5);
+      await setupUser().click(
+        within(await findTabs()).getByRole("link", { name: "작업" }),
+      );
+      await waitFor(() => {
+        expect(window.location.pathname).toBe(WORKS);
+      });
+
+      expect(pinch(await findTabs(), DOUBLE)).toBe(false);
+      expect(await pressWithMeta("+")).toBe(false);
     });
   });
 });
