@@ -14,7 +14,7 @@ export const STAGE_WORDS = {
 /** `null`인 출처는 화면에 따로 쓰지 않는다. */
 export const STAGE_SOURCE_WORDS = {
   delegated: null,
-  record: null,
+  record: "훅 기록에 적힌 단계",
   carried: "앞 행동에서 이은 단계",
   none: null,
 } as const satisfies Record<StageSource, string | null>;

@@ -1,22 +1,18 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 
 import { formatClockSeconds } from "@/entities/day";
 import {
-  type ActionSource,
   AGAIN_WORD,
   BLOCKED_WORD,
   hookWord,
   NEXT_WORDS,
-  type Piece,
   ruleQueries,
   SourceBoundary,
-  withoutHookHead,
 } from "@/entities/rule";
 import type { DayAction, DayResponse } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
-import { AsyncBoundary } from "@/shared/ui/async-boundary";
 import { IconButton } from "@/shared/ui/icon-button";
 import { NoValue } from "@/shared/ui/no-value";
 import { Skeleton } from "@/shared/ui/skeleton";
@@ -30,9 +26,9 @@ import {
   namedHooks,
   placeInWork,
 } from "../../model/block-chain";
-import { sourceFailure, sourceLine } from "../../model/source-words";
+import { saidOf, sourceFailure, sourceLine } from "../../model/source-words";
+import { useSceneSource } from "../../model/use-action-text";
 import { FoldableText } from "../foldable-text";
-import { SourceAction } from "../source-action";
 
 const STEP_WORDS = {
   blocked: BLOCKED_WORD,
@@ -63,7 +59,6 @@ export const BlockChain = ({
   blockedAction,
   onSelect,
 }: BlockChainProps) => {
-  const [endRetries, setEndRetries] = useState(0);
   const { steps, later } = chainOf(day, blockedAction.call);
   const readByEnd = blockedBeforeEnd(steps);
   const openedHooks = hookNames(blockedAction.blocks.map(({ hook }) => hook));
@@ -117,8 +112,6 @@ export const BlockChain = ({
               step={step}
               opened={blockedAction}
               readByEnd={readByEnd}
-              endRetries={endRetries}
-              onEndRetry={() => setEndRetries((count) => count + 1)}
             />
           </StepLine>
         ))}
@@ -192,87 +185,58 @@ const StepBody = ({
   step,
   opened,
   readByEnd,
-  endRetries,
-  onEndRetry,
 }: {
   step: ChainStep;
   opened: DayAction;
   /** 끝 행동이 그 답을 읽는 막힘이다. */
   readByEnd: DayAction | undefined;
-  /** `readByEnd`를 다시 시도한 횟수다. */
-  endRetries: number;
-  onEndRetry: () => void;
 }) => {
   if (step.kind === "instruction") return null;
 
   const { action } = step;
+  if (action === opened) return <OpenedSaid call={action.call} />;
   if (isBlockedStep(step)) {
     return (
-      <SourceBoundary
-        noteOf={sourceFailure}
-        onRetry={action === readByEnd ? onEndRetry : undefined}
-      >
-        <BlockedBody action={action} isOpened={action === opened} />
+      <SourceBoundary noteOf={sourceFailure}>
+        <OtherBlock call={action.call} />
       </SourceBoundary>
     );
   }
 
-  if (!readByEnd) return null;
+  return readByEnd && <EndBody action={action} blockedCall={readByEnd.call} />;
+};
+
+/** 원문을 못 받은 까닭과 다시 시도는 상세의 원문 칸에 있다. */
+const OpenedSaid = ({ call }: { call: string }) => {
+  const source = useSceneSource(call);
+  if (source.state === "waiting") return <Skeleton width={200} />;
+  if (source.state === "failed") return null;
+
+  const said = saidOf(source.data);
+
+  return said ? <FoldableText name="글" piece={said} /> : <NoSaid />;
+};
+
+const OtherBlock = ({ call }: { call: string }) => {
+  const { data } = useSuspenseQuery(ruleQueries.source(call));
+  const said = saidOf(data);
 
   return (
-    <AsyncBoundary
-      key={endRetries}
-      pendingFallback={<Skeleton width={200} />}
-      rejectedFallback={() => <OneLine text={actionTitle(action)} />}
-    >
-      <EndBody action={action} blockedCall={readByEnd.call} />
-    </AsyncBoundary>
+    <>
+      <OneLine text={sourceLine(data.blocked)} />
+      {said ? (
+        <p title={said.text} className="line-clamp-3 text-label wrap-anywhere">
+          {said.text}
+        </p>
+      ) : (
+        <NoSaid />
+      )}
+    </>
   );
 };
 
-const BlockedBody = ({
-  action,
-  isOpened,
-}: {
-  action: DayAction;
-  isOpened: boolean;
-}) => {
-  const { data } = useSuspenseQuery(ruleQueries.source(action.call));
-  const { blocked, said } = data;
-
-  return (
-    <BlockedSource
-      source={blocked}
-      said={"none" in said ? null : withoutHookHead(said)}
-      isOpened={isOpened}
-    />
-  );
-};
-
-const BlockedSource = ({
-  source,
-  said,
-  isOpened,
-}: {
-  source: ActionSource;
-  /** 장치가 보인 글이다. 기록에 없으면 `null`이다. */
-  said: Piece | null;
-  isOpened: boolean;
-}) => (
-  <>
-    {isOpened ? (
-      <SourceAction source={source} />
-    ) : (
-      <OneLine text={sourceLine(source)} />
-    )}
-    {said && isOpened && <FoldableText name="글" piece={said} isProse />}
-    {said && !isOpened && (
-      <p title={said.text} className="line-clamp-3 text-label wrap-anywhere">
-        {said.text}
-      </p>
-    )}
-    {!said && <NoValue className="self-start">보인 글의 기록 없음</NoValue>}
-  </>
+const NoSaid = () => (
+  <NoValue className="self-start">보인 글의 기록 없음</NoValue>
 );
 
 /** 앞 막힘의 답에 다음 행동이 들어 있다. 따로 부르지 않고 그 답을 읽는다. */
@@ -283,11 +247,16 @@ const EndBody = ({
   action: DayAction;
   blockedCall: string;
 }) => {
-  const { data } = useSuspenseQuery(ruleQueries.source(blockedCall));
+  const source = useSceneSource(blockedCall);
+  if (source.state === "waiting") return <Skeleton width={200} />;
 
   return (
     <OneLine
-      text={"none" in data.next ? actionTitle(action) : sourceLine(data.next)}
+      text={
+        source.state === "failed" || "none" in source.data.next
+          ? actionTitle(action)
+          : sourceLine(source.data.next)
+      }
     />
   );
 };

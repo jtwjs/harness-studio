@@ -1,4 +1,10 @@
-import { type ActionSource, type Piece, readPathWords } from "@/entities/rule";
+import {
+  type ActionSource,
+  type Piece,
+  readPathWords,
+  withoutHookHead,
+} from "@/entities/rule";
+import type { SceneSourceResponse } from "@/shared/api";
 import { failureReason } from "@/widgets/app-shell";
 
 import { FOLDED_LINES } from "../config/timeline.ts";
@@ -31,6 +37,24 @@ export const sourceLine = (source: ActionSource): string => {
 
   return source.path;
 };
+
+/** 장치가 보인 글이다. 기록에 없으면 `null`이다. */
+export const saidOf = ({
+  said,
+}: Pick<SceneSourceResponse, "said">): Piece | null =>
+  "none" in said ? null : withoutHookHead(said);
+
+const SOURCE_NAMES = {
+  command: "명령",
+  path: "읽은 자리",
+  edit: "고친 내용",
+  write: "쓴 내용",
+  input: "도구에 준 값",
+} satisfies Record<ActionSource["kind"], string>;
+
+/** 원문을 접고 펴는 단추가 부르는 이름이다. */
+export const sourceName = ({ kind }: ActionSource): string =>
+  SOURCE_NAMES[kind];
 
 export const sourceFailure = (error: Error) => ({
   title: "원문을 받지 못했다",
