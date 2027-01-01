@@ -1,0 +1,314 @@
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { dayHandlers, sampleDay } from "@/entities/day/api/day.msw.ts";
+import type { DayResponse } from "@/shared/api";
+import { server } from "@/shared/msw/server.ts";
+import { context } from "@/shared/test/bdd.ts";
+import { FakeEventSource } from "@/shared/test/event-source.ts";
+import {
+  FLOOR_X,
+  LAST_DAY,
+  SHOP,
+  centeredAt,
+  findBlock,
+  findDetail,
+  findFloor,
+  openAt,
+  prepareApp,
+  press,
+  searchValue,
+} from "./test/open-app.tsx";
+
+const MINUTE_MS = 60_000;
+/** 0.15초보다 넉넉히 길다. */
+const REST_MS = 400;
+/** 2배로 벌리는 데 드는 `deltaY`다. */
+const DOUBLE = -100 * Math.LN2;
+const MIDDLE_X = FLOOR_X / 2;
+
+const at = (call: string) => Number(centeredAt(call).slice(3));
+const openWith = (call: string, minutes: number) =>
+  openAt(
+    `${SHOP}?work=all&${centeredAt(call)}&span=${String(minutes * MINUTE_MS)}`,
+  );
+const wait = (ms: number) =>
+  act(() => new Promise<void>((done) => setTimeout(done, ms)));
+
+/** 시험 환경에서는 바닥의 왼쪽 끝이 0이다. 브라우저의 기본 동작을 막았으면 참이다. */
+const pinch = (target: HTMLElement, deltaY: number, clientX = MIDDLE_X) =>
+  !fireEvent.wheel(target, { ctrlKey: true, deltaY, clientX });
+/** 손가락은 사건을 잘게 나눠 보낸다. */
+const pinchSlowly = (target: HTMLElement, deltaY: number, clientX?: number) => {
+  const prevented = Array.from({ length: 5 }, () =>
+    pinch(target, deltaY / 5, clientX),
+  );
+
+  return prevented.every(Boolean);
+};
+
+const shownLength = () =>
+  screen
+    .getByRole("group", { name: "확대" })
+    .textContent.replaceAll(/\s|접은 틈 빼고/g, "");
+const spanMinutes = () => Number(searchValue("span")) / MINUTE_MS;
+const expectSpan = (minutes: number) =>
+  waitFor(() => {
+    expect(spanMinutes()).toBeCloseTo(minutes, 1);
+  });
+const numberOf = (value: string | undefined) => Number.parseFloat(value ?? "0");
+/** 바닥의 왼쪽 끝에서 잰 네모의 자리다. */
+const blockX = async (call: string) => {
+  const block = await findBlock(call);
+  if (!block) throw new Error(`${call}의 네모가 없다`);
+  const inner = block.querySelector<HTMLElement>("[style*='left']");
+
+  return numberOf(block.style.left) + numberOf(inner?.style.left);
+};
+
+const sampleAction = sampleDay.actions.find(({ call }) => call === "list-07");
+if (!sampleAction) throw new Error("견본에 list-07이 없다");
+/** `list-07`과 같은 행동이 그 뒤에 더 있는 하루다. */
+const dayWith = (added: { call: string; afterMs: number }[]): DayResponse => ({
+  ...sampleDay,
+  actions: [
+    ...sampleDay.actions,
+    ...added.map(({ call, afterMs }) => ({
+      ...sampleAction,
+      call,
+      startedAt: new Date(at("list-07") + afterMs).toISOString(),
+      endedAt: new Date(at("list-07") + afterMs + 1000).toISOString(),
+    })),
+  ].toSorted(
+    (one, other) => Date.parse(one.startedAt) - Date.parse(other.startedAt),
+  ),
+});
+/** 견본의 하루는 틈을 접으면 30분보다 짧다. */
+const longDay = dayWith(
+  Array.from({ length: 30 }, (_, index) => ({
+    call: `list-more-${String(index + 1)}`,
+    afterMs: (index + 1) * 3 * MINUTE_MS,
+  })),
+);
+
+prepareApp();
+
+beforeEach(() => {
+  Object.assign(Element.prototype, {
+    setPointerCapture: () => {},
+    hasPointerCapture: () => true,
+    releasePointerCapture: () => {},
+  });
+});
+
+afterEach(() => {
+  for (const name of [
+    "setPointerCapture",
+    "hasPointerCapture",
+    "releasePointerCapture",
+  ]) {
+    Reflect.deleteProperty(Element.prototype, name);
+  }
+});
+
+describe("타임라인 바닥의 핀치", () => {
+  context("30분을 보다가 네모 위에서 2배로 벌린 경우", () => {
+    beforeEach(() => {
+      server.use(dayHandlers.day("sample-shop", LAST_DAY, longDay));
+    });
+
+    it("보이는 길이가 절반이 되고, 그 네모는 같은 자리에 있고, 브라우저는 확대하지 않는다", async () => {
+      await openWith("list-07", 30);
+      const floor = await findFloor();
+      const handX = await blockX("list-10");
+      expect(pinchSlowly(floor, DOUBLE, handX)).toBe(true);
+
+      await expectSpan(15);
+      expect(Math.abs((await blockX("list-10")) - handX)).toBeLessThan(1);
+    });
+
+    it("멎기 전에는 길이 글과 작은 지도의 창만 바뀌고, 멎으면 주소의 길이가 바뀐다", async () => {
+      await openWith("list-07", 30);
+      const floor = await findFloor();
+      const mapWindow = screen.getByRole("slider", { name: "보는 때" });
+      const search = window.location.search;
+      const widthX = numberOf(mapWindow.style.width);
+      pinchSlowly(floor, DOUBLE);
+
+      expect(shownLength()).toMatch(/^1[45]분/);
+      expect(numberOf(mapWindow.style.width)).toBeLessThan(widthX);
+      expect(window.location.search).toBe(search);
+      await expectSpan(15);
+    });
+  });
+
+  context("가장 좁게 보고 있는 경우", () => {
+    it("더 벌려도 길이는 그대로이고 브라우저도 확대하지 않는다", async () => {
+      await openWith("list-07", 1);
+      const floor = await findFloor();
+      expect(pinchSlowly(floor, DOUBLE)).toBe(true);
+      expect(shownLength()).toBe("1분");
+      await wait(REST_MS);
+
+      expect(spanMinutes()).toBe(1);
+      expect(`at=${searchValue("at")}`).toBe(centeredAt("list-07"));
+    });
+  });
+
+  context("Ctrl을 누르지 않고 구른 경우", () => {
+    it("옆으로는 때를 옮기고 위아래로는 칸이 구르게 두며, 길이는 그대로다", async () => {
+      await openWith("list-07", 5);
+      const floor = await findFloor();
+      fireEvent.wheel(floor, { deltaX: 100 });
+
+      await waitFor(() => {
+        expect(Number(searchValue("at"))).toBe(at("list-07") + 30_000);
+      });
+      expect(fireEvent.wheel(floor, { deltaY: 100 })).toBe(true);
+      await wait(REST_MS);
+      expect(Number(searchValue("at"))).toBe(at("list-07") + 30_000);
+      expect(spanMinutes()).toBe(5);
+    });
+  });
+
+  context("Ctrl을 누르고 마우스 휠을 한 칸 크게 굴린 경우", () => {
+    it.each([
+      ["벌리면 절반까지만 줄인다", 10, -240, 5],
+      ["오므리면 2배까지만 늘린다", 5, 240, 10],
+    ])("%s", async (_, minutes, deltaY, expected) => {
+      await openWith("list-07", minutes);
+      expect(pinch(await findFloor(), deltaY)).toBe(true);
+
+      await expectSpan(expected);
+    });
+  });
+
+  context("아직 멎지 않았는데 네모를 누른 경우", () => {
+    it("누르고 있는 동안은 그 네모를 두고, 손을 떼면 상세를 열고 바뀐 길이를 주소에 담는다", async () => {
+      await openWith("list-07", 5);
+      const block = await findBlock("list-07");
+      if (!block) throw new Error("네모가 없다");
+      const user = userEvent.setup();
+      pinchSlowly(await findFloor(), DOUBLE);
+      await user.pointer({
+        keys: "[MouseLeft>]",
+        target: block,
+        coords: { clientX: MIDDLE_X, clientY: 300 },
+      });
+      await wait(REST_MS);
+      expect(block.isConnected).toBe(true);
+      expect(spanMinutes()).toBe(5);
+      await user.pointer({ keys: "[/MouseLeft]" });
+
+      expect(await findDetail()).toBeDefined();
+      expect(searchValue("action")).toBe("list-07");
+      await expectSpan(2.5);
+    });
+  });
+
+  context("아직 멎지 않았는데 바닥을 끈 경우", () => {
+    it("바뀐 길이에서 때를 옮기고, 길이는 되돌아가지 않는다", async () => {
+      await openWith("list-07", 5);
+      const floor = await findFloor();
+      const user = userEvent.setup();
+      pinchSlowly(floor, DOUBLE);
+      await user.pointer([
+        {
+          keys: "[MouseLeft>]",
+          target: floor,
+          coords: { clientX: 500, clientY: 300 },
+        },
+        { coords: { clientX: 550, clientY: 300 } },
+        { coords: { clientX: 600, clientY: 300 } },
+        { keys: "[/MouseLeft]" },
+      ]);
+
+      await waitFor(() => {
+        expect(Number(searchValue("at"))).toBeCloseTo(
+          at("list-07") - 15_000,
+          -2,
+        );
+      });
+      await wait(REST_MS);
+      expect(spanMinutes()).toBeCloseTo(2.5, 1);
+      expect(shownLength()).toMatch(/^2분/);
+    });
+  });
+
+  context("바닥을 끄는 중에 핀치 사건이 온 경우", () => {
+    it("길이는 그대로이고 브라우저도 확대하지 않는다", async () => {
+      await openWith("list-07", 5);
+      const floor = await findFloor();
+      const user = userEvent.setup();
+      await user.pointer([
+        {
+          keys: "[MouseLeft>]",
+          target: floor,
+          coords: { clientX: 500, clientY: 300 },
+        },
+        { coords: { clientX: 600, clientY: 300 } },
+      ]);
+      expect(pinchSlowly(floor, DOUBLE)).toBe(true);
+      expect(shownLength()).toBe("5분");
+      await user.pointer({ keys: "[/MouseLeft]" });
+
+      await waitFor(() => {
+        expect(Number(searchValue("at"))).toBe(at("list-07") - 30_000);
+      });
+      expect(spanMinutes()).toBe(5);
+    });
+  });
+
+  context("아직 멎지 않았는데 좁게 보기를 누른 경우", () => {
+    it("핀치로 바뀐 길이에서 한 눈금 줄고, 그 뒤에는 바뀌지 않는다", async () => {
+      await openWith("list-07", 10);
+      pinchSlowly(await findFloor(), DOUBLE);
+      await press("좁게 보기");
+
+      await expectSpan(2);
+      await wait(1000);
+      expect(spanMinutes()).toBe(2);
+      expect(shownLength()).toBe("2분");
+    });
+  });
+
+  context("아직 멎지 않았는데 새 행동이 든 하루가 온 경우", () => {
+    const grown = dayWith([{ call: "list-new", afterMs: 20_000 }]);
+
+    it("새 네모를 더하고, 손가락 자리의 네모와 보이는 길이는 그대로다", async () => {
+      let answer: DayResponse = sampleDay;
+      server.use(
+        dayHandlers.changingDay("sample-shop", LAST_DAY, () => answer),
+      );
+      await openWith("list-07", 10);
+      const floor = await findFloor();
+      await waitFor(() => {
+        expect(FakeEventSource.live).toHaveLength(1);
+      });
+      act(() => FakeEventSource.live[0]?.connect());
+      const search = window.location.search;
+      const handX = await blockX("list-07");
+      pinchSlowly(floor, DOUBLE, handX);
+      answer = grown;
+      act(() =>
+        FakeEventSource.live[0]?.send(
+          JSON.stringify({ projects: ["sample-shop"] }),
+        ),
+      );
+      await waitFor(
+        () => {
+          // 멎지 않게 손가락을 올려 둔다.
+          pinch(floor, -0.0001, handX);
+          expect(document.getElementById("action-list-new")).not.toBeNull();
+        },
+        { interval: 30 },
+      );
+      expect(shownLength()).toMatch(/^[45]분/);
+      expect(window.location.search).toBe(search);
+
+      await expectSpan(5);
+      expect(Math.abs((await blockX("list-07")) - handX)).toBeLessThan(1);
+      expect(await findBlock("list-new")).toBeDefined();
+    });
+  });
+});
