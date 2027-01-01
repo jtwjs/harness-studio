@@ -45,6 +45,9 @@ export const RailItem = ({
   );
   const mode = isWidened ? "widened" : "shrunk";
 
+  // radix-ui는 `open`이 `false`인 동안 마우스나 초점을 떼도 알리지 않는다.
+  if (tipOpenedIn !== null && tipOpenedIn !== mode) setTipOpenedIn(null);
+
   const handleTipOpenChange = (isOpen: boolean) => {
     const isNeeded = !isWidened || isCut(nameRef.current);
     setTipOpenedIn(isOpen && isNeeded ? mode : null);
