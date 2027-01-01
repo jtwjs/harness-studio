@@ -28,15 +28,16 @@
     {
       "step": 4,
       "name": "rule-table",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 c4af3cc"
+      "summary": "테스트 c4af3cc. 규칙의 표를 네 묶음으로 보인다. 실제 기록의 규칙 183개를 1440 · 1280 · 1100 · 720에서 봤고 가로로 넘치지 않는다. 이름이 잘리는 것, 0/0, 머리의 붙은 글은 다음 step에서 고친다"
     },
     {
       "step": 5,
       "name": "rule-detail",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 56f3bc3"
     },
     {
       "step": 6,
