@@ -30,9 +30,9 @@
     {
       "step": 4,
       "name": "serve-checks",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 58ced34"
+      "summary": "하루의 답에 게이트의 확인을 싣는다. 어긋난 작업의 셈과 기간의 답은 그대로다. 테스트 58ced34 · 구현 bce8156"
     }
   ]
 }
