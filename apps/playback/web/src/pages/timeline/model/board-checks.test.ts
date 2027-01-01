@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 import type { Check, DayAction } from "@/shared/api";
 import { context } from "@/shared/test/bdd.ts";
+import { MARK_PAIR_GAP_X } from "../config/mark-sizes.ts";
 import { type BoardCheck, placeBoardChecks } from "./board-checks.ts";
+import type { BoardMade } from "./board-made.ts";
 import { type BoardMark, placeBoardMarks } from "./board-marks.ts";
 import type { BoardWindow } from "./board-window.ts";
 import type { BoardAction, DayBoard } from "./day-board.ts";
@@ -69,6 +71,7 @@ const check = (
 interface Scene {
   actions: BoardAction[];
   checks: Check[];
+  made?: BoardMade[];
   /** 1초의 폭이다. */
   secondX?: number;
   workKey?: string | null;
@@ -79,6 +82,7 @@ interface Scene {
 const place = ({
   actions,
   checks,
+  made = [],
   secondX = 1,
   workKey = null,
   selectedCall,
@@ -101,7 +105,7 @@ const place = ({
     placed: placeBoardChecks(checks, board, window, {
       marks,
       blocks: [],
-      made: [],
+      made,
       selectedCall,
     }).checks,
   };
@@ -153,6 +157,10 @@ describe("게이트의 표시", () => {
         [540, "a-2", "skipped", "시작 준비"],
       ]);
       for (const { y } of placed) expect(y).toBeLessThan(ROW_TOP_Y);
+    });
+
+    it("막힘을 맨 위에 그린다", () => {
+      expect(placed.at(-1)?.shape).toBe("blocked");
     });
   });
 
@@ -254,6 +262,57 @@ describe("게이트의 표시", () => {
         }
       },
     );
+  });
+
+  context("훅 막힘을 피해 내려갈 자리에 커밋 표시가 있는 경우", () => {
+    it("커밋 표시와도 겹치지 않게 둔다", () => {
+      const scene = {
+        actions: [
+          boardAction("a-1", 0, {
+            blocks: [{ hook: "sample-guard", again: false }],
+          }),
+        ],
+        checks: [check("a-1", 2)],
+      };
+      const lowered = place(scene).placed[0];
+      const commit: BoardMade = {
+        id: "a-1 commit",
+        call: "a-1",
+        words: "커밋",
+        name: null,
+        count: 1,
+        isCommit: true,
+        isSelected: false,
+        x: 2,
+        y: lowered?.y ?? 0,
+      };
+      const { marks, placed } = place({ ...scene, made: [commit] });
+
+      expect(placed).toHaveLength(1);
+      expect(countOverlaps([...placed, ...marks, commit])).toBe(0);
+    });
+  });
+
+  context("같은 훅에 또 막혀 둘로 그린 표시의 둘째 옆인 경우", () => {
+    it("둘째 동그라미를 누르는 칸으로 덮지 않는다", () => {
+      const { marks, placed } = place({
+        actions: [
+          boardAction("a-1", 0, {
+            blocks: [{ hook: "sample-guard", again: false }],
+          }),
+          boardAction("a-2", 5, {
+            blocks: [{ hook: "sample-guard", again: true }],
+          }),
+        ],
+        checks: [check("a-2", 23)],
+      });
+      const [pair] = marks;
+      const [stop] = placed;
+
+      expect(pair?.isPaired).toBe(true);
+      expect(stop?.x).toBe(pair ? pair.x + MARK_PAIR_GAP_X : null);
+      expect(stop?.hit.y).toBeGreaterThanOrEqual((pair?.y ?? 0) + MARK / 2);
+    });
   });
 
   context("보이는 창에서 먼 표시가 있는 경우", () => {
