@@ -124,18 +124,16 @@ describe("그날의 규칙 위반", () => {
 describe("판정마다의 작업", () => {
   context("위반이 아닌 판정이 섞인 경우", () => {
     it("위반과 같은 법으로 모든 판정에 작업을 붙인다", () => {
-      const judgments = [
-        judged(5, { result: "지킴" }),
-        judged(10, { result: "해당없음", branch: null }),
-        judged(11, { result: "모름", branch: null, session: null }),
-        judged(12, { branch: "feature/a2" }),
-      ];
+      const kept = judged(5, { result: "지킴" });
+      const byCall = judged(10, { result: "해당없음", branch: null });
+      const lost = judged(11, { result: "모름", branch: null, session: null });
+      const gone = judged(12, { branch: "feature/a2" });
 
-      expect(placeJudgments(placed(judgments))).toEqual([
-        { judgment: judgments[0], work: "b:feature/a" },
-        { judgment: judgments[1], work: "b:feature/b" },
-        { judgment: judgments[2], work: null },
-        { judgment: judgments[3], work: null },
+      expect(placeJudgments(placed([kept, byCall, lost, gone]))).toEqual([
+        { judgment: kept, work: "b:feature/a" },
+        { judgment: byCall, work: "b:feature/b" },
+        { judgment: lost, work: null },
+        { judgment: gone, work: null },
       ]);
     });
   });
