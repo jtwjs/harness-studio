@@ -51,7 +51,6 @@ export const placeJudgments = ({
   });
 };
 
-/** 때의 차례다. */
 export const findViolations = ({
   judgments,
   ...range

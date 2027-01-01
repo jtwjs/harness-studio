@@ -1,3 +1,4 @@
+import { cva } from "class-variance-authority";
 import type { ReactNode } from "react";
 
 import { cn } from "@/shared/lib/cn";
@@ -53,6 +54,12 @@ export const TailCounts = ({
   </div>
 );
 
+const countStyle = cva("w-14 shrink-0 text-right font-mono text-value-small", {
+  variants: {
+    isZero: { true: "text-ink-mute", false: "font-semibold text-ink" },
+  },
+});
+
 interface CountListProps extends Pick<TailCountsProps, "title"> {
   items: NonNullable<TailCountsProps["items"]>;
 }
@@ -75,12 +82,7 @@ const CountList = ({ title, items }: CountListProps) => {
               />
             )}
           </span>
-          <span
-            className={cn(
-              "w-14 shrink-0 text-right font-mono text-value-small",
-              count === 0 ? "text-ink-mute" : "font-semibold text-ink",
-            )}
-          >
+          <span className={cn(countStyle({ isZero: count === 0 }))}>
             {formatCount(count)}
           </span>
         </li>

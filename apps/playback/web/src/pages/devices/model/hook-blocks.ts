@@ -1,3 +1,4 @@
+import { NO_COUNT_WORDS } from "@/entities/day";
 import type { Count, RuleRow } from "@/shared/api";
 
 export const hookBlocks = (rows: RuleRow[]): Count => {
@@ -13,3 +14,6 @@ export const hookBlocks = (rows: RuleRow[]): Count => {
 
   return { value: known.reduce((sum, value) => sum + value, 0) };
 };
+
+export const noNextWords = (blocks: Count): string =>
+  "value" in blocks ? "막음 없음" : NO_COUNT_WORDS[blocks.none];

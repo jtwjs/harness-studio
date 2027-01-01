@@ -1,3 +1,4 @@
+import { cva } from "class-variance-authority";
 import { useId } from "react";
 
 import {
@@ -65,6 +66,28 @@ export const KindLine = ({ picked, counts, width, onPick }: KindLineProps) => {
   );
 };
 
+const optionStyle = cva(
+  "relative flex h-7 w-fit items-center gap-2 text-body whitespace-nowrap",
+  {
+    variants: {
+      isPicked: {
+        true: "font-semibold text-ink",
+        false: "text-ink-body hover:text-ink",
+      },
+    },
+  },
+);
+
+const radioRingStyle = cva("fill-none", {
+  variants: { isPicked: { true: "stroke-ink", false: "stroke-line-control" } },
+});
+
+const countStyle = cva("font-mono text-value", {
+  variants: {
+    isPicked: { true: "font-semibold", false: "font-normal text-ink-mute" },
+  },
+});
+
 interface KindOptionProps {
   /** 한 묶음의 라디오가 같이 쓰는 이름이다. */
   name: string;
@@ -82,12 +105,7 @@ const KindOption = ({
   onPick,
 }: KindOptionProps) => (
   <div>
-    <label
-      className={cn(
-        "relative flex h-7 w-fit items-center gap-2 text-body whitespace-nowrap",
-        isPicked ? "font-semibold text-ink" : "text-ink-body hover:text-ink",
-      )}
-    >
+    <label className={cn(optionStyle({ isPicked }))}>
       <input
         type="radio"
         name={name}
@@ -120,10 +138,7 @@ const RadioMark = ({ isPicked }: Pick<KindOptionProps, "isPicked">) => (
       cy={7}
       r={5.5}
       strokeWidth={1.5}
-      className={cn(
-        "fill-none",
-        isPicked ? "stroke-ink" : "stroke-line-control",
-      )}
+      className={cn(radioRingStyle({ isPicked }))}
     />
     {isPicked && <circle cx={7} cy={7} r={3} className="fill-ink" />}
   </svg>
@@ -135,12 +150,7 @@ interface CountWordsProps extends Pick<KindOptionProps, "isPicked"> {
 
 const CountWords = ({ count, isPicked }: CountWordsProps) =>
   "value" in count ? (
-    <span
-      className={cn(
-        "font-mono text-value",
-        isPicked ? "font-semibold" : "font-normal text-ink-mute",
-      )}
-    >
+    <span className={cn(countStyle({ isPicked }))}>
       {formatCount(count.value)}
     </span>
   ) : (

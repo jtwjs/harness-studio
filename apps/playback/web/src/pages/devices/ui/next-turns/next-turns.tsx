@@ -1,7 +1,7 @@
-import { NO_COUNT_WORDS } from "@/entities/day";
 import { NEXT_WORDS } from "@/entities/rule";
 import type { Count, NextCounts } from "@/shared/api";
 
+import { noNextWords } from "../../model/hook-blocks";
 import { TailCounts } from "../tail-counts";
 
 interface NextTurnsProps {
@@ -30,6 +30,3 @@ export const NextTurns = ({ received, width }: NextTurnsProps) => (
     width={width}
   />
 );
-
-const noNextWords = (blocks: Count): string =>
-  "value" in blocks ? "막음 없음" : NO_COUNT_WORDS[blocks.none];

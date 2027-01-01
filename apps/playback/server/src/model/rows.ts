@@ -42,7 +42,7 @@ export const NOT_JUDGED = {
   files: [],
 } satisfies Partial<RuleRow>;
 
-/** 프로젝트마다의 수를 더한다. 작업의 열쇠와 브랜치의 이름은 다른 프로젝트의 것과 같을 수 있다. */
+/** 작업의 열쇠와 브랜치의 이름은 다른 프로젝트의 것과 같을 수 있다. */
 export const sumDrifts = (
   drifts: { drifted: Set<string>; seen: Set<string> }[],
 ) =>

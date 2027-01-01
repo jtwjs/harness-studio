@@ -51,7 +51,6 @@ const groupByVerdict = (judgments: Judgment[]): Judgment[][] =>
 
 const representativeOf = (same: Judgment[]) => same.find(isViolated) ?? same[0];
 
-/** 한 번 부른 판정에서 규칙마다 한 줄이다. */
 export const onePerVerdict = (judgments: Judgment[]): Judgment[] =>
   groupByVerdict(judgments).flatMap((same) => representativeOf(same) ?? []);
 
