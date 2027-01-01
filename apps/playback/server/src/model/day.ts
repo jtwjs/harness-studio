@@ -1,17 +1,23 @@
 import type { DayAction, DayResponse, DayWork } from "../contract.ts";
+import type { GateLine } from "../sources/hook-log.ts";
 import { stageActions } from "./action-stages.ts";
+import { linkChecks } from "./checks.ts";
 import { dayRangeOf, type RangeRecords, readRange } from "./range-records.ts";
 
 export const buildDay = ({
   project,
   day,
+  gateLines,
   ...records
 }: Omit<RangeRecords, "range"> & {
   project: string;
   /** `YYYY-MM-DD`이고 서버가 도는 컴퓨터의 시간대다. */
   day: string;
+  /** 다른 프로젝트의 것이 섞여 있다. */
+  gateLines: GateLine[];
 }): Omit<DayResponse, "measured"> => {
-  const read = readRange({ ...records, range: dayRangeOf(day) });
+  const range = dayRangeOf(day);
+  const read = readRange({ ...records, range });
   const stages = stageActions({ calls: read.calls, hookLines: read.ownLines });
   const actions = read.actions.flatMap((action): DayAction[] => {
     const staged = stages.get(action.call);
@@ -37,6 +43,6 @@ export const buildDay = ({
     instructions: read.instructions,
     unreadAgentFiles: read.unread.length,
     violations: read.violations,
-    checks: [],
+    checks: linkChecks({ gateLines, files: records.files, range, actions }),
   };
 };
