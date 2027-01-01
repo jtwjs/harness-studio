@@ -1,4 +1,11 @@
-import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ruleHandlers } from "@/entities/rule/api/rule.msw.ts";
@@ -480,6 +487,53 @@ describe("[장치]의 훅이 막은 때", () => {
 
       expect(await readAt("{Home}")).toBe("11-25 00:00 – 04:00 훅 막음 3");
     });
+  });
+
+  context("막음이 막대의 경계에 걸친 7일인 경우", () => {
+    it.each([
+      ["한 시간", 1336, HARNESS],
+      ["두 시간", 1176, HARNESS],
+      ["네 시간", 596, OPENED],
+    ])(
+      "%s에 막대 하나여도 모든 막대의 합은 막음의 수와 같다",
+      async (words, width, address) => {
+        serve({
+          recordedFrom: { blocks: iso("2026-11-01T00:00:00") },
+          rows: [
+            rowWith([
+              "2026-11-25T00:00:00",
+              "2026-11-25T01:59:59",
+              "2026-11-25T02:00:00",
+              "2026-11-27T03:59:59",
+              "2026-11-27T04:00:00",
+              "2026-11-29T23:59:59",
+              "2026-11-30T00:00:00",
+            ]),
+          ],
+        });
+        stubWidths(width);
+        await openAt(address);
+
+        const plot = await findPlot();
+        expect(screen.getByText(`${words}에 막대 하나`)).toBeDefined();
+        let sum = 0;
+        await readAt("{Home}");
+        for (
+          let at = 0;
+          at <= Number(plot.getAttribute("aria-valuemax"));
+          at += 1
+        ) {
+          expect(plot.getAttribute("aria-valuenow")).toBe(String(at));
+          sum += Number(
+            /훅 막음 (\d+)$/.exec(
+              plot.getAttribute("aria-valuetext") ?? "",
+            )?.[1],
+          );
+          fireEvent.keyDown(plot, { key: "ArrowRight" });
+        }
+        expect(sum).toBe(7);
+      },
+    );
   });
 
   context("고른 기간에 막음이 없는 경우", () => {
