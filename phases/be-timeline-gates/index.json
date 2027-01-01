@@ -1,0 +1,32 @@
+{
+  "project": "harness-studio",
+  "phase": "be-timeline-gates",
+  "docs": "docs/plans/timeline-gates-2027-01-02",
+  "after": ["spec-timeline-gates"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "read-gate-lines",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 2,
+      "name": "read-background-shells",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "link-checks",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 4,
+      "name": "serve-checks",
+      "status": "pending",
+      "tdd": true
+    }
+  ]
+}

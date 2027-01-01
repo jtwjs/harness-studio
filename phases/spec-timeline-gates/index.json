@@ -1,0 +1,14 @@
+{
+  "project": "harness-studio",
+  "phase": "spec-timeline-gates",
+  "docs": "docs/plans/timeline-gates-2027-01-02",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "define-check-contract",
+      "status": "pending",
+      "tdd": false
+    }
+  ]
+}

@@ -1,0 +1,62 @@
+{
+  "project": "harness-studio",
+  "phase": "fe-timeline-gates",
+  "docs": "docs/plans/timeline-gates-2027-01-02",
+  "after": ["spec-timeline-gates"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "word-and-count-checks",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 2,
+      "name": "settle-check-places",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "place-board-checks",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 4,
+      "name": "size-lanes-by-text",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 5,
+      "name": "show-check-counts",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 6,
+      "name": "move-hook-names",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 7,
+      "name": "draw-check-marks",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 8,
+      "name": "list-checks-in-detail",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 9,
+      "name": "explain-check-marks",
+      "status": "pending",
+      "tdd": true
+    }
+  ]
+}

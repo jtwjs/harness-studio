@@ -1,0 +1,21 @@
+{
+  "project": "harness-studio",
+  "phase": "join-timeline-gates",
+  "docs": "docs/plans/timeline-gates-2027-01-02",
+  "after": ["be-timeline-gates", "fe-timeline-gates"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "update-system-docs",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "check-with-real-records",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
