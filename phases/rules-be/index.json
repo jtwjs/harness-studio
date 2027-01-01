@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "rule-texts-and-places",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 d668def"
+      "summary": "테스트 93a4de2. 판정의 어긴 자리와 규칙의 글을 읽는다. 머리의 여러 줄 글은 모르는 것으로 낸다"
     },
     {
       "step": 2,
