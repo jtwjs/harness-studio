@@ -63,9 +63,10 @@
     {
       "step": 9,
       "name": "explain-check-marks",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 b3fb5ca"
+      "summary": "읽는 법과 범례에 게이트의 표시를 더한다. 테스트 b3fb5ca · 구현 4ad9793",
+      "error_message": "통과 판정 1회차: 화면 테스트 3개가 기다리는 시간을 넘김(1분 부하 52). 코드를 안 바꾸고 다시 돌려 606개 통과"
     }
   ]
 }
