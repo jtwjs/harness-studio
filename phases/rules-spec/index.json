@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "rule-contract",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 45ce49c"
+      "summary": "테스트 fb471d8. 글 규칙의 새 칸을 계약과 스키마에 굳혔다. 서버는 빈 값으로 낸다"
     }
   ]
 }
