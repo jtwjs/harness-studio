@@ -2,7 +2,11 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ruleHandlers } from "@/entities/rule/api/rule.msw.ts";
-import type { RuleDetailResponse, RulesResponse } from "@/shared/api";
+import type {
+  RuleDetailResponse,
+  RuleReasonsResponse,
+  RulesResponse,
+} from "@/shared/api";
 import { server } from "@/shared/msw/server.ts";
 import { context } from "@/shared/test/bdd.ts";
 import { type Row, RULE_ROW, ruleDetail } from "@/shared/test/rule-samples.ts";
@@ -27,6 +31,9 @@ const UNKNOWN = "모름";
 const PLACES = "위반한 자리";
 const PROJECTS = "프로젝트마다의 위반";
 const TEXT = "한 동작의 시험은 파일 <b>하나</b>에만 둔다";
+
+const REASON = "주석이 <b>아래 줄</b>의 일을 | 되풀이한다";
+const NO_REASON = "까닭 기록 없음";
 
 const at = (time: string) => new Date(`2026-${time}:00`).toISOString();
 const verdict = (time: string, over: Partial<Verdict> = {}): Verdict => ({
@@ -96,6 +103,9 @@ const DETAIL: RuleDetailResponse = {
   ],
   ruleProjects: [project("sample-shop")],
 };
+const REASONS: RuleReasonsResponse["reasons"] = [
+  { call: "judge-11-30T14:20", place: "src/a.test.ts:52", reason: REASON },
+];
 const LIST: RulesResponse = {
   project: null,
   days: 7,
@@ -118,8 +128,13 @@ describe("[장치]의 규칙 상세", () => {
   const serve = (over: Partial<RuleDetailResponse>) =>
     server.use(ruleHandlers.detail("rule/one-place", { ...DETAIL, ...over }));
 
+  const serveReasons = (reasons: RuleReasonsResponse["reasons"]) =>
+    server.use(ruleHandlers.reasons("one-place", { reasons }));
+
   beforeEach(() => {
+    serveReasons(REASONS);
     server.use(
+      ruleHandlers.reasons("other-rule", { reasons: [] }),
       ruleHandlers.list(LIST),
       ruleHandlers.detail("rule/other-rule", {
         ...DETAIL,
@@ -225,13 +240,14 @@ describe("[장치]의 규칙 상세", () => {
     const queryMore = async () =>
       within(await findDetail()).queryByRole("button", { name: /더 보기$/ });
 
-    it("위반은 때 · 작업 · 브랜치와 자리를 새것부터 적는다", async () => {
+    it("위반은 때 · 작업 · 브랜치와 자리, 자리마다의 까닭을 새것부터 적는다", async () => {
       await openAt(`${HARNESS}&rule=one-place`);
+      await within(await findDetail()).findByText(REASON);
 
       expect(await findItems(VIOLATED)).toEqual([
-        "11-3014:20결제고치기feature/paysrc/a.test.ts:52src/b.test.ts:8",
-        "11-2911:00작업모름feature/11-29T11:00자리기록없음",
-        "11-2809:05작업모름src/c.test.ts:3",
+        "11-3014:20결제고치기feature/paysrc/a.test.ts:52주석이<b>아래줄</b>의일을|되풀이한다src/b.test.ts:8까닭기록없음",
+        "11-2911:00작업모름feature/11-29T11:00자리기록없음까닭기록없음",
+        "11-2809:05작업모름src/c.test.ts:3까닭기록없음",
       ]);
       expect(
         within(await findList(VIOLATED)).getAllByRole("list", { name: PLACES }),
@@ -271,28 +287,50 @@ describe("[장치]의 규칙 상세", () => {
     });
 
     context("한 때의 자리가 다섯인 경우", () => {
-      it("셋만 보이고, 누르면 나머지를 보인다", async () => {
-        serve({
-          verdicts: [
-            violatedAt(["a.ts:1", "b.ts:2", "c.ts:3", "d.ts:4", "e.ts:5"]),
-          ],
-        });
-        await openAt(`${HARNESS}&rule=one-place`);
-        expect(await findPlaces()).toEqual(["a.ts:1", "b.ts:2", "c.ts:3"]);
-
-        await userEvent.click(
-          within(await findDetail()).getByRole("button", {
+      const FIVE = ["a.ts:1", "b.ts:2", "c.ts:3", "d.ts:4", "e.ts:5"];
+      const withReason = FIVE.map((place) => `${place}까닭:${place}`);
+      const reasons = FIVE.map((place) => ({
+        call: "judge-11-30T14:20",
+        place,
+        reason: `까닭: ${place}`,
+      }));
+      const unfold = async () =>
+        userEvent.click(
+          await within(await findDetail()).findByRole("button", {
             name: "2곳 더 보기",
           }),
         );
-        expect(await findPlaces()).toEqual([
-          "a.ts:1",
-          "b.ts:2",
-          "c.ts:3",
-          "d.ts:4",
-          "e.ts:5",
-        ]);
+
+      beforeEach(() => {
+        serve({ verdicts: [violatedAt(FIVE)] });
+        serveReasons(reasons);
+      });
+
+      it("자리와 까닭을 셋만 보이고, 누르면 나머지를 보인다", async () => {
+        await openAt(`${HARNESS}&rule=one-place`);
+        await within(await findDetail()).findByText("까닭: a.ts:1");
+        expect(await findPlaces()).toEqual(withReason.slice(0, 3));
+
+        await unfold();
+        expect(await findPlaces()).toEqual(withReason);
         expect(await queryMore()).toBeNull();
+      });
+
+      context("까닭을 기다리는 동안 편 경우", () => {
+        it("까닭이 온 뒤에도 펴 있다", async () => {
+          const { promise: released, resolve: release } =
+            Promise.withResolvers<void>();
+          server.use(
+            ruleHandlers.heldReasons(released, "one-place", { reasons }),
+          );
+          await openAt(`${HARNESS}&rule=one-place`);
+          await unfold();
+          expect(await findPlaces()).toEqual(FIVE);
+
+          release();
+          await within(await findDetail()).findByText("까닭: a.ts:1");
+          expect(await findPlaces()).toEqual(withReason);
+        });
       });
     });
 
@@ -322,6 +360,97 @@ describe("[장치]의 규칙 상세", () => {
           }),
         );
         expect(await findItems(KEPT)).toHaveLength(13);
+      });
+    });
+  });
+
+  describe("위반한 까닭", () => {
+    context("까닭이 아직 오지 않은 경우", () => {
+      it("수와 자리를 먼저 보이고, 없다고 적지 않는다", async () => {
+        server.use(
+          ruleHandlers.heldReasons(new Promise(() => {}), "one-place", {
+            reasons: REASONS,
+          }),
+        );
+        await openAt(`${HARNESS}&rule=one-place`);
+        expect(await findItems(VIOLATED)).toHaveLength(3);
+
+        const text = await detailText();
+        expect(text).toContain("어긋난브랜치3/5");
+        expect(text).toContain("src/a.test.ts:52");
+        expect(text).not.toContain("까닭기록없음");
+      });
+    });
+
+    context("까닭을 받지 못한 경우", () => {
+      it("자리를 그대로 두고 알리며, 다시 시도하면 채운다", async () => {
+        server.use(ruleHandlers.failedReasons("one-place"));
+        await openAt(`${HARNESS}&rule=one-place`);
+        const detail = within(await findDetail());
+        expect(await detail.findByText("까닭을 받지 못했다")).toBeDefined();
+        expect(await findItems(VIOLATED)).toHaveLength(3);
+        expect(await detailText()).toContain("src/a.test.ts:52");
+        expect(detail.queryByText(NO_REASON)).toBeNull();
+
+        await userEvent.click(
+          detail.getByRole("button", { name: "다시 시도" }),
+        );
+        expect(await detail.findByText(REASON)).toBeDefined();
+        expect(detail.queryByText("까닭을 받지 못했다")).toBeNull();
+      });
+    });
+
+    context("두 판정이 같은 자리를 위반한 경우", () => {
+      it("저마다 그 판정의 까닭을 보인다", async () => {
+        const place = "src/a.test.ts:52";
+        serve({
+          verdicts: ["11-30T14:20", "11-29T11:00"].map((time) =>
+            verdict(time, { result: "violated", places: [place] }),
+          ),
+        });
+        serveReasons([
+          { call: "judge-11-29T11:00", place, reason: "먼저의 까닭" },
+          { call: "judge-11-30T14:20", place, reason: "나중의 까닭" },
+        ]);
+        await openAt(`${HARNESS}&rule=one-place`);
+        await within(await findDetail()).findByText("나중의 까닭");
+
+        const [late, early] = await findItems(VIOLATED);
+        expect(late).toContain("나중의까닭");
+        expect(early).toContain("먼저의까닭");
+      });
+    });
+
+    context("위반한 판정이 없는 경우", () => {
+      it("까닭을 부르지 않는다", async () => {
+        const asked: string[] = [];
+        server.use(
+          ruleHandlers.reasons("one-place", { reasons: [] }, (query) =>
+            asked.push(query.toString()),
+          ),
+        );
+        serve({ verdicts: [verdict("11-27T08:00")] });
+        await openAt(`${HARNESS}&rule=one-place`);
+        expect(await findItems(KEPT)).toHaveLength(1);
+
+        expect(asked).toEqual([]);
+      });
+    });
+
+    context("기간을 30일로 고른 경우", () => {
+      it("상세와 같은 기간으로 한 번 부른다", async () => {
+        const asked: URLSearchParams[] = [];
+        server.use(
+          ruleHandlers.reasons("one-place", { reasons: REASONS }, (query) =>
+            asked.push(query),
+          ),
+        );
+        await openAt(`${HARNESS}&days=30&rule=one-place`);
+        await within(await findDetail()).findByText(REASON);
+
+        expect(
+          asked.map((query) => [query.get("days"), query.get("lastDay")]),
+        ).toEqual([["30", LAST_DAY]]);
       });
     });
   });
