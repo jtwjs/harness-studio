@@ -24,7 +24,7 @@ const FRONT_MATTER = /^---\n([\s\S]*?)^---$/m;
 const CODE_FENCES =
   /^[ \t]*(`{3,})[^`\n]*\n(?:[\s\S]*?^[ \t]*\1`*[ \t]*$|[\s\S]*)/gm;
 const RULE_LINES =
-  /^- \*\*\[([a-z0-9-]+)\]\*\*[ \t]*(\(권함\))?(?:[ \t]*\((?:권함|사람)\))*(.*)$/gm;
+  /^- \*\*\[([a-z0-9-]+)\]\*\*[ \t]*(\(권함\))?(?:[ \t]*\((?:권함|사람)\))*(.*(?:\n[ \t]+\S.*)*)$/gm;
 const ENFORCED_ITEM_STARTS = /^(?=[ \t]*-[ \t])/m;
 const ENFORCED_ID =
   /^[ \t]*(?:-[ \t]+)?id:[ \t]*["']?([a-z0-9-]+)["']?[ \t]*$/m;
@@ -72,6 +72,8 @@ const enforcedRules = (head: string): RuleEntry[] =>
 const retiredIds = (head: string) =>
   idsIn(headField(head, "retired"), LIST_ITEMS);
 
+const trimLineEnds = (text: string) => text.replace(/[ \t]+$/gm, "");
+
 const bodyRules = (body: string): RuleEntry[] =>
   [...body.replace(CODE_FENCES, "").matchAll(RULE_LINES)].flatMap(
     ([, id, recommended, text]) =>
@@ -80,7 +82,7 @@ const bodyRules = (body: string): RuleEntry[] =>
         : {
             id,
             strength: recommended ? "recommended" : "must",
-            text: text?.trim() || null,
+            text: trimLineEnds(text ?? "").trim() || null,
           },
   );
 
