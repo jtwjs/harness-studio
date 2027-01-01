@@ -100,6 +100,8 @@ export type RulesResponse = {
   noProjectBlocks: number;
   /** 프로젝트를 몰라 뺀 위반의 수다. 프로젝트를 골랐으면 0이다. */
   noProjectViolations: number;
+  /** `inTable`은 서버의 이름 표에 있는 훅이면 `true`, `rule-log-`로 시작하는 이름이라 뺐으면 `false`다. 고른 프로젝트와 기간을 따르지 않고 모든 기록에서 센다. */
+  offListHooks: { name: string; lines: number; inTable: boolean }[];
   rows: RuleRow[];
   judgments: { must: Judgments; recommended: Judgments };
   measured: Measured;
@@ -230,13 +232,7 @@ export type SceneSourceResponse = {
 
 export type FolderKey = "rule-log" | "hook-log" | "session-log" | "data";
 export type FolderState =
-  | "ok"
-  | "unset"
-  | "missing"
-  | "denied"
-  | "no-known-lines"
-  | "inside-repo"
-  | "inside-records";
+  "ok" | "unset" | "missing" | "denied" | "inside-repo" | "inside-records";
 export type StatusResponse = {
   folders: {
     key: FolderKey;
@@ -244,16 +240,6 @@ export type StatusResponse = {
     path: string | null;
     state: FolderState;
   }[];
-  brokenLines: number;
-  unreadKinds: { kind: string; lines: number }[];
-  widerHookLines: number;
-  /** 출처가 적혀 훅의 수에서 뺀 훅 기록의 줄이다. */
-  outsideHookLines: { project: number; gate: number; other: number };
-  undividedLines: number;
-  unreadableRepos: string[];
-  /** `inTable`은 서버의 이름 표에 있는 훅이면 `true`, `rule-log-`로 시작하는 이름이라 뺐으면 `false`다. */
-  offListHooks: { name: string; lines: number; inTable: boolean }[];
-  unreadableFiles: { key: "rule-log" | "hook-log"; files: number }[];
   reading: boolean;
   readAt: string;
   /** 기록 칸의 정본의 판이다. `known`은 도구가 아는 판이고, `found`는 설치된 하네스의 판이며 읽지 못하면 `null`이다. */

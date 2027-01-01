@@ -1,4 +1,3 @@
-import { access } from "node:fs/promises";
 import { basename } from "node:path";
 import { readBlockedResults } from "./blocked-results.ts";
 import { type Config, foldersInside } from "./config.ts";
@@ -8,7 +7,6 @@ import type {
   RuleDetailResponse,
   RulesResponse,
   Scene,
-  StatusResponse,
 } from "./contract.ts";
 import type { createDayReader, PlacedRanges } from "./day-routes.ts";
 import type { Logs } from "./logs.ts";
@@ -183,27 +181,16 @@ const readFacts = (
   );
 };
 
-const isThere = (path: string) =>
-  access(path).then(
-    () => true,
-    () => false,
-  );
-
 const readRepos = async (sessions: Session[], home: string) => {
   const startFolders = new Set(
     sessions.flatMap(({ startFolder, test }) =>
       startFolder === null || test ? [] : startFolder,
     ),
   );
-  const found = await mapInBatches([...startFolders], async (startFolder) => {
-    const root = await findRepoRoot(startFolder, home);
-
-    return {
-      startFolder,
-      root,
-      isGone: root === null && !(await isThere(startFolder)),
-    };
-  });
+  const found = await mapInBatches([...startFolders], async (startFolder) => ({
+    startFolder,
+    root: await findRepoRoot(startFolder, home),
+  }));
   const roots = [...new Set(found.flatMap(({ root }) => root ?? []))];
   const read = await mapInBatches(roots, async (root) => ({
     root,
@@ -213,16 +200,6 @@ const readRepos = async (sessions: Session[], home: string) => {
   return {
     rootOf: new Map(found.map(({ startFolder, root }) => [startFolder, root])),
     rules: read.flatMap(({ rules }): RepoRules[] => (rules ? [rules] : [])),
-    unreadable: [
-      ...new Set([
-        ...found
-          .filter(({ isGone }) => isGone)
-          .map(({ startFolder }) => basename(startFolder)),
-        ...read
-          .filter(({ rules }) => rules === null)
-          .map(({ root }) => basename(root)),
-      ]),
-    ].sort(),
   };
 };
 
@@ -274,7 +251,6 @@ const buildHooks = (
 ) =>
   buildRowsOfBlocks({
     blocks,
-    denies: ruleLog.denies,
     hookLines: hookLog.lines,
     results,
     sessions: facts,
@@ -511,34 +487,6 @@ export const createRuleReader = (settings: Settings) => {
   };
 
   return {
-    /** 막힌 세션의 행동을 읽지 않는다. 상태가 그것을 다 읽기 전에도 답하게 한다. */
-    readGaps: async (
-      logs: Logs,
-    ): Promise<
-      Pick<
-        StatusResponse,
-        "undividedLines" | "unreadableRepos" | "offListHooks"
-      >
-    > => {
-      const records = await readRecords(
-        settings,
-        logs,
-        readBlocks(logs, index),
-      );
-      const hooks = buildHooks(records, UNPLACED, {
-        project: null,
-        range: EVERY_TIME,
-      });
-
-      return {
-        undividedLines:
-          hooks.undividedLines +
-          buildRules(records, unplacedRules(records, EVERY_TIME))
-            .undividedLines,
-        unreadableRepos: records.repos.unreadable,
-        offListHooks: hooks.offListHooks,
-      };
-    },
     readRules: async (
       logs: Logs,
       scope: RuleScope,
@@ -563,6 +511,7 @@ export const createRuleReader = (settings: Settings) => {
         nextCounts: countNextsOf(found, hooks.counted),
         noProjectBlocks: hooks.noProjectBlocks,
         noProjectViolations,
+        offListHooks: hooks.offListHooks,
         rows: orderRows([...hooks.rows, ...rules.rows]),
         judgments: rules.totals,
       };

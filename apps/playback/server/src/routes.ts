@@ -9,7 +9,6 @@ import type {
   ApiError,
   ChangeEvent,
   DayResponse,
-  FolderKey,
   PeriodDays,
   PeriodResponse,
   ProjectsResponse,
@@ -31,7 +30,7 @@ import {
   type RuleScope,
 } from "./rule-records.ts";
 import { readSceneSource } from "./scene-source.ts";
-import { firstFound, mapInBatches } from "./sources/file-memory.ts";
+import { mapInBatches } from "./sources/file-memory.ts";
 import { fieldsOf, numberOf, parseJson } from "./sources/log-lines.ts";
 import { findCheckout } from "./sources/main-clone.ts";
 import {
@@ -41,12 +40,10 @@ import {
 } from "./sources/record-watch.ts";
 import { findRepoRoot } from "./sources/rule-files.ts";
 import {
-  findStartFolder,
   openSessionIndex,
   type SessionIndex,
 } from "./sources/session-index.ts";
 import { findSessionFiles, findSubagentFiles } from "./sources/session-log.ts";
-import { readWorkLog } from "./sources/work-log.ts";
 
 const KNOWN_RECORDS_VERSION = 3;
 const LOOK_EVERY_MS = 1000;
@@ -118,27 +115,6 @@ const json = (body: Body, status = 200) => Response.json(body, { status });
 const refuse = (error: keyof typeof ERROR_STATUS) =>
   json({ error }, ERROR_STATUS[error]);
 
-const hasKnownLines = async (
-  { ruleLog, hookLog, sessionFiles }: Logs,
-  index: SessionIndex,
-  key: FolderKey,
-): Promise<boolean> => {
-  switch (key) {
-    case "rule-log":
-      return ruleLog.first !== null;
-    case "hook-log":
-      return hookLog.first !== null;
-    case "session-log":
-      return (
-        (await firstFound([...sessionFiles.values()], (file) =>
-          findStartFolder(index, file),
-        )) !== null
-      );
-    case "data":
-      return true;
-  }
-};
-
 const readRecordsVersion = async (harnessDir: string | null) => {
   if (harnessDir === null) return null;
 
@@ -150,16 +126,13 @@ const readRecordsVersion = async (harnessDir: string | null) => {
 };
 
 /** 폴더가 레포나 기록 밖이어도 쓰지 못했을 수 있어, 색인을 연 결과를 따른다. */
-const readFolders = async (
-  { config, index, dataRepoRoots }: Context,
-  logs: Logs,
-): Promise<StatusResponse["folders"]> => {
+const readFolders = async ({
+  config,
+  index,
+  dataRepoRoots,
+}: Context): Promise<StatusResponse["folders"]> => {
   const { problem } = index.state();
-  const folders = await checkFolders({
-    config,
-    repoRoots: dataRepoRoots,
-    hasKnownLines: (key) => hasKnownLines(logs, index, key),
-  });
+  const folders = await checkFolders({ config, repoRoots: dataRepoRoots });
 
   return folders.map((folder) =>
     folder.key === "data" && problem !== null
@@ -168,36 +141,17 @@ const readFolders = async (
   );
 };
 
-const answerStatus = async (context: Context) => {
-  const [logs, workLog] = await Promise.all([
-    readLogs(context.config),
-    readWorkLog(context.config.workLogFile),
-  ]);
-  const { ruleLog, hookLog } = logs;
-  const gaps = await context.rules.readGaps(logs);
-  const readAt = context.now().toISOString();
-
-  return json({
-    folders: await readFolders(context, logs),
-    brokenLines:
-      ruleLog.brokenLines + hookLog.brokenLines + workLog.brokenLines,
-    unreadKinds: ruleLog.unreadKinds,
-    widerHookLines: hookLog.widerLines,
-    outsideHookLines: hookLog.outsideLines,
-    ...gaps,
-    unreadableFiles: [
-      { key: "rule-log" as const, files: ruleLog.unreadableFiles },
-      { key: "hook-log" as const, files: hookLog.unreadableFiles },
-    ].filter(({ files }) => files > 0),
+const answerStatus = async (context: Context) =>
+  json({
+    folders: await readFolders(context),
     reading: context.isReadingAhead(),
-    readAt,
+    readAt: context.now().toISOString(),
     records: {
       known: KNOWN_RECORDS_VERSION,
       found: await readRecordsVersion(context.config.harnessDir),
     },
     index: context.index.state(),
   });
-};
 
 const answerText = (
   source:

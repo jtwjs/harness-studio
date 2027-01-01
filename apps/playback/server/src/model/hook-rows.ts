@@ -4,7 +4,7 @@ import type {
   Ratio,
   RuleDetailResponse,
   RuleRow,
-  StatusResponse,
+  RulesResponse,
 } from "../contract.ts";
 import { type HookLine, sawTarget } from "../sources/hook-log.ts";
 import {
@@ -12,13 +12,11 @@ import {
   type BlockSources,
   gatherBlocks,
   type HookBlockRecord,
-  isFromPlugin,
 } from "./blocks.ts";
 import { type HookDrift, hookGroupOf } from "./hook-drift.ts";
 import { isIn, type Range } from "./range.ts";
 import {
   blockKeyOf,
-  countUndivided,
   firstMsOf,
   NO_RECORD,
   NOT_JUDGED,
@@ -58,8 +56,7 @@ type HookRows = {
   /** 줄마다의 막은 횟수에 든 막힘이다. */
   counted: HookBlockRecord[];
   noProjectBlocks: number;
-  undividedLines: number;
-  offListHooks: StatusResponse["offListHooks"];
+  offListHooks: RulesResponse["offListHooks"];
 };
 
 /** 한 메시지에서 같이 막힌 호출들이다. */
@@ -368,12 +365,13 @@ const buildUnnamedRows = (
 /** `blocks`는 `gatherBlocks`가 이은 모든 막힘이다. */
 export const buildRowsOfBlocks = ({
   blocks,
-  denies,
   hookLines,
   results,
   drifts,
   ...context
-}: HookRowsInput & { blocks: HookBlockRecord[] }): HookRows => {
+}: Omit<HookRowsInput, "denies"> & {
+  blocks: HookBlockRecord[];
+}): HookRows => {
   const { projectOf, scope } = context;
   const inProject = ({ session }: { session: string | null }) =>
     scope.project === null || projectOf?.(session) === scope.project;
@@ -422,10 +420,6 @@ export const buildRowsOfBlocks = ({
     rows: found.map(({ row }) => row),
     counted: found.flatMap(({ counted }) => counted),
     noProjectBlocks: found.reduce((sum, row) => sum + row.noProjectBlocks, 0),
-    undividedLines: countUndivided(
-      denies.filter(isFromPlugin),
-      context.sessions,
-    ),
     offListHooks: [...Map.groupBy(realLines, ({ hook }) => hook)]
       .filter(([name]) => isOffList(name))
       .map(([name, lines]) => ({
@@ -477,8 +471,11 @@ export const detailByProject = ({
     .sort((a, b) => b.blocked - a.blocked || (a.project < b.project ? -1 : 1));
 };
 
-export const buildHookRows = (input: HookRowsInput): HookRows => {
-  const { denies, hookLines, results } = input;
+export const buildHookRows = ({
+  denies,
+  ...input
+}: HookRowsInput): HookRows => {
+  const { hookLines, results } = input;
 
   return buildRowsOfBlocks({
     ...input,

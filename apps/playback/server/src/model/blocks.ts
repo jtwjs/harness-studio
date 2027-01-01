@@ -43,7 +43,7 @@ const hookNamed = (hook: string, guessed = false): NamedHook => ({
   guessed,
 });
 
-export const isFromPlugin = (deny: Deny) => deny.origin !== "project";
+const isFromPlugin = (deny: Deny) => deny.origin !== "project";
 
 const nameBeforeSlash = (rule: string) =>
   rule.includes("/") ? rule.slice(0, rule.indexOf("/")) : "";
