@@ -26,8 +26,11 @@ import { StageLanes } from "../stage-lanes";
 
 interface MovingBoardProps {
   deviceCounts: ReactNode;
-  /** `shown`은 움직이는 동안의 범위다. 그 범위를 바꾸기 전에 `stop`을 부른다. */
-  controls: (shown: BoardFrame, stop: () => void) => ReactNode;
+  /** `shown`은 움직이는 동안의 범위다. 그 범위는 `changeView`에 넘긴 함수에서 바꾼다. */
+  controls: (
+    shown: BoardFrame,
+    changeView: (change: () => void) => void,
+  ) => ReactNode;
   /** 바닥의 바로 위에 둔다. */
   panel: ReactNode;
   /** 바닥의 아래 줄에서 작은 지도의 앞에 둔다. */
@@ -97,10 +100,11 @@ export const MovingBoard = ({
     floorHandlers,
     windowHandlers,
   } = useBoardDrag({ frame, map, onRedraw, onSettle });
-  const showView = (view: TimelineView) => {
+  const changeView = (change: () => void) => {
     stop();
-    onSettle(view);
+    change();
   };
+  const showView = (view: TimelineView) => changeView(() => onSettle(view));
   const showCenter = (centerMs: number) =>
     shownFrame && showView({ ...shownFrame.view, centerMs });
   const { lastMs, newCount } = useFollowEnd({
@@ -158,7 +162,7 @@ export const MovingBoard = ({
   return (
     <DayRows
       deviceCounts={deviceCounts}
-      controls={shownFrame && controls(shownFrame, stop)}
+      controls={shownFrame && controls(shownFrame, changeView)}
       panel={panel}
       notes={notes}
       map={

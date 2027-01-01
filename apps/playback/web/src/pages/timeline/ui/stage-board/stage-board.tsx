@@ -206,15 +206,13 @@ export const StageBoard = ({
     showAction(next, shown, search.action !== undefined);
   };
 
-  const renderControls = (shown: BoardFrame, stop: () => void) => {
-    const showView = (view: TimelineView) => {
-      stop();
-      settle(view);
-    };
-    const pickWork = (work: string | null) => {
-      stop();
-      moveAddress(shown.view, addressOf(shown.view, work));
-    };
+  const renderControls = (
+    shown: BoardFrame,
+    changeView: (change: () => void) => void,
+  ) => {
+    const showView = (view: TimelineView) => changeView(() => settle(view));
+    const pickWork = (work: string | null) =>
+      changeView(() => moveAddress(shown.view, addressOf(shown.view, work)));
 
     return (
       scene && (
