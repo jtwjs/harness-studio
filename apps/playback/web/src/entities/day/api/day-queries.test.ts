@@ -52,6 +52,12 @@ const JUDGED_STAGES = every<DayResponse["violations"][number]["stage"]>({
   plan: true,
   implement: true,
 });
+const CHECK_OUTCOMES = every<DayResponse["checks"][number]["outcome"]>({
+  passed: true,
+  blocked: true,
+  skipped: true,
+  error: true,
+});
 const NO_COUNTS = every<Extract<Count, { none: string }>["none"]>({
   "no-record": true,
   counting: true,
@@ -148,6 +154,24 @@ const SAMPLE_DAY: DayResponse = {
       rule: "sample-rule",
     })),
     { work: null, stage: "plan", at: AT, rule: "sample-rule" },
+  ],
+  checks: [
+    ...CHECK_OUTCOMES.map((outcome) => ({
+      source: "gate" as const,
+      name: "tests-pass",
+      outcome,
+      reason: "failed",
+      at: AT,
+      call: ACTION.call,
+    })),
+    {
+      source: "gate",
+      name: "tests-pass",
+      outcome: "passed",
+      reason: null,
+      at: AT,
+      call: null,
+    },
   ],
   measured: MEASURED,
 };

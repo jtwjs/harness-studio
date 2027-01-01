@@ -245,6 +245,7 @@ describe("고른 하루", () => {
         instructions: [],
         unreadAgentFiles: 0,
         violations: [],
+        checks: [],
       });
     });
   });
