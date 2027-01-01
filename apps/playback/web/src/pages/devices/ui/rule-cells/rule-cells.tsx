@@ -4,7 +4,11 @@ import type { RuleRow } from "@/shared/api";
 
 import type { RowScale } from "../../model/row-scale";
 import type { RuleColumns, RuleCountKey } from "../../model/rule-columns";
-import { fileWords, violationRateWords } from "../../model/rule-words";
+import {
+  driftedWorks,
+  fileWords,
+  violationRateWords,
+} from "../../model/rule-words";
 import { CountValue } from "../count-value";
 import { RatioValue } from "../ratio-value";
 import { RowPlot } from "../row-plot";
@@ -23,7 +27,8 @@ export const RuleCells = ({
   columns,
   notJudged,
 }: RuleCellsProps) => {
-  const { judgments, drifted, files } = row;
+  const { judgments, files } = row;
+  const drifted = driftedWorks(row);
   const isJudged = notJudged === undefined;
   const judged =
     isJudged && judgments !== null && "violated" in judgments

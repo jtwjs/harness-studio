@@ -26,7 +26,7 @@ const VIOLATION_RATE: CountColumn<"violationRate"> = {
 
 const ROOMY_COLUMNS = {
   isNarrow: false,
-  nameX: 216,
+  nameX: 248,
   driftedX: 72,
   textColumn: null,
 } satisfies Partial<RuleColumns>;
@@ -35,7 +35,7 @@ const ROOMY_COLUMNS = {
 export const RULE_COLUMNS: RuleColumns[] = [
   withSums({
     ...ROOMY_COLUMNS,
-    textColumn: { word: "규칙이 있는 파일", width: 160 },
+    textColumn: { word: "규칙이 있는 파일", width: 184 },
     counts: [VIOLATED, KEPT, NOT_APPLICABLE, VIOLATION_RATE],
   }),
   withSums({
@@ -57,6 +57,6 @@ export const RULE_COLUMNS: RuleColumns[] = [
 export const LEAST_RULE_COLUMNS: RuleColumns = withSums({
   ...ROOMY_COLUMNS,
   isNarrow: true,
-  nameX: 160,
+  nameX: 192,
   counts: [VIOLATED],
 });

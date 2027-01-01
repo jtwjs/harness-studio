@@ -1,6 +1,6 @@
 import { dayAt, shortDay } from "@/entities/day";
 import { formatViolationRate } from "@/entities/rule";
-import type { RuleRow, RulesResponse } from "@/shared/api";
+import type { Ratio, RuleRow, RulesResponse } from "@/shared/api";
 import { formatCount } from "@/shared/lib/format-count";
 
 /** 분모가 이보다 작으면 비율 하나가 크게 흔들려 수를 그대로 쓴다. */
@@ -18,6 +18,12 @@ export const violationRateWords = ({
     ? `${formatCount(part)}/${formatCount(whole)}`
     : formatViolationRate(violationRate);
 };
+
+/** 위반이나 지킴 판정이 있는 작업이 없으면 `null`이다. */
+export const driftedWorks = ({ drifted }: RuleRow): Ratio | null =>
+  drifted !== null && "whole" in drifted && drifted.whole === 0
+    ? null
+    : drifted;
 
 export const fileWords = ({ files: [first, ...others] }: RuleRow): string => {
   if (first === undefined) return "";

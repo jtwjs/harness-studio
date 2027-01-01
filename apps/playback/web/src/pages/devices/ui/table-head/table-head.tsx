@@ -45,7 +45,7 @@ export const TableHead = ({
         <span className="sr-only">{plotName}</span>
       </div>
       {note !== undefined && (
-        <span className="truncate text-label text-ink-mute">{note}</span>
+        <span className="truncate pl-4 text-label text-ink-mute">{note}</span>
       )}
     </div>
     {columns.textColumn && (
