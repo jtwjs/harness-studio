@@ -642,6 +642,7 @@ export const createDayReader = (settings: Settings) => {
 
   return {
     findProjects,
+    readLastDays,
     readSessionProjects,
     readProjects: async (
       logs: Logs,

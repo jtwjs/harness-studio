@@ -25,6 +25,7 @@ import { type Logs, measuredOf, readLogs } from "./logs.ts";
 import { readRuleReasons } from "./reason-source.ts";
 import {
   createRuleReader,
+  type ListScope,
   type Period,
   rangeOfPeriod,
   type RuleScope,
@@ -226,6 +227,15 @@ const scopeOf = (query: URLSearchParams): RuleScope | null => {
   return period && { project, period };
 };
 
+/** 마지막 날이 없는 기간도 받는다. 쿼리의 꼴이 틀리면 `null`이다. */
+const listScopeOf = (query: URLSearchParams): ListScope | null => {
+  const days = PERIOD_DAYS.get(query.get("days") ?? "");
+
+  return days !== undefined && !query.has("lastDay")
+    ? { project: query.get("project"), period: { days, lastDay: null } }
+    : scopeOf(query);
+};
+
 const answerScoped = async (
   asked: Asked,
   read: (
@@ -240,8 +250,13 @@ const answerScoped = async (
     : answerMeasured(asked, (logs) => read(logs, scope));
 };
 
-const answerRules = (asked: Asked) =>
-  answerScoped(asked, asked.rules.readRules);
+const answerRules = async (asked: Asked) => {
+  const scope = listScopeOf(asked.query);
+
+  return scope === null
+    ? refuse("bad-request")
+    : answerMeasured(asked, (logs) => asked.rules.readRules(logs, scope));
+};
 
 const answerRule = (asked: Asked, id: string) =>
   answerScoped(asked, (logs, scope) => asked.rules.readRule(logs, scope, id));
