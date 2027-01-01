@@ -11,6 +11,7 @@ import {
   placeInstructionLinks,
   placeLinks,
 } from "./board-blocks";
+import { type BoardCheck, placeBoardChecks } from "./board-checks.ts";
 import { type BoardMade, placeMade } from "./board-made.ts";
 import {
   type BoardMark,
@@ -66,6 +67,7 @@ export type BoardScene = {
   links: BoardLink[];
   marks: BoardMark[];
   markLinks: BoardMarkLink[];
+  checks: BoardCheck[];
   made: BoardMade[];
   runningEnds: RunningEnd[];
   seams: BoardSeam[];
@@ -116,6 +118,11 @@ export const placeScene = ({
   );
   const blocks = placeBlocks(board.actions, day.works, window, choice);
   const made = placeMade(board, window, choice.selectedCall);
+  const checks = placeBoardChecks(day.checks, board, window, {
+    marks,
+    made,
+    selectedCall: choice.selectedCall,
+  });
   const flags = day.instructions
     .map(({ work, at }, index) => ({
       id: `${work} ${at} ${index}`,
@@ -178,7 +185,7 @@ export const placeScene = ({
       ...placeInstructionLinks(board.actions, day.instructions, window),
       ...placeLinks(board.actions, day.instructions, window),
     ],
-    marks: fitSideTexts(marks, { blocks, made }),
+    ...fitSideTexts({ marks, checks, blocks, made }),
     markLinks,
     made,
     runningEnds: runningEnds

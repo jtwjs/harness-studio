@@ -4,6 +4,7 @@ import { STAGE_LANES } from "../config/stage-lanes.ts";
 import { assignRows } from "../lib/lane-rows.ts";
 import { blockTopY, type LaneStack, stackLanes } from "../lib/lane-stack.ts";
 import { type ActionSpan, spanActions } from "./action-spans.ts";
+import { laneTextY } from "./lane-lines.ts";
 import type { OpenedView } from "./opened-view.ts";
 import { type LaneCounts, laneOf, type StageLane } from "./stage-lanes.ts";
 
@@ -33,6 +34,7 @@ const minRowsOf = (lane: StageLane, { stages }: LaneCounts) => {
 export const layDay = (
   { actions, hasStageRecord, measured }: DayResponse,
   counts: LaneCounts,
+  isWide: boolean,
 ): DayBoard => {
   const spans = spanActions(actions, Date.parse(measured.readAt));
   const placed = actions.flatMap((action, index) => {
@@ -53,9 +55,13 @@ export const layDay = (
     ),
   );
   const stack = stackLanes(
-    STAGE_LANES.map((lane, index) =>
-      Math.max(minRowsOf(lane, counts), laneRows[index]?.rowCount ?? 0),
-    ),
+    STAGE_LANES.map((lane, index) => ({
+      rowCount: Math.max(
+        minRowsOf(lane, counts),
+        laneRows[index]?.rowCount ?? 0,
+      ),
+      textY: laneTextY(counts.stages[lane], isWide),
+    })),
   );
 
   return {

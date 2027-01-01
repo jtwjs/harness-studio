@@ -12,6 +12,7 @@ import { headFacts, hasKnownStage, placeFacts } from "../../model/action-facts";
 import { detailTitle } from "../../model/action-title";
 import { laneOf } from "../../model/stage-lanes";
 import { useActionText } from "../../model/use-action-text";
+import { ActionChecks } from "../action-checks";
 import { ActionReason } from "../action-reason";
 import { ActionWork } from "../action-work";
 import { BlockChain } from "../block-chain";
@@ -92,6 +93,7 @@ export const ActionDetail = ({
       {action.blocks.length > 0 && (
         <BlockChain day={day} blockedAction={action} onSelect={onSelect} />
       )}
+      <ActionChecks day={day} action={action} />
       <div className="border-t border-line pt-2">
         <dl>
           {placeFacts(day, action).map(({ name, value, note }) => (

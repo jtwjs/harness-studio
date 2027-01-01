@@ -4,9 +4,17 @@ import { cn } from "@/shared/lib/cn";
 
 import { LEGEND_WORDS, type LegendKind } from "../../config/legend";
 import { STAGE_TONES } from "../../config/stage-tones";
+import { CheckSign } from "../check-sign";
 import { MadeSign } from "../made-sign";
 
 const { soft, run, edge } = STAGE_TONES.implement;
+
+/** 24px로 그린 표시가 줄을 높이지 않게 다른 표시와 같은 16px 칸에 둔다. */
+const signInLine = (sign: ReactNode) => (
+  <span className="flex size-4 shrink-0 items-center justify-center">
+    {sign}
+  </span>
+);
 
 const SIGNS: Record<LegendKind, ReactNode> = {
   length: (
@@ -33,6 +41,9 @@ const SIGNS: Record<LegendKind, ReactNode> = {
       ))}
     </svg>
   ),
+  "check-blocked": signInLine(<CheckSign shape="blocked" />),
+  "check-passed": signInLine(<CheckSign shape="passed" />),
+  "check-skipped": signInLine(<CheckSign shape="skipped" />),
   commit: <MadeSign isCommit />,
   merged: <MadeSign isCommit={false} />,
 };
