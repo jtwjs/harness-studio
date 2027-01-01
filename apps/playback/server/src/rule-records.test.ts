@@ -11,9 +11,12 @@ import { join } from "node:path";
 import {
   denyLine,
   hookLine,
+  judgeLine,
+  type JudgeLine,
   localSeconds,
   type RecordDirs,
   type Records,
+  ruleFile,
   sampleRecords,
   toolResult,
   toolUse,
@@ -88,9 +91,9 @@ describe("목록 경로", () => {
       "skipping-hook",
       "hook-outside",
       "hook-unknown",
+      "sample-mixed",
       "sample-kept",
       "sample-no-record",
-      "sample-mixed",
     ]);
     expect(
       rows.slice(0, 5).map(({ drifted, blocked }) => [drifted, blocked]),
@@ -214,7 +217,9 @@ describe("목록 경로", () => {
 
   context("세션이 임시 폴더에서 시작한 경우", () => {
     it("거절과 판정을 시험으로 세고 기본 수에 넣지 않는다", async () => {
-      const { rows, judgments } = await rules(handlerWith([dir]));
+      const { rows, judgments, noProjectViolations } = await rules(
+        handlerWith([dir]),
+      );
       const rowOf = (id: string) => rows.find((row) => row.id === id);
 
       expect(rowOf("detail-guard")).toMatchObject({
@@ -228,6 +233,7 @@ describe("목록 경로", () => {
         must: { none: "no-record" },
         recommended: { none: "no-record" },
       });
+      expect(noProjectViolations).toBe(0);
     });
   });
 });
@@ -553,6 +559,301 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
       expect(rowIn(list, "name-guard")).toMatchObject({
         blocked: { value: 4 },
         drifted: { none: "no-record" },
+      });
+    });
+  });
+
+  describe("글 규칙의 줄", () => {
+    const TREE = "sample-shop-tree";
+    const judge = (
+      session: string | undefined,
+      branch: string,
+      at: Date,
+      results: Record<string, JudgeLine["result"]>,
+    ) =>
+      Object.entries(results).map(([rule, result]) =>
+        judgeLine({
+          t: at.toISOString(),
+          repo: "somewhere",
+          session,
+          branch,
+          call: `agent-${at.getTime()}`,
+          rule,
+          result,
+        }),
+      );
+    const writeRuleRecords = () => {
+      rmSync(dirs.ruleLog, { recursive: true });
+      rmSync(dirs.hookLog, { recursive: true });
+      rmSync(dirs.sessions, { recursive: true });
+      const ranOnce = (
+        repo: string,
+        session: string,
+        branch: string,
+        day: number,
+      ) =>
+        sessionOf(repo, session, branch, [
+          { calls: [session], at: december(day, 0), ranHooks: ["quiet-hook"] },
+        ]);
+      const parts = [
+        ranOnce(SHOP, "shop-old", "feature/a", 5),
+        ranOnce(SHOP, "shop-a", "feature/a", 15),
+        ranOnce(SHOP, "shop-b", "feature/b", 16),
+        ranOnce(TREE, "shop-tree", "feature/tree", 16),
+        ranOnce(NOTES, "notes-a", "feature/a", 17),
+      ];
+      const inTwoPlaces = judge("shop-a", "feature/a", december(15, 20), {
+        "rule-both": "어김",
+      });
+      dirs = writeRecords(dir, {
+        ruleLog: [
+          ...judge("shop-old", "feature/a", december(5, 20), {
+            "rule-both": "지킴",
+          }),
+          ...inTwoPlaces,
+          ...inTwoPlaces,
+          ...judge("shop-b", "feature/b", december(16, 20), {
+            "rule-both": "지킴",
+            "rule-shop": "해당없음",
+          }),
+          ...judge("notes-a", "feature/a", december(17, 20), {
+            "rule-both": "어김",
+            "rule-notes": "지킴",
+          }),
+          ...judge(undefined, "feature/a", december(16, 30), {
+            "rule-both": "어김",
+          }),
+          ...judge("sess-gone", "feature/a", december(16, 40), {
+            "rule-both": "어김",
+            "rule-notes": "지킴",
+          }),
+        ],
+        hookLog: parts.flatMap(({ hookLog }) => hookLog),
+        sessions: parts.flatMap(({ sessions }) => sessions),
+        repos: [
+          {
+            repo: SHOP,
+            ruleFiles: [
+              {
+                name: "a.md",
+                text: ruleFile([
+                  { id: "rule-both", strength: "must" },
+                  { id: "rule-shop", strength: "recommended" },
+                ]),
+              },
+              {
+                name: "b.md",
+                text: ruleFile([{ id: "rule-quiet", strength: "must" }]),
+              },
+            ],
+          },
+          {
+            repo: TREE,
+            ruleFiles: [
+              {
+                name: "tree.md",
+                text: ruleFile([
+                  { id: "rule-both", strength: "must" },
+                  { id: "rule-tree", strength: "must" },
+                ]),
+              },
+            ],
+          },
+          {
+            repo: NOTES,
+            ruleFiles: [
+              {
+                name: "a.md",
+                text: ruleFile([
+                  { id: "rule-both", strength: "must" },
+                  { id: "rule-notes", strength: "must" },
+                ]),
+              },
+            ],
+          },
+        ],
+      });
+      writeFileSync(
+        join(dirs.repos, TREE, ".git"),
+        `gitdir: ${join(dirs.repos, SHOP, ".git", "worktrees", TREE)}\n`,
+      );
+    };
+    const rulesIn = ({ rows }: RulesResponse) =>
+      rows.filter(({ kind }) => kind === "rule");
+    const ruleIdsIn = (list: RulesResponse) =>
+      rulesIn(list).map(({ id }) => id);
+    const violationsIn = (list: RulesResponse) =>
+      rulesIn(list).reduce(
+        (sum, { judgments }) =>
+          sum + (judgments && "violated" in judgments ? judgments.violated : 0),
+        0,
+      );
+
+    beforeEach(writeRuleRecords);
+
+    context("모든 프로젝트의 7일을 고른 경우", () => {
+      it("위반이 있는 것, 지킴만 있는 것, 걸린 적 없는 것, 판정이 없는 것의 차례로 낸다", async () => {
+        const list = await listOf(LAST_WEEK);
+
+        expect(rulesIn(list).map(({ id, group }) => [id, group])).toEqual([
+          ["rule-both", "violated"],
+          ["rule-notes", "kept"],
+          ["rule-shop", "never-hit"],
+          ["rule-quiet", "not-judged"],
+        ]);
+      });
+
+      it("규칙의 칸을 기간 안의 판정으로 두 프로젝트의 것을 더해 채운다", async () => {
+        const list = await listOf(LAST_WEEK);
+
+        expect(rowIn(list, "rule-both")).toMatchObject({
+          judgments: { violated: 2, kept: 1, notApplicable: 0, unknown: 0 },
+          violationRate: { part: 2, whole: 3 },
+          drifted: { part: 2, whole: 3 },
+          violatedAt: [
+            december(15, 20).toISOString(),
+            december(17, 20).toISOString(),
+          ],
+          judgedAt: [
+            december(15, 20).toISOString(),
+            december(16, 20).toISOString(),
+            december(17, 20).toISOString(),
+          ],
+          judgedEver: { value: 4 },
+          files: ["a.md"],
+        });
+        expect(rowIn(list, "rule-quiet")).toMatchObject({
+          judgments: { none: "no-record" },
+          drifted: { part: 0, whole: 0 },
+          judgedEver: { value: 0 },
+          files: ["b.md"],
+        });
+      });
+
+      it("프로젝트를 모르는 위반은 줄에 넣지 않고 따로 센다", async () => {
+        const list = await listOf(LAST_WEEK);
+
+        expect(violationsIn(list)).toBe(2);
+        expect(list.noProjectViolations).toBe(2);
+      });
+
+      it("꼭 지킬 규칙과 권함의 합도 같은 범위로 센다", async () => {
+        expect((await listOf(LAST_WEEK)).judgments).toEqual({
+          must: { violated: 2, kept: 2, notApplicable: 0, unknown: 0 },
+          recommended: { violated: 0, kept: 0, notApplicable: 1, unknown: 0 },
+        });
+      });
+
+      it("판정 기록이 시작된 때를 내고 폴더의 경로는 내지 않는다", async () => {
+        const list = await listOf(LAST_WEEK);
+
+        expect(list.recordedFrom.violations).toBe(
+          december(5, 20).toISOString(),
+        );
+        expect(JSON.stringify(list)).not.toContain(dir);
+      });
+    });
+
+    context("프로젝트를 고른 경우", () => {
+      it("그 프로젝트의 규칙만 내고, 두 프로젝트의 위반을 더하면 모든 프로젝트의 것과 같다", async () => {
+        const shop = await listOf(`project=${SHOP}&${LAST_WEEK}`);
+        const notes = await listOf(`project=${NOTES}&${LAST_WEEK}`);
+
+        expect(ruleIdsIn(shop)).toEqual([
+          "rule-both",
+          "rule-shop",
+          "rule-quiet",
+        ]);
+        expect(ruleIdsIn(notes)).toEqual(["rule-both", "rule-notes"]);
+        expect(rowIn(shop, "rule-both")).toMatchObject({
+          judgments: { violated: 1, kept: 1 },
+          drifted: { part: 1, whole: 2 },
+          judgedEver: { value: 3 },
+        });
+        expect(violationsIn(shop) + violationsIn(notes)).toBe(
+          violationsIn(await listOf(LAST_WEEK)),
+        );
+      });
+
+      it("합과 기록의 시작도 그 프로젝트의 것이고, 프로젝트를 모르는 위반은 0이다", async () => {
+        const notes = await listOf(`project=${NOTES}&${LAST_WEEK}`);
+
+        expect(notes.judgments).toEqual({
+          must: { violated: 1, kept: 1, notApplicable: 0, unknown: 0 },
+          recommended: { none: "no-record" },
+        });
+        expect(notes.recordedFrom.violations).toBe(
+          december(17, 20).toISOString(),
+        );
+        expect(notes.noProjectViolations).toBe(0);
+      });
+    });
+
+    context("본 클론에 규칙 폴더가 없고 다른 작업 폴더에는 있는 경우", () => {
+      it("그 작업 폴더의 규칙을 낸다", async () => {
+        rmSync(join(dirs.repos, SHOP, ".claude"), { recursive: true });
+        const shop = await listOf(`project=${SHOP}&${LAST_WEEK}`);
+
+        expect(ruleIdsIn(shop)).toContain("rule-tree");
+        expect(rowIn(shop, "rule-both")?.files).toEqual(["tree.md"]);
+      });
+    });
+
+    context("작업 폴더에서만 일한 프로젝트인 경우", () => {
+      it("본 클론의 규칙 파일을 쓴다", async () => {
+        for (const session of ["shop-old", "shop-a", "shop-b"]) {
+          rmSync(join(dirs.sessions, SHOP, `${session}.jsonl`));
+        }
+        const list = await listOf(`project=${SHOP}&${LAST_WEEK}`);
+
+        expect(ruleIdsIn(list).toSorted()).toEqual([
+          "rule-both",
+          "rule-quiet",
+          "rule-shop",
+        ]);
+      });
+    });
+
+    context("기간이 판정의 기록보다 앞인 경우", () => {
+      it("0이 아니라 기록 없음이다", async () => {
+        const list = await listOf("days=7&lastDay=2026-11-30");
+
+        expect(rowIn(list, "rule-both")).toMatchObject({
+          group: "not-judged",
+          judgments: { none: "no-record" },
+          drifted: { none: "no-record" },
+          violatedAt: [],
+        });
+        expect(list.recordedFrom.violations).toBe(
+          december(5, 20).toISOString(),
+        );
+      });
+    });
+
+    context("판정 기록이 없는 경우", () => {
+      it("규칙의 줄은 내고 시작한 때는 비운다", async () => {
+        rmSync(dirs.ruleLog, { recursive: true });
+        const list = await listOf(LAST_WEEK);
+
+        expect(list.recordedFrom.violations).toBeNull();
+        expect(rowIn(list, "rule-both")).toMatchObject({
+          group: "not-judged",
+          judgedEver: { none: "no-record" },
+        });
+      });
+    });
+
+    context("세션 기록의 폴더를 읽지 못하는 경우", () => {
+      it("기간 안의 판정을 모두 세고 어긋난 작업은 기록 없음이다", async () => {
+        rmSync(dirs.sessions, { recursive: true });
+        const list = await listOf(LAST_WEEK);
+
+        expect(list.noProjectViolations).toBe(0);
+        expect(rowIn(list, "rule-both")).toMatchObject({
+          judgments: { violated: 4, kept: 1, notApplicable: 0, unknown: 0 },
+          drifted: { none: "no-record" },
+          judgedEver: { value: 6 },
+        });
       });
     });
   });

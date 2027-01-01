@@ -57,13 +57,18 @@ const buildRules = (input: Partial<Parameters<typeof buildRuleRows>[0]>) =>
     repoRules: [repoRules("sample-repo", { "sample-rule": "must" })],
     sessions: TWO_SESSIONS,
     repoOf: ({ repo }) => repo,
+    range: { fromMs: -Infinity, toMs: Infinity },
+    drifts: [],
+    firstJudgedMs: Date.parse(AT),
     ...input,
   });
 
 describe("글 규칙의 줄 만들기", () => {
   context("규칙 파일에는 있고 기록이 없는 규칙인 경우", () => {
     it("수를 0이 아니라 기록 없음으로 낸다", () => {
-      const { rows, totals, details } = buildRules({});
+      const { rows, totals, details } = buildRules({
+        firstJudgedMs: null,
+      });
 
       expect(rows).toEqual([
         {
@@ -82,16 +87,16 @@ describe("글 규칙의 줄 만들기", () => {
           judgments: NO_RECORD,
           violationRate: NO_RECORD,
           noSession: 0,
-          group: null,
-          drifted: null,
+          group: "not-judged",
+          drifted: NO_RECORD,
           blockedAt: [],
           guessed: 0,
           byProject: [],
           blockedEver: null,
           violatedAt: [],
           judgedAt: [],
-          judgedEver: null,
-          files: [],
+          judgedEver: NO_RECORD,
+          files: ["sample.md"],
           test: { blocked: 0, judged: 0 },
         },
       ]);
@@ -279,6 +284,136 @@ describe("글 규칙의 줄 만들기", () => {
         unknown: 0,
       });
       expect(undividedLines).toBe(1);
+    });
+  });
+
+  context("고른 기간의 앞과 뒤에도 판정이 있는 경우", () => {
+    const day = (date: number) => Date.UTC(2026, 11, date);
+    const judgedOn = (date: number, over: Partial<Judgment> = {}) =>
+      judgment({
+        t: new Date(day(date)).toISOString(),
+        atMs: day(date),
+        call: `agent-${date}`,
+        ...over,
+      });
+    const judgments = [
+      judgedOn(12),
+      judgedOn(11, { result: "지킴" }),
+      judgedOn(10),
+      judgedOn(9),
+      judgedOn(13),
+    ];
+    const range = { fromMs: day(10), toMs: day(13) };
+    const isoOf = (date: number) => new Date(day(date)).toISOString();
+
+    it("기간 안의 것만 세고 때를 이른 것부터 낸다", () => {
+      const { rows, totals } = buildRules({
+        judgments,
+        range,
+        firstJudgedMs: day(9),
+      });
+
+      expect(rows[0]).toMatchObject({
+        group: "violated",
+        judgments: { violated: 2, kept: 1, notApplicable: 0, unknown: 0 },
+        violationRate: { part: 2, whole: 3 },
+        violatedAt: [isoOf(10), isoOf(12)],
+        judgedAt: [isoOf(10), isoOf(11), isoOf(12)],
+      });
+      expect(totals.must).toEqual({
+        violated: 2,
+        kept: 1,
+        notApplicable: 0,
+        unknown: 0,
+      });
+    });
+
+    it("기간 밖까지 센 판정의 수를 따로 낸다", () => {
+      const { rows } = buildRules({
+        judgments,
+        range,
+        firstJudgedMs: day(9),
+      });
+
+      expect(rows[0]?.judgedEver).toEqual({ value: 5 });
+    });
+
+    it("기간이 기록의 시작보다 앞이면 0이 아니라 기록 없음이다", () => {
+      const { rows } = buildRules({
+        judgments,
+        range: { fromMs: day(1), toMs: day(9) },
+        firstJudgedMs: day(9),
+      });
+
+      expect(rows[0]).toMatchObject({
+        group: "not-judged",
+        judgments: NO_RECORD,
+        drifted: NO_RECORD,
+        violatedAt: [],
+        judgedAt: [],
+        judgedEver: { value: 5 },
+      });
+    });
+  });
+
+  context("프로젝트 둘에 그 규칙의 어긋난 작업이 있는 경우", () => {
+    it("작업의 열쇠가 같아도 프로젝트마다의 수를 더한다", () => {
+      const { rows } = buildRules({
+        judgments: [judgment()],
+        drifts: [
+          {
+            rule: "sample-rule",
+            drifted: new Set(["b:feature/a"]),
+            seen: new Set(["b:feature/a", "b:feature/b"]),
+          },
+          {
+            rule: "sample-rule",
+            drifted: new Set(["b:feature/a"]),
+            seen: new Set(["b:feature/a"]),
+          },
+          {
+            rule: "other-rule",
+            drifted: new Set(["b:feature/a"]),
+            seen: new Set(["b:feature/a"]),
+          },
+        ],
+      });
+
+      expect(rows[0]?.drifted).toEqual({ part: 2, whole: 3 });
+    });
+  });
+
+  context("작업을 가르지 못한 경우", () => {
+    it("판정은 세고 어긋난 작업은 기록 없음으로 낸다", () => {
+      const { rows } = buildRules({
+        judgments: [judgment()],
+        drifts: NO_RECORD,
+      });
+
+      expect(rows[0]).toMatchObject({
+        group: "violated",
+        judgments: { violated: 1 },
+        drifted: NO_RECORD,
+      });
+    });
+  });
+
+  context("레포 둘의 같은 이름인 파일과 다른 파일에 규칙이 있는 경우", () => {
+    it("파일의 이름을 겹치지 않게 낸다", () => {
+      const inFile = (repo: string, file: string) => {
+        const { rules, ...rest } = repoRules(repo, { "sample-rule": "must" });
+
+        return { ...rest, rules: rules.map((rule) => ({ ...rule, file })) };
+      };
+      const { rows } = buildRules({
+        repoRules: [
+          inFile("sample-repo", "b.md"),
+          inFile("other-repo", "b.md"),
+          inFile("third-repo", "a.md"),
+        ],
+      });
+
+      expect(rows[0]?.files.toSorted()).toEqual(["a.md", "b.md"]);
     });
   });
 
