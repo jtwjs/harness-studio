@@ -75,7 +75,9 @@ const callsIn = ({ events }: ReadFile) =>
   events.filter((event) => event.kind === "call");
 
 const lastMsOf = (events: SessionEvent[]) =>
-  events.reduce((latest, { atMs }) => Math.max(latest, atMs), -Infinity);
+  events
+    .filter(({ kind }) => kind !== "background-end")
+    .reduce((latest, { atMs }) => Math.max(latest, atMs), -Infinity);
 
 /** 겹친 줄을 고를 차례다. 본 에이전트의 파일이 먼저고, 그다음은 더 늦게까지 이어진 파일이다. */
 const orderFiles = (files: AgentFile[]): ReadFile[] =>
