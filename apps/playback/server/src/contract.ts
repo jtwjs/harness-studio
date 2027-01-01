@@ -132,7 +132,6 @@ export type Scene = {
   /** `next`가 `blocked-again`일 때만 값이 있다. */
   nextPattern: string | null;
   after: AfterKey;
-  test: boolean;
 };
 export type RepoCounts = {
   repo: string;

@@ -325,7 +325,6 @@ export const buildScenes = ({
         nth: nths.get(block) ?? null,
         ...(found ? nextOf(block, found, blocksOfCall) : only("no-record")),
         after: "unknown",
-        test: false,
       };
     });
 };

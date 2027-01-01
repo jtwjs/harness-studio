@@ -134,7 +134,6 @@ const scene = z.object({
   next,
   nextPattern: z.string().nullable(),
   after: z.enum(["fixed", "detour", "still-blocked", "unknown"]),
-  test: z.boolean(),
 });
 
 const piece = z.object({
