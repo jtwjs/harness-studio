@@ -249,33 +249,41 @@ describe("타임라인 바닥의 핀치", () => {
     });
   });
 
-  context("다른 날로 이어지고 지금 도는 작업의 끝을 벌리는 중인 경우", () => {
-    it("이어진 날의 글과 「도는 중」도 제 폭이다", async () => {
-      const running = {
-        ...sampleDay,
-        works: sampleDay.works.map((work) => ({
-          ...work,
-          running: work.key === "work-cart",
-        })),
-      };
-      server.use(
-        dayHandlers.day("sample-shop", LAST_DAY, running),
-        dayHandlers.workStages("sample-shop", "work-cart", sampleStages),
-      );
-      await openAt(
-        `${SHOP}?work=work-cart&${centeredAt("cart-08")}&span=${String(5 * MINUTE_MS)}`,
-      );
-      const floor = await findFloor();
-      await within(floor).findByText("에 이어짐");
-      stopClock();
-      pinchSlowly(floor, DOUBLE);
+  context(
+    "PR을 만들고 다른 날로 이어진, 지금 도는 작업의 끝을 벌리는 중인 경우",
+    () => {
+      it("PR의 표시와 이어진 날의 글, 「도는 중」도 제 폭이다", async () => {
+        const running = {
+          ...sampleDay,
+          works: sampleDay.works.map((work) => ({
+            ...work,
+            running: work.key === "work-cart",
+          })),
+          actions: sampleDay.actions.map((action) =>
+            action.call === "cart-07"
+              ? { ...action, made: ["pr" as const] }
+              : action,
+          ),
+        };
+        server.use(
+          dayHandlers.day("sample-shop", LAST_DAY, running),
+          dayHandlers.workStages("sample-shop", "work-cart", sampleStages),
+        );
+        await openAt(
+          `${SHOP}?work=work-cart&${centeredAt("cart-08")}&span=${String(5 * MINUTE_MS)}`,
+        );
+        const floor = await findFloor();
+        await within(floor).findByText("에 이어짐");
+        stopClock();
+        pinchSlowly(floor, DOUBLE);
 
-      expect(readShapes(floor).map(({ name }) => name)).toEqual(
-        expect.arrayContaining(["도는 중", "에 이어짐"]),
-      );
-      expect(stretchedNames(floor)).toEqual([]);
-    });
-  });
+        expect(readShapes(floor).map(({ name }) => name)).toEqual(
+          expect.arrayContaining(["도는 중", "에 이어짐", "PR 만듦"]),
+        );
+        expect(stretchedNames(floor)).toEqual([]);
+      });
+    },
+  );
 
   context("가장 좁게 보고 있는 경우", () => {
     it("더 벌려도 브라우저는 확대하지 않는다", async () => {
