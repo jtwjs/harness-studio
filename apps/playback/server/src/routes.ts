@@ -283,7 +283,7 @@ const answerRules = (asked: Asked) =>
   answerScoped(asked, asked.rules.readRules);
 
 const answerRule = (asked: Asked, id: string) =>
-  answerScoped(asked, (logs) => asked.rules.readRule(logs, id));
+  answerScoped(asked, (logs, scope) => asked.rules.readRule(logs, scope, id));
 
 const answerHook = (asked: Asked, name: string) =>
   answerScoped(asked, (logs, scope) => asked.rules.readHook(logs, scope, name));

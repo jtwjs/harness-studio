@@ -44,13 +44,30 @@ const invocationOf = (judgment: Judgment): Verdict["invocation"] => {
   return call === null ? judgment : JSON.stringify([call, session, nth]);
 };
 
-/** 한 번 부른 판정에서 규칙마다 한 줄이다. 어김이 있으면 어김인 줄이다. */
+/** 한 번 부른 판정에서 규칙마다 한 묶음이다. */
+const groupByVerdict = (judgments: Judgment[]): Judgment[][] =>
+  [...Map.groupBy(judgments, invocationOf).values()].flatMap((lines) => [
+    ...Map.groupBy(lines, ({ rule }) => rule).values(),
+  ]);
+
+/** 어김이 있으면 어김인 줄이다. */
+const representativeOf = (same: Judgment[]) => same.find(isViolated) ?? same[0];
+
+/** 한 번 부른 판정에서 규칙마다 한 줄이다. */
 export const onePerVerdict = (judgments: Judgment[]): Judgment[] =>
-  [...Map.groupBy(judgments, invocationOf).values()].flatMap((lines) =>
-    [...Map.groupBy(lines, ({ rule }) => rule).values()].flatMap(
-      (same) => same.find(isViolated) ?? same[0] ?? [],
-    ),
-  );
+  groupByVerdict(judgments).flatMap((same) => representativeOf(same) ?? []);
+
+/** `judgment`는 `onePerVerdict`가 고르는 줄이고, `places`는 어긴 자리 모두를 기록의 차례로 한 번씩 낸 것이다. */
+export const findPlacedVerdicts = (
+  judgments: Judgment[],
+): { judgment: Judgment; places: string[] }[] =>
+  groupByVerdict(judgments).flatMap((same) => {
+    const judgment = representativeOf(same);
+    if (judgment === undefined) return [];
+    const places = same.filter(isViolated).flatMap(({ where }) => where || []);
+
+    return [{ judgment, places: [...new Set(places)] }];
+  });
 
 const verdictsOf = (judgments: Judgment[], repoOf: RepoOf): Verdict[] =>
   onePerVerdict(judgments).map((line) => ({
@@ -72,10 +89,12 @@ const timesOf = (verdicts: Verdict[]) =>
     .sort((a, b) => a - b)
     .map((ms) => new Date(ms).toISOString());
 
-const countJudgments = (verdicts: Verdict[]): Judgments => {
+export const countJudgments = (
+  verdicts: Pick<Judgment, "result">[],
+): Judgments => {
   if (verdicts.length === 0) return NO_RECORD;
 
-  const count = (result: Verdict["result"]) =>
+  const count = (result: Judgment["result"]) =>
     verdicts.filter((verdict) => verdict.result === result).length;
 
   return {
