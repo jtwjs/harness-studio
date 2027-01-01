@@ -16,7 +16,8 @@
       "name": "cover-on-narrow",
       "status": "pending",
       "tdd": true,
-      "summary": "테스트 328d47f"
+      "summary": "테스트 5259547 (앞의 것 328d47f)",
+      "error_message": "실제 화면: m을 누르고 있으면 자판의 되풀이로 메뉴가 여닫기를 되풀이했다"
     },
     {
       "step": 3,
