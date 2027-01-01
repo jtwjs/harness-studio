@@ -24,10 +24,10 @@ import {
   dayRangeOf,
   gatherCalls,
   periodRangeOf,
-  type Range,
   type RangeRecords,
   readLinkedRange,
 } from "./model/range-records.ts";
+import type { Range } from "./model/range.ts";
 import { buildWorkStages } from "./model/work-stages.ts";
 import {
   findOwnAndParentBranches,
@@ -80,7 +80,14 @@ export type PlacedRanges = {
   /** 고르지 않은 프로젝트의 세션도 안다. 모르는 세션이면 `null`이다. */
   projectOf: (session: string | null) => string | null;
   /** 고른 프로젝트마다 하나이고 프로젝트 이름의 차례다. */
-  ranges: { project: string; read: ReturnType<typeof readLinkedRange> }[];
+  ranges: {
+    project: string;
+    /** 본 클론의 경로다. 답에 싣지 않는다. */
+    clone: string;
+    /** 이 프로젝트의 판정이고 범위 밖의 것도 든다. */
+    judgments: Judgment[];
+    read: ReturnType<typeof readLinkedRange>;
+  }[];
 };
 
 type SessionProjects = {
@@ -672,6 +679,8 @@ export const createDayReader = (settings: Settings) => {
 
           return {
             project: project.row.key,
+            clone: project.clone,
+            judgments: records.judgments,
             read: readLinkedRange({ ...records, range, blockersOf }),
           };
         }),

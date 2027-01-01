@@ -10,6 +10,7 @@ import {
   hookKeyOf,
 } from "./blocks.ts";
 import { findViolations, placeJudgments } from "./day-violations.ts";
+import { isIn, type Range } from "./range.ts";
 import { onePerVerdict } from "./rule-rows.ts";
 import {
   type CallRecord,
@@ -44,7 +45,6 @@ type OwnedCall = Pick<AgentFile, "session" | "agent" | "delegated"> &
   };
 /** `key`가 같으면 같은 훅이 막은 것이다. */
 type Blocker = { hook: string; key: string };
-export type Range = { fromMs: number; toMs: number };
 
 const ASKING_TOOL = "AskUserQuestion";
 
@@ -62,9 +62,6 @@ export const periodRangeOf = (lastDay: string, days: number): Range => {
 };
 
 export const dayRangeOf = (day: string): Range => periodRangeOf(day, 1);
-
-export const isIn = ({ fromMs, toMs }: Range, { atMs }: { atMs: number }) =>
-  atMs >= fromMs && atMs < toMs;
 
 const firstBy = <Item>(items: Item[], keyOf: (item: Item) => string) =>
   new Map(
@@ -430,7 +427,6 @@ const findDrifted = (
   ]);
 
 export type RangeRecords = {
-  /** 끝은 들지 않는다. */
   range: Range;
   files: AgentFile[];
   denies: Deny[];

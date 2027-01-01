@@ -15,7 +15,7 @@ import {
   isFromPlugin,
 } from "./blocks.ts";
 import { type HookDrift, hookGroupOf } from "./hook-drift.ts";
-import { isIn, type Range } from "./range-records.ts";
+import { isIn, type Range } from "./range.ts";
 import {
   blockKeyOf,
   countUndivided,
@@ -26,6 +26,7 @@ import {
   type SessionFacts,
   splitTests,
   statusOf,
+  sumDrifts,
   watching,
 } from "./rows.ts";
 import { DAILY_DAYS, MIN_SESSIONS } from "./status-words.ts";
@@ -251,16 +252,6 @@ const runCells = (
       runs.ran > 0 ? { part: runs.blocked, whole: runs.ran } : NO_RECORD,
   };
 };
-
-/** 프로젝트마다의 수를 더한다. 작업의 열쇠는 다른 프로젝트의 것과 같을 수 있다. */
-const sumDrifts = (drifts: HookDrift[]) =>
-  drifts.reduce(
-    (sum, { drifted, seen }) => ({
-      part: sum.part + drifted.size,
-      whole: sum.whole + seen.size,
-    }),
-    { part: 0, whole: 0 },
-  );
 
 type RowBlocks = Pick<
   ReturnType<typeof countInScope>,

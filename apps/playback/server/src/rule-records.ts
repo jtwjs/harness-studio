@@ -20,19 +20,19 @@ import {
   type ProjectOf,
   type ReadResults,
 } from "./model/hook-rows.ts";
-import {
-  createCallReader,
-  isIn,
-  periodRangeOf,
-  type Range,
-} from "./model/range-records.ts";
+import { createCallReader, periodRangeOf } from "./model/range-records.ts";
+import { isIn, type Range } from "./model/range.ts";
 import {
   firstBlockMsOf,
+  firstMsOf,
+  NO_RECORD,
   orderRows,
   type RepoOf,
   type SessionFacts,
+  splitTests,
 } from "./model/rows.ts";
-import { buildRuleRows } from "./model/rule-rows.ts";
+import { gatherRuleDrift } from "./model/rule-drift.ts";
+import { buildRuleRows, countViolations } from "./model/rule-rows.ts";
 import { buildScenes, countNexts, patternCounts } from "./model/scenes.ts";
 import { trackOf } from "./model/works.ts";
 import { mapInBatches } from "./sources/file-memory.ts";
@@ -76,6 +76,11 @@ type Placed = {
   /** 고른 프로젝트마다 하나다. */
   drifts: { project: string; drifts: HookDrift[] }[];
 };
+
+type RuleSources = Omit<
+  Parameters<typeof buildRuleRows>[0],
+  "loads" | "sessions"
+>;
 
 const UNPLACED: Placed = { projectOf: null, drifts: [] };
 
@@ -269,16 +274,75 @@ const buildHooks = (
     drifts: drifts.flatMap(({ drifts: own }) => own),
   });
 
-const buildRules = (records: Records) => {
-  const { ruleLog, facts, repos } = records;
+const buildRules = ({ ruleLog, facts }: Records, sources: RuleSources) =>
+  buildRuleRows({ ...sources, loads: ruleLog.loads, sessions: facts });
 
-  return buildRuleRows({
-    judgments: ruleLog.judgments,
-    loads: ruleLog.loads,
-    repoRules: repos.rules,
-    sessions: facts,
+/** 프로젝트를 가르지 않는다. */
+const unplacedRules = (records: Records, range: Range): RuleSources => {
+  const { judgments } = records.ruleLog;
+
+  return {
+    judgments,
+    repoRules: records.repos.rules,
     repoOf: createRepoOf(records),
-  });
+    range,
+    drifts: NO_RECORD,
+    firstJudgedMs: firstMsOf(judgments),
+  };
+};
+
+/** 본 클론에 규칙 폴더가 없으면 그 프로젝트의 작업 폴더 가운데 경로의 차례로 첫째 것을 쓴다. */
+const readProjectRules = async (
+  { project, clone }: PlacedRanges["ranges"][number],
+  projectOf: ProjectOf,
+  { sessions, repos }: Records,
+): Promise<RepoRules[]> => {
+  const inClone = await readRuleFiles(clone);
+  if (inClone !== null) return [{ ...inClone, repo: project }];
+
+  const ownRoots = new Set(
+    sessions
+      .filter(({ id }) => projectOf(id) === project)
+      .map(({ startFolder }) => repos.rootOf.get(startFolder ?? "")),
+  );
+
+  return repos.rules
+    .filter(({ root }) => ownRoots.has(root))
+    .sort((a, b) => (a.root < b.root ? -1 : 1))
+    .slice(0, 1)
+    .map((rules) => ({ ...rules, repo: project }));
+};
+
+const placeRules = async (
+  { projectOf, ranges }: PlacedRanges,
+  records: Records,
+  { project, range }: { project: string | null; range: Range },
+): Promise<{ sources: RuleSources; noProjectViolations: number }> => {
+  const all = records.ruleLog.judgments;
+  const { real, test } = splitTests(all, records.facts);
+  const placed = ranges.flatMap(({ judgments }) => judgments);
+  const isPlaced = new Set(placed);
+  const repoRules = await mapInBatches(ranges, (own) =>
+    readProjectRules(own, projectOf, records),
+  );
+
+  return {
+    sources: {
+      judgments: project === null ? [...placed, ...test] : placed,
+      repoRules: repoRules.flat(),
+      repoOf: ({ session, repo }) => projectOf(session) ?? repo,
+      range,
+      drifts: ranges.flatMap(({ read }) => gatherRuleDrift(read)),
+      firstJudgedMs: firstMsOf(project === null ? all : placed),
+    },
+    noProjectViolations:
+      project === null
+        ? countViolations(
+            real.filter((line) => !isPlaced.has(line)),
+            range,
+          )
+        : 0,
+  };
 };
 
 const placedOf = ({ projectOf, ranges }: PlacedRanges): Placed => ({
@@ -338,6 +402,7 @@ export const createRuleReader = (settings: Settings) => {
     return {
       records,
       placed,
+      ranges: isPlaced ? read : null,
       range,
       callOf: createCallReader(isPlaced ? callsOf(read) : [], now()),
       hooks: buildHooks(records, placed, { project, range }),
@@ -410,7 +475,9 @@ export const createRuleReader = (settings: Settings) => {
 
       return {
         undividedLines:
-          hooks.undividedLines + buildRules(records).undividedLines,
+          hooks.undividedLines +
+          buildRules(records, unplacedRules(records, EVERY_TIME))
+            .undividedLines,
         unreadableRepos: records.repos.unreadable,
         offListHooks: hooks.offListHooks,
       };
@@ -421,9 +488,16 @@ export const createRuleReader = (settings: Settings) => {
     ): Promise<Omit<RulesResponse, "measured"> | ScopeError> => {
       const found = await readHooks(logs, scope);
       if (typeof found === "string") return found;
-      const { records, hooks } = found;
+      const { records, hooks, ranges, range } = found;
       const { ruleLog, hookLog } = records;
-      const rules = buildRules(records);
+      const { sources, noProjectViolations } =
+        ranges === null
+          ? { sources: unplacedRules(records, range), noProjectViolations: 0 }
+          : await placeRules(ranges, records, {
+              project: scope.project,
+              range,
+            });
+      const rules = buildRules(records, sources);
 
       return {
         project: scope.project,
@@ -431,17 +505,18 @@ export const createRuleReader = (settings: Settings) => {
         lastDay: scope.period?.lastDay ?? null,
         recordedFrom: {
           blocks: isoOf(firstBlockMsOf(ruleLog.denies, hookLog.lines)),
-          violations: null,
+          violations: isoOf(sources.firstJudgedMs),
         },
         nextCounts: countNextsOf(found, hooks.counted),
         noProjectBlocks: hooks.noProjectBlocks,
-        noProjectViolations: 0,
+        noProjectViolations,
         rows: orderRows([...hooks.rows, ...rules.rows]),
         judgments: rules.totals,
       };
     },
     readRule: async (logs: Logs, id: string): Promise<FoundDetail> => {
-      const rules = buildRules(await readAll(logs));
+      const records = await readAll(logs);
+      const rules = buildRules(records, unplacedRules(records, EVERY_TIME));
       const row = rules.rows.find((rule) => rule.id === id);
       const counts = rules.details.get(id);
       if (row === undefined || counts === undefined) return "not-found";
