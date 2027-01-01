@@ -7,21 +7,25 @@
     {
       "step": 1,
       "name": "system-docs",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "장치 문서 · 용어집 · 브리프를 규칙까지 맞췄다. 문장을 코드와 견줬다"
     },
     {
       "step": 2,
       "name": "trim-comments",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "기준 d6583ae. 코드를 되풀이하는 주석 아홉을 지우고 이름 하나를 고쳤다"
     },
     {
       "step": 3,
       "name": "real-records",
-      "status": "pending",
+      "status": "blocked",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "위반의 합은 하루 10 · 7일 94 · 30일 94로 다섯 자리가 같다. 까닭은 26/26 · 214/214 · 214/214. 네 폭에서 넘침 0",
+      "blocked_reason": "하네스 30일의 표가 뜰 때까지가 가운데 4.6초로 목표 2초를 넘는다. 이 PR 앞의 코드도 3.9초쯤이다. 지휘의 답을 기다린다"
     }
   ]
 }
