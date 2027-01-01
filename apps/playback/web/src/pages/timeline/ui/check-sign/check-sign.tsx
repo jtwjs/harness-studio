@@ -11,7 +11,7 @@ export const CheckSign = ({ shape }: CheckSignProps) => (
     width={24}
     height={24}
     shapeRendering="crispEdges"
-    className="block"
+    className="block shrink-0"
   >
     {shape === "blocked" ? (
       <>
