@@ -12,6 +12,7 @@ import { Tooltip } from "@/shared/ui/tooltip";
 
 import { NO_COUNT_WORDS } from "../../config/day-words.ts";
 import type { PeriodSlot } from "../../model/period.ts";
+import { recordSpans } from "../../model/record-spans.ts";
 import {
   comeSlots,
   type SlotAxis,
@@ -208,8 +209,10 @@ const Bars = ({
   axis,
   comeCount,
 }: BarsProps) => {
-  const unrecorded = counts.filter((count) => count === null).length;
-  const isAllUnrecorded = unrecorded === counts.length;
+  const isAllUnrecorded = counts.every((count) => count === null);
+  const unrecorded = recordSpans(counts, { axis, comeCount }).filter(
+    ({ isRecorded }) => !isRecorded,
+  );
 
   return (
     <svg
@@ -237,19 +240,17 @@ const Bars = ({
         comeCount={comeCount}
         floor="ink"
       />
-      {unrecorded > 0 && (
+      {unrecorded.map(({ left, right }) => (
         <rect
+          key={left}
+          x={left}
           y={floorY - NO_RECORD_Y}
-          width={
-            isAllUnrecorded
-              ? axis.width
-              : Math.max(axis.leftOf(unrecorded) - 2, 0)
-          }
+          width={right - left}
           height={NO_RECORD_Y}
           rx={2}
           className="fill-base-none"
         />
-      )}
+      ))}
       {isAllUnrecorded && (
         <text
           y={floorY - NO_RECORD_WORD_GAP_Y}

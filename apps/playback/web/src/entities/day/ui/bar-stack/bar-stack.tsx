@@ -1,6 +1,7 @@
 import { cva } from "class-variance-authority";
 import { Fragment } from "react";
 
+import { recordSpans } from "../../model/record-spans.ts";
 import type { SlotAxis } from "../../model/slot-axis.ts";
 import {
   type BarCounts,
@@ -33,7 +34,7 @@ interface BarStackProps {
   floor: "ink" | "row";
 }
 
-/** `svg` 안에 둔다. 바닥선은 기록이 있는 칸부터이고, 아직 오지 않은 칸은 점선이다. */
+/** `svg` 안에 둔다. 바닥선은 기록이 있는 칸의 밑에만 있고, 아직 오지 않은 칸은 점선이다. */
 export const BarStack = ({
   bars,
   axis,
@@ -43,11 +44,11 @@ export const BarStack = ({
   comeCount,
   floor,
 }: BarStackProps) => {
-  const unrecorded = bars.filter((counts) => counts === null).length;
-  const xOf = (count: number) =>
-    count === bars.length ? axis.width : axis.leftOf(count);
-  const recordedX = xOf(unrecorded);
-  const comeX = Math.max(xOf(comeCount), recordedX);
+  const recorded = recordSpans(bars, { axis, comeCount }).filter(
+    ({ isRecorded }) => isRecorded,
+  );
+  const hasFuture =
+    comeCount < bars.length && bars.some((counts) => counts !== null);
 
   return (
     <>
@@ -76,15 +77,16 @@ export const BarStack = ({
           )}
         </Fragment>
       ))}
-      {recordedX < comeX && (
+      {recorded.map(({ left, right }) => (
         <path
-          d={`M${recordedX} ${floorY + 0.5}H${comeX}`}
+          key={left}
+          d={`M${left} ${floorY + 0.5}H${right}`}
           className={floorStyle({ floor, time: "come" })}
         />
-      )}
-      {comeX < axis.width && (
+      ))}
+      {hasFuture && (
         <path
-          d={`M${comeX} ${floorY + 0.5}H${axis.width}`}
+          d={`M${axis.leftOf(comeCount)} ${floorY + 0.5}H${axis.width}`}
           strokeDasharray="2 3"
           className={floorStyle({ floor, time: "future" })}
         />

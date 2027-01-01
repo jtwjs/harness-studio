@@ -3,7 +3,8 @@ import { shortDay } from "./calendar-day.ts";
 import { dayAt, formatClock } from "./format-time.ts";
 import type { PeriodSlot } from "./period.ts";
 
-const GAP_X = 2;
+/** 막대와 이웃한 것 사이의 틈(px)이다. */
+export const GAP_X = 2;
 const LEAST_BAR_X = 2;
 const LEAST_COLUMN_X = 8;
 const TICKS: Record<PeriodDays, number> = { 1: 8, 7: 7, 30: 6 };
