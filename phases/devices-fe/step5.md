@@ -4,7 +4,7 @@
 
 - CLAUDE.md
 - 아래 설계문서는 적힌 칸만 읽는다. 제목을 grep으로 찾아 그 칸의 줄만 열고, 파일을 통째로 열지 않는다. 표의 줄은 `sed 's/  */ /g'`로 줄여 읽는다
-- docs/plans/playback-first-2026-12-29/PRD.md: 「무엇을」 · 「수용 조건」의 AC-1 · AC-52 · AC-109 · AC-141 · AC-142 · AC-144 · AC-148 · AC-149 · AC-156 · AC-158 · AC-159 · AC-200 · AC-216
+- docs/plans/playback-first-2026-12-29/PRD.md: 「무엇을」 · 「수용 조건」의 AC-1 · AC-109 · AC-141 · AC-142 · AC-144 · AC-148 · AC-149 · AC-156 · AC-158 · AC-159 · AC-200 · AC-216
 - .claude/rules/fsd.md: dep-down-only, dep-no-sibling-slice, dep-public-api, dep-alias-outside, dep-named-exports, dep-model-not-ui, fsd-shared-no-domain, fsd-page-assembles, fsd-thin-route, fsd-generated-routes, fsd-widget-no-router, fsd-kebab-case, fsd-one-component, fsd-helper-same-file · .claude/rules/react-components.md: calc-render-pure, calc-no-derived-effect, calc-rules-in-model, react-one-folder, react-folder-index, react-display-props-only, react-actions-outside, react-named-handler, react-arrow, react-callbacks-last, react-a11y, react-no-raw-html, react-no-habit-memo, react-300-lines, fail-boundary, style-tokens, style-cn, style-no-outer-margin · .claude/rules/hooks.md: state-place-ladder, state-server-in-query, state-query-key-factory, state-url-history, state-server-decides, state-parallel-requests, hook-in-model, hook-effect-event, hook-no-lifecycle. 첫 파일을 쓰기 전에 읽는다
 - .claude/rules/every-change.md: comment-hidden-only, scope-as-told · .claude/rules/typescript.md: contract-no-explicit-any, contract-any-reason, contract-validate-at-edge, contract-type-or-interface, contract-null-in-type · .claude/rules/secrets.md: secret-no-log. 첫 파일을 쓰기 전에 읽는다
 - .claude/rules/code-smells.md. 첫 파일을 쓰기 전에 읽는다
@@ -17,13 +17,21 @@
 
 ## 의도
 
-- 채우는 수용 조건: AC-1 · AC-52 · AC-109 · AC-141 · AC-142 · AC-144 · AC-148 · AC-149 · AC-156 · AC-158 · AC-159 · AC-200 · AC-216 — 막힌 장면을 접힌 세 줄로 보이고, 펼친 때만 원문을 읽는다
+- 채우는 수용 조건: AC-1 · AC-109 · AC-141 · AC-142 · AC-144 · AC-148 · AC-149 · AC-156 · AC-158 · AC-159 · AC-200 · AC-216 — 막힌 장면을 접힌 세 줄로 보이고, 펼친 때만 원문을 읽는다
 
 ## 작업
 
 - 「막힌 장면」의 고르기는 「또 막힘 N」과 「모두 N」이다. 또 막힘이 0이면 「모두」로 연다. 작업마다 마지막 막힘 하나를 보이고 나머지는 「N번 더 보기」로 편다. 작업을 모르는 장면은 저마다 보인다. 작업 묶음 스물을 넘으면 스물씩 더 보인다
 - 접힌 장면은 세 줄이다: ① 때 · 작업 이름(타임라인의 그 행동으로 가는 링크) · 트랙 ② 도구의 낱말과 `targetName`, 막은 패턴 ③ 다음 차례의 결과. 「또 막힘」이면 다음 행동을 막은 패턴도 쓴다. `after`가 `still-blocked`면 「끝내 막힘」을 쓴다
   - 접힌 장면에 명령의 원문 · 앞 경로 · 보인 글을 두지 않고, 원문을 부르지 않는다. 펼칠 수 있다는 표시(꺾쇠)와 `aria-expanded`를 둔다. 링크와 펼치는 단추는 서로 안에 두지 않는다
+- 장면 하나는 `article`이고 이름은 때와 작업 이름이다. 펼치는 단추의 이름에는 ②와 ③의 글이 들어간다. 장면은 한 번에 하나만 펼친다. 펼친 장면은 주소의 `scene`에 두고(값은 `sceneKey`) 지금 주소를 간다
+- 접힌 줄의 글: ② 「명령 <패턴>」 · 「고치기 <끝 이름> <패턴>」, 도구를 모르면 「도구 모름」, 패턴이 비면 「상세 없음」 ③ 「다음 차례 또 막힘 <다음 패턴> · 끝내 막힘」
+- 작업 이름의 링크는 `day`(그 장면의 날) · `work` · `action`(`call`)을 담는다. 작업을 모르면 글은 「작업 모름」이고 `work=all`이다. `call`이나 `project`가 없으면 링크가 아니라 글이다
+- 고르기는 단추 둘이고 `aria-pressed`를 둔다. 작업 묶음을 더 보이는 단추는 「작업 N개 더 보기」이고 N은 남은 묶음 모두다. 장면이 없으면 「막힌 장면」 칸을 두지 않는다
+- 주소의 `scene`이 고르기나 접힌 묶음에 가려져 있으면 그 장면이 보이게 연다
+- 펼친 자리의 이름은 「막힌 행동」 · 「보인 글」 · 「다음 행동」이다. 보인 글이 없으면 「보인 글의 기록 없음」이다. 다음 행동이 없으면 `none`은 「막힌 뒤에 한 행동이 기록에 없다」, `running`은 「막힌 뒤에 한 행동이 아직 없다」, `user-interrupted`는 「막힌 뒤에 사용자가 먼저 말했다」다
+- 까닭의 글: `call`이 없으면 「부른 번호가 없어 원문을 찾지 못했다」, 서버가 `not-found`면 「세션 기록에서 원문을 찾지 못했다」, 나머지 실패는 「원문을 받지 못했다」와 까닭이다
+- 타임라인의 막힘은 지금 모습(세 줄에서 접음)을 그대로 둔다. 장면만 여덟 줄이다
 - 펼치면 막힌 행동 · 보인 글 · 다음 행동을 `/api/scenes/:call/source`에서 읽는다. 여덟 줄까지 보이고 「나머지 N줄 보기」를 둔다. 파일 쓰기와 고치기는 도구와 경로만 먼저 보이고 내용은 단추로 편다. 8,000자에서 잘렸으면 끝에 전체 글자 수를 쓴다
 - `call`이 없는 장면과 세션 기록에서 찾지 못한 장면은 까닭을 저마다 쓴다. 실패는 그 장면 안에서만 보이고 다시 시도할 수 있다. 다른 창에서 돌아와도 원문은 다시 부르지 않는다
 - 펼친 답의 결과가 장면의 「진행 중」과 다르면 상세를 한 번만 다시 부르고, 그 장면에는 펼친 답의 결과를 보인다

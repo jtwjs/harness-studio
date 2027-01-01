@@ -21,6 +21,11 @@ export const ruleHandlers = {
   /** 한 번만 실패한다. */
   failedSource: (call: string) =>
     http.get(`/api/scenes/${call}/source`, unreadable, { once: true }),
+  /** 세션 기록에서 그 호출을 찾지 못했다. */
+  missingSource: (call: string) =>
+    http.get(`/api/scenes/${call}/source`, () =>
+      HttpResponse.json({ error: "not-found" }, { status: 404 }),
+    ),
   /** 한 번만 닿지 못한다. */
   unreachableSource: (call: string) =>
     http.get(`/api/scenes/${call}/source`, () => HttpResponse.error(), {
