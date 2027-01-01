@@ -9,14 +9,14 @@ const isHeard = (event: KeyboardEvent) =>
 
 /** 열쇠는 자판의 자리(`code`)다. 한글 자판에서는 글자(`key`)가 달라진다. */
 export const useLetterKeys = (
-  actions: Record<string, (() => void) | undefined>,
+  actions: Record<string, ((event: KeyboardEvent) => void) | undefined>,
 ) => {
   const handleKeyDown = useEffectEvent((event: KeyboardEvent) => {
     const act = actions[event.code];
     if (!act || !isHeard(event)) return;
 
     event.preventDefault();
-    act();
+    act(event);
   });
 
   useEffect(() => {

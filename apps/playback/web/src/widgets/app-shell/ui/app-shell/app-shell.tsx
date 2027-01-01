@@ -85,7 +85,11 @@ export const AppShell = ({
   const currentName = projects?.find(({ key }) => key === currentProject)?.name;
   const projectTitle = projects ? (currentName ?? title) : null;
 
-  useLetterKeys({ KeyM: isCovered ? undefined : menu.press });
+  const pressMenuByKey = ({ repeat }: KeyboardEvent) => {
+    if (!repeat) menu.press();
+  };
+
+  useLetterKeys({ KeyM: isCovered ? undefined : pressMenuByKey });
 
   const openFolders = () => setIsFolderOpen(true);
   const openHarnessFromMenu = () => {

@@ -23,7 +23,9 @@ export const CoveringMenu = ({
   // radix-ui에서는 풍선이 떠 있으면 첫 Esc가 풍선만 닫는다.
   const closeByKey = (event: KeyboardEvent) => {
     const isMenuKey =
-      event.code === "KeyM" && isLetterKeyPress(event.nativeEvent);
+      event.code === "KeyM" &&
+      !event.repeat &&
+      isLetterKeyPress(event.nativeEvent);
     if (!open || !(isMenuKey || event.key === "Escape")) return;
 
     event.preventDefault();
