@@ -137,7 +137,7 @@ describe("게이트의 표시", () => {
         check("a-1", 30, { outcome: "passed" }),
         check("a-2", 310),
         check("a-2", 400, { name: "local-verify", outcome: "skipped" }),
-        check("a-2", 500, { name: "gate", outcome: "error" }),
+        check("a-2", 540, { name: "gate", outcome: "error" }),
       ],
     });
 
@@ -150,7 +150,7 @@ describe("게이트의 표시", () => {
         [30, "a-1", "passed", "테스트 실행"],
         [310, "a-2", "blocked", "테스트 실행"],
         [400, "a-2", "skipped", "올리기 전 검증"],
-        [500, "a-2", "skipped", "시작 준비"],
+        [540, "a-2", "skipped", "시작 준비"],
       ]);
       for (const { y } of placed) expect(y).toBeLessThan(ROW_TOP_Y);
     });
