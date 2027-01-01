@@ -36,17 +36,29 @@ type Motion = {
   hold: Hold | null;
 };
 
-const pictureOf = (
-  { viewport, view: from, viewX }: BoardFrame,
-  { view: to, hold }: Motion,
-) =>
-  stretchPicture({
+/** 새 하루가 와서 접은 틈이 바뀌면 가운데의 때가 같아도 붙든 때의 자리가 달라진다. */
+const viewOf = (
+  { viewport, view: drawn }: BoardFrame,
+  motion: Motion | null,
+): TimelineView => {
+  if (!motion) return drawn;
+
+  return motion.hold
+    ? viewport.zoomAround(motion.view, motion.hold, 1)
+    : motion.view;
+};
+
+const pictureOf = (frame: BoardFrame, motion: Motion) => {
+  const { viewport, view: from, viewX } = frame;
+
+  return stretchPicture({
     viewport,
     viewX,
     from,
-    to,
-    holdMs: hold?.atMs ?? from.centerMs,
+    to: viewOf(frame, motion),
+    holdMs: motion.hold?.atMs ?? from.centerMs,
   });
+};
 
 /** `shownFrame`은 움직이는 동안의 범위이고, `picture`는 그려 둔 그림을 거기에 맞출 값이다. */
 export const useBoardDrag = ({
@@ -80,10 +92,10 @@ export const useBoardDrag = ({
 
   const settle = () => {
     const last = motionRef.current;
-    if (!last) return;
+    if (!last || !frame) return;
 
     stop();
-    onSettle(last.view);
+    onSettle(viewOf(frame, last));
   };
 
   const onPointerDown = ({ button, clientX }: PointerEvent<HTMLElement>) => {
@@ -91,7 +103,7 @@ export const useBoardDrag = ({
 
     pressRef.current = {
       x: clientX,
-      view: motionRef.current?.view ?? frame.view,
+      view: viewOf(frame, motionRef.current),
       isDragging: false,
     };
   };
@@ -141,13 +153,13 @@ export const useBoardDrag = ({
   const roll = useEffectEvent((deltaX: number) => {
     if (!frame) return;
 
-    const from = motionRef.current?.view ?? frame.view;
+    const from = viewOf(frame, motionRef.current);
     moveTo(frame, { view: panFloor(from, -deltaX), hold: null });
   });
   const pinch = useEffectEvent((deltaY: number, floorX: number) => {
     if (!frame || pressRef.current) return;
 
-    const from = motionRef.current?.view ?? frame.view;
+    const from = viewOf(frame, motionRef.current);
     const hold =
       motionRef.current?.hold ?? holdAt({ ...frame, view: from }, floorX);
     moveTo(frame, {
@@ -186,7 +198,7 @@ export const useBoardDrag = ({
 
   return {
     floorRef,
-    shownFrame: frame && motion ? { ...frame, view: motion.view } : frame,
+    shownFrame: frame && { ...frame, view: viewOf(frame, motion) },
     isMoving: motion !== null,
     picture: frame && motion ? pictureOf(frame, motion) : { x: 0, scaleX: 1 },
     /** 움직이던 범위를 버린다. */
