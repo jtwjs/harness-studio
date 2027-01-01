@@ -167,10 +167,17 @@ export const StageBoard = ({
     at: Math.round(view.centerMs),
     span: frame ? Math.round(frame.viewport.lengthMs(view)) : undefined,
   });
-  const settle = (view: TimelineView, action = search.action) => {
-    dragTo(view);
-    onViewChange({ ...addressOf(view), action });
+  const moveAddress = (
+    view: TimelineView,
+    next: Omit<TimelineSearch, "day">,
+  ) => {
+    // 때와 길이가 지금 주소와 같으면 주소가 바뀌지 않아, 끌던 범위를 버릴 때가 오지 않는다.
+    if (next.at === at && next.span === span) setDragged(null);
+    else dragTo(view);
+    onViewChange(next);
   };
+  const settle = (view: TimelineView, action = search.action) =>
+    moveAddress(view, { ...addressOf(view), action });
   const selectAction = (call: string) =>
     frame && onViewChange({ ...addressOf(frame.view), action: call });
   const showAction = (
@@ -206,8 +213,7 @@ export const StageBoard = ({
     };
     const pickWork = (work: string | null) => {
       stop();
-      dragTo(shown.view);
-      onViewChange(addressOf(shown.view, work));
+      moveAddress(shown.view, addressOf(shown.view, work));
     };
 
     return (
