@@ -15,7 +15,8 @@
       "step": 2,
       "name": "branch-words",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 0d35f79"
     }
   ]
 }
