@@ -306,9 +306,9 @@ const isoOf = (ms: number | null) =>
   ms === null ? null : new Date(ms).toISOString();
 
 const NOT_FOR_HOOKS = {
-  byRepo: [],
+  verdicts: null,
+  ruleProjects: null,
   pairs: [],
-  violationRateByWork: null,
   fixedAt: "unknown",
 } satisfies Partial<RuleDetailResponse>;
 
@@ -431,9 +431,11 @@ export const createRuleReader = (settings: Settings) => {
         lastDay: scope.period?.lastDay ?? null,
         recordedFrom: {
           blocks: isoOf(firstBlockMsOf(ruleLog.denies, hookLog.lines)),
+          violations: null,
         },
         nextCounts: countNextsOf(found, hooks.counted),
         noProjectBlocks: hooks.noProjectBlocks,
+        noProjectViolations: 0,
         rows: orderRows([...hooks.rows, ...rules.rows]),
         judgments: rules.totals,
       };
@@ -449,6 +451,8 @@ export const createRuleReader = (settings: Settings) => {
         scenes: [],
         ...counts,
         byProject: null,
+        verdicts: [],
+        ruleProjects: [],
         patterns: null,
         nextCounts: null,
         fixedAt: "unknown",

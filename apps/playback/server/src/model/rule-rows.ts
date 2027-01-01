@@ -1,7 +1,6 @@
 import type {
   Judgments,
   Ratio,
-  RepoCounts,
   RuleRow,
   RulesResponse,
   Strength,
@@ -21,13 +20,11 @@ import {
 } from "./rows.ts";
 
 export type RuleCounts = {
-  violationRateByWork: Ratio;
-  byRepo: RepoCounts[];
   pairs: { id: string; together: number }[];
 };
 
 /** 한 번 부른 판정에서 규칙 하나에 난 결과다. */
-type Verdict = Pick<Judgment, "rule" | "result" | "branch"> & {
+type Verdict = Pick<Judgment, "rule" | "result"> & {
   /** 부른 번호를 모르면 그 줄 자신이다. */
   invocation: string | Judgment;
   repo: string;
@@ -57,7 +54,6 @@ const verdictsOf = (judgments: Judgment[], repoOf: RepoOf): Verdict[] =>
     invocation: invocationOf(line),
     rule: line.rule,
     result: line.result,
-    branch: line.branch,
     repo: repoOf(line),
   }));
 
@@ -75,26 +71,13 @@ const countJudgments = (verdicts: Verdict[]): Judgments => {
   };
 };
 
-const violationRateOf = (
-  verdicts: Verdict[],
-  count: (counted: Verdict[]) => number,
-): Ratio => {
-  if (verdicts.length === 0) return NO_RECORD;
+const violationRateOf = (judgments: Judgments): Ratio => {
+  if ("none" in judgments) return judgments;
 
-  const violated = verdicts.filter(isViolated);
-  const kept = verdicts.filter(({ result }) => result === "지킴");
+  const { violated, kept } = judgments;
 
-  return { part: count(violated), whole: count([...violated, ...kept]) };
+  return { part: violated, whole: violated + kept };
 };
-
-const countVerdicts = (verdicts: Verdict[]) => verdicts.length;
-
-const countWorks = (verdicts: Verdict[]) =>
-  new Set(
-    verdicts
-      .filter(({ branch }) => branch !== null)
-      .map(({ repo, branch }) => JSON.stringify([repo, branch])),
-  ).size;
 
 const countPairs = (
   id: string,
@@ -111,17 +94,6 @@ const countPairs = (
     .map(([rule, same]) => ({ id: rule, together: same.length }))
     .sort((a, b) => b.together - a.together || (a.id < b.id ? -1 : 1));
 };
-
-const countByRepo = (listed: ListedRule[], verdicts: Verdict[]): RepoCounts[] =>
-  [...new Set([...listed, ...verdicts].map(({ repo }) => repo))]
-    .sort()
-    .map((repo) => ({
-      repo,
-      blocked: NO_RECORD,
-      judgments: countJudgments(
-        verdicts.filter((verdict) => verdict.repo === repo),
-      ),
-    }));
 
 const strengthOf = (listed: ListedRule[]): Strength | null => {
   if (listed.length === 0) return null;
@@ -193,9 +165,13 @@ const ruleRow = ({
     unseen: null,
     blockedRate: null,
     judgments,
-    violationRate: violationRateOf(verdicts, countVerdicts),
+    violationRate: violationRateOf(judgments),
     noSession: 0,
     ...NOT_COUNTED,
+    violatedAt: [],
+    judgedAt: [],
+    judgedEver: null,
+    files: [],
     test: { blocked: 0, judged: judgedInTest },
   };
 };
@@ -260,18 +236,12 @@ export const buildRuleRows = ({
     ...new Set([...listedByRule.keys(), ...judgments.map(({ rule }) => rule)]),
   ].sort();
   const details = new Map(
-    ids.map((id): [string, RuleCounts] => {
-      const own = verdictsByRule.get(id) ?? [];
-
-      return [
-        id,
-        {
-          violationRateByWork: violationRateOf(own, countWorks),
-          byRepo: countByRepo(listedByRule.get(id) ?? [], own),
-          pairs: countPairs(id, own, violatedTogether),
-        },
-      ];
-    }),
+    ids.map((id): [string, RuleCounts] => [
+      id,
+      {
+        pairs: countPairs(id, verdictsByRule.get(id) ?? [], violatedTogether),
+      },
+    ]),
   );
 
   return {

@@ -34,6 +34,16 @@ export const NOT_COUNTED = {
   blockedEver: null,
 } satisfies Partial<RuleRow>;
 
+/** 훅에는 값이 없는 칸이다. */
+export const NOT_JUDGED = {
+  judgments: null,
+  violationRate: null,
+  violatedAt: [],
+  judgedAt: [],
+  judgedEver: null,
+  files: [],
+} satisfies Partial<RuleRow>;
+
 export const firstMsOf = (lines: { atMs: number }[]): number | null =>
   lines.length === 0
     ? null
