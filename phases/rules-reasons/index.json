@@ -21,9 +21,16 @@
     {
       "step": 3,
       "name": "await-new-reasons",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 89b15ae. 까닭을 다시 받는 동안에는 없다고 적지 않는다"
+    },
+    {
+      "step": 4,
+      "name": "space-violations",
       "status": "pending",
       "tdd": true,
-      "summary": "테스트 89b15ae"
+      "summary": "테스트 78cd305"
     }
   ]
 }
