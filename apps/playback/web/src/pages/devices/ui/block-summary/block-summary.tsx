@@ -32,8 +32,14 @@ export const BlockSummary = ({
 }: BlockSummaryProps) => {
   const { isNarrow } = columns;
   const counts = received && {
-    hook: hookBlocks(received.list.rows),
-    rule: ruleViolations(received.list, received.day),
+    hook: {
+      total: hookBlocks(received.list.rows),
+      leftOut: received.list.noProjectBlocks,
+    },
+    rule: {
+      total: ruleViolations(received.list, received.day),
+      leftOut: received.list.noProjectViolations,
+    },
   };
 
   return (
@@ -72,8 +78,7 @@ export const BlockSummary = ({
               received &&
               counts && {
                 nextCounts: received.list.nextCounts,
-                blocks: counts.hook,
-                noProjectBlocks: received.list.noProjectBlocks,
+                blocks: counts.hook.total,
               }
             }
           />

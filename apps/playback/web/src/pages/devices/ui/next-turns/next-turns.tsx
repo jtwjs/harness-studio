@@ -14,8 +14,6 @@ interface NextTurnsProps {
     nextCounts: NextCounts;
     /** 모든 훅의 막음이다. */
     blocks: Count;
-    /** 프로젝트를 몰라 뺀 막음의 수다. */
-    noProjectBlocks: number;
   } | null;
   /** 그래프의 오른쪽에 설 때의 폭(px)이다. 그래프 아래에 쌓으면 없다. */
   width?: number;
@@ -31,14 +29,7 @@ export const NextTurns = ({ received, width }: NextTurnsProps) => (
     )}
     style={{ width }}
   >
-    <p className="flex min-h-5 flex-wrap items-center gap-x-3">
-      <span className="font-medium">{TITLE}</span>
-      {received !== null && received.noProjectBlocks > 0 && (
-        <span className="text-ink-mute">
-          {`프로젝트를 모르는 막음 ${formatCount(received.noProjectBlocks)}번은 빠져 있다`}
-        </span>
-      )}
-    </p>
+    <p className="flex h-5 items-center font-medium">{TITLE}</p>
     {received ? (
       <NextList {...received} />
     ) : (
@@ -51,10 +42,7 @@ export const NextTurns = ({ received, width }: NextTurnsProps) => (
   </div>
 );
 
-type NextListProps = Pick<
-  NonNullable<NextTurnsProps["received"]>,
-  "nextCounts" | "blocks"
->;
+type NextListProps = NonNullable<NextTurnsProps["received"]>;
 
 const NextList = ({ nextCounts, blocks }: NextListProps) => {
   if (nextCounts.length === 0) {

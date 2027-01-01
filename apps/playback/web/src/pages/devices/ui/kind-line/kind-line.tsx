@@ -13,10 +13,21 @@ import { Skeleton } from "@/shared/ui/skeleton";
 
 const DEVICES: Device[] = ["hook", "rule"];
 
+const LEFT_OUT_NOUNS: Record<Device, string> = {
+  hook: "막음",
+  rule: "위반",
+};
+
+type KindCount = {
+  total: Count;
+  /** 프로젝트를 몰라 `total`에서 뺀 수다. */
+  leftOut: number;
+};
+
 interface KindLineProps {
   picked: Device;
   /** 받는 중이면 `null`이다. */
-  counts: Record<Device, Count> | null;
+  counts: Record<Device, KindCount> | null;
   /** 그래프의 왼쪽에 설 때의 폭(px)이다. 그래프 위에 쌓으면 없다. */
   width?: number;
   onPick: (device: Device) => void;
@@ -59,7 +70,7 @@ interface KindOptionProps {
   name: string;
   device: Device;
   isPicked: boolean;
-  count: Count | null;
+  count: KindCount | null;
   onPick: (device: Device) => void;
 }
 
@@ -70,29 +81,36 @@ const KindOption = ({
   count,
   onPick,
 }: KindOptionProps) => (
-  <label
-    className={cn(
-      "relative flex h-7 items-center gap-2 text-body whitespace-nowrap",
-      isPicked ? "font-semibold text-ink" : "text-ink-body hover:text-ink",
+  <div>
+    <label
+      className={cn(
+        "relative flex h-7 w-fit items-center gap-2 text-body whitespace-nowrap",
+        isPicked ? "font-semibold text-ink" : "text-ink-body hover:text-ink",
+      )}
+    >
+      <input
+        type="radio"
+        name={name}
+        value={device}
+        checked={isPicked}
+        className="absolute inset-0 cursor-pointer appearance-none rounded-sm"
+        onChange={() => onPick(device)}
+      />
+      <RadioMark isPicked={isPicked} />
+      <DeviceMark device={device} />
+      <span>{DEVICE_WORDS[device]}</span>
+      {count ? (
+        <CountWords count={count.total} isPicked={isPicked} />
+      ) : (
+        <Skeleton width={28} />
+      )}
+    </label>
+    {count !== null && count.leftOut > 0 && (
+      <p className="pl-5.5 text-label break-keep text-ink-mute">
+        {`프로젝트를 모르는 ${LEFT_OUT_NOUNS[device]} ${formatCount(count.leftOut)}번은 빠져 있다`}
+      </p>
     )}
-  >
-    <input
-      type="radio"
-      name={name}
-      value={device}
-      checked={isPicked}
-      className="absolute inset-0 cursor-pointer appearance-none rounded-sm"
-      onChange={() => onPick(device)}
-    />
-    <RadioMark isPicked={isPicked} />
-    <DeviceMark device={device} />
-    <span>{DEVICE_WORDS[device]}</span>
-    {count ? (
-      <CountWords count={count} isPicked={isPicked} />
-    ) : (
-      <Skeleton width={28} />
-    )}
-  </label>
+  </div>
 );
 
 const RadioMark = ({ isPicked }: Pick<KindOptionProps, "isPicked">) => (
