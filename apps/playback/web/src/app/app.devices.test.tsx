@@ -1714,3 +1714,439 @@ describe("[장치]의 훅 표", () => {
     });
   });
 });
+
+describe("[장치]의 규칙 표", () => {
+  const PICKED = `${HARNESS}?kind=rule`;
+  const judged = (
+    violated: number,
+    kept: number,
+    notApplicable = 0,
+    unknown = 0,
+  ): Partial<Row> => ({
+    judgments: { violated, kept, notApplicable, unknown },
+    violationRate: { part: violated, whole: violated + kept },
+  });
+  const rule = (id: string, over: Partial<Row>): Row => ({
+    ...RULE_ROW,
+    id,
+    violatedAt: [],
+    judgedAt: [],
+    ...over,
+  });
+  const WIDE = rule("wide-drift", {
+    group: "violated",
+    drifted: { part: 3, whole: 5 },
+    files: ["testing.md"],
+    ...judged(6, 44, 2),
+  });
+  const MANY = rule("many-broken", {
+    group: "violated",
+    drifted: { part: 2, whole: 4 },
+    files: ["api.md", "hooks.md", "react.md"],
+    ...judged(30, 10, 1),
+  });
+  const FEW = rule("few-judged", {
+    group: "violated",
+    drifted: { part: 1, whole: 4 },
+    ...judged(2, 2, 9),
+  });
+  const KEPT = rule("kept-rule", { group: "kept", ...judged(0, 12) });
+  const NEVER = rule("never-hit-rule", {
+    group: "never-hit",
+    drifted: { part: 0, whole: 0 },
+    ...judged(0, 0, 2, 1),
+  });
+  const notJudged = (id: string, ever: number) =>
+    rule(id, {
+      group: "not-judged",
+      drifted: { part: 0, whole: 0 },
+      judgments: { none: "no-record" },
+      violationRate: { none: "no-record" },
+      judgedEver: { value: ever },
+    });
+  const BEFORE = notJudged("judged-before", 7);
+  const UNJUDGED = notJudged("never-judged", 0);
+  const ROWS = [WIDE, MANY, FEW, KEPT, NEVER, BEFORE, UNJUDGED];
+
+  const serve = (rows: Row[], over: Partial<RulesResponse> = {}) =>
+    server.use(
+      ruleHandlers.answeringList(() => ({
+        ...RULES,
+        recordedFrom: {
+          blocks: RULES.recordedFrom.blocks,
+          violations: new Date("2026-11-21T09:00:00").toISOString(),
+        },
+        judgments: {
+          must: { violated: 36, kept: 54, notApplicable: 3, unknown: 1 },
+          recommended: { violated: 2, kept: 14, notApplicable: 11, unknown: 0 },
+        },
+        ...over,
+        rows: [HOOK_ROW, ...rows],
+      })),
+    );
+  const findTable = async () =>
+    within(await screen.findByRole("table", { name: "규칙" }));
+  const shownNames = async () =>
+    (await findTable())
+      .queryAllByRole("rowheader")
+      .map(({ textContent }) =>
+        [HOOK_ROW, ...ROWS]
+          .map(({ id }) => id)
+          .find((id) => textContent.includes(id)),
+      );
+  const rowOf = async (name: string) => {
+    const row = (await findTable()).getAllByRole("row").find((candidate) =>
+      within(candidate)
+        .queryAllByRole("rowheader")
+        .some(({ textContent }) => textContent.includes(name)),
+    );
+    if (!row) throw new Error(`표에 ${name}이 없다`);
+
+    return row;
+  };
+  const cellsOf = async (name: string) =>
+    within(await rowOf(name))
+      .getAllByRole("cell")
+      .map(plainText);
+  const foldOf = async (name: RegExp) =>
+    (await findTable()).getByRole("button", { name });
+  const openFold = async (name: RegExp) => userEvent.click(await foldOf(name));
+  const headOf = async (name: string) =>
+    (await findTable()).getByRole("columnheader", { name });
+  const pressHead = async (name: string) =>
+    userEvent.click(within(await headOf(name)).getByRole("button"));
+  const KEPT_FOLD = /^지킨 규칙/;
+  const NEVER_FOLD = /^걸린 적 없음/;
+  const UNJUDGED_FOLD = /^판정 없음/;
+  const COLUMNS = [
+    "어긋난작업",
+    "위반한때",
+    "규칙이있는파일",
+    "위반",
+    "지킴",
+    "해당없음",
+    "위반비율",
+  ];
+  const columns = async () => {
+    const heads = (await findTable())
+      .getAllByRole("columnheader")
+      .map(plainText);
+
+    return COLUMNS.filter((name) => heads.includes(name));
+  };
+
+  beforeEach(() => serve(ROWS));
+
+  context("네 묶음의 규칙과 훅이 있는 경우", () => {
+    it("위반한 규칙만 펴져 있고, 훅은 없다", async () => {
+      await openAt(PICKED);
+
+      expect(await shownNames()).toEqual([
+        "wide-drift",
+        "many-broken",
+        "few-judged",
+      ]);
+      expect(screen.queryByRole("table", { name: "훅" })).toBeNull();
+    });
+
+    it("접힌 묶음의 머리에 규칙의 수가 있다", async () => {
+      await openAt(PICKED);
+
+      for (const [name, words] of [
+        [KEPT_FOLD, "지킨규칙1"],
+        [NEVER_FOLD, "걸린적없음1"],
+        [UNJUDGED_FOLD, "판정없음2"],
+      ] as const) {
+        const fold = await foldOf(name);
+        expect(plainText(fold)).toContain(words);
+        expect(fold.getAttribute("aria-expanded")).toBe("false");
+      }
+    });
+
+    it("「위반한 규칙」의 머리 옆에 필수와 권장의 위반을 나눠 적는다", async () => {
+      await openAt(PICKED);
+      const [head] = (await findTable()).getAllByRole("row");
+
+      expect(head && plainText(head)).toMatch(
+        /^위반한규칙3.*필수위반36·권장위반2/,
+      );
+    });
+
+    it("「걸린 적 없음」의 머리에 판정 기록이 시작된 날을 적는다", async () => {
+      await openAt(PICKED);
+      const table = await findTable();
+      const head = table
+        .getAllByRole("row")
+        .find((row) => within(row).queryByRole("button", { name: NEVER_FOLD }));
+
+      expect(head && plainText(head)).toContain("11-21");
+    });
+  });
+
+  context("위반 6과 지킴 44인 규칙인 경우", () => {
+    it("줄에 어긋난 작업 · 파일 · 세 판정의 수 · 위반 비율을 적는다", async () => {
+      await openAt(PICKED);
+
+      expect(await cellsOf("wide-drift")).toEqual([
+        "3/5",
+        "",
+        "testing.md",
+        "6",
+        "44",
+        "2",
+        "12%",
+      ]);
+    });
+  });
+
+  context("규칙이 있는 파일이 셋인 경우", () => {
+    it("첫 이름과 나머지의 수를 적는다", async () => {
+      await openAt(PICKED);
+
+      expect(await cellsOf("many-broken")).toContain("api.md외2");
+    });
+  });
+
+  context("위반과 지킴을 더해 다섯보다 적은 경우", () => {
+    it("비율 대신 위반과 그 합을 적는다", async () => {
+      await openAt(PICKED);
+
+      expect((await cellsOf("few-judged")).at(-1)).toBe("2/4");
+    });
+  });
+
+  context("해당 없음과 모름뿐인 규칙인 경우", () => {
+    it("「걸린 적 없음」에 있고 위반 비율이 비어 있다", async () => {
+      await openAt(PICKED);
+      await openFold(NEVER_FOLD);
+
+      expect(await shownNames()).toContain("never-hit-rule");
+      const cells = await cellsOf("never-hit-rule");
+      expect(cells.slice(-4)).toEqual(["0", "0", "2", ""]);
+    });
+  });
+
+  context("「판정 없음」을 편 경우", () => {
+    it("수의 칸이 비어 있고, 전에 판정한 적이 있으면 그 수를 적는다", async () => {
+      await openAt(PICKED);
+      await openFold(UNJUDGED_FOLD);
+
+      const never = plainText(await rowOf("never-judged"));
+      expect(never).toContain("판정없음");
+      expect(never).not.toMatch(/\d/);
+      const before = plainText(await rowOf("judged-before"));
+      expect(before).toContain("이기간·전에7번판정했다");
+      expect(before.replace("전에7번", "")).not.toMatch(/\d/);
+    });
+
+    context("지난 기간인 경우", () => {
+      it("판정이 그 뒤일 수도 있어 「전에」라고 적지 않는다", async () => {
+        serve(ROWS, { lastDay: "2026-11-24" });
+        await openAt(`${PICKED}&day=2026-11-24`);
+        await openFold(UNJUDGED_FOLD);
+
+        expect(plainText(await rowOf("judged-before"))).toContain(
+          "이기간·다른때7번판정했다",
+        );
+      });
+    });
+  });
+
+  context("위반한 규칙이 없는 경우", () => {
+    it("첫 묶음이 처음부터 펴져 있다", async () => {
+      serve([KEPT, NEVER, UNJUDGED]);
+      await openAt(PICKED);
+
+      expect(await shownNames()).toEqual(["kept-rule"]);
+    });
+
+    context("지킨 규칙도 없는 경우", () => {
+      it("그다음 묶음이 펴져 있다", async () => {
+        serve([UNJUDGED]);
+        await openAt(PICKED);
+
+        expect(await shownNames()).toEqual(["never-judged"]);
+      });
+    });
+  });
+
+  context("「위반」의 열 머리를 누른 경우", () => {
+    it("많은 차례가 되고 주소에 담겨, 다시 열어도 그 차례다", async () => {
+      await openAt(PICKED);
+      expect((await headOf("어긋난 작업")).getAttribute("aria-sort")).toBe(
+        "descending",
+      );
+      await pressHead("위반");
+
+      const byViolated = ["many-broken", "wide-drift", "few-judged"];
+      await waitFor(async () => {
+        expect(await shownNames()).toEqual(byViolated);
+      });
+      expect((await headOf("위반")).getAttribute("aria-sort")).toBe(
+        "descending",
+      );
+      expect([searchValue("sort"), searchValue("dir")]).toEqual([
+        "violated",
+        "desc",
+      ]);
+
+      cleanup();
+      await openAt(`${HARNESS}${window.location.search}`);
+      expect(await shownNames()).toEqual(byViolated);
+    });
+  });
+
+  context("열 머리마다 누른 경우", () => {
+    it.each([
+      ["지킴", "kept", ["wide-drift", "many-broken", "few-judged"]],
+      [
+        "해당 없음",
+        "notApplicable",
+        ["few-judged", "wide-drift", "many-broken"],
+      ],
+      [
+        "위반 비율",
+        "violationRate",
+        ["many-broken", "few-judged", "wide-drift"],
+      ],
+    ])("「%s」의 많은 차례가 된다", async (head, key, names) => {
+      await openAt(PICKED);
+      await pressHead(head);
+
+      await waitFor(async () => {
+        expect(await shownNames()).toEqual(names);
+      });
+      expect(searchValue("sort")).toBe(key);
+    });
+  });
+
+  context("다른 종류의 차례가 적힌 주소인 경우", () => {
+    it("처음의 차례로 보인다", async () => {
+      await openAt(`${PICKED}&sort=blocked&dir=asc`);
+
+      expect(await shownNames()).toEqual([
+        "wide-drift",
+        "many-broken",
+        "few-judged",
+      ]);
+      expect((await headOf("어긋난 작업")).getAttribute("aria-sort")).toBe(
+        "descending",
+      );
+    });
+  });
+
+  describe("자리에 따른 칸", () => {
+    const LEFT_BY_WIDTH = [
+      COLUMNS,
+      COLUMNS.filter((name) => name !== "규칙이있는파일"),
+      ["어긋난작업", "위반한때", "위반", "지킴", "위반비율"],
+      ["어긋난작업", "위반한때", "위반", "위반비율"],
+      ["어긋난작업", "위반한때", "위반"],
+    ];
+
+    it.each([
+      ["창 1440", 1336, 0],
+      ["상세를 연 창 1440", 936, 1],
+      ["창 720", 632, 4],
+    ])("%s의 칸", async (_, width, step) => {
+      stubWidths(width);
+      await openAt(PICKED);
+
+      expect(await columns()).toEqual(LEFT_BY_WIDTH[step]);
+    });
+
+    it("좁아질수록 파일 · 해당 없음 · 지킴 · 위반 비율의 차례로 빠진다", async () => {
+      const steps: number[] = [];
+      for (const width of [1336, 1000, 900, 840, 780, 720, 660, 600]) {
+        stubWidths(width);
+        await openAt(PICKED);
+        const left = (await columns()).join();
+        steps.push(LEFT_BY_WIDTH.findIndex((names) => names.join() === left));
+        cleanup();
+      }
+
+      expect(steps).not.toContain(-1);
+      expect(steps).toEqual(steps.toSorted((a, b) => a - b));
+      expect(new Set(steps).size).toBeGreaterThan(3);
+    });
+  });
+
+  context("줄을 누른 경우", () => {
+    it("주소에 그 규칙이 담기고 그 줄이 고른 것이 된다", async () => {
+      await openAt(PICKED);
+      await userEvent.click(
+        (await findTable()).getByRole("button", { name: /^many-broken/ }),
+      );
+
+      await waitFor(() => {
+        expect(searchValue("rule")).toBe("many-broken");
+      });
+      expect((await rowOf("many-broken")).getAttribute("aria-selected")).toBe(
+        "true",
+      );
+      expect((await rowOf("wide-drift")).getAttribute("aria-selected")).toBe(
+        "false",
+      );
+    });
+  });
+
+  context("고르지 않고 화살표를 누른 경우", () => {
+    it("접힌 줄을 건너 초점만 옮기고, Enter를 누르면 그 줄을 고른다", async () => {
+      await openAt(PICKED);
+      const first = (await findTable()).getByRole("button", {
+        name: /^wide-drift/,
+      });
+      act(() => first.focus());
+      await userEvent.keyboard("{ArrowDown}{ArrowDown}{ArrowDown}");
+
+      expect(document.activeElement?.textContent).toContain("few-judged");
+      expect(searchValue("rule")).toBeNull();
+      await userEvent.keyboard("{Enter}");
+      await waitFor(() => {
+        expect(searchValue("rule")).toBe("few-judged");
+      });
+    });
+  });
+
+  context("접힌 묶음의 규칙이 적힌 주소인 경우", () => {
+    it.each(["kept-rule", "never-hit-rule", "judged-before"])(
+      "그 묶음만 펴서 고른 줄을 보인다: %s",
+      async (id) => {
+        await openAt(`${PICKED}&rule=${id}`);
+
+        expect((await rowOf(id)).getAttribute("aria-selected")).toBe("true");
+        expect((await shownNames()).slice(0, 4)).toContain(id);
+        expect(screen.queryByText(/기록에서 찾지 못했다/)).toBeNull();
+      },
+    );
+  });
+
+  context("기록에 없는 규칙이 적힌 주소인 경우", () => {
+    it("주소에서 빼고 알리며, 표는 보인다", async () => {
+      await openAt(`${PICKED}&rule=no-such-rule`);
+
+      expect(
+        await screen.findByText("주소의 규칙을 기록에서 찾지 못했다"),
+      ).toBeDefined();
+      expect(searchValue("rule")).toBeNull();
+      expect(searchValue("kind")).toBe("rule");
+      expect(await shownNames()).toHaveLength(3);
+    });
+  });
+
+  context("목록을 기다리는 경우", () => {
+    it("규칙의 칸이 먼저 보이고 훅의 칸은 없다", async () => {
+      server.use(ruleHandlers.heldList(new Promise(() => {}), RULES));
+      await openAt(PICKED);
+      const waiting = within(
+        await screen.findByRole("region", { name: "장치의 목록", busy: true }),
+      );
+
+      for (const name of ["위반한 규칙", "규칙이 있는 파일", "위반 비율"]) {
+        expect(waiting.getByText(name)).toBeDefined();
+      }
+      expect(waiting.queryByText("돈 횟수")).toBeNull();
+      expect(waiting.queryByText("막은 프로젝트")).toBeNull();
+    });
+  });
+});
