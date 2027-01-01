@@ -1,0 +1,44 @@
+{
+  "project": "harness-studio",
+  "phase": "rules-fe",
+  "docs": "docs/plans/playback-first-2026-12-29",
+  "after": ["rules-spec"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "kind-pick",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 2,
+      "name": "left-out-counts",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "violation-times",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 4,
+      "name": "rule-table",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 5,
+      "name": "rule-detail",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 6,
+      "name": "letter-keys-for-rules",
+      "status": "pending",
+      "tdd": true
+    }
+  ]
+}
