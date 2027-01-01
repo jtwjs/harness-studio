@@ -95,6 +95,7 @@ export const hookDetail = (row: Row): RuleDetailResponse => ({
   byProject: [],
   verdicts: null,
   ruleProjects: null,
+  leftOutOfDrift: null,
   pairs: [],
   patterns: [],
   nextCounts: [],
@@ -112,6 +113,7 @@ export const ruleDetail = (row: Row): RuleDetailResponse => ({
   byProject: null,
   verdicts: [],
   ruleProjects: [],
+  leftOutOfDrift: 0,
   patterns: null,
   nextCounts: null,
 });

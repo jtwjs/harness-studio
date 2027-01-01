@@ -240,6 +240,7 @@ const DETAIL: RuleDetailResponse = {
       text: null,
     },
   ],
+  leftOutOfDrift: 2,
   pairs: [{ id: "sample-rule", together: 2 }],
   patterns: [{ pattern: "sample-pattern", blocked: 3 }],
   nextCounts: NEXTS.map((next) => ({ next, blocked: 1 })),

@@ -66,9 +66,13 @@ describe("글 규칙 하나의 상세", () => {
     });
   });
 
-  context("줄의 어긋난 작업이 기록 없음인 경우", () => {
-    it("프로젝트의 것도 기록 없음이다", () => {
-      const { ruleProjects } = detailOf({ row: rowWith(NO_RECORD) });
+  context("줄의 어긋난 브랜치가 기록 없음인 경우", () => {
+    it("프로젝트의 것도 기록 없음이고 빠진 수는 비운다", () => {
+      const { ruleProjects, leftOutOfDrift } = detailOf({
+        row: rowWith(NO_RECORD),
+      });
+
+      expect(leftOutOfDrift).toBeNull();
 
       expect(ruleProjects).toEqual([
         {

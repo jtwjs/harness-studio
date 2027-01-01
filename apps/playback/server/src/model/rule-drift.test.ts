@@ -5,6 +5,7 @@ import {
   passed,
   violationOf,
 } from "../../fixtures/session-events.ts";
+import type { HookLine } from "../sources/hook-log.ts";
 import type { Judgment } from "../sources/rule-log.ts";
 import { context } from "../test/bdd.ts";
 import { readRange } from "./range-records.ts";
@@ -33,6 +34,23 @@ const judged = (
 const workedOn = (branch: string, session = `session-${branch}`) =>
   mainFile(passed(`${session}-call`, december(2, 0), { branch }), session);
 
+const onTrack = (session: string, track: string): HookLine => ({
+  at: new Date(december(2, 0)).toISOString(),
+  atMs: december(2, 0),
+  repo: "sample-repo",
+  hook: "sample-hook",
+  outcome: "passed",
+  word: "pass",
+  session,
+  test: false,
+  call: `${session}-call`,
+  branch: null,
+  stage: null,
+  stageBy: null,
+  mainRepo: null,
+  track,
+});
+
 const driftOf = (over: Partial<Input>) =>
   Object.fromEntries(
     gatherRuleDrift(
@@ -47,15 +65,19 @@ const driftOf = (over: Partial<Input>) =>
         now: new Date(2026, 11, 20),
         ...over,
       }),
-    ).map(({ rule, drifted, seen }) => [
+    ).map(({ rule, drifted, seen, leftOut }) => [
       rule,
-      { drifted: [...drifted].toSorted(), seen: [...seen].toSorted() },
+      {
+        drifted: [...drifted].toSorted(),
+        seen: [...seen].toSorted(),
+        leftOut,
+      },
     ]),
   );
 
-describe("규칙마다의 어긋난 작업과 판정한 작업", () => {
+describe("규칙마다의 어긋난 브랜치와 판정한 브랜치", () => {
   context("브랜치 둘에서 판정했고 한 곳에서만 어긴 경우", () => {
-    it("판정한 작업은 둘이고 어긋난 작업은 하나다", () => {
+    it("판정한 브랜치는 둘이고 어긋난 브랜치는 하나다", () => {
       const drift = driftOf({
         judgments: [
           judged("rule-a", "어김", "feature/a"),
@@ -66,16 +88,17 @@ describe("규칙마다의 어긋난 작업과 판정한 작업", () => {
 
       expect(drift).toEqual({
         "rule-a": {
-          drifted: ["b:feature/a"],
-          seen: ["b:feature/a", "b:feature/b"],
+          drifted: ["feature/a"],
+          seen: ["feature/a", "feature/b"],
+          leftOut: 0,
         },
-        "rule-b": { drifted: [], seen: ["b:feature/b"] },
+        "rule-b": { drifted: [], seen: ["feature/b"], leftOut: 0 },
       });
     });
   });
 
-  context("한 작업을 세션 둘에서 판정한 경우", () => {
-    it("작업 하나로 센다", () => {
+  context("한 브랜치를 세션 둘에서 판정한 경우", () => {
+    it("브랜치 하나로 센다", () => {
       const drift = driftOf({
         files: [workedOn("feature/a", "one"), workedOn("feature/a", "two")],
         judgments: [
@@ -85,13 +108,14 @@ describe("규칙마다의 어긋난 작업과 판정한 작업", () => {
       });
 
       expect(drift["rule-a"]).toEqual({
-        drifted: ["b:feature/a"],
-        seen: ["b:feature/a"],
+        drifted: ["feature/a"],
+        seen: ["feature/a"],
+        leftOut: 0,
       });
     });
   });
 
-  context("같은 작업에 위반과 지킴이 다 있는 경우", () => {
+  context("같은 브랜치에 위반과 지킴이 다 있는 경우", () => {
     it("두 곳에 한 번씩 든다", () => {
       const drift = driftOf({
         judgments: [
@@ -101,14 +125,15 @@ describe("규칙마다의 어긋난 작업과 판정한 작업", () => {
       });
 
       expect(drift["rule-a"]).toEqual({
-        drifted: ["b:feature/a"],
-        seen: ["b:feature/a"],
+        drifted: ["feature/a"],
+        seen: ["feature/a"],
+        leftOut: 0,
       });
     });
   });
 
-  context("해당 없음과 모름만 있는 작업이 섞인 경우", () => {
-    it("그 작업은 판정한 작업으로 세지 않는다", () => {
+  context("해당 없음과 모름만 있는 브랜치가 섞인 경우", () => {
+    it("그 브랜치는 판정한 브랜치로 세지 않는다", () => {
       const drift = driftOf({
         judgments: [
           judged("rule-a", "지킴", "feature/a"),
@@ -117,24 +142,100 @@ describe("규칙마다의 어긋난 작업과 판정한 작업", () => {
         ],
       });
 
-      expect(drift["rule-a"]).toEqual({ drifted: [], seen: ["b:feature/a"] });
+      expect(drift["rule-a"]).toEqual({
+        drifted: [],
+        seen: ["feature/a"],
+        leftOut: 0,
+      });
     });
   });
 
-  context("기준 브랜치의 세션에서 판정했거나 작업을 모르는 경우", () => {
-    it("어느 쪽에도 넣지 않는다", () => {
+  context("기준 브랜치에서 판정했거나 브랜치를 모르는 경우", () => {
+    it("두 집합에 넣지 않고 위반과 지킴만 빠진 수로 센다", () => {
       const drift = driftOf({
-        files: [workedOn("feature/a"), workedOn("main")],
+        files: [workedOn("feature/a", "one")],
         judgments: [
           judged("rule-a", "지킴", "feature/a"),
-          judged("rule-a", "어김", "main", { session: "session-main" }),
-          judged("rule-a", "어김", null, { session: null }),
-          judged("rule-a", "어김", "feature/gone"),
+          judged("rule-a", "어김", "main"),
+          judged("rule-a", "어김", null, { session: "one" }),
+          judged("rule-a", "지킴", "HEAD", { session: "one" }),
+          judged("rule-a", "해당없음", "main"),
+          judged("rule-a", "모름", null),
         ],
       });
 
-      expect(drift["rule-a"]).toEqual({ drifted: [], seen: ["b:feature/a"] });
+      expect(drift["rule-a"]).toEqual({
+        drifted: [],
+        seen: ["feature/a"],
+        leftOut: 3,
+      });
     });
+  });
+
+  context("그 브랜치의 행동이 기록에 없는 경우", () => {
+    it("판정의 브랜치로 센다", () => {
+      const drift = driftOf({
+        judgments: [judged("rule-a", "어김", "feature/gone")],
+      });
+
+      expect(drift["rule-a"]).toEqual({
+        drifted: ["feature/gone"],
+        seen: ["feature/gone"],
+        leftOut: 0,
+      });
+    });
+  });
+
+  context("트랙 하나의 브랜치 넷에서 판정한 경우", () => {
+    it("갈래 브랜치는 앞 이름에 합치고 나머지는 브랜치마다 센다", () => {
+      const branches = ["feature/a", "feature/a--be", "feature/b", "feature/c"];
+      const drift = driftOf({
+        files: branches.map((branch) => workedOn(branch)),
+        hookLines: branches.map((branch) =>
+          onTrack(`session-${branch}`, "sample-track"),
+        ),
+        judgments: [
+          judged("rule-a", "어김", "feature/a"),
+          judged("rule-a", "지킴", "feature/a--be"),
+          judged("rule-a", "지킴", "feature/b"),
+          judged("rule-a", "해당없음", "feature/c"),
+        ],
+      });
+
+      expect(drift["rule-a"]).toEqual({
+        drifted: ["feature/a"],
+        seen: ["feature/a", "feature/b"],
+        leftOut: 0,
+      });
+    });
+  });
+
+  context("갈래 브랜치의 앞 이름이 판정에만 있는 경우", () => {
+    it("앞 이름에 합친다", () => {
+      const drift = driftOf({
+        files: [],
+        judgments: [
+          judged("rule-a", "어김", "feature/a--be"),
+          judged("rule-b", "지킴", "feature/a"),
+        ],
+      });
+
+      expect(drift["rule-a"]?.seen).toEqual(["feature/a"]);
+    });
+  });
+
+  context("갈래 브랜치의 앞 이름이 어디에도 없거나 기준 브랜치인 경우", () => {
+    it.each(["feature/x--be", "main--be"])(
+      "자기 이름으로 센다: %s",
+      (branch) => {
+        const drift = driftOf({
+          files: [workedOn("main")],
+          judgments: [judged("rule-a", "어김", branch)],
+        });
+
+        expect(drift["rule-a"]?.drifted).toEqual([branch]);
+      },
+    );
   });
 
   context("범위 밖의 판정이 있는 경우", () => {
@@ -150,7 +251,11 @@ describe("규칙마다의 어긋난 작업과 판정한 작업", () => {
         ],
       });
 
-      expect(drift["rule-a"]).toEqual({ drifted: [], seen: ["b:feature/a"] });
+      expect(drift["rule-a"]).toEqual({
+        drifted: [],
+        seen: ["feature/a"],
+        leftOut: 0,
+      });
     });
   });
 });

@@ -877,7 +877,7 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
     });
 
     context("세션 기록의 폴더를 읽지 못하는 경우", () => {
-      it("기간 안의 판정을 모두 세고 어긋난 작업은 기록 없음이다", async () => {
+      it("기간 안의 판정을 모두 세고 어긋난 브랜치는 기록 없음이다", async () => {
         rmSync(dirs.sessions, { recursive: true });
         const list = await listOf(LAST_WEEK);
 
@@ -1032,6 +1032,33 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
         });
       });
 
+      context("기준 브랜치의 위반과 브랜치를 모르는 위반이 있는 경우", () => {
+        it("위반으로 세고 어긋난 브랜치에서는 빼며 빠진 수를 낸다", async () => {
+          addLines(
+            ["main", undefined].map((branch, nth) =>
+              judgeLine({
+                t: december(18, nth).toISOString(),
+                repo: NOTES,
+                session: "notes-a",
+                branch,
+                call: `agent-out-${nth}`,
+                rule: "rule-notes",
+                result: "어김",
+              }),
+            ),
+          );
+          const { row, ruleProjects, leftOutOfDrift } =
+            await detailOf("rule-notes");
+
+          expect(row).toMatchObject({
+            judgments: { violated: 2, kept: 1 },
+            drifted: { part: 0, whole: 1 },
+          });
+          expect(ruleProjects?.[0]?.drifted).toEqual({ part: 0, whole: 1 });
+          expect(leftOutOfDrift).toBe(2);
+        });
+      });
+
       context("기간 안과 밖에서 다른 규칙과 같이 어긋난 경우", () => {
         it("기간 안에서 같이 어긴 규칙만 낸다", async () => {
           addLines([
@@ -1073,7 +1100,8 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
       context("세션 기록의 폴더를 읽지 못하는 경우", () => {
         it("판정은 내고 프로젝트와 작업은 비운다", async () => {
           rmSync(dirs.sessions, { recursive: true });
-          const { row, verdicts, ruleProjects } = await detailOf("rule-both");
+          const { row, verdicts, ruleProjects, leftOutOfDrift } =
+            await detailOf("rule-both");
 
           expect(verdicts).toHaveLength(5);
           expect(
@@ -1082,6 +1110,7 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
             ),
           ).toBe(true);
           expect(ruleProjects).toEqual([]);
+          expect(leftOutOfDrift).toBeNull();
           expect(row.judgments).toMatchObject({ violated: 4, kept: 1 });
         });
       });
@@ -1380,6 +1409,7 @@ describe("상세 경로", () => {
       row: { judgments: null, violationRate: null },
       verdicts: null,
       ruleProjects: null,
+      leftOutOfDrift: null,
       pairs: [],
       fixedAt: "unknown",
     });
