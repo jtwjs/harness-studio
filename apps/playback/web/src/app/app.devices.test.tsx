@@ -1916,12 +1916,13 @@ describe("[장치]의 규칙 표", () => {
   });
 
   context("해당 없음과 모름뿐인 규칙인 경우", () => {
-    it("「걸린 적 없음」에 있고 위반 비율이 비어 있다", async () => {
+    it("「걸린 적 없음」에 있고 어긋난 작업과 위반 비율이 비어 있다", async () => {
       await openAt(PICKED);
       await openFold(NEVER_FOLD);
 
       expect(await shownNames()).toContain("never-hit-rule");
       const cells = await cellsOf("never-hit-rule");
+      expect(cells[0]).toBe("");
       expect(cells.slice(-4)).toEqual(["0", "0", "2", ""]);
     });
   });
