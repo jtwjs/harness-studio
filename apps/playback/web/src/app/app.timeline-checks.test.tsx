@@ -253,6 +253,30 @@ describe("바닥의 게이트 표시", () => {
     });
   });
 
+  context("막힘의 이름이 있는 자리에서 통과가 돈 경우", () => {
+    it.each<[string, string, string, Check[]]>([
+      ["훅 막힘", "sample-commit-guard", "list-08", []],
+      [
+        "게이트 막힘",
+        "시작 준비",
+        "list-07",
+        [check("list-07", { name: "gate", outcome: "blocked" })],
+      ],
+    ])(
+      "%s의 이름을 두고 통과를 그리지 않는다",
+      async (_, name, call, stops) => {
+        const floor = within(
+          await openWith([...stops, check(call, { afterMs: 6_000 })], 2, call),
+        );
+
+        expect(floor.getByText(name)).toBeDefined();
+        expect(
+          floor.queryByRole("button", { name: "테스트 실행 통과" }),
+        ).toBeNull();
+      },
+    );
+  });
+
   context("이름이 다른 막힘이 한데 묶인 경우", () => {
     it("수를 쓰고, 이름마다의 수로 읽히고, 누르면 마지막 행동을 연다", async () => {
       const floor = await openWith(
