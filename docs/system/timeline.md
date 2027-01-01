@@ -74,16 +74,16 @@ flowchart LR
 
 ## 4. 계약: 쓰는 쪽과 읽는 쪽
 
-| 계약                   | 쓰는 쪽     | 읽는 쪽 | 자리                                                                                                                                                 |
-| ---------------------- | ----------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 세션 기록              | 에이전트    | 서버    | `sources/session-log.ts`                                                                                                                             |
-| 훅 기록                | 하네스의 훅 | 서버    | `sources/hook-log.ts`                                                                                                                                |
-| 규칙 기록              | 하네스      | 서버    | `sources/rule-log.ts`                                                                                                                                |
-| 작업 기록              | 하네스      | 서버    | `sources/work-log.ts`                                                                                                                                |
-| 색인                   | 서버        | 서버    | 표의 꼴은 `sources/session-index-store.ts`                                                                                                           |
-| 하루의 답과 그 밖의 답 | 서버        | 화면    | 타입은 `contract.ts`, 화면이 받을 때의 검사는 `shared/api/schemas.ts`                                                                                |
-| 하루의 답의 확인       | 서버        | 화면    | 타입은 `contract.ts`의 `Check`. 쓰는 쪽은 `model/checks.ts`, 읽는 쪽은 `pages/timeline/model/board-checks.ts` · `count-checks.ts` · `check-words.ts` |
-| 바뀐 프로젝트의 알림   | 서버        | 화면    | 보내는 쪽은 `routes.ts`, 받는 쪽은 `entities/day/model/use-change-events.ts`                                                                         |
+| 계약                   | 쓰는 쪽              | 읽는 쪽 | 자리                                                                                                                                                 |
+| ---------------------- | -------------------- | ------- | ---------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 세션 기록              | 에이전트             | 서버    | `sources/session-log.ts`                                                                                                                             |
+| 훅 기록                | 하네스의 훅과 게이트 | 서버    | `sources/hook-log.ts`                                                                                                                                |
+| 규칙 기록              | 하네스               | 서버    | `sources/rule-log.ts`                                                                                                                                |
+| 작업 기록              | 하네스               | 서버    | `sources/work-log.ts`                                                                                                                                |
+| 색인                   | 서버                 | 서버    | 표의 꼴은 `sources/session-index-store.ts`                                                                                                           |
+| 하루의 답과 그 밖의 답 | 서버                 | 화면    | 타입은 `contract.ts`, 화면이 받을 때의 검사는 `shared/api/schemas.ts`                                                                                |
+| 하루의 답의 확인       | 서버                 | 화면    | 타입은 `contract.ts`의 `Check`. 쓰는 쪽은 `model/checks.ts`, 읽는 쪽은 `pages/timeline/model/board-checks.ts` · `count-checks.ts` · `check-words.ts` |
+| 바뀐 프로젝트의 알림   | 서버                 | 화면    | 보내는 쪽은 `routes.ts`, 받는 쪽은 `entities/day/model/use-change-events.ts`                                                                         |
 
 - 하네스의 기록은 이 레포와 따로 바뀐다. 모르는 종류의 줄은 깨진 줄로 세지 않는다. 깨진 줄에 섞으면 기록이 상한 것과 하네스가 줄을 더한 것을 가를 수 없다
 - 색인은 이 도구 밖에서 읽을 계약이 아니다. 꼴이 달라지면 지우고 다시 만든다
