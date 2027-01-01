@@ -200,7 +200,7 @@ export const useBoardDrag = ({
       }
       waitRest();
     };
-    // React는 구르기를 막을 수 없는 꼴로 이어서, 브라우저의 뒤로 가기와 확대를 못 막는다.
+    // React는 구르기를 막을 수 없는 꼴로 이어서, 브라우저의 뒤로 가기를 못 막는다.
     floor.addEventListener("wheel", onWheel, { passive: false });
 
     return () => {
@@ -220,11 +220,10 @@ export const useBoardDrag = ({
       // 벌리면 창이 좁아져, 이어지는 핀치가 창 밖에 온다.
       if (!ctrlKey || !(isInWindow || motionRef.current?.hold)) return;
 
-      event.preventDefault();
       pinchMap(deltaY, clientX - mapElement.getBoundingClientRect().left);
       waitRest();
     };
-    mapElement.addEventListener("wheel", onWheel, { passive: false });
+    mapElement.addEventListener("wheel", onWheel);
 
     return () => mapElement.removeEventListener("wheel", onWheel);
   }, []);

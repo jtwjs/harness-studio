@@ -13,7 +13,6 @@ import { cn } from "@/shared/lib/cn";
 import { layMapWindow } from "../../lib/map-layout";
 import type { TimelineView } from "../../lib/view-window";
 import { type BoardFrame, visibleInDay } from "../../model/board-frame";
-import { zoomByKey } from "../../model/board-keys";
 
 const KEY_STEP_RATIO = 1 / 4;
 const KEY_DIRECTIONS: Partial<Record<string, number>> = {
@@ -62,13 +61,6 @@ export const MiniMap = ({
   };
   const pressKey = (event: KeyboardEvent) => {
     if (!frame) return;
-
-    const zoomed = zoomByKey(event, frame);
-    if (zoomed) {
-      event.preventDefault();
-      onViewChange(zoomed);
-      return;
-    }
 
     const direction = KEY_DIRECTIONS[event.key];
     if (!direction) return;

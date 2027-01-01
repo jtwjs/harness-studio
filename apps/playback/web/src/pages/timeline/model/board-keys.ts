@@ -1,8 +1,5 @@
 import type { DayAction } from "@/shared/api";
 
-import type { TimelineView } from "../lib/view-window.ts";
-import type { BoardFrame } from "./board-frame.ts";
-
 const MOVES: Partial<Record<string, { step: -1 | 1; isBlockedOnly: boolean }>> =
   {
     ArrowLeft: { step: -1, isBlockedOnly: false },
@@ -13,28 +10,23 @@ const MOVES: Partial<Record<string, { step: -1 | 1; isBlockedOnly: boolean }>> =
 
 export const isMoveKey = (key: string): boolean => MOVES[key] !== undefined;
 
-const ZOOMS: Partial<Record<string, "zoomIn" | "zoomOut">> = {
+export type Zoom = "zoomIn" | "zoomOut";
+
+const ZOOMS: Partial<Record<string, Zoom>> = {
   "+": "zoomIn",
   // Shift를 누르지 않은 + 자리의 글자다.
   "=": "zoomIn",
   "-": "zoomOut",
 };
 
-/** Cmd와 누른 확대 키로 보일 범위다. 끝에서는 지금 범위이고, 확대 키가 아니면 `null`이다. */
-export const zoomByKey = (
-  {
-    key,
-    metaKey,
-    altKey,
-    ctrlKey,
-  }: Pick<KeyboardEvent, "key" | "metaKey" | "altKey" | "ctrlKey">,
-  { viewport, view }: BoardFrame,
-): TimelineView | null => {
-  const zoom = ZOOMS[key];
-  if (!zoom || !metaKey || altKey || ctrlKey) return null;
-
-  return viewport[zoom](view);
-};
+/** Cmd와 누른 확대 키가 아니면 `null`이다. */
+export const zoomOfKey = ({
+  key,
+  metaKey,
+  altKey,
+  ctrlKey,
+}: KeyboardEvent): Zoom | null =>
+  metaKey && !altKey && !ctrlKey ? (ZOOMS[key] ?? null) : null;
 
 interface MoveOptions {
   /** 하루의 답에 온 차례다. */

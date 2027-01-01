@@ -15,11 +15,12 @@ import { blockId } from "../../lib/block-id";
 import type { LaneStack } from "../../lib/lane-stack";
 import type { TimelineView } from "../../lib/view-window";
 import type { BoardFrame } from "../../model/board-frame";
-import { isMoveKey, zoomByKey } from "../../model/board-keys";
+import { isMoveKey } from "../../model/board-keys";
 import type { LaneCounts } from "../../model/stage-lanes";
 import { useBoardDrag } from "../../model/use-board-drag";
 import { type FollowedWork, useFollowEnd } from "../../model/use-follow-end";
 import { useLitWork } from "../../model/use-lit-work";
+import { useZoomKeys } from "../../model/use-zoom-keys";
 import { DayRows } from "../day-rows";
 import { MiniMap } from "../mini-map";
 import { StageLanes } from "../stage-lanes";
@@ -119,6 +120,9 @@ export const MovingBoard = ({
     isOn: followed.workKey === null,
     focusedWork: isKeyed ? currentWork : null,
   });
+  useZoomKeys((zoom) => {
+    if (shownFrame) showView(shownFrame.viewport[zoom](shownFrame.view));
+  });
   const stretched = {
     // 때의 눈금은 세로 스크롤 막대만큼 바닥보다 넓을 수 있다.
     transformOrigin: `${(frame?.viewX ?? 0) / 2}px 0`,
@@ -132,13 +136,6 @@ export const MovingBoard = ({
   };
   const pressKey = (event: KeyboardEvent) => {
     if (event.target !== event.currentTarget) return;
-
-    const zoomed = shownFrame && zoomByKey(event, shownFrame);
-    if (zoomed) {
-      event.preventDefault();
-      showView(zoomed);
-      return;
-    }
     if (event.altKey || event.ctrlKey || event.metaKey) return;
 
     const isMove = isMoveKey(event.key);
