@@ -42,15 +42,16 @@
     {
       "step": 6,
       "name": "move-hook-names",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 74f388c (새 테스트 없음)"
+      "summary": "훅의 이름을 잇는 함수를 model로 옮긴다. 테스트 74f388c (새 테스트 없음) · 구현 680f632"
     },
     {
       "step": 7,
       "name": "draw-check-marks",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 b004566"
     },
     {
       "step": 8,
