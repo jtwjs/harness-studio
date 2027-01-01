@@ -14,17 +14,18 @@
     {
       "step": 2,
       "name": "cover-on-narrow",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 5259547 (앞의 것 328d47f)",
+      "summary": "테스트 5259547 (앞의 것 328d47f) · 구현 b58fc11, c7811b3. 좁은 창에서는 메뉴가 본문을 덮고, 닫으면 초점이 넓히는 단추로 간다",
       "error_message": "실제 화면: m을 누르고 있으면 자판의 되풀이로 메뉴가 여닫기를 되풀이했다"
     },
     {
       "step": 3,
       "name": "check-real-screen",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "실제 기록(프로젝트 10개 안쪽, 행동 7101개인 날)과 지어낸 기록으로 1440 · 720을 봤다. 넓히는 시간은 중앙값 약 0.2초이고 전부터 있던 도움말 열기와 비슷하다"
     }
   ]
 }
