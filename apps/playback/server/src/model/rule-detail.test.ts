@@ -92,7 +92,7 @@ describe("글 규칙 하나의 상세", () => {
       const { ruleProjects } = detailOf({
         judgments: [violation],
         placeOf: new Map([
-          [violation, { project: "sample-notes", work: null }],
+          [violation, { project: "sample-notes", work: null, branch: null }],
         ]),
         projects: [{ project: "sample-notes", drifts: [], rules: [] }],
       });

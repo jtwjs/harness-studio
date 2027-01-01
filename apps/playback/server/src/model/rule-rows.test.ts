@@ -356,25 +356,28 @@ describe("글 규칙의 줄 만들기", () => {
     });
   });
 
-  context("프로젝트 둘에 그 규칙의 어긋난 작업이 있는 경우", () => {
-    it("작업의 열쇠가 같아도 프로젝트마다의 수를 더한다", () => {
+  context("프로젝트 둘에 그 규칙의 어긋난 브랜치가 있는 경우", () => {
+    it("브랜치의 이름이 같아도 프로젝트마다의 수를 더한다", () => {
       const { rows } = buildRules({
         judgments: [judgment()],
         drifts: [
           {
             rule: "sample-rule",
-            drifted: new Set(["b:feature/a"]),
-            seen: new Set(["b:feature/a", "b:feature/b"]),
+            drifted: new Set(["feature/a"]),
+            seen: new Set(["feature/a", "feature/b"]),
+            leftOut: 0,
           },
           {
             rule: "sample-rule",
-            drifted: new Set(["b:feature/a"]),
-            seen: new Set(["b:feature/a"]),
+            drifted: new Set(["feature/a"]),
+            seen: new Set(["feature/a"]),
+            leftOut: 0,
           },
           {
             rule: "other-rule",
-            drifted: new Set(["b:feature/a"]),
-            seen: new Set(["b:feature/a"]),
+            drifted: new Set(["feature/a"]),
+            seen: new Set(["feature/a"]),
+            leftOut: 0,
           },
         ],
       });
@@ -383,8 +386,8 @@ describe("글 규칙의 줄 만들기", () => {
     });
   });
 
-  context("작업을 가르지 못한 경우", () => {
-    it("판정은 세고 어긋난 작업은 기록 없음으로 낸다", () => {
+  context("브랜치를 세지 못한 경우", () => {
+    it("판정은 세고 어긋난 브랜치는 기록 없음으로 낸다", () => {
       const { rows } = buildRules({
         judgments: [judgment()],
         drifts: NO_RECORD,
