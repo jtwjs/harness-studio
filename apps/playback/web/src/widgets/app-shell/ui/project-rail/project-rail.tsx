@@ -96,7 +96,9 @@ export const ProjectRail = ({
               <RailSkeleton key={bar} isWidened={isWidened} bar={bar} />
             ))}
       </div>
-      <OverflowLine />
+      <div className="flex flex-1 flex-col px-3">
+        <OverflowLine />
+      </div>
     </nav>
     <div className="flex shrink-0 flex-col gap-1 px-2 pt-2 pb-3">
       {folders === null && (
@@ -127,7 +129,7 @@ const OverflowLine = () => (
     <div className="relative min-h-0 flex-1">
       <div className="absolute inset-x-0 top-px h-full bg-rail" />
     </div>
-    <div className="mx-3 h-px shrink-0 bg-rail-line" />
+    <div className="h-px shrink-0 bg-rail-line" />
   </>
 );
 

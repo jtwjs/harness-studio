@@ -5,7 +5,7 @@ import { useIsWideWindow } from "@/shared/model/wide-window";
 
 import { focusMenuButton } from "./use-menu-button-focus";
 
-/** 넓은 창에서는 본문을 밀고, 좁은 창에서는 본문을 덮는다. 덮어 연 상태는 저장하지 않는다. */
+/** 덮어 연 상태를 저장하면 좁은 창에서 열 때마다 본문이 덮인다. */
 export const useShellMenu = () => {
   const afterCloseRef = useRef<(() => void) | null>(null);
   const [isOpened, setIsOpened] = useState(false);
@@ -22,7 +22,6 @@ export const useShellMenu = () => {
   return {
     isWidened: isWide && isWidened,
     isCovering: !isWide && isOpened,
-    /** 머리 줄의 단추와 `m`이 부른다. */
     press: isWide ? toggle : open,
     close: () => setIsOpened(false),
     /** 초점이 넓히는 단추로 간 뒤에 부른다. 그래야 그때 연 창이 닫힐 때 초점이 단추로 돌아온다. */
@@ -30,7 +29,6 @@ export const useShellMenu = () => {
       afterCloseRef.current = next;
       setIsOpened(false);
     },
-    /** 덮는 메뉴가 사라진 뒤에 부른다. */
     onClosed: () => {
       focusMenuButton();
       afterCloseRef.current?.();
