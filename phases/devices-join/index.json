@@ -16,7 +16,14 @@
       "name": "real-records",
       "status": "pending",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "error_message": "화면: 「추정 180」이 그래프의 마지막 막대를 최대 13px 덮었다(상세를 연 1440과 720). step 3에서 고친다"
+    },
+    {
+      "step": 3,
+      "name": "estimate-room",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }
