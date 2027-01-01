@@ -279,7 +279,11 @@ export const buildRuleRows = ({
     );
 
   const ids = [
-    ...new Set([...listedByRule.keys(), ...judgments.map(({ rule }) => rule)]),
+    ...new Set([
+      ...listedByRule.keys(),
+      ...verdictsByRule.keys(),
+      ...testLinesByRule.keys(),
+    ]),
   ].sort();
   const details = new Map(
     ids.map((id): [string, RuleCounts] => [
