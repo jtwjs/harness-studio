@@ -102,6 +102,32 @@
           "fixed": "돈 · 권한 · 데이터를 잃는 경계가 아니다. 남은 문제로 보고한다"
         }
       ]
+    },
+    {
+      "at": "2027-01-02T06:50:12+09:00",
+      "head": "e35e78a0545ec12c7ffaaac0e731669093ab891b",
+      "issues": [
+        {
+          "grade": "확인 필요",
+          "text": "체크-2-1 comment-hidden-only: 코드가 하는 일을 적은 주석 셋(check-places.ts:111 · check-words.ts:92 · lane-stack.ts:18)",
+          "fixed": "한 번 고쳤지만 다시 판정에서도 어겼다"
+        },
+        {
+          "grade": "확인 필요",
+          "text": "체크-2-2 test-one-place: 짝 테스트가 보는 것을 다시 보는 테스트 셋(app.timeline-checks.test.tsx:201 · day-routes.test.ts:366 · stage-lanes.test.ts:86)",
+          "fixed": "한 번 고쳤지만 다시 판정에서도 어겼다"
+        },
+        {
+          "grade": "확인 필요",
+          "text": "체크-2-3 sysdoc-as-is: 지금 동작이라는 표시가 없는 줄 둘(timeline.md:103 · 171)",
+          "fixed": "한 번 고쳤지만 다시 판정에서도 어겼다"
+        },
+        {
+          "grade": "🟢",
+          "text": "e35e78a 제안 1: 짝 표시의 폭만큼 자리를 비우는 계산에 테스트가 없다",
+          "fixed": "지금 동작은 맞고 머지를 막을 일이 아니다. 남은 문제로 보고한다"
+        }
+      ]
     }
   ]
 }
