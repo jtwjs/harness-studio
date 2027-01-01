@@ -22,15 +22,16 @@
     {
       "step": 3,
       "name": "keep-shapes-while-pinching",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 c712539"
+      "summary": "data-keep-shape를 단 글자와 표시를 늘린 배수의 역수로 되돌린다. 테스트 c712539 · 구현 d6df53e. 커밋과 PR의 표시와 중심점은 시험 환경이 못 봐 마지막 단계에서 브라우저로 본다"
     },
     {
       "step": 4,
       "name": "update-system-doc",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 a23cc0f (새 테스트 없음)"
     },
     {
       "step": 5,
