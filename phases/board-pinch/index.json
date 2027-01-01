@@ -14,16 +14,17 @@
     {
       "step": 2,
       "name": "pinch-on-floor",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 570dabd (앞의 것 0c2381a). 구현 3eca5b8",
+      "summary": "테스트 570dabd · 구현 3eca5b8, c9ee7db. 바닥의 핀치와 그 차례. 판정 둘 통과(화면 500, 서버 703)",
       "error_message": "통과 판정: 첫 실행은 테스트의 결함(waitFor 안의 핀치)으로 끝나지 않아 테스트를 고쳤다. 더한 경우 하나가 실패: 핀치 중에 온 새 행동이 접은 틈을 나누면 손가락 자리의 네모가 288px 밀린다"
     },
     {
       "step": 3,
       "name": "pinch-on-map-and-keys",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 f450109"
     }
   ]
 }
