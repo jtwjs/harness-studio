@@ -4,19 +4,22 @@ import { cn } from "@/shared/lib/cn";
 import { formatCount } from "@/shared/lib/format-count";
 import { Skeleton } from "@/shared/ui/skeleton";
 
-import { WIDE_LEAD_WIDTH } from "../../model/hook-columns";
-
 interface KindLineProps {
   /** 받는 중이면 `null`이다. */
   blocks: Count | null;
+  /** 그래프의 왼쪽에 설 때의 폭(px)이다. 그래프 위에 쌓으면 없다. */
+  width?: number;
 }
 
-export const KindLine = ({ blocks }: KindLineProps) => (
+export const KindLine = ({ blocks, width }: KindLineProps) => (
   <div
     className={cn(
-      "flex shrink-0 flex-wrap items-center gap-x-4 wide:flex-col wide:items-start wide:pr-6",
-      WIDE_LEAD_WIDTH,
+      "flex shrink-0",
+      width === undefined
+        ? "flex-wrap items-center gap-x-4"
+        : "flex-col items-start pr-6",
     )}
+    style={{ width }}
   >
     <p className="flex h-7 items-center gap-2 text-body font-semibold text-ink">
       <DeviceMark device="hook" />

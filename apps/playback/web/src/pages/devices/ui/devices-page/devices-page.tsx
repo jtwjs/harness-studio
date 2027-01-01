@@ -5,6 +5,7 @@ import { ProjectGate, ProjectListGate } from "@/widgets/app-shell";
 
 import { DEFAULT_DAYS, type DevicesSearch } from "../../model/devices-search";
 import { hasProjectColumn } from "../../model/hook-columns";
+import { DevicesBody } from "../devices-body";
 import { DevicesFrame } from "../devices-frame";
 import { DevicesShell } from "../devices-shell";
 import { OpenedDevices } from "../opened-devices";
@@ -16,19 +17,16 @@ interface DevicesPageProps {
 }
 
 export const DevicesPage = ({ project, search }: DevicesPageProps) => {
+  const { days = DEFAULT_DAYS } = search;
   const gate: Pick<
     ComponentProps<typeof ProjectListGate>,
     "project" | "pendingBody" | "renderShell"
   > = {
     project,
     pendingBody: (
-      <DevicesFrame
-        loading={{
-          days: search.days ?? DEFAULT_DAYS,
-          hasProjects: hasProjectColumn(project, search),
-          isDetailOpen: search.hook !== undefined,
-        }}
-      />
+      <DevicesBody days={days} hasProjects={hasProjectColumn(project, search)}>
+        {(layout) => <DevicesFrame loading={{ days, layout }} />}
+      </DevicesBody>
     ),
     renderShell: (frame) => (
       <DevicesShell

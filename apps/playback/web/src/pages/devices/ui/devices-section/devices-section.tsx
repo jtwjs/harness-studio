@@ -5,8 +5,9 @@ import { ruleQueries, type SortOrder } from "@/entities/rule";
 import type { PeriodDays } from "@/shared/api";
 import { type Project, RefetchNote, useRefetchNote } from "@/widgets/app-shell";
 
+import type { DevicesLayout } from "../../model/devices-layout";
 import type { DevicesSearch } from "../../model/devices-search";
-import { hasProjectColumn, hookOrder } from "../../model/hook-columns";
+import { hookOrder } from "../../model/hook-columns";
 import { hookKeyOf } from "../../model/hook-key";
 import { BlockSummary } from "../block-summary";
 import { DevicesFrame } from "../devices-frame";
@@ -21,6 +22,7 @@ interface DevicesSectionProps {
   /** 기간의 마지막 날이다. */
   day: string;
   search: DevicesSearch;
+  layout: DevicesLayout;
   /** 다른 기간에서 이어받은 훅이다. 이 기간에 없어도 주소가 틀렸다고 알리지 않는다. */
   carriedHook: string | undefined;
   /** 기록이 바뀌어 저절로 다시 받는 중이다. 받는 중이라고 알리지 않는다. */
@@ -35,6 +37,7 @@ export const DevicesSection = ({
   days,
   day,
   search,
+  layout,
   carriedHook,
   isRefreshing,
   onHookPick,
@@ -45,7 +48,6 @@ export const DevicesSection = ({
   );
   const { data: status } = useQuery(ruleQueries.status());
   const { rows } = query.data;
-  const hasProjects = hasProjectColumn(project, search);
   const note = useRefetchNote({ query, isRefreshing });
   const isHookMissing =
     search.hook !== undefined &&
@@ -63,8 +65,7 @@ export const DevicesSection = ({
       )}
       <BlockSummary
         days={days}
-        hasProjects={hasProjects}
-        isDetailOpen={search.hook !== undefined}
+        layout={layout}
         received={{ day, list: query.data }}
       />
       <HookTable
@@ -72,7 +73,7 @@ export const DevicesSection = ({
         days={days}
         day={day}
         projects={projects}
-        hasProjects={hasProjects}
+        layout={layout}
         order={hookOrder(search)}
         selectedHook={search.hook}
         onHookPick={onHookPick}

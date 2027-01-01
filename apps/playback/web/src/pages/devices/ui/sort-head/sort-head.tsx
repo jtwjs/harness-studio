@@ -14,6 +14,8 @@ interface SortHeadProps {
   children: string;
   column: SortColumn;
   order: SortOrder;
+  /** 칸의 폭(px)이다. */
+  width: number;
   className?: string;
   onSort: (order: SortOrder) => void;
 }
@@ -22,6 +24,7 @@ export const SortHead = ({
   children,
   column,
   order,
+  width,
   className,
   onSort,
 }: SortHeadProps) => {
@@ -32,6 +35,7 @@ export const SortHead = ({
       role="columnheader"
       aria-sort={sort?.words}
       className={cn("flex shrink-0", className)}
+      style={{ width }}
     >
       <button
         type="button"

@@ -1,19 +1,16 @@
 import type { PeriodDays, RulesResponse } from "@/shared/api";
-import { useIsWideWindow } from "@/shared/model/wide-window";
+import { cn } from "@/shared/lib/cn";
 
-import { blockBars, slotMinutesOf } from "../../model/block-bars";
+import { blockBars } from "../../model/block-bars";
+import type { DevicesLayout } from "../../model/devices-layout";
 import { hookBlocks } from "../../model/hook-blocks";
-import { tailWidth } from "../../model/hook-columns";
 import { BlockTimes } from "../block-times";
 import { KindLine } from "../kind-line";
 import { NextTurns } from "../next-turns";
 
 interface BlockSummaryProps {
   days: PeriodDays;
-  /** 아래 표에 막은 프로젝트의 칸이 있다. */
-  hasProjects: boolean;
-  /** 상세 칸이 열려 자리가 좁다. */
-  isDetailOpen: boolean;
+  layout: DevicesLayout;
   /** 받는 중이면 `null`이다. */
   received: {
     /** 기간의 마지막 날이다. */
@@ -24,20 +21,22 @@ interface BlockSummaryProps {
 
 export const BlockSummary = ({
   days,
-  hasProjects,
-  isDetailOpen,
+  layout: { columns, slotMinutes },
   received,
 }: BlockSummaryProps) => {
-  const isWide = useIsWideWindow();
-  const slotMinutes = slotMinutesOf(days, {
-    isNarrow: !isWide || isDetailOpen,
-  });
+  const { isNarrow } = columns;
   const blocks = received && hookBlocks(received.list.rows);
 
   return (
-    <div className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-4 wide:flex-row wide:gap-0">
-      <KindLine blocks={blocks} />
+    <div
+      className={cn(
+        "flex rounded-lg border border-line bg-surface p-4",
+        isNarrow && "flex-col gap-4",
+      )}
+    >
+      <KindLine blocks={blocks} width={isNarrow ? undefined : columns.leadX} />
       <BlockTimes
+        className={isNarrow ? undefined : "flex-1"}
         days={days}
         slotMinutes={slotMinutes}
         received={
@@ -52,9 +51,7 @@ export const BlockSummary = ({
         }
       />
       <NextTurns
-        className={
-          isWide ? tailWidth({ isNarrow: false, hasProjects }) : undefined
-        }
+        width={isNarrow ? undefined : columns.tailX}
         received={
           received &&
           blocks && {

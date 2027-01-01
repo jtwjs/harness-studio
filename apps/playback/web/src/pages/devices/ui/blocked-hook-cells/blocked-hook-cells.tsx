@@ -3,11 +3,10 @@ import type { ReactNode } from "react";
 import { NO_COUNT_WORDS } from "@/entities/day";
 import type { SortColumn } from "@/entities/rule";
 import type { RuleRow } from "@/shared/api";
-import { cn } from "@/shared/lib/cn";
 import { formatCount } from "@/shared/lib/format-count";
 import { NoValue } from "@/shared/ui/no-value";
 
-import { countColumns, DRIFTED_WIDTH } from "../../model/hook-columns";
+import type { HookColumns } from "../../model/hook-columns";
 import { projectWords } from "../../model/hook-groups";
 import type { HookScale } from "../../model/hook-scale";
 import { CountValue } from "../count-value";
@@ -18,8 +17,7 @@ import { RatioValue } from "../ratio-value";
 interface BlockedHookCellsProps {
   row: RuleRow;
   scale: HookScale;
-  isNarrow: boolean;
-  hasProjects: boolean;
+  columns: HookColumns;
   projectNameOf: (project: string) => string;
 }
 
@@ -27,8 +25,7 @@ interface BlockedHookCellsProps {
 export const BlockedHookCells = ({
   row,
   scale,
-  isNarrow,
-  hasProjects,
+  columns,
   projectNameOf,
 }: BlockedHookCellsProps) => {
   const isNamed = row.kind === "hook";
@@ -58,7 +55,8 @@ export const BlockedHookCells = ({
     <>
       <div
         role="cell"
-        className={cn("flex shrink-0 items-center", DRIFTED_WIDTH)}
+        className="flex shrink-0 items-center"
+        style={{ width: columns.driftedX }}
       >
         {row.drifted && <RatioValue ratio={row.drifted} />}
       </div>
@@ -67,22 +65,21 @@ export const BlockedHookCells = ({
       ) : (
         <div role="cell" className="flex-1" />
       )}
-      {hasProjects && (
+      {columns.projectX !== null && (
         <div
           role="cell"
-          className="w-44 shrink-0 truncate pl-6 text-label text-ink-mute"
+          className="shrink-0 truncate pl-6 text-label text-ink-mute"
+          style={{ width: columns.projectX }}
         >
           {isNamed && projectWords(row, projectNameOf)}
         </div>
       )}
-      {countColumns(isNarrow).map(({ key, width }) => (
+      {columns.counts.map(({ key, width }) => (
         <div
           key={key}
           role="cell"
-          className={cn(
-            "flex shrink-0 items-center justify-end gap-2 whitespace-nowrap",
-            width,
-          )}
+          className="flex shrink-0 items-center justify-end gap-2 whitespace-nowrap"
+          style={{ width }}
         >
           {valueOf[key]}
         </div>

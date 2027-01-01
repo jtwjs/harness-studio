@@ -13,6 +13,7 @@ import { hasProjectColumn } from "../../model/hook-columns";
 import { hookRowId } from "../../model/hook-row-mover";
 import { useDevicesAddress } from "../../model/use-devices-address";
 import { useReceivedList } from "../../model/use-received-list";
+import { DevicesBody } from "../devices-body";
 import { DevicesFrame } from "../devices-frame";
 import { DevicesSection } from "../devices-section";
 import { DevicesShell } from "../devices-shell";
@@ -119,40 +120,37 @@ export const OpenedDevices = ({
       isListPending={isPending}
       onListRetry={onListRetry}
     >
-      <AsyncBoundary
-        key={`${project} ${days} ${day}`}
-        pendingFallback={
-          <DevicesFrame
-            loading={{
-              days,
-              hasProjects: hasProjectColumn(project, search),
-              isDetailOpen: search.hook !== undefined,
-            }}
-          />
-        }
-        rejectedFallback={({ error, reset, isRetrying }) => (
-          <Message
-            place="page"
-            title="장치의 목록을 받지 못했다"
-            lines={[failureReason(error)]}
-            action={<RetryButton isRetrying={isRetrying} onRetry={reset} />}
-          />
+      <DevicesBody days={days} hasProjects={hasProjectColumn(project, search)}>
+        {(layout) => (
+          <AsyncBoundary
+            key={`${project} ${days} ${day}`}
+            pendingFallback={<DevicesFrame loading={{ days, layout }} />}
+            rejectedFallback={({ error, reset, isRetrying }) => (
+              <Message
+                place="page"
+                title="장치의 목록을 받지 못했다"
+                lines={[failureReason(error)]}
+                action={<RetryButton isRetrying={isRetrying} onRetry={reset} />}
+              />
+            )}
+          >
+            <DevicesSection
+              projects={projects}
+              project={project}
+              days={days}
+              day={day}
+              search={search}
+              layout={layout}
+              carriedHook={carriedHook}
+              isRefreshing={isRefreshing}
+              onHookPick={pickHook}
+              onSort={({ column, direction }) =>
+                replaceView({ ...search, sort: column, dir: direction })
+              }
+            />
+          </AsyncBoundary>
         )}
-      >
-        <DevicesSection
-          projects={projects}
-          project={project}
-          days={days}
-          day={day}
-          search={search}
-          carriedHook={carriedHook}
-          isRefreshing={isRefreshing}
-          onHookPick={pickHook}
-          onSort={({ column, direction }) =>
-            replaceView({ ...search, sort: column, dir: direction })
-          }
-        />
-      </AsyncBoundary>
+      </DevicesBody>
     </DevicesShell>
   );
 };

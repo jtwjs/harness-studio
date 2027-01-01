@@ -5,6 +5,7 @@ import {
   slotWords,
 } from "@/entities/day";
 import type { PeriodDays } from "@/shared/api";
+import { cn } from "@/shared/lib/cn";
 
 import {
   type BlockBar,
@@ -28,14 +29,16 @@ interface BlockTimesProps {
     /** 기록을 읽은 때다. */
     readAt: string;
   } | null;
+  className?: string;
 }
 
 export const BlockTimes = ({
   days,
   slotMinutes,
   received,
+  className,
 }: BlockTimesProps) => (
-  <div className="flex min-w-0 flex-col gap-2 wide:flex-1">
+  <div className={cn("flex min-w-0 flex-col gap-2", className)}>
     <p className="flex h-5 items-center gap-3 text-label">
       <span className="font-medium">{TITLE}</span>
       <span className="text-ink-mute">{SLOT_WORDS[slotMinutes]}</span>

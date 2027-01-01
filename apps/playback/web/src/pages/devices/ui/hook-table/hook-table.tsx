@@ -3,14 +3,11 @@ import { useState } from "react";
 import { dayAt } from "@/entities/day";
 import type { SortOrder } from "@/entities/rule";
 import type { PeriodDays, RuleRow, RulesResponse } from "@/shared/api";
-import { cn } from "@/shared/lib/cn";
 import { useElementWidth } from "@/shared/model/element-width";
 import { useLetterKeys } from "@/shared/model/letter-keys";
-import { useIsWideWindow } from "@/shared/model/wide-window";
 import type { Project } from "@/widgets/app-shell";
 
-import { slotMinutesOf } from "../../model/block-bars";
-import { LEAD_WIDTH, NAME_WIDTH, tailWidth } from "../../model/hook-columns";
+import type { DevicesLayout } from "../../model/devices-layout";
 import {
   hasNeverRun,
   hookGroups,
@@ -24,6 +21,7 @@ import {
   type RowStep,
 } from "../../model/hook-row-mover";
 import { hookScale } from "../../model/hook-scale";
+import { useKeptRow } from "../../model/use-kept-row";
 import { BlockedHead } from "../blocked-head";
 import { BlockedHookCells } from "../blocked-hook-cells";
 import { GroupName } from "../group-name";
@@ -52,7 +50,7 @@ interface HookTableProps {
   /** 기간의 마지막 날이다. */
   day: string;
   projects: Project[];
-  hasProjects: boolean;
+  layout: DevicesLayout;
   order: SortOrder;
   selectedHook: string | undefined;
   onHookPick: (hook: string) => void;
@@ -64,7 +62,7 @@ export const HookTable = ({
   days,
   day,
   projects,
-  hasProjects: isHarnessList,
+  layout: { columns, slotMinutes },
   order,
   selectedHook,
   onHookPick,
@@ -76,12 +74,6 @@ export const HookTable = ({
     () => isQuietOnly || quiet.some((row) => hookKeyOf(row) === selectedHook),
   );
   const { width, measure } = useElementWidth();
-  const isNarrow = !useIsWideWindow();
-  const hasProjects = isHarnessList && !isNarrow;
-  const tail = tailWidth({ isNarrow, hasProjects });
-  const slotMinutes = slotMinutesOf(days, {
-    isNarrow: isNarrow || selectedHook !== undefined,
-  });
   const scale = hookScale(list, { days, day, slotMinutes, width });
   const isPast = day < dayAt(Date.parse(list.measured.readAt));
 
@@ -102,6 +94,7 @@ export const HookTable = ({
     KeyJ: () => moveRow(currentHook(), 1),
     KeyK: () => moveRow(currentHook(), -1),
   });
+  useKeptRow({ columns, keptHook: currentHook });
   const projectNameOf = (project: string) => projectNameIn(projects, project);
 
   const rowPropsOf = (row: RuleRow) => {
@@ -120,13 +113,12 @@ export const HookTable = ({
     <HookRow
       key={`${row.kind} ${row.id}`}
       {...rowPropsOf(row)}
-      nameWidth={NAME_WIDTH}
+      nameX={columns.nameX}
     >
       <BlockedHookCells
         row={row}
         scale={scale}
-        isNarrow={isNarrow}
-        hasProjects={hasProjects}
+        columns={columns}
         projectNameOf={projectNameOf}
       />
     </HookRow>
@@ -139,14 +131,14 @@ export const HookTable = ({
       <HookRow
         key={row.id}
         {...rowPropsOf(row)}
-        note={isNarrow ? facts.join(" · ") : undefined}
-        nameWidth={LEAD_WIDTH}
+        note={columns.isNarrow ? facts.join(" · ") : undefined}
+        nameX={columns.leadX}
       >
         <QuietHookCells
           row={row}
           scale={scale}
-          facts={isNarrow ? undefined : facts}
-          tailWidth={tail}
+          facts={columns.isNarrow ? undefined : facts}
+          tailX={columns.tailX}
         />
       </HookRow>
     );
@@ -178,16 +170,15 @@ export const HookTable = ({
       ) : (
         <BlockedHead
           count={drifted.length}
-          isNarrow={isNarrow}
-          hasProjects={hasProjects}
+          columns={columns}
           order={order}
           onSort={onSort}
         />
       )}
       <div aria-hidden className="flex shrink-0 px-4">
-        <div className={cn("shrink-0", LEAD_WIDTH)} />
+        <div className="shrink-0" style={{ width: columns.leadX }} />
         <div ref={measure} className="min-w-0 flex-1" />
-        <div className={cn("shrink-0", tail)} />
+        <div className="shrink-0" style={{ width: columns.tailX }} />
       </div>
       <div
         ref={scrollToSelected}

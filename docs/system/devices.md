@@ -104,12 +104,15 @@ flowchart LR
 
 화면:
 
-| 하는 일                                      | 자리                                      |
-| -------------------------------------------- | ----------------------------------------- |
-| 목록 · 상세 · 원문을 부른다                  | `entities/rule/api/rule-queries.ts`       |
-| 훅의 줄을 묶음으로 나눈다                    | `pages/devices/model/hook-groups.ts`      |
-| 막은 때를 칸마다 센다                        | `pages/devices/model/block-bars.ts`       |
-| 표의 모든 줄이 같이 쓰는 눈금을 정한다       | `pages/devices/model/hook-scale.ts`       |
-| 장면을 작업마다 묶는다                       | `pages/devices/model/scene-groups.ts`     |
-| 도는 중이던 장면의 결과를 원문의 답에 맞춘다 | `pages/devices/model/use-scene-result.ts` |
-| 글자 키를 듣는다                             | `shared/model/letter-keys/`               |
+| 하는 일                                      | 자리                                                      |
+| -------------------------------------------- | --------------------------------------------------------- |
+| 목록 · 상세 · 원문을 부른다                  | `entities/rule/api/rule-queries.ts`                       |
+| 본문의 폭을 잰다                             | `pages/devices/ui/devices-body/`                          |
+| 그 폭으로 보일 칸과 막대의 길이를 정한다     | `pages/devices/model/devices-layout.ts`의 `devicesLayout` |
+| 칸의 폭을 정한다                             | `pages/devices/model/hook-columns.ts`                     |
+| 훅의 줄을 묶음으로 나눈다                    | `pages/devices/model/hook-groups.ts`                      |
+| 막은 때를 칸마다 센다                        | `pages/devices/model/block-bars.ts`                       |
+| 표의 모든 줄이 같이 쓰는 눈금을 정한다       | `pages/devices/model/hook-scale.ts`                       |
+| 장면을 작업마다 묶는다                       | `pages/devices/model/scene-groups.ts`                     |
+| 도는 중이던 장면의 결과를 원문의 답에 맞춘다 | `pages/devices/model/use-scene-result.ts`                 |
+| 글자 키를 듣는다                             | `shared/model/letter-keys/`                               |

@@ -3,6 +3,7 @@ import type { ReactNode } from "react";
 import type { PeriodDays } from "@/shared/api";
 import { useRetryPlace } from "@/shared/model/retry-focus";
 
+import type { DevicesLayout } from "../../model/devices-layout";
 import { BlockSummary } from "../block-summary";
 import { HookTableSkeleton } from "../hook-table-skeleton";
 
@@ -10,10 +11,7 @@ interface DevicesFrameProps {
   /** 받는 중인 것이다. 주면 뼈대가 본문을 대신한다. */
   loading?: {
     days: PeriodDays;
-    /** 표에 막은 프로젝트의 칸이 있다. */
-    hasProjects: boolean;
-    /** 받고 나면 상세 칸이 열린다. */
-    isDetailOpen: boolean;
+    layout: DevicesLayout;
   };
   children?: ReactNode;
 }
@@ -33,7 +31,7 @@ export const DevicesFrame = ({ loading, children }: DevicesFrameProps) => {
       {loading ? (
         <>
           <BlockSummary {...loading} received={null} />
-          <HookTableSkeleton hasProjects={loading.hasProjects} />
+          <HookTableSkeleton columns={loading.layout.columns} />
         </>
       ) : (
         children

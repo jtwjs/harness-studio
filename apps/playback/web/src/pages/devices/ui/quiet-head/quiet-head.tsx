@@ -69,7 +69,8 @@ export const QuietHead = ({
         <SortHead
           column={RAN_COLUMN.key}
           order={order}
-          className={cn("justify-end", RAN_COLUMN.width)}
+          width={RAN_COLUMN.width}
+          className="justify-end"
           onSort={onSort}
         >
           {RAN_COLUMN.word}

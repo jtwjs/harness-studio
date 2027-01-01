@@ -11,22 +11,30 @@ import type { PeriodDays, RulesResponse } from "@/shared/api";
 import { formatCount } from "@/shared/lib/format-count";
 
 /** 막대 하나의 길이(분)다. */
-export type SlotMinutes = 60 | 120 | 1440;
+export type SlotMinutes = 60 | 120 | 240 | 1440;
 
 export const SLOT_WORDS: Record<SlotMinutes, string> = {
   60: "한 시간에 막대 하나",
   120: "두 시간에 막대 하나",
+  240: "네 시간에 막대 하나",
   1440: "하루에 막대 하나",
 };
 
-/** 7일을 한 시간씩 나누면 좁은 자리에서는 막대가 이웃과 붙는다. */
-export const slotMinutesOf = (
-  days: PeriodDays,
-  { isNarrow }: { isNarrow: boolean },
-): SlotMinutes => {
+const WEEK_MINUTES = 7 * 24 * 60;
+const WEEK_SLOTS: SlotMinutes[] = [60, 120, 240];
+/** 막대의 자리가 이보다 좁으면 막대가 이웃과 붙는다. */
+const LEAST_SLOT_X = 3;
+
+/** `plotX`는 표의 그래프의 폭(px)이다. 7일은 막대가 이웃과 떨어지는 가장 짧은 길이다. */
+export const slotMinutesOf = (days: PeriodDays, plotX: number): SlotMinutes => {
+  if (days === 1) return 60;
   if (days === 30) return 1440;
 
-  return days === 7 && isNarrow ? 120 : 60;
+  return (
+    WEEK_SLOTS.find(
+      (minutes) => plotX / (WEEK_MINUTES / minutes) >= LEAST_SLOT_X,
+    ) ?? 240
+  );
 };
 
 export type BlockBar = PeriodSlot & {

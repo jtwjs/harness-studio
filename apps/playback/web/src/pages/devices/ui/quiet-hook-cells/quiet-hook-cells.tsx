@@ -1,6 +1,6 @@
 import type { RuleRow } from "@/shared/api";
-import { cn } from "@/shared/lib/cn";
 
+import { RAN_COLUMN } from "../../model/hook-columns";
 import type { HookScale } from "../../model/hook-scale";
 import { CountValue } from "../count-value";
 import { HookPlot } from "../hook-plot";
@@ -10,19 +10,19 @@ interface QuietHookCellsProps {
   scale: HookScale;
   /** 그래프 뒤에 적는 글이다. 좁아서 이름의 아랫줄에 적었으면 없다. */
   facts?: string[];
-  /** 그래프 뒤의 폭이다. 위의 줄들과 그래프의 끝을 맞춘다. */
-  tailWidth: string;
+  /** 그래프 뒤의 폭(px)이다. 위의 줄들과 그래프의 끝을 맞춘다. */
+  tailX: number;
 }
 
 export const QuietHookCells = ({
   row,
   scale,
   facts,
-  tailWidth,
+  tailX,
 }: QuietHookCellsProps) => (
   <>
     <HookPlot row={row} scale={scale} />
-    <div className={cn("flex shrink-0 items-center gap-4", tailWidth)}>
+    <div className="flex shrink-0 items-center gap-4" style={{ width: tailX }}>
       {facts && (
         <div
           role="cell"
@@ -35,7 +35,11 @@ export const QuietHookCells = ({
           ))}
         </div>
       )}
-      <div role="cell" className="ml-auto flex w-18 justify-end">
+      <div
+        role="cell"
+        className="ml-auto flex justify-end"
+        style={{ width: RAN_COLUMN.width }}
+      >
         {row.ran && <CountValue count={row.ran} isStrong />}
       </div>
     </div>

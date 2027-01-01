@@ -17,17 +17,19 @@ interface NextTurnsProps {
     /** 프로젝트를 몰라 뺀 막음의 수다. */
     noProjectBlocks: number;
   } | null;
-  className?: string;
+  /** 그래프의 오른쪽에 설 때의 폭(px)이다. 그래프 아래에 쌓으면 없다. */
+  width?: number;
 }
 
-export const NextTurns = ({ received, className }: NextTurnsProps) => (
+export const NextTurns = ({ received, width }: NextTurnsProps) => (
   <div
     role="group"
     aria-label={TITLE}
     className={cn(
-      "flex min-w-0 shrink-0 flex-col gap-1 text-label wide:pl-6",
-      className,
+      "flex min-w-0 shrink-0 flex-col gap-1 text-label",
+      width !== undefined && "pl-6",
     )}
+    style={{ width }}
   >
     <p className="flex min-h-5 flex-wrap items-center gap-x-3">
       <span className="font-medium">{TITLE}</span>

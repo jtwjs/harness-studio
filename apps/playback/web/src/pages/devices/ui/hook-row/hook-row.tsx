@@ -14,8 +14,8 @@ interface HookRowProps {
   /** 이름의 아랫줄이다. */
   note?: string;
   isSelected: boolean;
-  /** 이름 칸의 폭이다. */
-  nameWidth: string;
+  /** 이름 칸의 폭(px)이다. */
+  nameX: number;
   /** 이름 뒤의 칸들이다. */
   children: ReactNode;
   onPick: () => void;
@@ -28,7 +28,7 @@ export const HookRow = ({
   isNamed,
   note,
   isSelected,
-  nameWidth,
+  nameX,
   children,
   onPick,
   onMove,
@@ -54,7 +54,7 @@ export const HookRow = ({
           : "hover:bg-surface-raised",
       )}
     >
-      <div className={cn("flex shrink-0 flex-col pr-1", nameWidth)}>
+      <div className="flex shrink-0 flex-col pr-1" style={{ width: nameX }}>
         <div role="rowheader" className="flex min-w-0">
           <button
             id={hookRowId(hook)}
