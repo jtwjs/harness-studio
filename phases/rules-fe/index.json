@@ -42,9 +42,9 @@
     {
       "step": 6,
       "name": "letter-keys-for-rules",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 93c0886"
+      "summary": "테스트 93c0886. 규칙의 표에서 j · k로 줄을 옮긴다. 접힌 묶음은 건너뛰고, 대괄호는 아무 일도 하지 않는다"
     }
   ]
 }
