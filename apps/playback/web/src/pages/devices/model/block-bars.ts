@@ -52,7 +52,6 @@ export interface BarsOptions {
   slotMinutes: SlotMinutes;
 }
 
-/** 모든 훅 줄의 막음을 더해 칸마다 센다. */
 export const blockBars = (
   { rows, recordedFrom }: Pick<RulesResponse, "rows" | "recordedFrom">,
   { days, day, slotMinutes }: BarsOptions,

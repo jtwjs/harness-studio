@@ -27,7 +27,7 @@ export {
   slotWords,
 } from "./model/period.ts";
 export {
-  comeSlots,
+  countStartedSlots,
   type SlotAxis,
   slotAxis,
   slotsOfWork,

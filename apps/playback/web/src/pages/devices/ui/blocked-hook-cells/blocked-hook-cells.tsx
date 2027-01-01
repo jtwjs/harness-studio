@@ -20,7 +20,6 @@ interface BlockedHookCellsProps {
   projectNameOf: (project: string) => string;
 }
 
-/** 어느 훅인지 모르는 줄은 막음과 돈 횟수만 보인다. */
 export const BlockedHookCells = ({
   row,
   scale,

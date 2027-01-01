@@ -14,7 +14,7 @@ import { NO_COUNT_WORDS } from "../../config/day-words.ts";
 import type { PeriodSlot } from "../../model/period.ts";
 import { recordSpans } from "../../model/record-spans.ts";
 import {
-  comeSlots,
+  countStartedSlots,
   type SlotAxis,
   slotAxis,
   slotTicks,
@@ -69,7 +69,7 @@ export const PeriodPlot = <Bar extends PeriodSlot>({
   wordsOf,
   renderNote,
 }: PeriodPlotProps<Bar>) => {
-  const comeCount = comeSlots(bars, readAt);
+  const comeCount = countStartedSlots(bars, readAt);
   const lastIndex = Math.max(comeCount - 1, 0);
   const [index, setIndex] = useState(lastIndex);
   const [isHovered, setIsHovered] = useState(false);

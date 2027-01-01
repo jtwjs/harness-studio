@@ -75,7 +75,6 @@ export const projectNameIn = (
   project: string,
 ): string => projects.find(({ key }) => key === project)?.name ?? project;
 
-/** 가장 많이 막은 프로젝트 하나와 나머지의 합이다. */
 export const projectWords = (
   { byProject }: RuleRow,
   nameOf: (project: string) => string,

@@ -9,7 +9,6 @@ export const isOverBlocked = ({
   (patterns ?? []).reduce((sum, pattern) => sum + pattern.blocked, 0) >
     blocked.value;
 
-/** 어긋난 작업이 있는 프로젝트의 수와 모든 프로젝트의 수다. */
 export const driftedProjects = (
   byProject: NonNullable<RuleDetailResponse["byProject"]>,
 ) => ({

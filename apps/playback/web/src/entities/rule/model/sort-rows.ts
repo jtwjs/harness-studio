@@ -31,7 +31,6 @@ const VALUE_OF = {
 export type SortColumn = keyof typeof VALUE_OF;
 export type SortOrder = { column: SortColumn; direction: "asc" | "desc" };
 
-/** 값이 없는 줄은 어느 차례든 뒤이고, 값이 같으면 받은 차례다. */
 export const sortRows = (
   rows: RuleRow[],
   { column, direction }: SortOrder,

@@ -55,7 +55,6 @@ export const NARROW_COLUMNS: HookColumns = withSums({
   counts: [BLOCKED_COLUMN],
 });
 
-/** 막은 프로젝트는 하네스에서 훅을 고르지 않았을 때만 보인다. */
 export const hasProjectColumn = (
   project: string | null,
   { hook }: Pick<DevicesSearch, "hook">,

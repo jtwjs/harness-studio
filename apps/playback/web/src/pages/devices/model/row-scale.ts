@@ -1,6 +1,6 @@
 import {
   type BarCounts,
-  comeSlots,
+  countStartedSlots,
   mostStacked,
   periodSlots,
   type SlotAxis,
@@ -60,7 +60,7 @@ export const rowScale = (
     size,
     axis: width === null ? null : slotAxis(width, slots.length),
     most: mostStacked(rows.flatMap((row) => barsOf(row).counts)),
-    comeCount: comeSlots(slots, readAt),
+    comeCount: countStartedSlots(slots, readAt),
     ticks: slotTicks(slots, days),
     barsOf,
   };
