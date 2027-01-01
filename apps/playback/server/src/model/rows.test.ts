@@ -65,7 +65,7 @@ describe("목록의 처음 차례", () => {
     expect(rows).toEqual(before);
   });
 
-  it("글 규칙은 모든 훅 줄의 뒤에 두고 묶음, 어긋난 작업, 위반, 이름의 차례로 놓는다", () => {
+  it("글 규칙은 모든 훅 줄의 뒤에 두고 묶음, 어긋난 브랜치, 위반, 이름의 차례로 놓는다", () => {
     const rule = (
       id: string,
       group: RuleRow["group"],
