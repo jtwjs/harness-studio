@@ -30,9 +30,10 @@
     {
       "step": 4,
       "name": "hook-detail-panel",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 ba435c5c1bc1cf71307cd5ed45bf9bdbd054e5d0"
+      "summary": "테스트 20ed9cb9b5d3fddd3a4f067861f29a081065bc94 · 구현 4dfc28e. 고른 훅의 수 · 바로 다음 차례 · 프로젝트마다의 어긋난 작업 · 막은 패턴을 상세 칸에 보인다",
+      "error_message": "첫 통과 판정 실패: 좁은 창의 상세는 대화 상자인데 테스트가 넓은 창의 역할로 찾았다. 찾는 법만 고쳤다"
     },
     {
       "step": 5,
