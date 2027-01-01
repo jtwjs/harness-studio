@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "system-docs",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 01f4b8787618cceec0e61996b6594433f8a7aba7"
+      "summary": "테스트 01f4b8787618cceec0e61996b6594433f8a7aba7 · 구현 18c6cf6 · 2474b32. 장치 화면의 시스템 문서를 쓰고 다른 문서의 틀려진 줄을 고쳤다. 장면의 답에서 늘 같은 값인 칸을 지웠다"
     },
     {
       "step": 2,
