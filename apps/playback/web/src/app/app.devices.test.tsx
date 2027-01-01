@@ -1,6 +1,6 @@
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { beforeEach, describe, expect, it, vi } from "vitest";
 import { ruleHandlers } from "@/entities/rule/api/rule.msw.ts";
 import type { PeriodDays, RulesResponse } from "@/shared/api";
 import { server } from "@/shared/msw/server.ts";
@@ -24,6 +24,7 @@ import {
   press,
   searchValue,
   status,
+  stubWidths,
   tabs,
 } from "./test/open-app.tsx";
 
@@ -69,6 +70,11 @@ const DAYS = new Map<string | null, PeriodDays>([
 ]);
 
 prepareApp();
+
+/** 상세를 닫은 창 1440의 본문이다. */
+beforeEach(() => {
+  stubWidths(1336);
+});
 
 describe("[장치]를 여는 주소와 화면의 틀", () => {
   let asked: Record<string, string>[];
@@ -398,6 +404,7 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
 });
 
 describe("[장치]의 훅이 막은 때", () => {
+  const OPENED = `${HARNESS}?hook=${HOOK_ROW.id}`;
   const iso = (text: string) => new Date(text).toISOString();
   const rowWith = (blockedAt: string[]) => ({
     ...HOOK_ROW,
@@ -414,14 +421,6 @@ describe("[장치]의 훅이 막은 때", () => {
 
     return plot.getAttribute("aria-valuetext");
   };
-  const showNarrow = () => {
-    document.documentElement.style.setProperty("--breakpoint-wide", "1024px");
-  };
-
-  afterEach(() => {
-    document.documentElement.style.removeProperty("--breakpoint-wide");
-  });
-
   context("훅 둘이 같은 시간에 막은 7일인 경우", () => {
     beforeEach(() => {
       serve({
@@ -458,12 +457,28 @@ describe("[장치]의 훅이 막은 때", () => {
       expect(within(plot).queryByText("1")).toBeNull();
     });
 
-    it("좁은 창에서는 두 시간에 막대 하나다", async () => {
-      showNarrow();
-      await openAt(HARNESS);
+    it.each([
+      ["상세를 닫은 창 1440", 1336, HARNESS, "한 시간에 막대 하나"],
+      ["상세를 닫은 창 1280", 1176, HARNESS, "두 시간에 막대 하나"],
+      ["상세를 연 창 1280", 776, OPENED, "두 시간에 막대 하나"],
+      ["상세를 연 창 1100", 596, OPENED, "네 시간에 막대 하나"],
+      ["창 720", 632, HARNESS, "두 시간에 막대 하나"],
+    ])(
+      "%s의 본문 %dpx에서는 막대가 이웃과 떨어지는 가장 짧은 길이로 묶는다",
+      async (_, width, address, words) => {
+        stubWidths(width);
+        await openAt(address);
 
-      expect(await readAt("{Home}")).toBe("11-25 00:00 – 02:00 훅 막음 3");
-      expect(screen.getByText("두 시간에 막대 하나")).toBeDefined();
+        await findPlot();
+        expect(screen.getByText(words)).toBeDefined();
+      },
+    );
+
+    it("묶은 막대는 그 시간의 막음을 모두 더해 읽는다", async () => {
+      stubWidths(596);
+      await openAt(OPENED);
+
+      expect(await readAt("{Home}")).toBe("11-25 00:00 – 04:00 훅 막음 3");
     });
   });
 
@@ -480,8 +495,8 @@ describe("[장치]의 훅이 막은 때", () => {
   });
 
   context("하루를 고른 경우", () => {
-    it("좁은 창에서도 한 시간에 막대 하나다", async () => {
-      showNarrow();
+    it("좁은 본문에서도 한 시간에 막대 하나다", async () => {
+      stubWidths(596);
       serve({ days: 1, rows: [rowWith(["2026-12-01T03:20:00"])] });
       await openAt(`${HARNESS}?days=1`);
 
@@ -709,15 +724,7 @@ describe("[장치]의 훅 표", () => {
     (await findTable()).getAllByRole("columnheader").slice(1).map(plainText);
   const foldOf = async () =>
     (await findTable()).getByRole("button", { name: /^막음 없음/ });
-  const showNarrow = () => {
-    document.documentElement.style.setProperty("--breakpoint-wide", "1024px");
-  };
-
   beforeEach(() => serve(ROWS));
-
-  afterEach(() => {
-    document.documentElement.style.removeProperty("--breakpoint-wide");
-  });
 
   context("어긋난 작업이 있는 훅부터 막지 않은 훅까지 있는 경우", () => {
     it("앞의 두 묶음과 맨 아래 두 줄이 보이고, 글 규칙은 없다", async () => {
@@ -903,15 +910,47 @@ describe("[장치]의 훅 표", () => {
       });
     });
 
-    context("좁은 창인 경우", () => {
-      it("이름 · 어긋난 작업 · 그래프 · 막음만 있다", async () => {
-        showNarrow();
+    context("막은 프로젝트를 두면 그래프가 좁아지는 본문인 경우", () => {
+      it("하네스에서도 막은 프로젝트만 뺀다", async () => {
+        stubWidths(996);
         await openAt(HARNESS);
 
-        expect(await topColumns(3)).toEqual(["어긋난작업", "막은때", "막음"]);
-        for (const gone of ["막은프로젝트", ...COUNTS.slice(1)]) {
-          expect(await columns()).not.toContain(gone);
-        }
+        expect(await topColumns(6)).toEqual([
+          "어긋난작업",
+          "막은때",
+          ...COUNTS,
+        ]);
+      });
+    });
+
+    context("수의 칸을 다 두면 그래프가 좁아지는 본문인 경우", () => {
+      it.each([
+        ["창 720", 632, HARNESS],
+        ["상세를 연 창 1280", 776, `${HARNESS}?hook=two-works`],
+      ])(
+        "%s에서는 이름 · 어긋난 작업 · 그래프 · 막음만 있다",
+        async (_, width, address) => {
+          stubWidths(width);
+          await openAt(address);
+
+          expect(await topColumns(3)).toEqual(["어긋난작업", "막은때", "막음"]);
+          for (const gone of ["막은프로젝트", ...COUNTS.slice(1)]) {
+            expect(await columns()).not.toContain(gone);
+          }
+        },
+      );
+    });
+
+    context("상세를 연 창 1440인 경우", () => {
+      it("네 수의 칸이 그대로 있다", async () => {
+        stubWidths(936);
+        await openAt(`${HARNESS}?hook=two-works`);
+
+        expect(await topColumns(6)).toEqual([
+          "어긋난작업",
+          "막은때",
+          ...COUNTS,
+        ]);
       });
     });
   });

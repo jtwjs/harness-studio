@@ -205,6 +205,24 @@ export const isDisabled = (name: string) =>
 
 export const FLOOR_X = 1000;
 
+/** 폭을 재는 모든 자리가 이 폭(px)이 된다. 앱을 열기 전에 부른다. */
+export const stubWidths = (width: number) =>
+  vi.stubGlobal(
+    "ResizeObserver",
+    class {
+      constructor(
+        private readonly onResize: (
+          entries: { target: Element; contentRect: DOMRectInit }[],
+        ) => void,
+      ) {}
+      observe(target: Element) {
+        this.onResize([{ target, contentRect: { width, height: 600 } }]);
+      }
+      unobserve() {}
+      disconnect() {}
+    },
+  );
+
 export const searchValue = (name: string) =>
   new URLSearchParams(window.location.search).get(name);
 
@@ -219,23 +237,7 @@ export const prepareApp = () => {
       addEventListener: () => {},
       removeEventListener: () => {},
     }));
-    vi.stubGlobal(
-      "ResizeObserver",
-      class {
-        constructor(
-          private readonly onResize: (
-            entries: { target: Element; contentRect: DOMRectInit }[],
-          ) => void,
-        ) {}
-        observe(target: Element) {
-          this.onResize([
-            { target, contentRect: { width: FLOOR_X, height: 600 } },
-          ]);
-        }
-        unobserve() {}
-        disconnect() {}
-      },
-    );
+    stubWidths(FLOOR_X);
     server.use(
       ruleHandlers.status(status),
       ruleHandlers.detail("hook/:id", hookDetail(HOOK_ROW)),
