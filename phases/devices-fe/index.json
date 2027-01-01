@@ -45,15 +45,16 @@
     {
       "step": 6,
       "name": "timeline-again-hooks",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 53de99d79c91caa2b8d0164bc0a420e4a53f0148"
+      "summary": "테스트 53de99d79c91caa2b8d0164bc0a420e4a53f0148 · 구현 e7c53a8 · 25a309e. 훅 둘 이상이 막은 행동이 이어지면 「또 막힘」 옆에 또 막은 훅의 이름을 쓴다"
     },
     {
       "step": 7,
       "name": "letter-keys",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 9787a6cf57d3b931709255be10e03f5596126a15"
     }
   ]
 }
