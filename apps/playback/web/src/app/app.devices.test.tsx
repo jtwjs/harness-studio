@@ -202,6 +202,53 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
     );
   });
 
+  // 라이브러리는 받은 지 1초 안의 답이면 본문이 붙을 때 다시 부르지 않는다.
+  const pastFreshMs = () =>
+    act(async () => {
+      await new Promise((resolve) => setTimeout(resolve, 1100));
+    });
+
+  context("장치의 목록이 프로젝트의 목록보다 1초 넘게 먼저 온 경우", () => {
+    it("장치의 목록을 또 부르지 않는다", async () => {
+      const projects = Promise.withResolvers<void>();
+      server.use(dayHandlers.heldProjects(projects.promise, sampleProjects));
+      await openAt(HARNESS);
+      await waitFor(() => {
+        expect(asked).toHaveLength(1);
+      });
+      await pastFreshMs();
+
+      projects.resolve();
+      await findDevices();
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      expect(asked).toEqual([{ days: "7" }]);
+    });
+  });
+
+  context("다른 탭에 갔다가 돌아온 경우", () => {
+    it("앞의 표를 바로 보이고 목록을 다시 한 번 부른다", async () => {
+      await openAt(DEVICES);
+      await findDevices();
+      await openTab("작업");
+      await waitFor(() => {
+        expect(window.location.pathname).toBe(WORKS);
+      });
+      await pastFreshMs();
+
+      await openTab("장치");
+      expect(await findDevices()).toBeDefined();
+      await waitFor(() => {
+        expect(asked).toHaveLength(2);
+      });
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 50));
+      });
+      expect(asked).toHaveLength(2);
+    });
+  });
+
   context("보는 동안 다음 날의 행동이 생겨 목록을 다시 받은 경우", () => {
     it("처음 연 날을 적어 한 번만 부르고, 그동안 앞의 표를 그대로 둔다", async () => {
       await openAt(HARNESS);
