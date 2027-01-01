@@ -31,7 +31,7 @@ export const useDetailFocus = ({
     if (isCovering && !panel?.contains(document.activeElement)) {
       panel?.focus();
     }
-  }, [isCovering]);
+  }, [detailId, isCovering]);
 
   const returnFocus = useEffectEvent(() => {
     if (document.activeElement !== document.body) return;

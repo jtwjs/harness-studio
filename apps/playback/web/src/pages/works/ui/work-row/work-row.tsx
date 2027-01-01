@@ -1,12 +1,11 @@
 import { ChevronRight } from "lucide-react";
 import type { KeyboardEvent, ReactNode } from "react";
 
-import { DEVICE_WORDS } from "@/entities/day";
+import { type Device, DEVICE_WORDS } from "@/entities/day";
 import type { PeriodWork } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { formatCount } from "@/shared/lib/format-count";
 
-import type { Device } from "../../config/devices";
 import { NAME_COLUMN } from "../../config/name-column";
 import { driftReasons } from "../../model/drift-reasons";
 import { type RowStep, rowStepOf } from "../../model/row-mover";

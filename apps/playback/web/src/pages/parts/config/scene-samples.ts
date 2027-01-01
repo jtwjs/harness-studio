@@ -22,7 +22,7 @@ export type SceneFold = {
 
 export type SceneSample = Pick<
   ComponentProps<typeof SceneItem>,
-  "block" | "after"
+  "scene" | "toolWord"
 > & {
   name: string;
   isOpenAtFirst: boolean;
@@ -45,34 +45,41 @@ const LONG_LINE = `git add ${Array.from(
   (_, index) => `src/list/sample-file-${String(index + 1).padStart(2, "0")}.ts`,
 ).join(" ")}`;
 
-const FILE_BLOCK = {
-  time: "13:12:40",
-  pattern: "secret-in-file",
-  tool: "Write",
-  order: "첫 차단",
+const SHELL: Pick<SceneSample, "scene" | "toolWord"> = {
+  toolWord: "명령",
+  scene: {
+    targetName: null,
+    pattern: "staged-file",
+    next: "success",
+    nextPattern: null,
+    after: "unknown",
+  },
 };
-const BLOCK = {
-  time: "13:12:40",
-  pattern: "staged-file",
-  tool: "Bash",
-  order: "첫 차단",
+const FILE: Pick<SceneSample, "scene" | "toolWord"> = {
+  toolWord: "고치기",
+  scene: { ...SHELL.scene, targetName: "sample.ts", pattern: "secret-in-file" },
 };
-const SUCCESS = { kind: "passed", word: "성공" } as const;
+const shellThen = (
+  own: Partial<SceneSample["scene"]>,
+): Pick<SceneSample, "scene" | "toolWord"> => ({
+  ...SHELL,
+  scene: { ...SHELL.scene, ...own },
+});
 
 const commandOf = (text: string): SceneText => ({
   type: "text",
-  label: "막힌 명령의 원문",
+  label: "막힌 행동",
   text,
 });
 const reasonOf = (text: string): SceneText => ({
   type: "text",
-  label: "막을 때 보인 글",
+  label: "보인 글",
   text,
   isProse: true,
 });
 const nextOf = (text: string): SceneText => ({
   type: "text",
-  label: "다음에 부른 명령",
+  label: "다음 행동",
   text,
 });
 const noNextOf = (text: string): SceneText => ({
@@ -92,34 +99,27 @@ export const SCENE_SAMPLES: SceneSample[] = [
   {
     name: "접은 것",
     isOpenAtFirst: false,
-    block: BLOCK,
-    after: {
-      kind: "blocked",
-      word: "또 차단",
-      next: { pattern: "staged-file", isMissing: false },
-    },
+    ...shellThen({ next: "blocked-again", nextPattern: "staged-file" }),
     parts: [commandOf(COMMIT), STAGED_REASON, NEXT_COMMIT],
   },
   {
     name: "명령을 펼친 것",
     isOpenAtFirst: true,
-    block: { ...BLOCK, order: "2번째" },
-    after: {
-      kind: "blocked",
-      word: "또 차단",
-      next: { pattern: "commit-message", isMissing: false },
-    },
+    ...shellThen({
+      next: "blocked-again",
+      nextPattern: "commit-message",
+      after: "still-blocked",
+    }),
     parts: [commandOf(COMMIT), STAGED_REASON, NEXT_COMMIT],
   },
   {
     name: "파일 쓰기와 파일 고치기",
     isOpenAtFirst: true,
-    block: FILE_BLOCK,
-    after: SUCCESS,
+    ...FILE,
     parts: [
       {
         type: "fold",
-        label: "막힌 행동 · Write",
+        label: "막힌 행동 · 고치기",
         summary: "config/sample.ts",
         contentName: "쓴 내용",
         size: `${SECRET_FILE.length}자`,
@@ -128,7 +128,7 @@ export const SCENE_SAMPLES: SceneSample[] = [
       SECRET_REASON,
       {
         type: "fold",
-        label: "다음 행동 · Edit",
+        label: "다음 행동 · 고치기",
         summary: "config/sample.ts",
         contentName: "고친 내용",
         size: "앞 22자 · 뒤 25자",
@@ -142,14 +142,13 @@ export const SCENE_SAMPLES: SceneSample[] = [
   {
     name: "파일 읽기와 범위",
     isOpenAtFirst: true,
-    block: BLOCK,
-    after: SUCCESS,
+    ...SHELL,
     parts: [
       commandOf(COMMIT),
       STAGED_REASON,
       {
         type: "text",
-        label: "다음 행동 · Read",
+        label: "다음 행동 · 읽기",
         text: "docs/guide/commit.md · 41번째 줄부터 80줄",
       },
     ],
@@ -157,8 +156,7 @@ export const SCENE_SAMPLES: SceneSample[] = [
   {
     name: "경로가 없는 도구",
     isOpenAtFirst: true,
-    block: BLOCK,
-    after: SUCCESS,
+    ...SHELL,
     parts: [
       commandOf(COMMIT),
       STAGED_REASON,
@@ -174,8 +172,7 @@ export const SCENE_SAMPLES: SceneSample[] = [
   {
     name: "보인 글 없음",
     isOpenAtFirst: true,
-    block: BLOCK,
-    after: SUCCESS,
+    ...SHELL,
     parts: [
       commandOf(COMMIT),
       reasonOf("막힌 결과가 기록에 없어 글을 찾지 못했다"),
@@ -185,8 +182,7 @@ export const SCENE_SAMPLES: SceneSample[] = [
   {
     name: "다음 행동 없음 · 행동이 없다",
     isOpenAtFirst: true,
-    block: BLOCK,
-    after: { kind: "neutral", word: "행동 없음" },
+    ...shellThen({ next: "none" }),
     parts: [
       commandOf(COMMIT),
       STAGED_REASON,
@@ -196,8 +192,7 @@ export const SCENE_SAMPLES: SceneSample[] = [
   {
     name: "다음 행동 없음 · 아직 돈다",
     isOpenAtFirst: true,
-    block: BLOCK,
-    after: { kind: "running", word: "진행 중" },
+    ...shellThen({ next: "running" }),
     parts: [
       commandOf(COMMIT),
       STAGED_REASON,
@@ -207,8 +202,7 @@ export const SCENE_SAMPLES: SceneSample[] = [
   {
     name: "다음 행동 없음 · 사용자가 먼저 말했다",
     isOpenAtFirst: true,
-    block: BLOCK,
-    after: { kind: "neutral", word: "사용자 개입" },
+    ...shellThen({ next: "user-interrupted" }),
     parts: [
       commandOf(COMMIT),
       STAGED_REASON,
@@ -218,8 +212,7 @@ export const SCENE_SAMPLES: SceneSample[] = [
   {
     name: "여덟 줄이 넘는 글",
     isOpenAtFirst: true,
-    block: BLOCK,
-    after: SUCCESS,
+    ...SHELL,
     parts: [
       commandOf(["cat > notes.md <<EOF", ...linesOf(16), "EOF"].join("\n")),
       STAGED_REASON,
@@ -229,15 +222,13 @@ export const SCENE_SAMPLES: SceneSample[] = [
   {
     name: "한 줄이 아주 긴 명령",
     isOpenAtFirst: true,
-    block: BLOCK,
-    after: SUCCESS,
+    ...SHELL,
     parts: [commandOf(LONG_LINE), STAGED_REASON, NEXT_COMMIT],
   },
   {
     name: "잘린 글 · 다 펴면 끝에 알린다",
     isOpenAtFirst: true,
-    block: BLOCK,
-    after: { kind: null, word: "기록 없음" },
+    ...shellThen({ next: "no-record" }),
     parts: [
       {
         ...commandOf(linesOf(800).join("\n").slice(0, 8000)),

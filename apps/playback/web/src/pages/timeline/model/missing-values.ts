@@ -1,5 +1,5 @@
 import type { DayResponse } from "@/shared/api";
-import type { MissingValue } from "@/widgets/app-shell";
+import type { MissingValue } from "@/shared/model/missing-values";
 
 import { ALL_WORKS } from "../config/timeline.ts";
 import type { TimelineSearch } from "./timeline-search";

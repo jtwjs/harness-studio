@@ -1,12 +1,18 @@
+import { DeviceCount, PeriodPlot, slotWords } from "@/entities/day";
 import type { PeriodDays } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 
-import { DEVICES } from "../../config/devices";
+import { DEVICES, NO_RECORD } from "../../config/devices";
 import { WIDE_NAME_COLUMN } from "../../config/name-column";
-import { SLOT_WORDS } from "../../model/bar-words";
-import { type PeriodBar, totalOf } from "../../model/period-bars";
-import { DeviceCount } from "../device-count";
-import { PeriodPlot } from "../period-plot";
+import { barWords, SLOT_WORDS, unknownWorkWords } from "../../model/bar-words";
+import {
+  hasNoRecord,
+  type PeriodBar,
+  stackCounts,
+  totalOf,
+} from "../../model/period-bars";
+
+const PLOT_SIZE = { height: 72, floorY: 70, barY: 70 };
 
 interface PeriodChartProps {
   bars: PeriodBar[];
@@ -38,7 +44,42 @@ export const PeriodChart = ({ bars, days, readAt }: PeriodChartProps) => (
         <span className="font-medium">막히거나 위반한 때</span>
         <span className="text-ink-mute">{SLOT_WORDS[days]}</span>
       </div>
-      <PeriodPlot bars={bars} days={days} readAt={readAt} />
+      <PeriodPlot
+        label="막히거나 위반한 때"
+        bars={bars}
+        days={days}
+        readAt={readAt}
+        size={PLOT_SIZE}
+        countsOf={stackCounts}
+        wordsOf={(bar) => barWords(bar, days)}
+        renderNote={(bar) => <BarNote bar={bar} days={days} />}
+      />
     </div>
+  </div>
+);
+
+interface BarNoteProps {
+  bar: PeriodBar;
+  days: PeriodDays;
+}
+
+const BarNote = ({ bar, days }: BarNoteProps) => (
+  <div className="flex min-w-40 flex-col gap-1">
+    <p className="font-mono text-value-small font-semibold text-ink">
+      {slotWords(bar, days)}
+    </p>
+    {hasNoRecord(bar) ? (
+      <p>{NO_RECORD}</p>
+    ) : (
+      DEVICES.map((device) => (
+        <DeviceCount
+          key={device}
+          device={device}
+          count={bar[device]}
+          className="h-5 *:last:ml-auto"
+        />
+      ))
+    )}
+    {bar.unknownWork > 0 && <p>{unknownWorkWords(bar.unknownWork)}</p>}
   </div>
 );

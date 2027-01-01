@@ -1,8 +1,13 @@
-import { periodSlots } from "@/entities/day";
+import {
+  comeSlots,
+  mostStacked,
+  periodSlots,
+  type SlotAxis,
+  slotAxis,
+} from "@/entities/day";
 import type { PeriodResponse } from "@/shared/api";
 
-import { deviceBars, mostOf } from "./period-bars.ts";
-import { comeSlots, type SlotAxis, slotAxis } from "./slot-axis.ts";
+import { deviceBars, stackCounts } from "./period-bars.ts";
 
 type Records = Parameters<typeof deviceBars>[1][number];
 
@@ -25,7 +30,11 @@ export const tableScale = (
 
   return {
     axis: width === null ? null : slotAxis(width, slots.length),
-    most: Math.max(...[...works, base].map((row) => mostOf(barsOf(row)))),
+    most: Math.max(
+      ...[...works, base].map((row) =>
+        mostStacked(barsOf(row).map(stackCounts)),
+      ),
+    ),
     comeCount: comeSlots(slots, measured.readAt),
     barsOf,
   };

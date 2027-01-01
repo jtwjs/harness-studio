@@ -1,7 +1,9 @@
 import { useCallback, useState } from "react";
 
+import type { Piece } from "@/entities/rule";
+
 import { FOLDED_LINES } from "../config/timeline.ts";
-import { guessLong, type Piece } from "./source-words.ts";
+import { guessLong } from "./source-words.ts";
 
 /** 접은 줄 수를 넘는 글인지다. 화면을 재기 전에는 글자의 수로 어림한다. */
 export const useLongText = (piece: Piece) => {

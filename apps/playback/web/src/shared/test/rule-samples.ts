@@ -74,6 +74,24 @@ export const UNKNOWN_HOOK_ROW: Row = {
   blockedEver: null,
 };
 
+/** 줄 말고는 비어 있는 상세다. */
+export const hookDetail = (row: Row): RuleDetailResponse => ({
+  row,
+  scenes: [],
+  byRepo: [],
+  byProject: [],
+  violationRateByWork: null,
+  pairs: [],
+  patterns: [],
+  nextCounts: [],
+  fixedAt: "unknown",
+  measured: {
+    from: "2026-11-05T00:00:00.000Z",
+    to: "2026-12-01T01:00:00.000Z",
+    readAt: "2026-12-01T01:01:00.000Z",
+  },
+});
+
 export const SCENE: Scene = {
   call: "sample-call",
   at: "2026-12-29T05:02:00.000Z",

@@ -1,4 +1,4 @@
-import { useChangeEvents, useOpenedDay } from "@/entities/day";
+import { dayQueries, useChangeEvents, useOpenedDay } from "@/entities/day";
 import type { DayAction } from "@/shared/api";
 import type { Project } from "@/widgets/app-shell";
 
@@ -29,7 +29,10 @@ export const OpenedProject = ({
   onListRetry,
 }: OpenedProjectProps) => {
   const { replaceView } = useTimelineAddress();
-  const { isRefreshing } = useChangeEvents(project.key);
+  const { isRefreshing } = useChangeEvents({
+    project: project.key,
+    queryKey: dayQueries.project(project.key),
+  });
   const day = useOpenedDay({ project, addressDay: search.day, listedDay });
   const today = useToday({ project: project.key, day, listedDay });
   const selected = useSelectedAction({

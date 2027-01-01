@@ -20,5 +20,5 @@ export const failureReason = (error: Error): string => {
 
   return failure.kind === "no-answer"
     ? "서버가 답하지 않는다. apps/playback/server에서 bun run start로 서버를 켠 뒤 다시 시도한다."
-    : "서버의 답이 화면이 아는 꼴과 다르다.";
+    : "서버와 화면의 판이 다르다. 서버를 다시 켠 뒤 다시 시도한다.";
 };

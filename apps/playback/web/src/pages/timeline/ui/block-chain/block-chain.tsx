@@ -4,11 +4,15 @@ import { type ReactNode, useState } from "react";
 
 import { formatClockSeconds } from "@/entities/day";
 import {
+  type ActionSource,
   AGAIN_WORD,
   BLOCKED_WORD,
   hookWord,
   NEXT_WORDS,
+  type Piece,
   ruleQueries,
+  SourceBoundary,
+  withoutHookHead,
 } from "@/entities/rule";
 import type { DayAction, DayResponse } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
@@ -23,17 +27,12 @@ import {
   chainOf,
   type ChainStep,
   isSameHookAgain,
+  namedHooks,
   placeInWork,
 } from "../../model/block-chain";
-import {
-  type ActionSource,
-  type Piece,
-  sourceLine,
-  withoutHookHead,
-} from "../../model/source-words";
+import { sourceFailure, sourceLine } from "../../model/source-words";
 import { FoldableText } from "../foldable-text";
 import { SourceAction } from "../source-action";
-import { SourceBoundary } from "../source-boundary";
 
 const STEP_WORDS = {
   blocked: BLOCKED_WORD,
@@ -48,8 +47,7 @@ const STEP_WORDS = {
 const TITLE = "막힘의 이어짐";
 const MOVE_BUTTON = "size-6 border-transparent disabled:border-transparent";
 
-const hookNames = ({ blocks }: DayAction) =>
-  blocks.map(({ hook }) => hookWord(hook)).join(" · ");
+const hookNames = (hooks: string[]) => hooks.map(hookWord).join(" · ");
 
 const stepKey = (step: ChainStep) =>
   step.kind === "instruction" ? step.at : step.action.call;
@@ -68,6 +66,7 @@ export const BlockChain = ({
   const [endRetries, setEndRetries] = useState(0);
   const { steps, later } = chainOf(day, blockedAction.call);
   const readByEnd = blockedBeforeEnd(steps);
+  const openedHooks = hookNames(blockedAction.blocks.map(({ hook }) => hook));
   const { nth, total, previous, next } = placeInWork(
     day.actions,
     blockedAction,
@@ -78,10 +77,10 @@ export const BlockChain = ({
       <div className="flex h-7 items-center gap-2">
         <h3 className="shrink-0 text-heading text-ink">{TITLE}</h3>
         <span
-          title={hookNames(blockedAction)}
+          title={openedHooks}
           className="min-w-0 truncate font-mono text-value-small"
         >
-          {hookNames(blockedAction)}
+          {openedHooks}
         </span>
         <div className="ml-auto flex shrink-0 items-center gap-1 text-label text-ink-mute">
           이 작업의 막힘
@@ -112,6 +111,7 @@ export const BlockChain = ({
             key={stepKey(step)}
             step={step}
             following={steps[index + 1]}
+            hooks={hookNames(namedHooks(step, steps))}
           >
             <StepBody
               step={step}
@@ -137,10 +137,12 @@ const isBlockedStep = ({ kind }: ChainStep) => kind.startsWith("blocked");
 const StepLine = ({
   step,
   following,
+  hooks,
   children,
 }: {
   step: ChainStep;
   following: ChainStep | undefined;
+  hooks: string;
   children: ReactNode;
 }) => (
   <li className="relative flex flex-col gap-1 pb-3 pl-7 last:pb-0">
@@ -173,12 +175,12 @@ const StepLine = ({
         )}
       </span>
       <span className="shrink-0">{STEP_WORDS[step.kind]}</span>
-      {step.kind === "blocked-other" && (
+      {hooks !== "" && (
         <span
-          title={hookNames(step.action)}
+          title={hooks}
           className="min-w-0 truncate font-mono text-value-small"
         >
-          {hookNames(step.action)}
+          {hooks}
         </span>
       )}
     </p>
@@ -206,7 +208,10 @@ const StepBody = ({
   const { action } = step;
   if (isBlockedStep(step)) {
     return (
-      <SourceBoundary onRetry={action === readByEnd ? onEndRetry : undefined}>
+      <SourceBoundary
+        noteOf={sourceFailure}
+        onRetry={action === readByEnd ? onEndRetry : undefined}
+      >
         <BlockedBody action={action} isOpened={action === opened} />
       </SourceBoundary>
     );

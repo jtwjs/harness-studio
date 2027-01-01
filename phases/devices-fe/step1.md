@@ -20,7 +20,7 @@
 
 ## 작업
 
-- 주소 둘: `/devices`(Harness)와 `/p/$project/devices`. 쿼리는 `days`(없으면 7) · `day`(기간의 마지막 날. 없으면 마지막 행동이 있는 날) · `hook`(고른 줄. 「하네스 밖의 훅」은 `~outside`, 「훅 모름」은 `~unknown`) · `scene`(펼친 장면) · `sort` · `dir`이다. 꼴이 틀린 값은 버린다. 프로젝트 · 탭 · 기간을 바꾸면 새 주소를 쌓고 나머지는 지금 주소를 간다
+- 주소 둘: `/devices`(Harness)와 `/p/$project/devices`. 쿼리는 `days`(없으면 7) · `day`(기간의 마지막 날. 없으면 마지막 행동이 있는 날) · `hook`(고른 줄. 「하네스 밖의 훅」은 `~outside`, 「훅 모름」은 `~unknown`) · `scene`(펼친 장면) · `sort` · `dir`이다. 꼴이 틀린 값은 버린다. 프로젝트 · 탭 · 날을 바꾸면 새 주소를 쌓고, 기간의 길이와 나머지는 지금 주소를 간다([작업]과 같다)
 - 옆 메뉴의 프로젝트 위에 「H」 항목 하나를 둔다. 이름은 「Harness」이고 `/devices`로 간다. 「대시보드」 항목은 넣지 않는다. Harness의 탭은 「장치」 하나다. 프로젝트의 탭은 타임라인 · 작업 · 장치다. 탭을 옮겨도 기간의 마지막 날이 이어진다
 - `ruleQueries.list`와 `detail`이 `{ days, lastDay, project }`를 받아 쿼리로 붙이고 열쇠에 넣는다. 기록이 바뀌었다는 알림이 오면 [작업]처럼 다시 부른다
 - `PeriodPicker`는 두 화면이 쓰니 `entities/day/ui/period-picker`로 옮긴다

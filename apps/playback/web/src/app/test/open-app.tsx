@@ -17,6 +17,11 @@ import type {
 } from "@/shared/api";
 import { server } from "@/shared/msw/server.ts";
 import { render } from "@/shared/test/render.tsx";
+import {
+  hookDetail,
+  HOOK_ROW,
+  UNKNOWN_HOOK_ROW,
+} from "@/shared/test/rule-samples.ts";
 
 export const LAST_DAY = "2026-12-01";
 
@@ -233,6 +238,9 @@ export const prepareApp = () => {
     );
     server.use(
       ruleHandlers.status(status),
+      ruleHandlers.detail("hook/:id", hookDetail(HOOK_ROW)),
+      ruleHandlers.detail("hook-outside", hookDetail(UNKNOWN_HOOK_ROW)),
+      ruleHandlers.detail("hook-unknown", hookDetail(UNKNOWN_HOOK_ROW)),
       dayHandlers.projects({
         ...sampleProjects,
         projects: sampleProjects.projects.toReversed(),

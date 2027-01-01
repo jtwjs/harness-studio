@@ -1,10 +1,10 @@
 import { useState } from "react";
 
+import { cutNoteOf, type Piece } from "@/entities/rule";
 import { cn } from "@/shared/lib/cn";
 import { LinkButton } from "@/shared/ui/link-button";
 import { BlockFrame } from "@/shared/ui/text-block";
 
-import { cutNoteOf, type Piece } from "../../model/source-words";
 import { useLongText } from "../../model/use-long-text";
 
 interface FoldableTextProps {

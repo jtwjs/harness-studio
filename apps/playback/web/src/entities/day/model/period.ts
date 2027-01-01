@@ -1,5 +1,6 @@
 import type { PeriodDays } from "@/shared/api";
 import { shiftDay, shortDay } from "./calendar-day.ts";
+import { dayAt, formatClock, formatMoment } from "./format-time.ts";
 
 const DAY_MINUTES = 24 * 60;
 const SLOT_MINUTES: Record<PeriodDays, number> = {
@@ -44,12 +45,12 @@ export const periodWords = (lastDay: string, days: PeriodDays): string =>
 const clockMs = (day: string, minutes: number): number =>
   new Date(`${day}T00:00:00`).setHours(0, minutes);
 
-/** 서머타임이 바뀌는 날에도 칸의 수는 같다. */
+/** 서머타임이 바뀌는 날에도 칸의 수는 같다. `slotMinutes`는 하루를 나누어떨어지게 한다. */
 export const periodSlots = (
   lastDay: string,
   days: PeriodDays,
+  slotMinutes = SLOT_MINUTES[days],
 ): PeriodSlot[] => {
-  const slotMinutes = SLOT_MINUTES[days];
   const starts = periodDays(lastDay, days).flatMap((day) =>
     Array.from({ length: DAY_MINUTES / slotMinutes }, (_, index) =>
       clockMs(day, index * slotMinutes),
@@ -61,6 +62,18 @@ export const periodSlots = (
     startMs,
     endMs: starts[index + 1] ?? periodEndMs,
   }));
+};
+
+/** 칸의 때를 읽는 글이다. */
+export const slotWords = (
+  { startMs, endMs }: PeriodSlot,
+  days: PeriodDays,
+): string => {
+  if (days === 30) return shortDay(dayAt(startMs));
+
+  const start = days === 1 ? formatClock(startMs) : formatMoment(startMs);
+
+  return `${start} – ${formatClock(endMs)}`;
 };
 
 /** `times`는 시간대가 붙은 ISO 글자다. 기간 밖의 때는 세지 않는다. */

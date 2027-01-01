@@ -1,6 +1,11 @@
 import { type ComponentProps, useState } from "react";
 
-import { useChangeEvents, useOpenedDay } from "@/entities/day";
+import {
+  dayQueries,
+  PeriodPicker,
+  useChangeEvents,
+  useOpenedDay,
+} from "@/entities/day";
 import type { PeriodDays } from "@/shared/api";
 import { AsyncBoundary } from "@/shared/ui/async-boundary";
 import { Message } from "@/shared/ui/message";
@@ -12,7 +17,6 @@ import { useToday } from "../../model/use-today";
 import { useWorksAddress } from "../../model/use-works-address";
 import { workRowId } from "../../model/work-row-id";
 import type { WorksSearch } from "../../model/works-search";
-import { PeriodPicker } from "../period-picker";
 import { WorkDetail } from "../work-detail";
 import { WorksFrame } from "../works-frame";
 import { WorksSection } from "../works-section";
@@ -38,7 +42,10 @@ export const OpenedWorks = ({
 }: OpenedWorksProps) => {
   const [carriedWork, setCarriedWork] = useState<string>();
   const { openPeriod, replaceView } = useWorksAddress();
-  const { isRefreshing } = useChangeEvents(project.key);
+  const { isRefreshing } = useChangeEvents({
+    project: project.key,
+    queryKey: dayQueries.project(project.key),
+  });
   const { days = 1 } = search;
   const day = useOpenedDay({ project, addressDay: search.day, listedDay });
   const today = useToday({ project: project.key, days, day, listedDay });

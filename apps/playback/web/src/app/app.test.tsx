@@ -102,7 +102,7 @@ describe("프로젝트가 여럿인 기록", () => {
     await openAt(SHOP);
     await findScreen("sample-shop");
 
-    expect(tabs()).toEqual(["타임라인", "작업"]);
+    expect(tabs()).toEqual(["타임라인", "작업", "장치"]);
   });
 
   context("규칙 기록의 폴더를 정하지 않은 경우", () => {

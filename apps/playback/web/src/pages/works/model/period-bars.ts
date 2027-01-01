@@ -1,7 +1,11 @@
-import { countInSlots, type PeriodSlot, periodSlots } from "@/entities/day";
+import {
+  type BarCounts,
+  countInSlots,
+  type Device,
+  type PeriodSlot,
+  periodSlots,
+} from "@/entities/day";
 import type { PeriodResponse, PeriodWork } from "@/shared/api";
-
-import type { Device } from "../config/devices.ts";
 
 /** 기록이 시작되기 전이면 `null`이다. */
 export type DeviceCounts = Record<Device, number | null>;
@@ -78,15 +82,14 @@ export const workCounts = (
   };
 };
 
-/** 막대를 쌓을 수다. 기록이 없는 칸에는 막대가 없다. */
-export const stackCounts = (bars: DeviceCounts[]): Record<Device, number>[] =>
-  bars.map(({ hook, rule }) => ({ hook: hook ?? 0, rule: rule ?? 0 }));
-
-export const mostOf = (bars: DeviceCounts[]): number =>
-  Math.max(0, ...stackCounts(bars).map(({ hook, rule }) => hook + rule));
-
 export const hasNoRecord = ({ hook, rule }: DeviceCounts): boolean =>
   hook === null && rule === null;
+
+/** 막대를 쌓을 수다. 한 장치만 기록이 없으면 그 장치는 쌓지 않는다. */
+export const stackCounts = (counts: DeviceCounts): BarCounts =>
+  hasNoRecord(counts)
+    ? null
+    : { hook: counts.hook ?? 0, rule: counts.rule ?? 0 };
 
 export const totalOf = (bars: DeviceCounts[], device: Device): number | null =>
   bars.reduce<number | null>(

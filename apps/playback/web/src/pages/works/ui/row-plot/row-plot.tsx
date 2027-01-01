@@ -1,8 +1,12 @@
+import { BarStack, slotsOfWork } from "@/entities/day";
+
 import { NARROW_ROW_Y } from "../../config/row-heights";
-import { type DeviceBar, hasNoRecord } from "../../model/period-bars";
-import { slotsOfWork } from "../../model/slot-axis";
+import {
+  type DeviceBar,
+  hasNoRecord,
+  stackCounts,
+} from "../../model/period-bars";
 import type { TableScale } from "../../model/table-scale";
-import { BarStack } from "../bar-stack";
 
 const LINE_Y = 1;
 const FLOOR_GAP_Y = 5;
@@ -60,7 +64,7 @@ export const RowPlot = ({
             />
           ) : (
             <BarStack
-              bars={bars}
+              bars={bars.map(stackCounts)}
               axis={axis}
               floorY={floorY}
               height={floorY - frameTop - 1}

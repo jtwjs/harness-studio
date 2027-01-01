@@ -30,6 +30,8 @@ export const DEVICE_WORDS = {
   rule: "규칙 위반",
 } as const;
 
+export type Device = keyof typeof DEVICE_WORDS;
+
 export const UNKNOWN_WORK_WORD = "작업을 모르는 위반";
 
 export const TOOL_WORDS = {

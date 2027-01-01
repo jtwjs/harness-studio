@@ -1,8 +1,6 @@
-import { DEVICE_WORDS } from "@/entities/day";
+import { type Device, DEVICE_WORDS } from "@/entities/day";
 import { AGAIN_WORD } from "@/entities/rule";
 import type { PeriodWork } from "@/shared/api";
-
-import type { Device } from "../config/devices.ts";
 
 export type DriftReason = {
   device: Device;
