@@ -273,42 +273,78 @@ describe("타임라인 바닥의 핀치", () => {
   });
 
   context("아직 멎지 않았는데 새 행동이 든 하루가 온 경우", () => {
-    const grown = dayWith([{ call: "list-new", afterMs: 20_000 }]);
-
-    it("새 네모를 더하고, 손가락 자리의 네모와 보이는 길이는 그대로다", async () => {
-      let answer: DayResponse = sampleDay;
+    const keepPinchingUntilDrawn = async (
+      floor: HTMLElement,
+      call: string,
+      handX: number,
+    ) => {
+      while (!document.getElementById(`action-${call}`)) {
+        pinch(floor, -0.0001, handX);
+        await wait(20);
+      }
+    };
+    const openGrowing = async (
+      [before, after]: [DayResponse, DayResponse],
+      minutes: number,
+    ) => {
+      let answer = before;
       server.use(
         dayHandlers.changingDay("sample-shop", LAST_DAY, () => answer),
       );
-      await openWith("list-07", 10);
+      await openWith("list-07", minutes);
       const floor = await findFloor();
       await waitFor(() => {
         expect(FakeEventSource.live).toHaveLength(1);
       });
       act(() => FakeEventSource.live[0]?.connect());
+      const grow = () => {
+        answer = after;
+        act(() =>
+          FakeEventSource.live[0]?.send(
+            JSON.stringify({ projects: ["sample-shop"] }),
+          ),
+        );
+      };
+
+      return { floor, grow };
+    };
+
+    it("새 네모를 더하고, 손가락 자리의 네모와 보이는 길이는 그대로다", async () => {
+      const { floor, grow } = await openGrowing(
+        [sampleDay, dayWith([{ call: "list-new", afterMs: 20_000 }])],
+        10,
+      );
       const search = window.location.search;
       const handX = await blockX("list-07");
       pinchSlowly(floor, DOUBLE, handX);
-      answer = grown;
-      act(() =>
-        FakeEventSource.live[0]?.send(
-          JSON.stringify({ projects: ["sample-shop"] }),
-        ),
-      );
-      await waitFor(
-        () => {
-          // 멎지 않게 손가락을 올려 둔다.
-          pinch(floor, -0.0001, handX);
-          expect(document.getElementById("action-list-new")).not.toBeNull();
-        },
-        { interval: 30 },
-      );
+      grow();
+      await keepPinchingUntilDrawn(floor, "list-new", handX);
       expect(shownLength()).toMatch(/^[45]분/);
       expect(window.location.search).toBe(search);
 
       await expectSpan(5);
       expect(Math.abs((await blockX("list-07")) - handX)).toBeLessThan(1);
       expect(await findBlock("list-new")).toBeDefined();
+    });
+
+    it("새 행동이 접은 틈을 나눠도, 그대로 멎으면 손가락 자리의 네모는 그대로다", async () => {
+      const far = { call: "list-far", afterMs: 120 * MINUTE_MS };
+      const { floor, grow } = await openGrowing(
+        [
+          dayWith([far]),
+          dayWith([{ call: "list-new", afterMs: 75 * MINUTE_MS }, far]),
+        ],
+        20,
+      );
+      const handX = await blockX("list-far");
+      pinch(floor, -10, handX);
+      grow();
+      await keepPinchingUntilDrawn(floor, "list-new", handX);
+
+      await waitFor(() => {
+        expect(spanMinutes()).toBeLessThan(19);
+      });
+      expect(Math.abs((await blockX("list-far")) - handX)).toBeLessThan(1);
     });
   });
 });
