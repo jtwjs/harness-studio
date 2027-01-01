@@ -52,9 +52,9 @@
     {
       "step": 7,
       "name": "letter-keys",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 9787a6cf57d3b931709255be10e03f5596126a15"
+      "summary": "테스트 9787a6cf57d3b931709255be10e03f5596126a15 · 구현 25a6b02. j · k로 훅을, [ · ]로 장면을 옮기고 안내 창에서 끈다"
     }
   ]
 }
