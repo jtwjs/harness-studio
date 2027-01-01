@@ -21,8 +21,9 @@
     {
       "step": 3,
       "name": "keep-stop-names",
-      "status": "pending",
-      "summary": "테스트 e31ee71"
+      "status": "completed",
+      "summary": "테스트 b8fadaa (단언은 e31ee71) · 구현 08de27c. 통과 · 건너뜀 · 오류가 막힘의 보이는 이름에도 자리를 내준다",
+      "error_message": "통과 판정 1회차 실패: board-checks.test.ts의 견본에서 이름이 다음 표시와 겹쳤다. 구현이 아니라 견본의 간격이 까닭이라 견본의 때만 옮겼다"
     }
   ]
 }
