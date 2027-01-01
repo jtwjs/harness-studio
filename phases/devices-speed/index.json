@@ -50,9 +50,16 @@
     {
       "step": 7,
       "name": "judged-rules",
-      "summary": "테스트 320b67b · 고침 eaa3169. 규칙 판정의 어김 여섯을 고쳤다. 판정 둘 통과",
+      "summary": "테스트 320b67b · 고침 eaa3169. 규칙 판정의 어김 여섯을 고쳤다. tests_pass 첫 실행은 부하 42에서 9개 실패(하나는 step 8의 원인), 부하 8에서 다시 돌려 통과",
       "status": "completed",
       "tdd": false
+    },
+    {
+      "step": 8,
+      "name": "list-asked-once",
+      "summary": "테스트 bbe7904",
+      "status": "pending",
+      "tdd": true
     }
   ]
 }
