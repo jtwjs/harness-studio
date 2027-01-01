@@ -80,3 +80,22 @@ export const checkWords = (
   clock: formatClockSeconds(Date.parse(last.check.at)),
   place: `${[STAGE_WORDS[last.lane], actionTitle(last.action)].join(SEPARATOR)} (추정)`,
 });
+
+export type CheckLine = {
+  id: string;
+  clock: string;
+  title: string;
+  /** 까닭 줄을 두지 않으면 `null`이다. */
+  reason: string | null;
+};
+
+/** `call`의 행동이 부른 확인이고, 받은 차례 그대로다. */
+export const checkLines = (checks: Check[], call: string): CheckLine[] =>
+  checks
+    .filter((check) => check.call === call)
+    .map((check, index) => ({
+      id: `${check.at} ${index}`,
+      clock: formatClockSeconds(Date.parse(check.at)),
+      title: checkTitle(check),
+      reason: checkReason(check),
+    }));
