@@ -29,8 +29,9 @@
     {
       "step": 4,
       "name": "fix-rule-breaks",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 78135b6 (새 테스트 없음, 겹친 것 하나를 지움) · 구현 5e1d03c. 구현 규칙 판정의 어김을 고친다: 주석 둘, 문서 문장 둘, 테스트 둘"
     }
   ]
 }
