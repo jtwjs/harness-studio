@@ -1,4 +1,4 @@
-import { usePrefetchQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { Navigate } from "@tanstack/react-router";
 import type { ComponentProps } from "react";
 
@@ -23,7 +23,10 @@ interface DevicesPageProps {
 
 export const DevicesPage = ({ project, search }: DevicesPageProps) => {
   const { replaceView } = useDevicesAddress();
-  usePrefetchQuery(ruleQueries.list(addressPeriodOf(project, search)));
+  useQuery({
+    ...ruleQueries.list(addressPeriodOf(project, search)),
+    notifyOnChangeProps: [],
+  });
   const { days = DEFAULT_DAYS, kind: device = "hook" } = search;
 
   const pickDevice = (picked: Device) =>

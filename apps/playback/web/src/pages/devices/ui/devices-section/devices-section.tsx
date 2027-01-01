@@ -47,7 +47,11 @@ export const DevicesSection = ({
   onSort,
 }: DevicesSectionProps) => {
   const { days } = period;
-  const query = useSuspenseQuery(ruleQueries.list(period));
+  const query = useSuspenseQuery({
+    ...ruleQueries.list(period),
+    // 여는 부름은 `DevicesPage`가 한다. 본문은 프로젝트의 목록이 온 뒤에야 붙는다.
+    refetchOnMount: false,
+  });
   const note = useRefetchNote({ query, isRefreshing });
   const picked = pickedRow(search);
   const isPickedMissing =
