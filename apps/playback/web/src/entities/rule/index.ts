@@ -1,4 +1,4 @@
-export { ruleQueries } from "./api/rule-queries";
+export { type ListPeriod, ruleQueries } from "./api/rule-queries";
 export { AGAIN_WORD, BLOCKED_WORD, NEXT_WORDS } from "./config/status-words";
 export {
   type ActionSource,

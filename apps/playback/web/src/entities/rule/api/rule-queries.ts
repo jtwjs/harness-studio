@@ -18,11 +18,15 @@ type RulePeriod = {
   /** `null`이면 모든 프로젝트다. */
   project: string | null;
 };
+export type ListPeriod = Omit<RulePeriod, "lastDay"> & {
+  /** `null`이면 마지막 행동이 있는 날을 서버가 고른다. */
+  lastDay: string | null;
+};
 
-const periodQuery = ({ days, lastDay, project }: RulePeriod) =>
+const periodQuery = ({ days, lastDay, project }: ListPeriod) =>
   new URLSearchParams({
     days: String(days),
-    lastDay,
+    ...(lastDay === null ? {} : { lastDay }),
     ...(project === null ? {} : { project }),
   });
 
@@ -34,7 +38,7 @@ const detailPath = (kind: RowKind, id: string) =>
 export const ruleQueries = {
   all: () => ["rules"] as const,
   lists: () => [...ruleQueries.all(), "list"] as const,
-  list: (period: RulePeriod) =>
+  list: (period: ListPeriod) =>
     queryOptions({
       queryKey: [...ruleQueries.lists(), period] as const,
       queryFn: () =>

@@ -2,8 +2,7 @@ import { useSuspenseQuery } from "@tanstack/react-query";
 import { Navigate } from "@tanstack/react-router";
 
 import type { Device } from "@/entities/day";
-import { ruleQueries, type SortOrder } from "@/entities/rule";
-import type { PeriodDays } from "@/shared/api";
+import { type ListPeriod, ruleQueries, type SortOrder } from "@/entities/rule";
 import { type Project, RefetchNote, useRefetchNote } from "@/widgets/app-shell";
 
 import type { DevicesLayout } from "../../model/devices-layout";
@@ -18,10 +17,9 @@ import { RuleTable } from "../rule-table";
 
 interface DevicesSectionProps {
   projects: Project[];
-  /** `null`이면 모든 프로젝트다. */
-  project: string | null;
-  days: PeriodDays;
-  /** 기간의 마지막 날이다. */
+  /** 목록을 부르는 기간이다. */
+  period: ListPeriod;
+  /** 화면에 보이는 기간의 마지막 날이다. */
   day: string;
   search: DevicesSearch;
   layout: DevicesLayout;
@@ -37,8 +35,7 @@ interface DevicesSectionProps {
 
 export const DevicesSection = ({
   projects,
-  project,
-  days,
+  period,
   day,
   search,
   layout,
@@ -49,9 +46,8 @@ export const DevicesSection = ({
   onRulePick,
   onSort,
 }: DevicesSectionProps) => {
-  const query = useSuspenseQuery(
-    ruleQueries.list({ days, lastDay: day, project }),
-  );
+  const { days } = period;
+  const query = useSuspenseQuery(ruleQueries.list(period));
   const note = useRefetchNote({ query, isRefreshing });
   const picked = pickedRow(search);
   const isPickedMissing =

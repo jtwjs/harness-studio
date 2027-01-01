@@ -1,12 +1,15 @@
+import { usePrefetchQuery } from "@tanstack/react-query";
 import { Navigate } from "@tanstack/react-router";
 import type { ComponentProps } from "react";
 
 import type { Device } from "@/entities/day";
+import { ruleQueries } from "@/entities/rule";
 import { ProjectGate, ProjectListGate } from "@/widgets/app-shell";
 
 import { DEFAULT_DAYS, type DevicesSearch } from "../../model/devices-search";
 import { hasProjectColumn } from "../../model/hook-columns";
 import { useDevicesAddress } from "../../model/use-devices-address";
+import { addressPeriodOf } from "../../model/use-list-period";
 import { DevicesBody } from "../devices-body";
 import { DevicesFrame } from "../devices-frame";
 import { DevicesShell } from "../devices-shell";
@@ -20,6 +23,7 @@ interface DevicesPageProps {
 
 export const DevicesPage = ({ project, search }: DevicesPageProps) => {
   const { replaceView } = useDevicesAddress();
+  usePrefetchQuery(ruleQueries.list(addressPeriodOf(project, search)));
   const { days = DEFAULT_DAYS, kind: device = "hook" } = search;
 
   const pickDevice = (picked: Device) =>

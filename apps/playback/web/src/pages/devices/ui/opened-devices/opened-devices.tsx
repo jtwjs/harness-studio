@@ -18,6 +18,7 @@ import { hasProjectColumn } from "../../model/hook-columns";
 import { pickedRow } from "../../model/picked-row";
 import { rowIdOf } from "../../model/row-mover";
 import { useDevicesAddress } from "../../model/use-devices-address";
+import { useListPeriod } from "../../model/use-list-period";
 import { useReceivedList } from "../../model/use-received-list";
 import { DevicesBody } from "../devices-body";
 import { DevicesFrame } from "../devices-frame";
@@ -64,10 +65,9 @@ export const OpenedDevices = ({
     addressDay: search.day,
     listedDay,
   });
+  const listPeriod = useListPeriod({ project, search, day });
   const { isPending, today, selected } = useReceivedList({
-    project,
-    days,
-    day,
+    period: listPeriod,
     listedDay,
     search,
   });
@@ -169,8 +169,7 @@ export const OpenedDevices = ({
           >
             <DevicesSection
               projects={projects}
-              project={project}
-              days={days}
+              period={listPeriod}
               day={day}
               search={search}
               layout={layout}
