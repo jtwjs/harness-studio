@@ -1,0 +1,26 @@
+{
+  "project": "harness-studio",
+  "phase": "action-reason",
+  "docs": "docs/plans/timeline-reason-2027-01-01",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "speech-with-action",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 2,
+      "name": "title-and-folded-source",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "why-section",
+      "status": "pending",
+      "tdd": true
+    }
+  ]
+}

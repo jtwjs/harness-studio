@@ -1,0 +1,26 @@
+{
+  "project": "harness-studio",
+  "phase": "board-pinch",
+  "docs": "docs/plans/timeline-reason-2027-01-01",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "zoom-math",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 2,
+      "name": "pinch-on-floor",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "pinch-on-map-and-keys",
+      "status": "pending",
+      "tdd": true
+    }
+  ]
+}

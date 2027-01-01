@@ -1,0 +1,21 @@
+{
+  "project": "harness-studio",
+  "phase": "timeline-reason-join",
+  "docs": "docs/plans/timeline-reason-2027-01-01",
+  "after": ["action-reason", "board-pinch"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "system-docs",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "check-in-real-browser",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
