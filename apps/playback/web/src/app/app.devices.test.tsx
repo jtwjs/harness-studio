@@ -8,6 +8,7 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
+import { dayHandlers, sampleProjects } from "@/entities/day/api/day.msw.ts";
 import { ruleHandlers } from "@/entities/rule/api/rule.msw.ts";
 import type { PeriodDays, RulesResponse } from "@/shared/api";
 import { server } from "@/shared/msw/server.ts";
@@ -87,9 +88,12 @@ beforeEach(() => {
 
 describe("[장치]를 여는 주소와 화면의 틀", () => {
   let asked: Record<string, string>[];
+  /** 마지막 날 없이 부르면 서버가 고르는 날이다. */
+  let pickedDay: string;
 
   beforeEach(() => {
     asked = [];
+    pickedDay = LAST_DAY;
     server.use(
       ruleHandlers.answeringList((query) => {
         asked.push(Object.fromEntries(query));
@@ -98,7 +102,7 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
           ...RULES,
           project: query.get("project"),
           days: DAYS.get(query.get("days")) ?? null,
-          lastDay: query.get("lastDay"),
+          lastDay: query.get("lastDay") ?? pickedDay,
         };
       }),
     );
@@ -132,7 +136,7 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
       expect(tabs()).toEqual(["장치"]);
       expect(await pickedPeriod()).toEqual(["7일"]);
       expect(screen.getByText("11-25 – 12-01")).toBeDefined();
-      expect(asked).toEqual([{ days: "7", lastDay: LAST_DAY }]);
+      expect(asked).toEqual([{ days: "7" }]);
     });
 
     it("옆 메뉴의 맨 위에 「Harness」가 있고 지금 자리로 읽힌다", async () => {
@@ -158,9 +162,64 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
       expect(await findScreen("sample-shop")).toBeDefined();
       expect(await findDevices()).toBeDefined();
       expect(tabs()).toEqual(["타임라인", "작업", "장치"]);
-      expect(asked).toEqual([
-        { days: "7", lastDay: LAST_DAY, project: "sample-shop" },
-      ]);
+      expect(asked).toEqual([{ days: "7", project: "sample-shop" }]);
+    });
+  });
+
+  context("마지막 행동이 오늘이 아닌 프로젝트를 처음 연 경우", () => {
+    it("목록을 한 번만 부르고, 그 프로젝트의 마지막 날로 끝나는 기간을 보인다", async () => {
+      pickedDay = "2026-11-28";
+      await openAt("/p/sample-notes/devices");
+      await findDevices();
+
+      expect(screen.getByText("11-22 – 11-28")).toBeDefined();
+      expect(asked).toEqual([{ days: "7", project: "sample-notes" }]);
+    });
+  });
+
+  context("프로젝트의 목록이 아직 오지 않은 경우", () => {
+    it.each([
+      ["날이 없는 주소", DEVICES, { days: "7", project: "sample-shop" }],
+      [
+        "날이 적힌 주소",
+        `${DEVICES}?day=${DAY_BEFORE}`,
+        { days: "7", lastDay: DAY_BEFORE, project: "sample-shop" },
+      ],
+    ])(
+      "장치의 목록을 먼저 부르고, 온 뒤에 또 부르지 않는다: %s",
+      async (_, address, query) => {
+        const projects = Promise.withResolvers<void>();
+        server.use(dayHandlers.heldProjects(projects.promise, sampleProjects));
+        await openAt(address);
+        await waitFor(() => {
+          expect(asked).toEqual([query]);
+        });
+
+        projects.resolve();
+        await findDevices();
+        expect(asked).toEqual([query]);
+      },
+    );
+  });
+
+  context("보는 동안 다음 날의 행동이 생겨 목록을 다시 받은 경우", () => {
+    it("처음 연 날로 끝나는 기간을 그대로 보인다", async () => {
+      await openAt(HARNESS);
+      await findDevices();
+      pickedDay = "2026-12-02";
+      act(() => {
+        window.dispatchEvent(new Event("focus"));
+      });
+
+      await waitFor(() => {
+        expect(asked).toEqual([
+          { days: "7" },
+          { days: "7" },
+          { days: "7", lastDay: LAST_DAY },
+        ]);
+      });
+      expect(await findDevices()).toBeDefined();
+      expect(screen.getByText("11-25 – 12-01")).toBeDefined();
     });
   });
 
@@ -244,7 +303,7 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
       await openAt(`${HARNESS}?days=3&day=12-01`);
       await findDevices();
 
-      expect(asked).toEqual([{ days: "7", lastDay: LAST_DAY }]);
+      expect(asked).toEqual([{ days: "7" }]);
     });
   });
 
