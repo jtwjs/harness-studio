@@ -5,6 +5,7 @@ import type { SortOrder } from "@/entities/rule";
 import type { PeriodDays, RuleRow, RulesResponse } from "@/shared/api";
 import { formatCount } from "@/shared/lib/format-count";
 import { useElementWidth } from "@/shared/model/element-width";
+import { useLetterKeys } from "@/shared/model/letter-keys";
 
 import type { RuleLayout } from "../../model/devices-layout";
 import { focusedRow, rowMover } from "../../model/row-mover";
@@ -69,10 +70,12 @@ export const RuleTable = ({
     selectedRow: selectedRule,
     onRowPick: onRulePick,
   });
-  useKeptRow({
-    columns,
-    keptRow: () => selectedRule ?? focusedRow(rowKeys),
+  const currentRule = () => selectedRule ?? focusedRow(rowKeys);
+  useLetterKeys({
+    KeyJ: () => moveRow(currentRule(), 1),
+    KeyK: () => moveRow(currentRule(), -1),
   });
+  useKeptRow({ columns, keptRow: currentRule });
 
   const toggle = (key: (typeof opened)[number]) =>
     setOpened((keys) =>
