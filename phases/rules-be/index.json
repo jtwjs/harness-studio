@@ -14,9 +14,9 @@
     {
       "step": 2,
       "name": "judged-works",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 5e8823d"
+      "summary": "테스트 8568f5c. 모든 판정에 위반과 같은 법으로 작업을 붙이고, 규칙마다 어긋난 작업과 판정한 작업을 센다"
     },
     {
       "step": 3,

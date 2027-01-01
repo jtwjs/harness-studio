@@ -15,7 +15,8 @@
       "step": 2,
       "name": "left-out-counts",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 7ea1c65"
     },
     {
       "step": 3,
