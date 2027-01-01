@@ -238,8 +238,8 @@ describe("레포의 규칙 파일 읽기", () => {
       });
     });
 
-    context("파일 머리의 글이 여러 줄이거나 따옴표를 품은 경우", () => {
-      it("여러 줄이면 일부만 내지 않고 모른다고 내고, 겹친 따옴표는 하나로 낸다", async () => {
+    context("파일 머리의 글이 여러 줄인 경우", () => {
+      it("일부만 내지 않고 모른다고 낸다", async () => {
         const text = [
           "---",
           "enforced:",
@@ -250,14 +250,27 @@ describe("레포의 규칙 파일 읽기", () => {
           "  - id: sample-wrapped",
           "    text: 첫 줄이다",
           "      둘째 줄이다",
-          "  - id: sample-doubled",
-          "    text: '이름을 ''뜻''으로 짓는다'",
           "---",
         ].join("\n");
 
         expect(await textsOf(text)).toEqual([
           ["sample-folded", null],
           ["sample-wrapped", null],
+        ]);
+      });
+    });
+
+    context("파일 머리의 글이 겹친 따옴표를 품은 경우", () => {
+      it("따옴표를 하나로 낸다", async () => {
+        const text = [
+          "---",
+          "enforced:",
+          "  - id: sample-doubled",
+          "    text: '이름을 ''뜻''으로 짓는다'",
+          "---",
+        ].join("\n");
+
+        expect(await textsOf(text)).toEqual([
           ["sample-doubled", "이름을 '뜻'으로 짓는다"],
         ]);
       });

@@ -404,8 +404,8 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
       });
     });
 
-    context("고른 종류와 맞지 않는 값이 주소에 적힌 경우", () => {
-      it("규칙을 골랐으면 훅의 상세를 열지 않고, 못 찾았다고 알리지도 않는다", async () => {
+    context("규칙을 골랐는데 주소에 훅과 장면이 적힌 경우", () => {
+      it("훅의 상세를 열지 않고, 못 찾았다고 알리지도 않는다", async () => {
         await openAt(`${HARNESS}?kind=rule&hook=no-such-hook&scene=gone`);
         await findDevices();
 
@@ -414,8 +414,10 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
         ).toBeNull();
         expect(screen.queryByText(/기록에서 찾지 못했다/)).toBeNull();
       });
+    });
 
-      it("모르는 종류면 훅이 골라져 있다", async () => {
+    context("주소에 모르는 종류가 적힌 경우", () => {
+      it("훅이 골라져 있다", async () => {
         await openAt(`${HARNESS}?kind=gate`);
         await findDevices();
 
@@ -933,8 +935,11 @@ describe("[장치]의 규칙 카드", () => {
         expect(within(await findPlot()).getByText("2")).toBeDefined();
         expect(screen.getByText("한 시간에 막대 하나")).toBeDefined();
       });
+    });
 
-      it("훅을 고르면 훅의 그래프만 있다", async () => {
+    context("훅을 고른 경우", () => {
+      it("훅의 그래프만 있다", async () => {
+        serve({});
         await openAt(HARNESS);
 
         expect(
@@ -983,7 +988,7 @@ describe("[장치]의 규칙 카드", () => {
                 plot.getAttribute("aria-valuetext") ?? "",
               )?.[1],
             );
-            fireEvent.keyDown(plot, { key: "ArrowRight" });
+            await userEvent.keyboard("{ArrowRight}");
           }
           expect(sum).toBe(5);
           expect(

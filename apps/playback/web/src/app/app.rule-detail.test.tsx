@@ -448,41 +448,47 @@ describe("[장치]의 규칙 상세", () => {
         return detail;
       };
 
-      it("까닭이 오기 전에는 없다고 적지 않고, 오면 채운다", async () => {
-        const { promise: released, resolve: release } =
-          Promise.withResolvers<void>();
-        const detail = await openReceived();
-        server.use(
-          ruleHandlers.heldReasons(released, "one-place", {
-            reasons: [
-              ...REASONS,
-              { call: "judge-11-30T15:00", place, reason: "새 까닭" },
-            ],
-          }),
-        );
-        addViolation();
+      context("까닭이 늦게 온 경우", () => {
+        it("오기 전에는 없다고 적지 않고, 온 뒤에 채운다", async () => {
+          const { promise: released, resolve: release } =
+            Promise.withResolvers<void>();
+          const detail = await openReceived();
+          server.use(
+            ruleHandlers.heldReasons(released, "one-place", {
+              reasons: [
+                ...REASONS,
+                { call: "judge-11-30T15:00", place, reason: "새 까닭" },
+              ],
+            }),
+          );
+          addViolation();
 
-        await waitFor(async () => expect(await detailText()).toContain(place));
-        expect(detail.getByText(REASON)).toBeDefined();
-        expect(detail.queryByText(NO_REASON)).toBeNull();
+          await waitFor(async () =>
+            expect(await detailText()).toContain(place),
+          );
+          expect(detail.getByText(REASON)).toBeDefined();
+          expect(detail.queryByText(NO_REASON)).toBeNull();
 
-        release();
-        expect(await detail.findByText("새 까닭")).toBeDefined();
-        expect(detail.queryByText(NO_REASON)).toBeNull();
+          release();
+          expect(await detail.findByText("새 까닭")).toBeDefined();
+          expect(detail.queryByText(NO_REASON)).toBeNull();
+        });
       });
 
-      it("까닭을 받지 못하면 새 자리에만 받지 못했다고 적는다", async () => {
-        const detail = await openReceived();
-        server.use(ruleHandlers.failedReasons("one-place"));
-        addViolation();
+      context("까닭을 받지 못한 경우", () => {
+        it("새 자리에만 받지 못했다고 적는다", async () => {
+          const detail = await openReceived();
+          server.use(ruleHandlers.failedReasons("one-place"));
+          addViolation();
 
-        expect(await detail.findAllByText("까닭을 받지 못했다")).toHaveLength(
-          1,
-        );
-        const [added, known] = await findItems(VIOLATED);
-        expect(added).toContain(`${place}까닭을받지못했다`);
-        expect(known).toContain(plainText(detail.getByText(REASON)));
-        expect(detail.queryByText(NO_REASON)).toBeNull();
+          expect(await detail.findAllByText("까닭을 받지 못했다")).toHaveLength(
+            1,
+          );
+          const [added, known] = await findItems(VIOLATED);
+          expect(added).toContain(`${place}까닭을받지못했다`);
+          expect(known).toContain(plainText(detail.getByText(REASON)));
+          expect(detail.queryByText(NO_REASON)).toBeNull();
+        });
       });
     });
 

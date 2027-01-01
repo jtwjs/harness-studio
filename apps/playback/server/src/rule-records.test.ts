@@ -848,15 +848,9 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
     });
 
     context("기간이 판정의 기록보다 앞인 경우", () => {
-      it("0이 아니라 기록 없음이다", async () => {
+      it("기록이 시작한 때를 낸다", async () => {
         const list = await listOf("days=7&lastDay=2026-11-30");
 
-        expect(rowIn(list, "rule-both")).toMatchObject({
-          group: "not-judged",
-          judgments: { none: "no-record" },
-          drifted: { none: "no-record" },
-          violatedAt: [],
-        });
         expect(list.recordedFrom.violations).toBe(
           december(5, 20).toISOString(),
         );
@@ -1119,10 +1113,12 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
           expect(row.judgments).toMatchObject({ violated: 1, kept: 1 });
         });
 
-        it("그 프로젝트에 없는 규칙이면 없다고 답한다", async () => {
-          expect(
-            await readDetail("rule-notes", `project=${SHOP}&${LAST_WEEK}`),
-          ).toEqual({ status: 404, body: { error: "not-found" } });
+        context("그 프로젝트에 없는 규칙인 경우", () => {
+          it("없다고 답한다", async () => {
+            expect(
+              await readDetail("rule-notes", `project=${SHOP}&${LAST_WEEK}`),
+            ).toEqual({ status: 404, body: { error: "not-found" } });
+          });
         });
       });
 

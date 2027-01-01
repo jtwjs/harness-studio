@@ -338,20 +338,22 @@ describe("글 규칙의 줄 만들기", () => {
       expect(rows[0]?.judgedEver).toEqual({ value: 5 });
     });
 
-    it("기간이 기록의 시작보다 앞이면 0이 아니라 기록 없음이다", () => {
-      const { rows } = buildRules({
-        judgments,
-        range: { fromMs: day(1), toMs: day(9) },
-        firstJudgedMs: day(9),
-      });
+    context("기간이 기록의 시작보다 앞인 경우", () => {
+      it("0이 아니라 기록 없음이다", () => {
+        const { rows } = buildRules({
+          judgments,
+          range: { fromMs: day(1), toMs: day(9) },
+          firstJudgedMs: day(9),
+        });
 
-      expect(rows[0]).toMatchObject({
-        group: "not-judged",
-        judgments: NO_RECORD,
-        drifted: NO_RECORD,
-        violatedAt: [],
-        judgedAt: [],
-        judgedEver: { value: 5 },
+        expect(rows[0]).toMatchObject({
+          group: "not-judged",
+          judgments: NO_RECORD,
+          drifted: NO_RECORD,
+          violatedAt: [],
+          judgedAt: [],
+          judgedEver: { value: 5 },
+        });
       });
     });
   });
