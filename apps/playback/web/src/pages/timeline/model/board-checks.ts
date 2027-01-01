@@ -131,7 +131,7 @@ const toBoardCheck = (
   ];
 };
 
-/** 부른 행동을 못 찾은 확인과 자리가 없는 통과는 낸 것에서 빠진다. */
+/** 부른 행동을 못 찾은 확인과 자리가 없는 통과는 낸 것에서 빠진다. 막힘이 위에 그려지게 맨 뒤에 낸다. */
 export const placeBoardChecks = (
   checks: Check[],
   board: DayBoard,

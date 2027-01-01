@@ -367,20 +367,13 @@ const SceneLayer = ({
         />
       ))}
     </BlockTooltips>
-    {scene.checks
-      .filter(({ shape }) => shape !== "blocked")
-      .map((check) => (
-        <CheckMark key={check.id} check={check} onSelect={onSelect} />
-      ))}
     <MarkLines marks={scene.marks} links={scene.markLinks} />
     {scene.marks.map((mark) => (
       <BlockMark key={mark.id} mark={mark} onSelect={onSelect} />
     ))}
-    {scene.checks
-      .filter(({ shape }) => shape === "blocked")
-      .map((check) => (
-        <CheckMark key={check.id} check={check} onSelect={onSelect} />
-      ))}
+    {scene.checks.map((check) => (
+      <CheckMark key={check.id} check={check} onSelect={onSelect} />
+    ))}
     {scene.seams.map((seam) => (
       <DaySeam key={seam.next.side} seam={seam} onOpen={onNextDayOpen} />
     ))}
