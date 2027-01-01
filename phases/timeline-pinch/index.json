@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "sort-day-once",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 ef0919f"
+      "summary": "눈금이 하루를 한 번만 정렬한다(createDayScale). 값은 전과 같다. 테스트 ef0919f · 구현 b72c363. 첫 판정은 부하 10~29에서 응답 차례를 보는 테스트 둘이 실패했고, 부하 5에서 그 두 파일 세 번과 전체 판정이 통과했다"
     },
     {
       "step": 2,
       "name": "bundle-action-lines",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 8683deb"
     },
     {
       "step": 3,
