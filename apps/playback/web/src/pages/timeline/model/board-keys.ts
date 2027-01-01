@@ -10,6 +10,24 @@ const MOVES: Partial<Record<string, { step: -1 | 1; isBlockedOnly: boolean }>> =
 
 export const isMoveKey = (key: string): boolean => MOVES[key] !== undefined;
 
+export type Zoom = "zoomIn" | "zoomOut";
+
+const ZOOMS: Partial<Record<string, Zoom>> = {
+  "+": "zoomIn",
+  // Shift를 누르지 않은 + 자리의 글자다.
+  "=": "zoomIn",
+  "-": "zoomOut",
+};
+
+/** Cmd와 누른 확대 키가 아니면 `null`이다. */
+export const zoomOfKey = ({
+  key,
+  metaKey,
+  altKey,
+  ctrlKey,
+}: KeyboardEvent): Zoom | null =>
+  metaKey && !altKey && !ctrlKey ? (ZOOMS[key] ?? null) : null;
+
 interface MoveOptions {
   /** 하루의 답에 온 차례다. */
   actions: DayAction[];

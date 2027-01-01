@@ -12,6 +12,8 @@ import { agentPairsOf } from "./agent-pairs.ts";
 
 type Fact = { name: string; value: string; note?: string };
 
+const GUESS_WORD = "추정";
+
 const clockOf = ({ startedAt }: DayAction) =>
   formatClockSeconds(Date.parse(startedAt));
 
@@ -35,7 +37,7 @@ const runFact = (
   return {
     name,
     value: "끝을 모름",
-    note: span && `${formatLength(span.endMs - span.startMs)} 추정`,
+    note: span && `${formatLength(span.endMs - span.startMs)} ${GUESS_WORD}`,
   };
 };
 
@@ -71,9 +73,33 @@ const delegatedFacts = (
   ];
 };
 
-export const factsOf = (day: DayResponse, action: DayAction): Fact[] => [
-  { name: "시각", value: clockOf(action) },
-  runFact(day, action),
+export const hasKnownStage = ({ stage }: DayAction): boolean =>
+  stage !== "unknown" && stage !== "outside";
+
+const stageBasisFacts = (action: DayAction): Fact[] => {
+  if (!hasKnownStage(action)) return [];
+
+  const name = "단계의 근거";
+  const source = STAGE_SOURCE_WORDS[action.stageSource];
+
+  return [
+    source === null
+      ? { name, value: GUESS_WORD }
+      : { name, value: source, note: GUESS_WORD },
+  ];
+};
+
+export const headFacts = (
+  day: DayResponse,
+  action: DayAction,
+): { kind: string; clock: string; run: Fact; stage: string } => ({
+  kind: toolWordOf(action.tool),
+  clock: clockOf(action),
+  run: runFact(day, action),
+  stage: STAGE_WORDS[action.stage],
+});
+
+export const placeFacts = (day: DayResponse, action: DayAction): Fact[] => [
   ...untilNextFacts(day.actions, action),
   {
     name: "작업",
@@ -81,17 +107,5 @@ export const factsOf = (day: DayResponse, action: DayAction): Fact[] => [
       day.works.find(({ key }) => key === action.work)?.name ?? action.work,
   },
   ...delegatedFacts(day.actions, action),
+  ...stageBasisFacts(action),
 ];
-
-export const stageFact = ({
-  stage,
-  stageSource,
-}: DayAction): {
-  word: string;
-  isGuess: boolean;
-  source: string | null;
-} => ({
-  word: STAGE_WORDS[stage],
-  isGuess: stage !== "unknown" && stage !== "outside",
-  source: STAGE_SOURCE_WORDS[stageSource],
-});

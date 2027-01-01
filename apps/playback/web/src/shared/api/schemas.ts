@@ -265,6 +265,11 @@ export const ruleReasonsSchema = matching<RuleReasonsResponse>()(
   }),
 );
 
+const actionWords = z.object({
+  description: z.string().nullable(),
+  speech: z.object({ text: piece, calls: z.number() }).nullable(),
+});
+
 export const sceneSourceSchema = matching<SceneSourceResponse>()(
   z.object({
     call: z.string(),
@@ -281,6 +286,7 @@ export const sceneSourceSchema = matching<SceneSourceResponse>()(
         nextPattern: z.string().nullable(),
       }),
     ),
+    ...actionWords.shape,
   }),
 );
 
@@ -473,7 +479,7 @@ export const workStagesSchema = matching<WorkStagesResponse>()(
 );
 
 export const actionSourceSchema = matching<ActionSourceResponse>()(
-  z.object({ call: z.string(), action }),
+  z.object({ call: z.string(), action, ...actionWords.shape }),
 );
 
 export const changeEventSchema = matching<ChangeEvent>()(

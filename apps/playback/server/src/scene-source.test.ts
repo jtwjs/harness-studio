@@ -2,7 +2,12 @@ import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { denyLine, toolResult, toolUse } from "../fixtures/records.ts";
+import {
+  agentText,
+  denyLine,
+  toolResult,
+  toolUse,
+} from "../fixtures/records.ts";
 import type { SceneSourceResponse } from "./contract.ts";
 import { readSceneSource } from "./scene-source.ts";
 import { readHookLog } from "./sources/hook-log.ts";
@@ -173,6 +178,33 @@ describe("막힌 장면의 글", () => {
         expect(body.next).toEqual(next);
       });
     }
+  });
+
+  context("막힌 행동과 다음 행동에 저마다 말과 설명이 있는 경우", () => {
+    it("막힌 행동의 말과 설명만 낸다", async () => {
+      const body = await sourceOf([
+        agentText({
+          sessionId: SESSION,
+          message: "msg_blocked",
+          text: "한꺼번에 담는다",
+        }),
+        blockedCall({ command: "sample all", description: "모두 담기" }),
+        said,
+        agentText({
+          sessionId: SESSION,
+          message: "msg_next",
+          text: "하나씩 담는다",
+        }),
+        nextCall({ command: "sample one", description: "하나 담기" }, "Bash"),
+      ]);
+
+      expect(body).toMatchObject({
+        description: "모두 담기",
+        speech: { text: piece("한꺼번에 담는다"), calls: 1 },
+      });
+      expect(JSON.stringify(body)).not.toContain("하나씩 담는다");
+      expect(JSON.stringify(body)).not.toContain("하나 담기");
+    });
   });
 
   context("글이 8,000자를 넘는 경우", () => {

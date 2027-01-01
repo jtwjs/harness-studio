@@ -105,6 +105,50 @@ describe("타임라인의 보이는 창", () => {
     });
   });
 
+  context("한 때를 붙들고 확대하는 경우", () => {
+    const xOf = (view: typeof opened, ms: number) => {
+      const { toX } = viewport.scaleOf(view);
+
+      return toX(ms) - toX(view.centerMs);
+    };
+
+    it("보이는 길이를 배수로 나누고, 접은 틈 너머의 때도 붙든 자리에 둔다", () => {
+      for (const atMs of [minutes(8.5), minutes(1)]) {
+        const x = xOf(opened, atMs);
+        const view = viewport.zoomAround(opened, { atMs, x }, 2);
+
+        expect(minutesOf(view)).toBe(2.5);
+        expect(xOf(view, atMs)).toBeCloseTo(x);
+      }
+    });
+
+    it("1분과 하루 전체에서 멈추고, 하루보다 길게 보던 길이는 늘리지 않는다", () => {
+      const hold = { atMs: minutes(9), x: 0 };
+      const day = viewport.fitDay();
+      const wider = { ...day, minuteX: day.minuteX / 2 };
+
+      expect(minutesOf(viewport.zoomAround(opened, hold, 100))).toBe(1);
+      expect(viewport.zoomAround(opened, hold, 0.01).minuteX).toBeCloseTo(
+        day.minuteX,
+      );
+      expect(viewport.zoomAround(wider, hold, 0.5).minuteX).toBeCloseTo(
+        wider.minuteX,
+      );
+    });
+
+    it("가운데의 때는 하루의 처음과 끝을 넘지 않는다", () => {
+      const last = viewport.openAt(minutes(15), minutes(5));
+      const first = viewport.openAt(0, minutes(5));
+
+      expect(
+        viewport.zoomAround(last, { atMs: minutes(17), x: 200 }, 2).centerMs,
+      ).toBe(minutes(15));
+      expect(
+        viewport.zoomAround(first, { atMs: minutes(-2), x: -200 }, 2).centerMs,
+      ).toBe(0);
+    });
+  });
+
   context("주소의 값이 하루를 벗어난 경우", () => {
     it("하루 안의 가까운 때와 볼 수 있는 길이로 연다", () => {
       const view = viewport.openAt(minutes(99), minutes(999));

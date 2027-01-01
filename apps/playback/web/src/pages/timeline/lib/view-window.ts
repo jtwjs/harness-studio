@@ -18,6 +18,13 @@ export type TimelineView = {
   minuteX: number;
 };
 
+/** 확대해도 그 자리에 둘 때다. */
+export type Hold = {
+  atMs: number;
+  /** 바닥의 가운데에서 잰 자리다. */
+  x: number;
+};
+
 export type Viewport = {
   scaleOf: (view: TimelineView) => TimeScale;
   lengthMs: (view: TimelineView) => number;
@@ -29,8 +36,8 @@ export type Viewport = {
   fitRange: (range: TimeSpan) => TimelineView;
   /** `dx`는 손이 오른쪽으로 옮긴 거리다. */
   panBy: (view: TimelineView, dx: number) => TimelineView;
-  /** `from`의 자리에 그린 것을 `to`의 자리로 옮기는 거리다. */
-  shiftX: (from: TimelineView, to: TimelineView) => number;
+  /** 보이는 길이를 `factor`로 나눈다. 가운데가 하루의 끝에 걸리면 붙든 때가 밀린다. */
+  zoomAround: (view: TimelineView, hold: Hold, factor: number) => TimelineView;
   /** 가장 좁게 본 단계다. 가장 넓게 본 단계는 0이다. */
   lastLevel: number;
   /** 정한 길이의 사이면 소수다. */
@@ -168,10 +175,14 @@ export const createViewport = ({
         centerMs: clampCenter(toMs(toX(view.centerMs) - dx)),
       };
     },
-    shiftX: (from, to) => {
-      const { toX } = scaleOf(from);
+    zoomAround: (view, { atMs, x }, factor) => {
+      const length = lengthMs(view);
+      const minuteX = minuteXOf(
+        clamp(length / factor, MIN_LENGTH_MS, Math.max(dayLengthMs, length)),
+      );
+      const { toX, toMs } = scaleOf({ minuteX });
 
-      return toX(from.centerMs) - toX(to.centerMs);
+      return { centerMs: clampCenter(toMs(toX(atMs) - x)), minuteX };
     },
     lastLevel,
     levelOf: (view) => lastLevel - stepOf(lengthMs(view)),

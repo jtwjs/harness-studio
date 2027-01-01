@@ -80,12 +80,22 @@ export const command = (text: string) => ({
   command: piece(text),
 });
 
+export const filterEdit = {
+  tool: "Edit",
+  kind: "edit" as const,
+  path: "src/filter.ts",
+  before: piece("const all = rows"),
+  after: piece("const some = rows.filter(isOpen)"),
+};
+
 export const firstSource: SceneSourceResponse = {
   call: "list-08",
   blocked: command("sample save --all"),
   said: piece("바꾼 파일을 하나씩 고른다"),
   next: command("sample save --every"),
   results: [],
+  description: null,
+  speech: null,
 };
 
 export const againSource: SceneSourceResponse = {
@@ -94,6 +104,8 @@ export const againSource: SceneSourceResponse = {
   said: piece("모두 고르는 말은 쓸 수 없다"),
   next: command("sample save filter.ts"),
   results: [],
+  description: null,
+  speech: null,
 };
 
 // 개발인지 빌드인지를 모듈을 읽을 때 정할 수도 있어, 열 때마다 새로 읽는다.
@@ -247,6 +259,12 @@ export const prepareApp = () => {
       periodHandlers.period({ ...samplePeriod, days: 7 }),
       periodHandlers.everyPeriod(),
       dayHandlers.noStages(),
+      dayHandlers.actionSource({
+        call: "list-07",
+        action: filterEdit,
+        description: null,
+        speech: null,
+      }),
       dayHandlers.everyActionSource(command("sample run")),
       ruleHandlers.source("list-08", firstSource),
       ruleHandlers.source("list-09", againSource),

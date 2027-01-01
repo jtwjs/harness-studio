@@ -76,6 +76,8 @@ const sourceOf = (
   said: piece("하나씩 고른다"),
   next: command(`after ${call}`),
   results: [],
+  description: null,
+  speech: null,
   ...own,
 });
 

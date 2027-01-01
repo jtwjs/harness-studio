@@ -92,6 +92,12 @@ export type ToolUse = SessionLine & {
   tool: string;
   input: Record<string, unknown>;
 };
+export type AgentText = SessionLine & {
+  gitBranch?: string;
+  /** 같은 응답의 말과 행동은 이 번호가 같다. */
+  message: string;
+  text: string;
+};
 export type CopiedToolUse = Pick<
   ToolUse,
   "sessionId" | "call" | "tool" | "input"
@@ -277,6 +283,23 @@ export const toolUse = (over: Partial<ToolUse> = {}) => {
       id: message,
       content: [{ type: "tool_use", id: call, name: tool, input }],
     },
+  });
+};
+
+export const agentText = (over: Partial<AgentText> = {}) => {
+  const { message, text, ...line } = {
+    ...sessionDefaults,
+    gitBranch: SAMPLE_BRANCH,
+    timestamp: "2026-12-01T00:59:59.000Z",
+    message: "msg_sample_01",
+    text: "sample words",
+    ...over,
+  };
+
+  return JSON.stringify({
+    type: "assistant",
+    ...line,
+    message: { id: message, content: [{ type: "text", text }] },
   });
 };
 

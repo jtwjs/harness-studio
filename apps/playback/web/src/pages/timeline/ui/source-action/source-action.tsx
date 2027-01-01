@@ -1,12 +1,59 @@
-import { toolWordOf } from "@/entities/day";
-import { type ActionSource, SourceBlock } from "@/entities/rule";
+import {
+  type ActionSource,
+  cutNoteOf,
+  type Piece,
+  readPathWords,
+} from "@/entities/rule";
+import { BlockFrame } from "@/shared/ui/text-block";
 
-import { FoldableText } from "../foldable-text";
+export const SourceAction = ({ source }: { source: ActionSource }) => {
+  switch (source.kind) {
+    case "command":
+      return <WholePiece piece={source.command} />;
+    case "path":
+      return <WholeText text={readPathWords(source)} />;
+    case "write":
+      return (
+        <>
+          <WholeText text={source.path} />
+          <WholePiece piece={source.content} />
+        </>
+      );
+    case "edit":
+      return (
+        <>
+          <WholeText text={source.path} />
+          <WholePiece label="고치기 전" piece={source.before} />
+          <WholePiece label="고친 뒤" piece={source.after} />
+        </>
+      );
+    case "input":
+      return (
+        <>
+          {source.path !== null && <WholeText text={source.path} />}
+          <WholePiece piece={source.input} />
+        </>
+      );
+  }
+};
 
-/** 긴 명령은 세 줄에서 접는다. 막힘이 이어진 것이 한 화면에 든다. */
-export const SourceAction = ({ source }: { source: ActionSource }) =>
-  source.kind === "command" ? (
-    <FoldableText name="명령" piece={source.command} />
-  ) : (
-    <SourceBlock source={source} toolWord={toolWordOf(source.tool)} />
-  );
+const WholePiece = ({ piece, label }: { piece: Piece; label?: string }) => (
+  <WholeText label={label} text={piece.text} cutNote={cutNoteOf(piece)} />
+);
+
+const WholeText = ({
+  text,
+  label,
+  cutNote,
+}: {
+  text: string;
+  label?: string;
+  cutNote?: string;
+}) => (
+  <BlockFrame label={label}>
+    <code className="block font-mono text-value wrap-anywhere whitespace-pre-wrap text-ink">
+      {text}
+    </code>
+    {cutNote && <p className="text-label text-ink-mute">{cutNote}</p>}
+  </BlockFrame>
+);

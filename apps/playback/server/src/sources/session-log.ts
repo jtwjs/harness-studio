@@ -56,6 +56,13 @@ export type SessionEvents = {
 /** `input`은 도구에 준 값이고 꼴이 도구마다 다르다. */
 export type Action = { tool: string; input: unknown };
 
+/** 에이전트가 행동 바로 앞에 한 말이다. 훅이 보인 글이 아니다. */
+export type Speech = {
+  text: string;
+  /** 이 말과 다음 말 사이에 같은 응답에서 부른 행동의 수다. */
+  calls: number;
+};
+
 export type FirstFacts = {
   /** 경로 전체다. */
   startFolder: string | null;
@@ -67,6 +74,8 @@ export type SessionTexts = {
   session: SessionEvents;
   /** 막힌 호출과 그 뒤의 호출이다. 부른 번호에서 간다. */
   actions: Map<string, Action>;
+  /** 막힌 호출의 것이다. 없으면 `null`이다. */
+  speech: Speech | null;
   /** 막힌 호출의 결과 줄이 없으면 `null`이다. */
   said: string | null;
 };
@@ -96,12 +105,16 @@ const NOT_TYPED_PREFIXES = [
   "<task-notification",
 ];
 
-const blocksOf = (line: Fields, type: string): Fields[] => {
+const contentOf = (line: Fields): Fields[] => {
   const { content } = fieldsOf(line.message);
-  if (!Array.isArray(content)) return [];
 
-  return content.filter(isFields).filter((block) => block.type === type);
+  return Array.isArray(content) ? content.filter(isFields) : [];
 };
+
+const blocksOf = (line: Fields, type: string): Fields[] =>
+  contentOf(line).filter((block) => block.type === type);
+
+const messageOf = (line: Fields) => textOf(fieldsOf(line.message).id);
 
 const messageText = (line: Fields) =>
   textOf(fieldsOf(line.message).content) ??
@@ -159,7 +172,7 @@ const callEvent = (
   block: Fields,
   atMs: number,
 ): SessionEvent | null => {
-  const message = textOf(fieldsOf(line.message).id);
+  const message = messageOf(line);
   const call = textOf(block.id);
   const tool = textOf(block.name);
   if (message === null || call === null || tool === null) return null;
@@ -471,24 +484,82 @@ const actionsIn = (line: Fields): (Action & { call: string })[] =>
       })
     : [];
 
+/** 지금 읽는 응답에서 마지막으로 들은 말과, 그 뒤에 부른 행동이다. */
+type Heard = {
+  message: string | null;
+  text: string | null;
+  calls: readonly string[];
+  /** 찾는 행동의 말과 수가 정해져 더 들을 것이 없다. */
+  settled: boolean;
+};
+
+const NOTHING_HEARD: Heard = {
+  message: null,
+  text: null,
+  calls: [],
+  settled: false,
+};
+
+const hearBlock = (heard: Heard, block: Fields, wanted: string): Heard => {
+  if (heard.settled) return heard;
+
+  const text = block.type === "text" ? textOf(block.text) : null;
+  if (text !== null && text.trim() !== "") {
+    return heard.calls.includes(wanted)
+      ? { ...heard, settled: true }
+      : { ...heard, text, calls: [] };
+  }
+
+  const call = block.type === "tool_use" ? textOf(block.id) : null;
+
+  return call === null || heard.calls.includes(call)
+    ? heard
+    : { ...heard, calls: [...heard.calls, call] };
+};
+
+/** 깨지지 않은 줄을 파일의 차례로 받는다. 응답 번호가 없는 줄은 어느 응답의 것인지 몰라 건너뛴다. */
+const hearLine = (heard: Heard, line: Fields, wanted: string): Heard => {
+  const message = messageOf(line);
+  if (heard.settled || line.type !== "assistant" || message === null) {
+    return heard;
+  }
+
+  const isNewMessage = message !== heard.message;
+  if (isNewMessage && heard.calls.includes(wanted)) {
+    return { ...heard, settled: true };
+  }
+
+  return contentOf(line).reduce<Heard>(
+    (latest, block) => hearBlock(latest, block, wanted),
+    isNewMessage ? { ...NOTHING_HEARD, message } : heard,
+  );
+};
+
+/** 찾는 행동까지 들은 뒤에만 부른다. */
+const speechFrom = ({ text, calls }: Heard): Speech | null =>
+  text === null ? null : { text, calls: calls.length };
+
 /** 그 행동이 없거나 파일을 못 읽으면 `null`이다. 글이 들어 있으니 부르는 쪽은 값을 담아 두지 않는다. */
 export const readAction = async (
   file: string,
   wanted: string,
-): Promise<Action | null> => {
+): Promise<{ action: Action; speech: Speech | null } | null> => {
+  let action: Action | null = null;
+  let heard = NOTHING_HEARD;
+
   try {
     for await (const line of readLines(file)) {
       const { fields, broken } = parseSessionLine(line);
-      const found = broken
-        ? undefined
-        : actionsIn(fields).find(({ call }) => call === wanted);
-      if (found) return { tool: found.tool, input: found.input };
+      if (broken) continue;
+      action ??= actionsIn(fields).find(({ call }) => call === wanted) ?? null;
+      heard = hearLine(heard, fields, wanted);
+      if (heard.settled) break;
     }
   } catch {
     return null;
   }
 
-  return null;
+  return action && { action, speech: speechFrom(heard) };
 };
 
 /** 에이전트가 쓴 글이고 파일의 차례다. 파일을 못 읽으면 비어 있다. 부르는 쪽은 값을 담아 두지 않는다. */
@@ -511,6 +582,7 @@ export const readSessionTexts = async (
 ): Promise<SessionTexts | null> => {
   const actions = new Map<string, Action>();
   let said: string | null = null;
+  let heard = NOTHING_HEARD;
 
   const session = await collectEvents(file, (line) => {
     if (line.type === "user") {
@@ -519,11 +591,14 @@ export const readSessionTexts = async (
       );
       if (result) said ??= resultText(result);
     }
+    heard = hearLine(heard, line, blocked);
     for (const { call, ...action } of actionsIn(line)) {
       if (actions.has(call)) continue;
       if (call === blocked || actions.size > 0) actions.set(call, action);
     }
   });
 
-  return session && actions.has(blocked) ? { session, actions, said } : null;
+  return session && actions.has(blocked)
+    ? { session, actions, speech: speechFrom(heard), said }
+    : null;
 };

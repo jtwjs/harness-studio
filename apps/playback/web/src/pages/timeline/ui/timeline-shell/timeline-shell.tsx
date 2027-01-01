@@ -72,6 +72,7 @@ const KEY_GUIDE = {
     { name: "초점이 있는 것 누르기", keys: ["Enter"] },
     { name: "앞뒤 행동으로 옮기기", keys: ["←", "→"] },
     { name: "앞뒤 막힘으로 옮기기", keys: ["↑", "↓"] },
+    { name: "보이는 길이 바꾸기", keys: ["Cmd +", "Cmd −"] },
     { name: "상세 열기", keys: ["Enter"] },
     { name: "상세나 창 닫기", keys: ["Esc"] },
   ],

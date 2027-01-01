@@ -21,6 +21,9 @@ export const RUNNING_TEXT_X = 56;
 /** 때에 맞출 때 끝에 비우는 폭이다. 끝의 표시가 잘리지 않는다. */
 export const FIT_EDGE_X = 12;
 
+/** 바닥의 양옆에 미리 그려 두는 폭이다. 단위는 바닥의 폭이다. */
+export const DRAWN_SIDE_VIEWS = 1;
+
 /** 주소의 `work`가 이 값이면 모든 작업을 고른 것이다. */
 export const ALL_WORKS = "all";
 

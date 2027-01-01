@@ -8,20 +8,14 @@ import { Skeleton } from "@/shared/ui/skeleton";
 interface SourceBoundaryProps {
   noteOf: (error: Error) => { title: string; reason?: string };
   children: ReactNode;
-  onRetry?: () => void;
 }
 
-export const SourceBoundary = ({
-  noteOf,
-  children,
-  onRetry,
-}: SourceBoundaryProps) => (
+export const SourceBoundary = ({ noteOf, children }: SourceBoundaryProps) => (
   <AsyncBoundary
     pendingFallback={<Skeleton width={200} />}
     rejectedFallback={({ error, reset, isRetrying }) => (
       <RetryNote {...noteOf(error)} isRetrying={isRetrying} onRetry={reset} />
     )}
-    onRetry={onRetry}
   >
     <ReceivedSource>{children}</ReceivedSource>
   </AsyncBoundary>

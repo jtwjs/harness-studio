@@ -459,6 +459,8 @@ describe("펼친 장면의 글 경로", () => {
             nextPattern: null,
           },
         ],
+        description: null,
+        speech: null,
       },
     });
   });

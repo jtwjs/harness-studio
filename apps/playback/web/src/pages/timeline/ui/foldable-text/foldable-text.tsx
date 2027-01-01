@@ -11,44 +11,46 @@ interface FoldableTextProps {
   /** 단추가 부르는 이름이다. */
   name: string;
   piece: Piece;
-  /** 문장이면 화면 글꼴, 명령이면 고정폭이다. */
-  isProse?: boolean;
+  isFramed?: boolean;
 }
 
 export const FoldableText = ({
   name,
   piece,
-  isProse = false,
+  isFramed = false,
 }: FoldableTextProps) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const { isLong, measure } = useLongText(piece);
   const isFolded = isLong && !isExpanded;
   const cutNote = cutNoteOf(piece);
-  const Text = isProse ? "p" : "code";
+
+  const body = (
+    <>
+      <p
+        ref={measure}
+        className={cn(
+          "text-body wrap-anywhere whitespace-pre-wrap",
+          isFolded ? "line-clamp-3" : "block",
+        )}
+      >
+        {piece.text.trimEnd()}
+      </p>
+      {!isFolded && cutNote && (
+        <p className="text-label text-ink-mute">{cutNote}</p>
+      )}
+    </>
+  );
 
   return (
     <div className="flex flex-col items-start gap-1">
       <div className="w-full">
-        <BlockFrame>
-          <Text
-            ref={measure}
-            className={cn(
-              "wrap-anywhere whitespace-pre-wrap",
-              isFolded ? "line-clamp-3" : "block",
-              isProse ? "text-body" : "font-mono text-value text-ink",
-            )}
-          >
-            {piece.text.trimEnd()}
-          </Text>
-          {!isFolded && cutNote && (
-            <p className="text-label text-ink-mute">{cutNote}</p>
-          )}
-        </BlockFrame>
+        {isFramed ? <BlockFrame>{body}</BlockFrame> : body}
       </div>
       {isLong && (
         <LinkButton
           aria-expanded={isExpanded}
           onClick={() => setIsExpanded(!isExpanded)}
+          className={cn(!isFramed && "-ml-1")}
         >
           {`${name} ${isExpanded ? "접기" : "펼치기"}`}
         </LinkButton>

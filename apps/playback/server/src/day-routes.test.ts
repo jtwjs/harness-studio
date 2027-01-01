@@ -1238,6 +1238,8 @@ describe("막히지 않은 행동의 원문 경로", () => {
         kind: "command",
         command: { text: command, length: command.length, cut: false },
       },
+      description: null,
+      speech: null,
     },
   });
 

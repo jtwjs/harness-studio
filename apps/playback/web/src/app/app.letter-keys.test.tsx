@@ -98,6 +98,8 @@ const sourceOf = (call: string) => ({
   said: { none: "no-record" } as const,
   next: { none: "none" } as const,
   results: [],
+  description: null,
+  speech: null,
 });
 
 const findRowButton = async (name: string) =>

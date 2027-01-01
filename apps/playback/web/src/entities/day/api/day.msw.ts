@@ -420,6 +420,15 @@ export const dayHandlers = {
       unreadable,
       ONCE,
     ),
+  heldActionSource: (released: Promise<void>, response: ActionSourceResponse) =>
+    http.get(
+      `/api/actions/${encodeURIComponent(response.call)}/source`,
+      async () => {
+        await released;
+
+        return HttpResponse.json(response);
+      },
+    ),
   /** 끝까지 답하지 않는다. */
   silentActionSource: (call: string) =>
     http.get(
@@ -497,6 +506,11 @@ export const dayHandlers = {
       `/api/projects/${encodeURIComponent(project)}/works/${encodeURIComponent(work)}/stages`,
       () => HttpResponse.json(response),
     ),
+  silentStages: () =>
+    http.get(
+      "/api/projects/:project/works/:work/stages",
+      () => new Promise<never>(() => undefined),
+    ),
   /** 하루에 끝났고 단계를 적은 줄이 없는 작업이다. */
   noStages: (onAsk = () => {}) =>
     http.get<{ project: string; work: string }>(
@@ -522,7 +536,12 @@ export const dayHandlers = {
       ({ params: { call } }) => {
         onAsk(call);
 
-        return HttpResponse.json({ call, action });
+        return HttpResponse.json({
+          call,
+          action,
+          description: null,
+          speech: null,
+        } satisfies ActionSourceResponse);
       },
     ),
   actionSource: (response: ActionSourceResponse) =>

@@ -527,9 +527,7 @@ describe("타임라인의 키", () => {
       await waitFor(() => {
         expect(searchValue("action")).toBe("list-08");
       });
-      expect(plainText(await findDetail())).toContain(
-        `시각${secondsOf("list-08")}`,
-      );
+      expect(plainText(await findDetail())).toContain(secondsOf("list-08"));
     });
   });
 
@@ -543,9 +541,7 @@ describe("타임라인의 키", () => {
       await waitFor(() => {
         expect(searchValue("action")).toBe("list-09");
       });
-      expect(plainText(await findDetail())).toContain(
-        `시각${secondsOf("list-09")}`,
-      );
+      expect(plainText(await findDetail())).toContain(secondsOf("list-09"));
       await expectCurrent("list-09");
     });
   });
@@ -674,6 +670,7 @@ describe("타임라인의 키", () => {
       "앞뒤 행동으로 옮기기",
       "앞뒤 막힘으로 옮기기",
       "상세 열기",
+      "보이는 길이 바꾸기",
       "왼쪽은 돈 시간, 오른쪽은 다음 행동까지",
       "같은 훅에 또 막힘",
       "커밋",
