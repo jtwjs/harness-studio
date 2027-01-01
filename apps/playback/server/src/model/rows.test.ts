@@ -24,6 +24,10 @@ const row = (over: Partial<RuleRow>): RuleRow => ({
   guessed: 0,
   byProject: [],
   blockedEver: null,
+  violatedAt: [],
+  judgedAt: [],
+  judgedEver: null,
+  files: [],
   test: { blocked: 0, judged: 0 },
   ...over,
 });
@@ -61,43 +65,44 @@ describe("목록의 처음 차례", () => {
     expect(rows).toEqual(before);
   });
 
-  it("글 규칙은 모든 훅 줄의 뒤에 두고 상태의 차례, 어김이 많은 차례로 놓는다", () => {
-    const rule = (id: string, violated: number) =>
+  it("글 규칙은 모든 훅 줄의 뒤에 두고 묶음, 어긋난 브랜치, 위반, 이름의 차례로 놓는다", () => {
+    const rule = (
+      id: string,
+      group: RuleRow["group"],
+      drifted = 0,
+      violated = 0,
+    ) =>
       row({
         kind: "rule",
         id,
         status: "watching",
         blocked: { none: "no-record" },
+        group,
+        drifted: { part: drifted, whole: 9 },
         judgments: { violated, kept: 1, notApplicable: 0, unknown: 0 },
       });
     const rows = [
-      row({
-        kind: "rule",
-        id: "a-no-judgment",
-        status: "watching",
-        blocked: { none: "no-record" },
-        judgments: { none: "no-record" },
-      }),
-      rule("few-b", 2),
-      rule("few-a", 2),
-      rule("many", 10),
-      row({
-        kind: "rule",
-        id: "z-kept",
-        status: "never-hit",
-        blocked: { none: "no-record" },
-        judgments: { violated: 0, kept: 1, notApplicable: 0, unknown: 0 },
-      }),
+      rule("a-not-judged", "not-judged"),
+      rule("b-never-hit", "never-hit"),
+      rule("c-kept", "kept"),
+      rule("no-work", "violated", 0, 99),
+      rule("few-b", "violated", 1, 2),
+      rule("few-a", "violated", 1, 2),
+      rule("many", "violated", 1, 10),
+      rule("two-works", "violated", 2, 2),
       row({ kind: "hook-unknown", id: "", status: null }),
     ];
 
     expect(orderRows(rows).map(({ kind, id }) => id || kind)).toEqual([
       "hook-unknown",
-      "z-kept",
+      "two-works",
       "many",
       "few-a",
       "few-b",
-      "a-no-judgment",
+      "no-work",
+      "c-kept",
+      "b-never-hit",
+      "a-not-judged",
     ]);
   });
 });

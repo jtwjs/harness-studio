@@ -11,18 +11,26 @@ const ratioValue = (ratio: Ratio | null) =>
     ? ratio.part / ratio.whole
     : null;
 
+const judgedValue = (
+  judgments: RuleRow["judgments"],
+  key: "violated" | "kept" | "notApplicable",
+) => (judgments !== null && "violated" in judgments ? judgments[key] : null);
+
 const VALUE_OF = {
   drifted: ({ drifted }) => partValue(drifted),
   blocked: ({ blocked }) => countValue(blocked),
   ran: ({ ran }) => countValue(ran),
   againInSession: ({ againInSession }) => countValue(againInSession),
   blockedRate: ({ blockedRate }) => ratioValue(blockedRate),
+  violated: ({ judgments }) => judgedValue(judgments, "violated"),
+  kept: ({ judgments }) => judgedValue(judgments, "kept"),
+  notApplicable: ({ judgments }) => judgedValue(judgments, "notApplicable"),
+  violationRate: ({ violationRate }) => ratioValue(violationRate),
 } satisfies Record<string, (row: RuleRow) => number | null>;
 
 export type SortColumn = keyof typeof VALUE_OF;
 export type SortOrder = { column: SortColumn; direction: "asc" | "desc" };
 
-/** 값이 없는 줄은 어느 차례든 뒤이고, 값이 같으면 받은 차례다. */
 export const sortRows = (
   rows: RuleRow[],
   { column, direction }: SortOrder,

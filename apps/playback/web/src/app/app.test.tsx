@@ -438,6 +438,7 @@ describe("알림에 있는 「다시 시도」를 키로 누른 뒤의 초점", 
     it("본문으로 간다", async () => {
       server.use(ruleHandlers.failedStatus());
       await openAt(SHOP);
+      await findFloor();
       await screen.findByText(/^읽은 폴더를 받지 못했다/);
       server.use(ruleHandlers.status(status));
       await retryByKey();
@@ -453,6 +454,7 @@ describe("알림에 있는 「다시 시도」를 키로 누른 뒤의 초점", 
     it("「다시 시도」에 있다", async () => {
       server.use(ruleHandlers.failedStatus());
       await openAt(SHOP);
+      await findFloor();
       await screen.findByText(/^읽은 폴더를 받지 못했다/);
       const release = holdFailure(ruleHandlers.heldFailedStatus);
       await retryByKey();

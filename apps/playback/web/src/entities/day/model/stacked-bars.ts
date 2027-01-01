@@ -33,7 +33,6 @@ export const stackBars = (
   }));
 };
 
-/** 한 칸에 쌓은 수 가운데 가장 많은 것이다. */
 export const mostStacked = (bars: BarCounts[]): number =>
   Math.max(
     0,

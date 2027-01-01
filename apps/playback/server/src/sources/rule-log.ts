@@ -38,6 +38,8 @@ export type Judgment = Stamp & {
   call: string | null;
   nth: number | null;
   branch: string | null;
+  /** 판정이 적은 어긴 자리다. 판정이 적지 않았으면 `null`이다. */
+  where: string | null;
 };
 
 export type Load = Stamp & {
@@ -123,6 +125,7 @@ const parseJudgment = (
       call: textOf(fields.call),
       nth: numberOf(fields.nth),
       branch: textOf(fields.branch),
+      where: textOf(fields.where),
     },
   };
 };

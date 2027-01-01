@@ -16,6 +16,8 @@ import {
   hookDetail,
   HOOK_ROW,
   type Row,
+  RULE_ROW,
+  ruleDetail,
   SCENE,
 } from "@/shared/test/rule-samples.ts";
 import {
@@ -42,9 +44,10 @@ const LIST: RulesResponse = {
   project: null,
   days: 7,
   lastDay: LAST_DAY,
-  recordedFrom: { blocks: "2026-11-05T00:00:00.000Z" },
+  recordedFrom: { blocks: "2026-11-05T00:00:00.000Z", violations: null },
   nextCounts: [{ next: "success", blocked: 6 }],
   noProjectBlocks: 0,
+  noProjectViolations: 0,
   rows: ROWS,
   judgments: { must: NO_JUDGMENTS, recommended: NO_JUDGMENTS },
   measured: {
@@ -53,6 +56,29 @@ const LIST: RulesResponse = {
     readAt: "2026-12-01T01:01:00.000Z",
   },
 };
+const RULES = "/devices?kind=rule";
+const violatedRule = (id: string, violated: number): Row => ({
+  ...RULE_ROW,
+  id,
+  group: "violated",
+  drifted: { part: violated, whole: 5 },
+  judgments: { violated, kept: 1, notApplicable: 0, unknown: 0 },
+  violationRate: { part: violated, whole: violated + 1 },
+});
+const RULE_ROWS: Row[] = [
+  violatedRule("first-rule", 3),
+  violatedRule("second-rule", 2),
+  {
+    ...RULE_ROW,
+    id: "folded-rule",
+    group: "not-judged",
+    drifted: { part: 0, whole: 0 },
+    judgments: NO_JUDGMENTS,
+    violationRate: NO_JUDGMENTS,
+    judgedAt: [],
+    judgedEver: { value: 0 },
+  },
+];
 const SCENES = ["scene-a", "scene-b", "scene-c"].map((name, index) => ({
   ...SCENE,
   call: `call-${name}`,
@@ -75,6 +101,11 @@ const sourceOf = (call: string) => ({
 
 const findRowButton = async (name: string) =>
   within(await screen.findByRole("table", { name: "훅" })).findByRole(
+    "button",
+    { name: new RegExp(`^${name}`) },
+  );
+const findRuleButton = async (name: string) =>
+  within(await screen.findByRole("table", { name: "규칙" })).findByRole(
     "button",
     { name: new RegExp(`^${name}`) },
   );
@@ -174,6 +205,68 @@ describe("[장치]의 글자 키", () => {
         await type("j");
 
         expect(await findTitle("second-guard")).toBeDefined();
+      });
+    });
+  });
+
+  describe("규칙 옮기기", () => {
+    beforeEach(() => {
+      server.use(
+        ruleHandlers.list({ ...LIST, rows: RULE_ROWS }),
+        ...RULE_ROWS.map((row) =>
+          ruleHandlers.detail(`rule/${row.id}`, ruleDetail(row)),
+        ),
+      );
+    });
+
+    context("눌러 연 상세에서 j를 치고 뒤로 간 경우", () => {
+      it("상세와 주소가 둘째 규칙으로 바뀌었다가 닫힌 목록으로 돌아온다", async () => {
+        await openAt(RULES);
+        await userEvent.click(await findRuleButton("first-rule"));
+        await findTitle("first-rule");
+        await type("j");
+        await findTitle("second-rule");
+        expect(searchValue("rule")).toBe("second-rule");
+
+        act(() => window.history.back());
+        await waitFor(() => {
+          expect(searchValue("rule")).toBeNull();
+        });
+        expect(
+          screen.queryByRole("complementary", { name: "상세" }),
+        ).toBeNull();
+      });
+    });
+
+    context("상세가 닫힌 목록인 경우", () => {
+      it("초점만 옮기고 접힌 묶음의 규칙에는 서지 않는다", async () => {
+        await openAt(RULES);
+        await findRuleButton("first-rule");
+        const address = window.location.href;
+
+        await type("j");
+        expect(document.activeElement).toBe(await findRuleButton("first-rule"));
+        await type("jj");
+        expect(document.activeElement).toBe(
+          await findRuleButton("second-rule"),
+        );
+        await type("k");
+        expect(document.activeElement).toBe(await findRuleButton("first-rule"));
+        expect(window.location.href).toBe(address);
+      });
+    });
+
+    context("규칙의 상세에서 대괄호를 친 경우", () => {
+      it("규칙과 주소가 그대로다", async () => {
+        await openAt(`${RULES}&rule=first-rule`);
+        await findTitle("first-rule");
+        const address = window.location.href;
+        pressBracket("]");
+        pressBracket("[");
+        await act(() => new Promise<void>((done) => setTimeout(done, 50)));
+
+        expect(window.location.href).toBe(address);
+        expect(await findTitle("first-rule")).toBeDefined();
       });
     });
   });
@@ -333,7 +426,7 @@ describe("[장치]의 글자 키", () => {
           .getAllByRole("listitem")
           .map(({ textContent }) => textContent.replaceAll(/\s/g, ""));
 
-        expect(items).toContain("훅옮기기jk");
+        expect(items).toContain("훅이나규칙옮기기jk");
         expect(items).toContain("장면옮기기[]");
       });
     });

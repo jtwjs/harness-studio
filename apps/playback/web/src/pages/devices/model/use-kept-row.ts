@@ -1,22 +1,22 @@
 import { useEffect, useEffectEvent, useRef } from "react";
 
-import type { HookColumns } from "./hook-columns";
-import { hookRowId } from "./hook-row-mover";
+import { rowIdOf } from "./row-mover";
+import type { TableColumns } from "./table-columns";
 
 interface UseKeptRowOptions {
-  columns: HookColumns;
-  /** 보이는 자리에 둘 훅을 찾는다. */
-  keptHook: () => string | undefined;
+  columns: TableColumns;
+  /** 보이는 자리에 둘 줄을 찾는다. */
+  keptRow: () => string | undefined;
 }
 
 /** 배치가 바뀌어 위 카드의 높이가 달라져도 보던 줄이 화면에 남는다. */
-export const useKeptRow = ({ columns, keptHook }: UseKeptRowOptions) => {
+export const useKeptRow = ({ columns, keptRow }: UseKeptRowOptions) => {
   const shownColumns = useRef(columns);
 
   const keepRow = useEffectEvent(() => {
-    const hook = keptHook();
+    const rowKey = keptRow();
     const row =
-      hook === undefined ? null : document.getElementById(hookRowId(hook));
+      rowKey === undefined ? null : document.getElementById(rowIdOf(rowKey));
     // jsdom에는 scrollIntoView가 없다.
     row?.scrollIntoView?.({ block: "nearest" });
   });

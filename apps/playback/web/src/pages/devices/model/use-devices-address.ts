@@ -13,7 +13,7 @@ export const useDevicesAddress = () => {
   return {
     ...missingValues,
     ...routerLinks,
-    openPeriod: (period: Pick<DevicesSearch, "days" | "day">) =>
+    openPeriod: (period: Pick<DevicesSearch, "days" | "day" | "kind">) =>
       void navigate({ to: ".", search: period }),
     openView: (search: DevicesSearch) => void navigate({ to: ".", search }),
     replaceView: (search: DevicesSearch) =>

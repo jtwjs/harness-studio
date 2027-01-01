@@ -5,20 +5,18 @@ import {
   slotWords,
 } from "@/entities/day";
 import type { PeriodDays } from "@/shared/api";
-import { cn } from "@/shared/lib/cn";
 
 import {
   type BlockBar,
   blockBarWords,
-  mostBlocked,
-  SLOT_WORDS,
+  CARD_PLOT_SIZE,
+  mostCounted,
   type SlotMinutes,
   stackBlocks,
 } from "../../model/block-bars";
+import { TimesFrame } from "../times-frame";
 
 const TITLE = "훅이 막은 때";
-/** 바닥 위에서 막대가 쓰지 않는 자리에 가장 많은 수를 적는다. */
-const PLOT_SIZE = { height: 102, floorY: 84, barY: 68 };
 
 interface BlockTimesProps {
   days: PeriodDays;
@@ -38,30 +36,27 @@ export const BlockTimes = ({
   received,
   className,
 }: BlockTimesProps) => (
-  <div className={cn("flex min-w-0 flex-col gap-2", className)}>
-    <p className="flex h-5 items-center gap-3 text-label">
-      <span className="font-medium">{TITLE}</span>
-      <span className="text-ink-mute">{SLOT_WORDS[slotMinutes]}</span>
-    </p>
-    {received ? (
-      <PeriodPlot
-        key={slotMinutes}
-        label={TITLE}
-        bars={received.bars}
-        days={days}
-        readAt={received.readAt}
-        size={PLOT_SIZE}
-        caption={mostBlocked(received.bars)}
-        countsOf={stackBlocks}
-        wordsOf={(bar) => blockBarWords(bar, days)}
-        renderNote={(bar) => <BarNote bar={bar} days={days} />}
-      />
-    ) : (
-      <div className="h-30.5">
-        <div className="h-21 rounded-sm bg-line" />
-      </div>
-    )}
-  </div>
+  <TimesFrame
+    title={TITLE}
+    slotMinutes={slotMinutes}
+    className={className}
+    plot={
+      received && (
+        <PeriodPlot
+          key={slotMinutes}
+          label={TITLE}
+          bars={received.bars}
+          days={days}
+          readAt={received.readAt}
+          size={CARD_PLOT_SIZE}
+          caption={mostCounted(received.bars.map(({ blocks }) => blocks ?? 0))}
+          countsOf={stackBlocks}
+          wordsOf={(bar) => blockBarWords(bar, days)}
+          renderNote={(bar) => <BarNote bar={bar} days={days} />}
+        />
+      )
+    }
+  />
 );
 
 interface BarNoteProps {

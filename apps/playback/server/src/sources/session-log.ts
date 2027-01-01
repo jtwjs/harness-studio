@@ -358,14 +358,26 @@ export const findSessionFiles = async (
   );
 };
 
-export const findSubagentFiles = async (
-  sessionFile: string,
-): Promise<string[]> => {
-  const dir = join(
+const subagentFolderOf = (sessionFile: string) =>
+  join(
     dirname(sessionFile),
     basename(sessionFile, SESSION_EXTENSION),
     HELPER_FOLDER,
   );
+
+/** 파일이 있는지는 보지 않는다. 번호가 다른 폴더를 가리킬 수 있으면 `null`이다. */
+export const subagentFileOf = (
+  sessionFile: string,
+  agent: string,
+): string | null =>
+  /[/\\\0]/.test(agent)
+    ? null
+    : join(subagentFolderOf(sessionFile), `agent-${agent}${SESSION_EXTENSION}`);
+
+export const findSubagentFiles = async (
+  sessionFile: string,
+): Promise<string[]> => {
+  const dir = subagentFolderOf(sessionFile);
   const names = await readdir(dir).catch(() => []);
 
   return names
@@ -477,6 +489,19 @@ export const readAction = async (
   }
 
   return null;
+};
+
+/** 에이전트가 쓴 글이고 파일의 차례다. 파일을 못 읽으면 비어 있다. 부르는 쪽은 값을 담아 두지 않는다. */
+export const readSaidTexts = async (file: string): Promise<string[]> => {
+  const texts: string[] = [];
+  const session = await collectEvents(file, (line) => {
+    if (line.type !== "assistant") return;
+    texts.push(
+      ...blocksOf(line, "text").flatMap(({ text }) => textOf(text) ?? []),
+    );
+  });
+
+  return session === null ? [] : texts;
 };
 
 /** 막힌 호출이 그 파일에 없으면 `null`이다. 글이 들어 있으니 부르는 쪽은 값을 담아 두지 않는다. */

@@ -23,6 +23,8 @@ export type {
   ReasonKey,
   RowKind,
   RuleDetailResponse,
+  RuleGroup,
+  RuleReasonsResponse,
   RuleRow,
   RulesResponse,
   Scene,

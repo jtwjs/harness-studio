@@ -47,6 +47,18 @@ const GROUPS = every<NonNullable<Row["group"]>>({
   drifted: true,
   "not-drifted": true,
   "no-block": true,
+  violated: true,
+  kept: true,
+  "never-hit": true,
+  "not-judged": true,
+});
+const VERDICT_RESULTS = every<
+  NonNullable<RuleDetailResponse["verdicts"]>[number]["result"]
+>({
+  violated: true,
+  kept: true,
+  notApplicable: true,
+  unknown: true,
 });
 const STRENGTHS = every<NonNullable<Row["strength"]>>({
   must: true,
@@ -135,7 +147,8 @@ const RULES: RulesResponse = {
   project: null,
   days: null,
   lastDay: null,
-  recordedFrom: { blocks: null },
+  recordedFrom: { blocks: null, violations: null },
+  noProjectViolations: 1,
   nextCounts: NEXTS.map((next) => ({ next, blocked: 1 })),
   noProjectBlocks: 2,
   rows: [
@@ -173,7 +186,7 @@ const RULES_IN_PERIOD: RulesResponse[] = ([1, 7, 30] as const).map((days) => ({
   project: "sample-project",
   days,
   lastDay: "2026-12-29",
-  recordedFrom: { blocks: AT },
+  recordedFrom: { blocks: AT, violations: AT },
 }));
 
 const DETAIL: RuleDetailResponse = {
@@ -198,14 +211,46 @@ const DETAIL: RuleDetailResponse = {
       nth: null,
     },
   ],
-  byRepo: [
-    { repo: "sample-repo", blocked: { value: 3 }, judgments: null },
-    { repo: "other-repo", blocked: { value: 0 }, judgments: JUDGMENTS },
-  ],
   byProject: [
     { project: "sample-project", blocked: 3, drifted: { part: 1, whole: 12 } },
   ],
-  violationRateByWork: { part: 0, whole: 0 },
+  verdicts: [
+    ...VERDICT_RESULTS.map((result) => ({
+      call: "sample-call",
+      at: AT,
+      result,
+      project: "sample-project",
+      work: { key: "sample-work", name: "sample-work", track: null },
+      branch: "sample-branch",
+      places: ["sample.ts:1", "sample.ts:9"],
+    })),
+    {
+      call: null,
+      at: AT,
+      result: "kept",
+      project: null,
+      work: null,
+      branch: null,
+      places: [],
+    },
+  ],
+  ruleProjects: [
+    {
+      project: "sample-project",
+      judgments: JUDGMENTS,
+      drifted: { part: 1, whole: 2 },
+      file: "sample.md",
+      text: "sample text",
+    },
+    {
+      project: "other-project",
+      judgments: { none: "no-record" },
+      drifted: { none: "no-record" },
+      file: null,
+      text: null,
+    },
+  ],
+  leftOutOfDrift: 2,
   pairs: [{ id: "sample-rule", together: 2 }],
   patterns: [{ pattern: "sample-pattern", blocked: 3 }],
   nextCounts: NEXTS.map((next) => ({ next, blocked: 1 })),

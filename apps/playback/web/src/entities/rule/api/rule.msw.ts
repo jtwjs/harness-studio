@@ -1,6 +1,7 @@
 import { http, HttpResponse } from "msw/http";
 import type {
   RuleDetailResponse,
+  RuleReasonsResponse,
   RulesResponse,
   SceneSourceResponse,
   StatusResponse,
@@ -68,7 +69,6 @@ export const ruleHandlers = {
 
       return HttpResponse.json(response);
     }),
-  /** 한 번만 실패한다. */
   failedList: () => http.get("/api/rules", unreadable, { once: true }),
   /** 화면이 모르는 꼴로 답한다. */
   oddList: (response: Record<string, unknown>) =>
@@ -95,9 +95,31 @@ export const ruleHandlers = {
 
       return HttpResponse.json(response);
     }),
-  /** 한 번만 실패한다. */
   failedDetail: (path: string) =>
     http.get(`/api/rules/${path}`, unreadable, { once: true }),
+  reasons: (
+    rule: string,
+    response: RuleReasonsResponse,
+    onAsk: (query: URLSearchParams) => void = () => {},
+  ) =>
+    http.get(`/api/rules/rule/${rule}/reasons`, ({ request }) => {
+      onAsk(new URL(request.url).searchParams);
+
+      return HttpResponse.json(response);
+    }),
+  /** `released`가 끝날 때까지 답하지 않는다. */
+  heldReasons: (
+    released: Promise<void>,
+    rule: string,
+    response: RuleReasonsResponse,
+  ) =>
+    http.get(`/api/rules/rule/${rule}/reasons`, async () => {
+      await released;
+
+      return HttpResponse.json(response);
+    }),
+  failedReasons: (rule: string) =>
+    http.get(`/api/rules/rule/${rule}/reasons`, unreadable, { once: true }),
   source: (
     call: string,
     response: SceneSourceResponse,

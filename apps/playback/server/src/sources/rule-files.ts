@@ -6,10 +6,16 @@ import type { Strength } from "../contract.ts";
 export type RepoRules = {
   repo: string;
   root: string;
-  rules: { id: string; strength: Strength; file: string }[];
+  rules: {
+    id: string;
+    strength: Strength;
+    file: string;
+    /** 파일에 글이 없거나, 머리의 글이 여러 줄이면 `null`이다. */
+    text: string | null;
+  }[];
 };
 
-type RuleEntry = Pick<RepoRules["rules"][number], "id" | "strength">;
+type RuleEntry = Pick<RepoRules["rules"][number], "id" | "strength" | "text">;
 
 const RULES_DIR = join(".claude", "rules");
 
@@ -17,9 +23,14 @@ const FRONT_MATTER = /^---\n([\s\S]*?)^---$/m;
 /** 닫히지 않은 울타리는 파일 끝까지다. */
 const CODE_FENCES =
   /^[ \t]*(`{3,})[^`\n]*\n(?:[\s\S]*?^[ \t]*\1`*[ \t]*$|[\s\S]*)/gm;
-const RULE_LINES = /^- \*\*\[([a-z0-9-]+)\]\*\*[ \t]*(\(권함\))?/gm;
-const ENFORCED_IDS =
-  /^[ \t]*(?:-[ \t]+)?id:[ \t]*["']?([a-z0-9-]+)["']?[ \t]*$/gm;
+const RULE_LINES =
+  /^- \*\*\[([a-z0-9-]+)\]\*\*[ \t]*(\(권함\))?(?:[ \t]*\((?:권함|사람)\))*(.*(?:\n[ \t]+\S.*)*)$/gm;
+const ENFORCED_ITEM_STARTS = /^(?=[ \t]*-[ \t])/m;
+const ENFORCED_ID =
+  /^[ \t]*(?:-[ \t]+)?id:[ \t]*["']?([a-z0-9-]+)["']?[ \t]*$/m;
+/** 다음 줄로 이어지는 글에는 맞지 않는다. */
+const ENFORCED_TEXT =
+  /^[ \t]*(?:-[ \t]+)?text:[ \t]*(?![>|])(\S.*)$(?!\n[ \t]+(?![\w-]+:)\S)/m;
 const LIST_ITEMS = /(?:^[ \t]*-[ \t]+|[[,]\s*)["']?([a-z0-9-]+)["']?/gm;
 
 const splitFrontMatter = (text: string) => {
@@ -39,21 +50,40 @@ const headField = (head: string, name: string) =>
 const idsIn = (text: string, pattern: RegExp) =>
   [...text.matchAll(pattern)].flatMap(([, id]) => id ?? []);
 
+const unquote = (value: string) => {
+  const [, quote, inner = ""] = /^(['"])(.*)\1$/.exec(value) ?? [];
+  if (quote === undefined) return value;
+
+  return quote === "'" ? inner.replaceAll("''", "'") : inner;
+};
+
 const enforcedRules = (head: string): RuleEntry[] =>
-  idsIn(headField(head, "enforced"), ENFORCED_IDS).map((id) => ({
-    id,
-    strength: "must",
-  }));
+  headField(head, "enforced")
+    .split(ENFORCED_ITEM_STARTS)
+    .flatMap((item) => {
+      const id = ENFORCED_ID.exec(item)?.[1];
+      const text = ENFORCED_TEXT.exec(item)?.[1] ?? "";
+
+      return id === undefined
+        ? []
+        : { id, strength: "must", text: unquote(text.trim()) || null };
+    });
 
 const retiredIds = (head: string) =>
   idsIn(headField(head, "retired"), LIST_ITEMS);
 
+const trimLineEnds = (text: string) => text.replace(/[ \t]+$/gm, "");
+
 const bodyRules = (body: string): RuleEntry[] =>
   [...body.replace(CODE_FENCES, "").matchAll(RULE_LINES)].flatMap(
-    ([, id, recommended]) =>
+    ([, id, recommended, text]) =>
       id === undefined
         ? []
-        : { id, strength: recommended ? "recommended" : "must" },
+        : {
+            id,
+            strength: recommended ? "recommended" : "must",
+            text: trimLineEnds(text ?? "").trim() || null,
+          },
   );
 
 const parseRuleFile = (text: string) => {

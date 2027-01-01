@@ -1,5 +1,5 @@
 import {
-  comeSlots,
+  countStartedSlots,
   mostStacked,
   periodSlots,
   type SlotAxis,
@@ -35,7 +35,7 @@ export const tableScale = (
         mostStacked(barsOf(row).map(stackCounts)),
       ),
     ),
-    comeCount: comeSlots(slots, measured.readAt),
+    comeCount: countStartedSlots(slots, measured.readAt),
     barsOf,
   };
 };

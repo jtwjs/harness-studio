@@ -1,56 +1,31 @@
-import type { SortColumn, SortOrder } from "@/entities/rule";
+import type { DevicesSearch, HookSort } from "./devices-search";
+import { type CountColumn, type TableColumns, withSums } from "./table-columns";
 
-import type { DevicesSearch } from "./devices-search";
+export type HookCountKey = Exclude<HookSort, "drifted">;
+export type HookColumns = TableColumns<HookCountKey>;
 
-type CountColumn = {
-  key: Exclude<SortColumn, "drifted">;
-  word: string;
-  /** 칸의 폭(px)이다. */
-  width: number;
-};
+/** 줄의 높이(px)다. */
+export const HOOK_ROW_Y = 48;
 
-/** 훅 표의 칸과 그 폭(px)이다. */
-export interface HookColumns {
-  /** 카드를 세로로 쌓고, 표는 그래프 뒤에 막음만 둔다. */
-  isNarrow: boolean;
-  nameX: number;
-  driftedX: number;
-  /** 막은 프로젝트의 폭이다. 그 칸이 없으면 `null`이다. */
-  projectX: number | null;
-  counts: CountColumn[];
-  /** 그래프 앞의 폭이다. 위 카드의 그래프도 이 폭으로 표의 그래프와 시작을 맞춘다. */
-  leadX: number;
-  /** 그래프 뒤의 폭이다. 위 카드의 그래프도 이 폭으로 표의 그래프와 끝을 맞춘다. */
-  tailX: number;
-}
-
-const BLOCKED_COLUMN: CountColumn = {
+const BLOCKED_COLUMN: CountColumn<"blocked"> = {
   key: "blocked",
   word: "막음",
   width: 104,
 };
 
-export const RAN_COLUMN: CountColumn = {
+export const RAN_COLUMN: CountColumn<"ran"> = {
   key: "ran",
   word: "돈 횟수",
   width: 72,
 };
 
-const withSums = (
-  columns: Omit<HookColumns, "leadX" | "tailX">,
-): HookColumns => ({
-  ...columns,
-  leadX: columns.nameX + columns.driftedX,
-  tailX: columns.counts.reduce(
-    (sum, { width }) => sum + width,
-    columns.projectX ?? 0,
-  ),
-});
+const DRIFTED_WORKS = "어긋난 작업";
 
 /** 실제 훅의 이름은 스무 글자까지 있다. */
 const WIDE_COLUMNS = {
   isNarrow: false,
   nameX: 192,
+  driftedWord: DRIFTED_WORKS,
   driftedX: 80,
   counts: [
     BLOCKED_COLUMN,
@@ -60,37 +35,27 @@ const WIDE_COLUMNS = {
   ],
 } satisfies Partial<HookColumns>;
 
-export const ALL_COLUMNS = withSums({ ...WIDE_COLUMNS, projectX: 176 });
+export const ALL_COLUMNS: HookColumns = withSums({
+  ...WIDE_COLUMNS,
+  textColumn: { word: "막은 프로젝트", width: 176 },
+});
 
-export const NO_PROJECT_COLUMNS = withSums({ ...WIDE_COLUMNS, projectX: null });
+export const NO_PROJECT_COLUMNS: HookColumns = withSums({
+  ...WIDE_COLUMNS,
+  textColumn: null,
+});
 
-export const NARROW_COLUMNS = withSums({
+/** 표는 그래프 뒤에 막음만 둔다. */
+export const NARROW_COLUMNS: HookColumns = withSums({
   isNarrow: true,
   nameX: 160,
+  driftedWord: DRIFTED_WORKS,
   driftedX: 72,
-  projectX: null,
+  textColumn: null,
   counts: [BLOCKED_COLUMN],
 });
 
-/** 막은 프로젝트는 하네스에서 훅을 고르지 않았을 때만 보인다. */
 export const hasProjectColumn = (
   project: string | null,
   { hook }: Pick<DevicesSearch, "hook">,
 ): boolean => project === null && hook === undefined;
-
-export const hookOrder = ({
-  sort = "drifted",
-  dir = "desc",
-}: Pick<DevicesSearch, "sort" | "dir">): SortOrder => ({
-  column: sort,
-  direction: dir,
-});
-
-/** 처음 누른 열은 많은 것부터다. */
-export const nextOrder = (
-  { column, direction }: SortOrder,
-  pressed: SortColumn,
-): SortOrder => ({
-  column: pressed,
-  direction: column === pressed && direction === "desc" ? "asc" : "desc",
-});

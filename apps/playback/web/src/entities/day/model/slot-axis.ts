@@ -39,8 +39,10 @@ export const slotAxis = (width: number, count: number) => {
   };
 };
 
-/** 이미 온 칸의 수다. */
-export const comeSlots = (slots: PeriodSlot[], readAt: string): number =>
+export const countStartedSlots = (
+  slots: PeriodSlot[],
+  readAt: string,
+): number =>
   slots.filter(({ startMs }) => startMs <= Date.parse(readAt)).length;
 
 /** 일한 때에 걸친 처음과 끝의 칸이다. 기간 밖으로 나간 때는 기간의 끝에서 자른다. */

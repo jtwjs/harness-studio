@@ -38,6 +38,8 @@ export type SessionIndex = {
   branchesOf: (files: string[]) => { file: string; branch: string }[];
   /** 그 부른 번호가 하나라도 든 모든 파일이다. */
   filesWith: (calls: string[]) => string[];
+  /** `among` 가운데 `others`의 파일과 부른 번호가 같은 행동이 든 파일이다. 다른 파일을 거쳐 이어진 것은 들지 않는다. */
+  filesSharing: (among: string[], others: string[]) => string[];
   /** 그 부른 번호가 든 파일마다 하나다. `message`는 메시지 번호다. */
   messagesOf: (
     calls: string[],
@@ -277,6 +279,7 @@ export const openSessionIndex = async (
     callTimesOf: store.callTimesOf,
     branchesOf: store.branchesOf,
     filesWith: store.filesWith,
+    filesSharing: store.filesSharing,
     messagesOf: store.messagesOf,
     blockedResults: store.blockedResults,
     firstCallMs: store.firstCallMs,

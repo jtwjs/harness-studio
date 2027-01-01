@@ -15,16 +15,18 @@ import {
   isFromPlugin,
 } from "./blocks.ts";
 import { type HookDrift, hookGroupOf } from "./hook-drift.ts";
-import { isIn, type Range } from "./range-records.ts";
+import { isIn, type Range } from "./range.ts";
 import {
   blockKeyOf,
   countUndivided,
   firstMsOf,
   NO_RECORD,
+  NOT_JUDGED,
   type RowStatus,
   type SessionFacts,
   splitTests,
   statusOf,
+  sumDrifts,
   watching,
 } from "./rows.ts";
 import { DAILY_DAYS, MIN_SESSIONS } from "./status-words.ts";
@@ -251,16 +253,6 @@ const runCells = (
   };
 };
 
-/** 프로젝트마다의 수를 더한다. 작업의 열쇠는 다른 프로젝트의 것과 같을 수 있다. */
-const sumDrifts = (drifts: HookDrift[]) =>
-  drifts.reduce(
-    (sum, { drifted, seen }) => ({
-      part: sum.part + drifted.size,
-      whole: sum.whole + seen.size,
-    }),
-    { part: 0, whole: 0 },
-  );
-
 type RowBlocks = Pick<
   ReturnType<typeof countInScope>,
   "counted" | "noProjectBlocks"
@@ -304,8 +296,7 @@ const hookRow = (
       againInSession: blockCount(counts.againInSession),
       sessions: blockCount(counts.sessions),
       ...runCells(lines, firstRunMs, scope.range),
-      judgments: null,
-      violationRate: null,
+      ...NOT_JUDGED,
       noSession: counted.filter(({ session }) => session === null).length,
       group: hookGroupOf({
         blocked: blocks.length,
@@ -344,8 +335,7 @@ const unnamedHookRow = (
       skipped: NO_RECORD,
       unseen: NO_RECORD,
       blockedRate: NO_RECORD,
-      judgments: null,
-      violationRate: null,
+      ...NOT_JUDGED,
       noSession: 0,
       group: null,
       drifted: null,

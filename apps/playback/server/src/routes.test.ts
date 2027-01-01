@@ -207,14 +207,11 @@ describe("상태 경로", () => {
   });
 
   context("세션이 일한 레포의 폴더가 지워진 경우", () => {
-    it("그 레포의 이름을 내고 판정 줄은 그대로 센다", async () => {
+    it("그 레포의 이름을 내고 위반은 프로젝트를 모르는 것으로 센다", async () => {
       rmSync(join(dirs.repos, "sample-repo"), { recursive: true });
 
       expect((await status()).unreadableRepos).toEqual(["sample-repo"]);
-      expect((await detail("rule/sample-mixed")).row.judgments).toMatchObject({
-        violated: 1,
-        kept: 1,
-      });
+      expect((await rules()).noProjectViolations).toBe(1);
     });
   });
 

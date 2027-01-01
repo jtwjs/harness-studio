@@ -30,6 +30,8 @@ export type StatusReason = { key: ReasonKey; n: number | null };
 export type RowKind = "rule" | "hook" | "hook-outside" | "hook-unknown";
 /** 막혔고 어긋난 작업이 있음 · 막혔고 어긋난 작업이 없음 · 막음이 없음이다. */
 export type HookGroup = "drifted" | "not-drifted" | "no-block";
+/** 위반이 있음 · 위반 없이 지킴이 있음 · 해당 없음이나 모름뿐임 · 판정이 없음이다. */
+export type RuleGroup = "violated" | "kept" | "never-hit" | "not-judged";
 export type Strength = "must" | "recommended";
 export type JudgmentCounts = {
   violated: number;
@@ -62,9 +64,8 @@ export type RuleRow = {
   violationRate: Ratio | null;
   /** 세션을 몰라 `againInSession`과 `sessions`에 못 넣은 거절 줄의 수다. */
   noSession: number;
-  /** 훅만 값이 있다. */
-  group: HookGroup | null;
-  /** 훅만 값이 있다. `part`는 이 훅에 또 막힌 작업, `whole`은 고른 기간에 이 훅이 돈 작업이다. */
+  group: HookGroup | RuleGroup | null;
+  /** 훅이면 `part`는 이 훅에 또 막힌 작업, `whole`은 고른 기간에 이 훅이 돈 작업이다. 글 규칙이면 작업이 아니라 브랜치로 센다. `part`는 위반한 브랜치, `whole`은 위반이나 지킴 판정이 있는 브랜치다. */
   drifted: Ratio | null;
   /** 막음마다 하나이고 이른 것부터다. `blocked`의 수와 길이가 같다. */
   blockedAt: string[];
@@ -74,6 +75,14 @@ export type RuleRow = {
   byProject: { project: string; blocked: number }[];
   /** 훅만 값이 있다. 고른 기간 밖까지 읽은 기록 전체의 막음이다. */
   blockedEver: Count | null;
+  /** 글 규칙만 채운다. 한 번 부른 판정마다 하나이고 이른 것부터다. `violatedAt`의 길이는 `judgments.violated`와 같다. */
+  violatedAt: string[];
+  /** 글 규칙만 채운다. 위반이 아닌 판정도 든다. */
+  judgedAt: string[];
+  /** 글 규칙만 값이 있다. 고른 기간 밖까지 읽은 기록 전체의 판정이다. */
+  judgedEver: Count | null;
+  /** 글 규칙만 채운다. 규칙이 있는 파일의 이름이고 겹치지 않는다. */
+  files: string[];
   /** 시험으로 가른 줄의 수다. 다른 칸의 수에는 들지 않는다. */
   test: { blocked: number; judged: number };
 };
@@ -84,11 +93,13 @@ export type RulesResponse = {
   project: string | null;
   days: PeriodDays | null;
   lastDay: string | null;
-  recordedFrom: Pick<PeriodResponse["recordedFrom"], "blocks">;
+  recordedFrom: PeriodResponse["recordedFrom"];
   /** 모든 훅 줄의 합이다. */
   nextCounts: NextCounts;
   /** 프로젝트를 몰라 뺀 막음의 수다. 프로젝트를 골랐으면 0이다. */
   noProjectBlocks: number;
+  /** 프로젝트를 몰라 뺀 위반의 수다. 프로젝트를 골랐으면 0이다. */
+  noProjectViolations: number;
   rows: RuleRow[];
   judgments: { must: Judgments; recommended: Judgments };
   measured: Measured;
@@ -133,20 +144,38 @@ export type Scene = {
   nextPattern: string | null;
   after: AfterKey;
 };
-export type RepoCounts = {
-  repo: string;
-  blocked: Count;
-  judgments: Judgments | null;
+export type RuleVerdict = {
+  /** 그 판정을 부른 번호다. 기록에 번호가 없으면 `null`이다. */
+  call: string | null;
+  at: string;
+  result: keyof JudgmentCounts;
+  project: string | null;
+  work: Scene["work"];
+  /** `RuleRow`의 `drifted`가 센 이름이라 갈래 브랜치는 합친 앞 이름이다. 기준 브랜치도 이름을 낸다. 브랜치나 프로젝트를 모르면 `null`이다. */
+  branch: string | null;
+  /** 어긴 자리다. 위반이 아니면 비어 있다. */
+  places: string[];
+};
+/** 위반이 많은 것부터다. 규칙 파일에만 있고 판정이 없는 프로젝트도 든다. */
+export type RuleProject = {
+  project: string;
+  judgments: Judgments;
+  /** 글 규칙의 `RuleRow.drifted`처럼 브랜치로 센다. */
+  drifted: Ratio;
+  file: string | null;
+  text: string | null;
 };
 export type RuleDetailResponse = {
   row: RuleRow;
   scenes: Scene[];
-  /** 글 규칙만 채운다. 훅이면 비어 있다. */
-  byRepo: RepoCounts[];
   /** 훅만 값이 있다. */
   byProject: { project: string; blocked: number; drifted: Ratio }[] | null;
-  /** 글 규칙만 값이 있다. 브랜치를 아는 어김과 지킴이 없으면 `part`와 `whole`이 0이다. */
-  violationRateByWork: Ratio | null;
+  /** 글 규칙만 값이 있다. 새것부터다. */
+  verdicts: RuleVerdict[] | null;
+  /** 글 규칙만 값이 있다. */
+  ruleProjects: RuleProject[] | null;
+  /** 글 규칙만 값이 있다. 브랜치를 모르거나 기준 브랜치에서 해 `row.drifted`에 못 넣은 위반과 지킴의 수다. 세지 못했으면 `null`이다. */
+  leftOutOfDrift: number | null;
   pairs: { id: string; together: number }[];
   /** 훅만 값이 있다. 더한 값이 `row.blocked`보다 클 수 있다. */
   patterns: { pattern: string; blocked: number }[] | null;
@@ -154,6 +183,16 @@ export type RuleDetailResponse = {
   nextCounts: NextCounts | null;
   fixedAt: "unknown";
   measured: Measured;
+};
+/** 고른 기간의 위반 가운데 까닭을 찾은 자리만 든다. 프로젝트로 거르지 않는다. */
+export type RuleReasonsResponse = {
+  reasons: {
+    /** `RuleVerdict.call`과 같은 번호다. */
+    call: string;
+    /** `RuleVerdict.places`의 글자 그대로다. 자리를 적지 않은 위반이면 빈 글자다. */
+    place: string;
+    reason: string;
+  }[];
 };
 
 /** `text`는 앞 8,000자이고 `length`는 전체 글자 수다. 글자는 유니코드 코드 포인트로 센다. */

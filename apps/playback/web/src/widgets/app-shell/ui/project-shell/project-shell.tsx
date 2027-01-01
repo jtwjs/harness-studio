@@ -27,6 +27,7 @@ const MISSING_WORDS = {
   work: "작업을",
   action: "행동을",
   hook: "훅을",
+  rule: "규칙을",
 };
 
 const INDEX_POLL_MS = 2000;

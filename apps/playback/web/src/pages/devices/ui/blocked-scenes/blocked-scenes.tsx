@@ -5,7 +5,6 @@ import type { Scene } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { formatCount } from "@/shared/lib/format-count";
 import { useLetterKeys } from "@/shared/model/letter-keys";
-import { LinkButton } from "@/shared/ui/link-button";
 
 import {
   firstScenesView,
@@ -16,6 +15,7 @@ import {
   type ScenePick,
 } from "../../model/scene-groups";
 import type { ReceivedDetail } from "../../model/use-scene-result";
+import { MoreButton } from "../more-button";
 import { SceneLine } from "../scene-line";
 
 const PICKS: { pick: ScenePick; word: string }[] = [
@@ -164,10 +164,4 @@ const PickButton = ({ name, isPicked, onPick }: PickButtonProps) => (
   >
     {name}
   </button>
-);
-
-const MoreButton = ({ name, onMore }: { name: string; onMore: () => void }) => (
-  <div className="flex h-9 items-center border-t border-line px-3">
-    <LinkButton onClick={onMore}>{name}</LinkButton>
-  </div>
 );

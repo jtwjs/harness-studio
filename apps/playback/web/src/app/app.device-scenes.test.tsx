@@ -32,9 +32,10 @@ const LIST: RulesResponse = {
   project: null,
   days: 7,
   lastDay: LAST_DAY,
-  recordedFrom: { blocks: "2026-11-05T00:00:00.000Z" },
+  recordedFrom: { blocks: "2026-11-05T00:00:00.000Z", violations: null },
   nextCounts: [{ next: "success", blocked: 3 }],
   noProjectBlocks: 0,
+  noProjectViolations: 0,
   rows: [GUARD],
   judgments: { must: NO_JUDGMENTS, recommended: NO_JUDGMENTS },
   measured: {

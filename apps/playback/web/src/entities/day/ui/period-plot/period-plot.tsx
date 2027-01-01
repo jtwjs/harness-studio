@@ -14,7 +14,7 @@ import { NO_COUNT_WORDS } from "../../config/day-words.ts";
 import type { PeriodSlot } from "../../model/period.ts";
 import { recordSpans } from "../../model/record-spans.ts";
 import {
-  comeSlots,
+  countStartedSlots,
   type SlotAxis,
   slotAxis,
   slotTicks,
@@ -26,6 +26,8 @@ import {
 } from "../../model/stacked-bars.ts";
 import { BarStack } from "../bar-stack";
 
+const MARK_GAP_Y = 3;
+const MARK_Y = 4;
 const NO_RECORD_Y = 8;
 const NO_RECORD_WORD_GAP_Y = 16;
 
@@ -47,6 +49,8 @@ interface PeriodPlotProps<Bar extends PeriodSlot> {
   /** 막대 하나의 위에 적는 글이다. */
   caption?: { index: number; words: string };
   countsOf: (bar: Bar) => BarCounts;
+  /** 바닥선 아래에 눈금을 둘 막대를 고른다. */
+  isMarked?: (bar: Bar) => boolean;
   /** 막대로 옮겼을 때 읽는 글이다. */
   wordsOf: (bar: Bar) => string;
   /** 막대 옆에 뜨는 풍선이다. */
@@ -61,10 +65,11 @@ export const PeriodPlot = <Bar extends PeriodSlot>({
   size,
   caption,
   countsOf,
+  isMarked,
   wordsOf,
   renderNote,
 }: PeriodPlotProps<Bar>) => {
-  const comeCount = comeSlots(bars, readAt);
+  const comeCount = countStartedSlots(bars, readAt);
   const lastIndex = Math.max(comeCount - 1, 0);
   const [index, setIndex] = useState(lastIndex);
   const [isHovered, setIsHovered] = useState(false);
@@ -139,6 +144,7 @@ export const PeriodPlot = <Bar extends PeriodSlot>({
               days={days}
               axis={axis}
               comeCount={comeCount}
+              marked={isMarked ? bars.map(isMarked) : []}
             />
             {caption && (
               <span
@@ -198,6 +204,8 @@ interface BarsProps {
   axis: SlotAxis;
   /** 이미 온 칸의 수다. */
   comeCount: number;
+  /** 칸마다 바닥선 아래에 눈금을 두는지다. */
+  marked: boolean[];
 }
 
 const Bars = ({
@@ -208,6 +216,7 @@ const Bars = ({
   days,
   axis,
   comeCount,
+  marked,
 }: BarsProps) => {
   const isAllUnrecorded = counts.every((count) => count === null);
   const unrecorded = recordSpans(counts, { axis, comeCount }).filter(
@@ -240,6 +249,19 @@ const Bars = ({
         comeCount={comeCount}
         floor="ink"
       />
+      {marked.map(
+        (isMarked, index) =>
+          isMarked && (
+            <rect
+              key={index}
+              x={axis.leftOf(index)}
+              y={floorY + MARK_GAP_Y}
+              width={axis.barX}
+              height={MARK_Y}
+              className="fill-ink"
+            />
+          ),
+      )}
       {unrecorded.map(({ left, right }) => (
         <rect
           key={left}
