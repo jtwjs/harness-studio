@@ -1,3 +1,4 @@
+import { hookWord } from "@/entities/rule";
 import type { DayAction, DayResponse } from "@/shared/api";
 
 type ActionStep = {
@@ -96,6 +97,9 @@ export const chainOf = (
 const hooksOf = ({ blocks }: DayAction) => [
   ...new Set(blocks.map(({ hook }) => hook)),
 ];
+
+export const hookNames = (hooks: string[]): string =>
+  hooks.map(hookWord).join(" · ");
 
 /** 줄에 이름을 쓸 훅이다. 또 막힘은 훅 하나씩만 막았으면 이름이 없어도 어느 훅인지 안다. */
 export const namedHooks = (step: ChainStep, steps: ChainStep[]): string[] => {
