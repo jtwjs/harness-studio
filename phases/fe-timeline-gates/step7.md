@@ -21,6 +21,8 @@
 - apps/playback/web/src/pages/timeline/ui/block-mark/block-mark.tsx(본)
 - apps/playback/web/src/shared/ui/tooltip/tooltip.tsx
 - apps/playback/web/src/app/app.timeline-checks.test.tsx
+- apps/playback/web/src/app/app.timeline-pinch.test.tsx
+- apps/playback/web/src/pages/timeline/model/use-kept-shapes.ts
 - .claude/design/DESIGN.md: 「막힘 표시」 · 「바닥과 단계 칸」 · 「간격과 모서리」. 토큰은 apps/playback/web/src/app/styles/index.css
 
 ## 의도
@@ -31,7 +33,8 @@
 
 - `CheckMark({ check, onSelect })`를 만든다. 꼴과 누르는 칸은 ARCHITECTURE 「자리」의 것이다. 흐린 색은 `dim:`으로 준다
 - 풍선의 글은 `model/check-words.ts`가 정하고 부품은 그리기만 한다. 단계와 행동의 이름에는 「추정」을 붙인다
-- 바깥 요소에 `data-keep-shape`를 달고 가로 중심점을 표시의 가운데로 준다. 머지된 핀치 PR의 `block-mark`가 단 꼴을 그대로 따른다
+- 바깥 요소에 `data-keep-shape`를 달고 가로 중심점을 표시의 가운데로 준다. `block-mark`가 단 꼴을 그대로 따른다. 네모 · 옆의 이름 · 묶음의 수가 모두 그 요소 안에 있어야 한다. 밖에 두는 것이 있으면 거기에도 단다
+- 핀치 테스트는 통과 · 건너뜀 · 막힘의 네모와 이름과 수를 하나씩 이름으로 찾아, 핀치하는 동안 제 폭인지 본다. 속성을 빼면 저마다 실패해야 한다. 자리는 `app.timeline-pinch.test.tsx`이고 검증 세션이 쓴다
 - `data-work`와 `data-dim`을 `block-mark`처럼 단다
 - 그리는 차례는 통과 · 훅 막힘 · 게이트 막힘이다
 - 오류는 건너뜀과 같은 모양이고, 풍선에 「오류 · 검사하지 못했다」라고 쓴다. 오류가 든 묶음은 통과의 모양으로 그리지 않는다

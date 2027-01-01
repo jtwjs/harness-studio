@@ -24,7 +24,7 @@
 ## 작업
 
 - `tdd: false`: 수용 조건을 맡지 않는다. 계약의 꼴만 굳힌다
-- 시작 조건: 핀치를 빠르게 하는 PR의 머지. 지휘가 알리면 origin/main을 받고, 이 계획의 파일과 이름이 그대로인지 먼저 맞춘다
+- 시작 조건: 채워졌다. 핀치를 빠르게 하는 PR #25(83595fc)를 받았고, 이 계획의 파일과 이름을 맞췄다
 - 굳히는 계약: 하루의 답에 `checks: Check[]`가 는다. 새 경로 · 요청 · 에러는 없다
 - `contract.ts`에 `Check`와 `DayResponse.checks`를 더한다. 글은 ARCHITECTURE의 것을 쓴다
 - `buildDay`는 `checks: []`를 낸다. 실제 값은 서버 phase가 채운다
