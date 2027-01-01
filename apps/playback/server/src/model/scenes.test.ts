@@ -173,7 +173,7 @@ describe("막힌 장면 만들기", () => {
         events: session([...BLOCKED, call("next", "msg-2"), result("next")]),
       });
 
-      expect(scenes).toMatchObject([
+      expect(scenes).toEqual([
         {
           call: "blocked",
           at: "2026-12-01T10:00:00+09:00",
