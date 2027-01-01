@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "define-check-contract",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 240239b"
+      "summary": "테스트 240239b · 구현 4b0a858. 하루의 답에 checks 칸을 더해 계약을 굳혔다"
     }
   ]
 }
