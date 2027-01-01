@@ -2,7 +2,7 @@ import type { Scene, SceneSourceResponse } from "@/shared/api";
 import { RequestError } from "@/shared/api";
 import { failureReason } from "@/widgets/app-shell";
 
-export const sceneWorkName = ({ work }: Scene): string =>
+export const sceneWorkName = ({ work }: Pick<Scene, "work">): string =>
   work?.name ?? "작업 모름";
 
 type NoNext = Extract<SceneSourceResponse["next"], { none: unknown }>["none"];

@@ -7,6 +7,7 @@ import type { RuleColumns, RuleCountKey } from "../../model/rule-columns";
 import {
   driftedWorks,
   fileWords,
+  judgmentCounts,
   violationRateWords,
 } from "../../model/rule-words";
 import { CountValue } from "../count-value";
@@ -27,13 +28,9 @@ export const RuleCells = ({
   columns,
   notJudged,
 }: RuleCellsProps) => {
-  const { judgments, files } = row;
   const drifted = driftedWorks(row);
   const isJudged = notJudged === undefined;
-  const judged =
-    isJudged && judgments !== null && "violated" in judgments
-      ? judgments
-      : null;
+  const judged = isJudged ? judgmentCounts(row) : null;
   const valueOf: Record<RuleCountKey, ReactNode> = {
     violated: judged && (
       <CountValue count={{ value: judged.violated }} isStrong />
@@ -71,7 +68,7 @@ export const RuleCells = ({
       {columns.textColumn && (
         <div
           role="cell"
-          title={files.join(", ")}
+          title={row.files.join(", ")}
           className="shrink-0 truncate pl-6 text-label text-ink-mute"
           style={{ width: columns.textColumn.width }}
         >

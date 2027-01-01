@@ -8,7 +8,7 @@ import { type Project, RefetchNote, useRefetchNote } from "@/widgets/app-shell";
 
 import type { DevicesLayout } from "../../model/devices-layout";
 import type { DevicesSearch } from "../../model/devices-search";
-import { hasPickedRow, pickedRow } from "../../model/picked-row";
+import { findPickedRow, pickedRow } from "../../model/picked-row";
 import { shownOrder } from "../../model/sort-order";
 import { BlockSummary } from "../block-summary";
 import { DevicesFrame } from "../devices-frame";
@@ -54,11 +54,15 @@ export const DevicesSection = ({
   );
   const { data: status } = useQuery(ruleQueries.status());
   const note = useRefetchNote({ query, isRefreshing });
+  const picked = pickedRow(search);
+  const isPickedMissing =
+    picked !== undefined &&
+    findPickedRow(query.data.rows, search) === undefined;
   const table = { list: query.data, days, day, order: shownOrder(search) };
 
   return (
     <DevicesFrame>
-      {!hasPickedRow(query.data.rows, search) && (
+      {isPickedMissing && (
         <Navigate
           to="."
           search={{
@@ -67,11 +71,7 @@ export const DevicesSection = ({
             scene: undefined,
             rule: undefined,
           }}
-          state={
-            pickedRow(search) === carriedRow
-              ? true
-              : { missing: [layout.device] }
-          }
+          state={picked === carriedRow ? true : { missing: [layout.device] }}
           replace
         />
       )}

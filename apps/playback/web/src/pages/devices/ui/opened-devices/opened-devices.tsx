@@ -24,6 +24,7 @@ import { DevicesFrame } from "../devices-frame";
 import { DevicesSection } from "../devices-section";
 import { DevicesShell } from "../devices-shell";
 import { HookDetail } from "../hook-detail";
+import { RuleDetail } from "../rule-detail";
 
 interface OpenedDevicesProps extends Pick<
   ComponentProps<typeof DevicesShell>,
@@ -68,17 +69,18 @@ export const OpenedDevices = ({
     days,
     day,
     listedDay,
-    hook: search.hook,
+    search,
   });
+  const picked = pickedRow(search);
 
-  const pickDays = (picked: PeriodDays) => {
-    setCarriedRow(pickedRow(search));
-    replaceView({ ...search, days: picked });
+  const pickDays = (next: PeriodDays) => {
+    setCarriedRow(picked);
+    replaceView({ ...search, days: next });
   };
 
-  const pickRow = (picked: DevicesSearch) => {
-    if (pickedRow(search) === undefined) openView(picked);
-    else replaceView(picked);
+  const pickRow = (next: DevicesSearch) => {
+    if (picked === undefined) openView(next);
+    else replaceView(next);
   };
 
   const toggleScene = (scene: string) =>
@@ -88,7 +90,12 @@ export const OpenedDevices = ({
     });
 
   const closeDetail = () =>
-    replaceView({ ...search, hook: undefined, scene: undefined });
+    replaceView({
+      ...search,
+      hook: undefined,
+      scene: undefined,
+      rule: undefined,
+    });
 
   return (
     <DevicesShell
@@ -109,21 +116,30 @@ export const OpenedDevices = ({
         />
       }
       detail={
-        search.hook !== undefined && selected
+        picked !== undefined && selected
           ? {
-              id: search.hook,
-              ownerId: rowIdOf(search.hook),
-              content: (
-                <HookDetail
-                  key={search.hook}
-                  listed={selected}
-                  period={{ days, lastDay: day, project }}
-                  projects={projects}
-                  openedScene={search.scene}
-                  onSceneToggle={toggleScene}
-                  onClose={closeDetail}
-                />
-              ),
+              id: picked,
+              ownerId: rowIdOf(picked),
+              content:
+                selected.kind === "rule" ? (
+                  <RuleDetail
+                    key={picked}
+                    listed={selected}
+                    period={{ days, lastDay: day, project }}
+                    projects={projects}
+                    onClose={closeDetail}
+                  />
+                ) : (
+                  <HookDetail
+                    key={picked}
+                    listed={selected}
+                    period={{ days, lastDay: day, project }}
+                    projects={projects}
+                    openedScene={search.scene}
+                    onSceneToggle={toggleScene}
+                    onClose={closeDetail}
+                  />
+                ),
               onClose: closeDetail,
             }
           : undefined
