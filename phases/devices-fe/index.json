@@ -2,9 +2,7 @@
   "project": "harness-studio",
   "phase": "devices-fe",
   "docs": "docs/plans/playback-first-2026-12-29",
-  "after": [
-    "devices-spec"
-  ],
+  "after": ["devices-spec"],
   "steps": [
     {
       "step": 1,
