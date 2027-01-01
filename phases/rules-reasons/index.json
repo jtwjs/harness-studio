@@ -28,9 +28,9 @@
     {
       "step": 4,
       "name": "space-violations",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 78cd305"
+      "summary": "테스트 78cd305. 때 사이를 띄우고, 다시 받지 못한 까닭은 그 자리에 알린다. 1440에서 봤다"
     }
   ]
 }
