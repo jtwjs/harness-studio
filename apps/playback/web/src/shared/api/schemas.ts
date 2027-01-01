@@ -159,6 +159,7 @@ const ruleVerdict = z.object({
   result: judgmentCounts.keyof(),
   project: z.string().nullable(),
   work: sceneWork,
+  branch: z.string().nullable(),
   places: z.array(z.string()),
 });
 
@@ -240,6 +241,7 @@ export const ruleDetailSchema = matching<RuleDetailResponse>()(
       .nullable(),
     verdicts: z.array(ruleVerdict).nullable(),
     ruleProjects: z.array(ruleProject).nullable(),
+    leftOutOfDrift: z.number().nullable(),
     pairs: z.array(z.object({ id: z.string(), together: z.number() })),
     patterns: z
       .array(z.object({ pattern: z.string(), blocked: z.number() }))

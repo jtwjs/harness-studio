@@ -65,7 +65,7 @@ export type RuleRow = {
   /** 세션을 몰라 `againInSession`과 `sessions`에 못 넣은 거절 줄의 수다. */
   noSession: number;
   group: HookGroup | RuleGroup | null;
-  /** 훅이면 `part`는 이 훅에 또 막힌 작업, `whole`은 고른 기간에 이 훅이 돈 작업이다. 글 규칙이면 `part`는 위반한 작업, `whole`은 위반이나 지킴 판정이 있는 작업이다. */
+  /** 훅이면 `part`는 이 훅에 또 막힌 작업, `whole`은 고른 기간에 이 훅이 돈 작업이다. 글 규칙이면 작업이 아니라 브랜치로 센다. `part`는 위반한 브랜치, `whole`은 위반이나 지킴 판정이 있는 브랜치다. */
   drifted: Ratio | null;
   /** 막음마다 하나이고 이른 것부터다. `blocked`의 수와 길이가 같다. */
   blockedAt: string[];
@@ -149,6 +149,8 @@ export type RuleVerdict = {
   result: keyof JudgmentCounts;
   project: string | null;
   work: Scene["work"];
+  /** `RuleRow`의 `drifted`가 센 이름이라 갈래 브랜치는 합친 앞 이름이다. 기준 브랜치도 이름을 낸다. 브랜치나 프로젝트를 모르면 `null`이다. */
+  branch: string | null;
   /** 어긴 자리다. 위반이 아니면 비어 있다. */
   places: string[];
 };
@@ -156,6 +158,7 @@ export type RuleVerdict = {
 export type RuleProject = {
   project: string;
   judgments: Judgments;
+  /** 글 규칙의 `RuleRow.drifted`처럼 브랜치로 센다. */
   drifted: Ratio;
   file: string | null;
   text: string | null;
@@ -169,6 +172,8 @@ export type RuleDetailResponse = {
   verdicts: RuleVerdict[] | null;
   /** 글 규칙만 값이 있다. */
   ruleProjects: RuleProject[] | null;
+  /** 글 규칙만 값이 있다. 브랜치를 모르거나 기준 브랜치에서 해 `row.drifted`에 못 넣은 위반과 지킴의 수다. 세지 못했으면 `null`이다. */
+  leftOutOfDrift: number | null;
   pairs: { id: string; together: number }[];
   /** 훅만 값이 있다. 더한 값이 `row.blocked`보다 클 수 있다. */
   patterns: { pattern: string; blocked: number }[] | null;

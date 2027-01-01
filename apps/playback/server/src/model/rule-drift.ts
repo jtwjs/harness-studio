@@ -1,42 +1,46 @@
 import type { Judgments, RuleGroup } from "../contract.ts";
 import type { readRange } from "./range-records.ts";
 
-type RangeRead = Pick<ReturnType<typeof readRange>, "judged" | "works">;
+type RangeRead = Pick<ReturnType<typeof readRange>, "judged">;
 
-/** 작업의 열쇠는 한 프로젝트 안에서만 겹치지 않는다. */
+/** 브랜치의 이름은 한 프로젝트 안에서만 겹치지 않는다. */
 export type RuleDrift = {
   rule: string;
-  /** 그 규칙을 어긴 작업이다. */
+  /** 그 규칙을 어긴 브랜치다. */
   drifted: Set<string>;
-  /** 그 규칙의 위반이나 지킴 판정이 있는 작업이다. */
+  /** 그 규칙의 위반이나 지킴 판정이 있는 브랜치다. */
   seen: Set<string>;
+  /** 브랜치를 모르거나 기준 브랜치에서 해 `seen`에 못 넣은 위반과 지킴의 수다. */
+  leftOut: number;
 };
-type Sighting = { rule: string; work: string; violated: boolean };
+type Sighting = { rule: string; branch: string; violated: boolean };
 
-/** 기준 브랜치의 세션과 작업을 모르는 판정은 뺀다. */
-const sightingsIn = ({ judged, works }: RangeRead): Sighting[] => {
-  const workKeys = new Set(
-    works.filter(({ kind }) => kind === "work").map(({ key }) => key),
+const isHit = ({ judgment: { result } }: RangeRead["judged"][number]) =>
+  result === "어김" || result === "지킴";
+
+const sightingsIn = (judged: RangeRead["judged"]): Sighting[] =>
+  judged.flatMap(({ judgment: { rule, result }, branch }) =>
+    branch === null || branch.isBase
+      ? []
+      : [{ rule, branch: branch.name, violated: result === "어김" }],
   );
 
-  return judged.flatMap(({ judgment: { rule, result }, work }) =>
-    work !== null &&
-    workKeys.has(work) &&
-    (result === "어김" || result === "지킴")
-      ? [{ rule, work, violated: result === "어김" }]
-      : [],
-  );
-};
+export const gatherRuleDrift = ({ judged }: RangeRead): RuleDrift[] =>
+  [...Map.groupBy(judged.filter(isHit), ({ judgment }) => judgment.rule)].map(
+    ([rule, hits]) => {
+      const sightings = sightingsIn(hits);
 
-export const gatherRuleDrift = (read: RangeRead): RuleDrift[] =>
-  [...Map.groupBy(sightingsIn(read), ({ rule }) => rule)].map(
-    ([rule, sightings]) => ({
-      rule,
-      drifted: new Set(
-        sightings.filter(({ violated }) => violated).map(({ work }) => work),
-      ),
-      seen: new Set(sightings.map(({ work }) => work)),
-    }),
+      return {
+        rule,
+        drifted: new Set(
+          sightings
+            .filter(({ violated }) => violated)
+            .map(({ branch }) => branch),
+        ),
+        seen: new Set(sightings.map(({ branch }) => branch)),
+        leftOut: hits.length - sightings.length,
+      };
+    },
   );
 
 export const ruleGroupOf = (judgments: Judgments): RuleGroup => {

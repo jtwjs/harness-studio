@@ -19,7 +19,7 @@ import {
   isRunning,
 } from "./scenes.ts";
 import { RUNNING_WITHIN_MS } from "./status-words.ts";
-import { groupWorks } from "./works.ts";
+import { createCountedBranchOf, groupWorks } from "./works.ts";
 
 type CallEvent = Extract<SessionEvent, { kind: "call" }>;
 type ResultEvent = Extract<SessionEvent, { kind: "result" }>;
@@ -496,6 +496,10 @@ export const readLinkedRange = ({
     dayKeys: keysInRange,
   };
   const violations = findViolations(judgedRange);
+  const countedBranchOf = createCountedBranchOf({
+    known: new Set([...calls, ...judgments].map(({ branch }) => branch)),
+    baseBranches,
+  });
 
   return {
     calls,
@@ -505,7 +509,10 @@ export const readLinkedRange = ({
     works,
     instructions: instructionsIn(readFiles, range, workInRange),
     unread: worksOfUnread(files, readFiles, range, workInRange),
-    judged: placeJudgments(judgedRange),
+    judged: placeJudgments(judgedRange).map((placed) => ({
+      ...placed,
+      branch: countedBranchOf(placed.judgment),
+    })),
     violations,
     driftedKeys: findDrifted(actions, violations),
     ...findWorkStates(calls, results, workOf, now),

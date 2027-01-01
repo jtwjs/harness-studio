@@ -121,6 +121,42 @@ const isJoinable = (
 ): branch is string =>
   branch !== null && branch !== NO_BRANCH && !baseBranches.includes(branch);
 
+/** 갈래 브랜치는 `isKnown`인 앞 이름이 있으면 그 이름이고, 나머지는 자기 이름이다. 기준 브랜치에는 합치지 않는다. */
+const createJoinedNameOf =
+  (isKnown: (branch: string) => boolean, baseBranches: string[]) =>
+  (branch: string): string => {
+    const parent = parentBranchOf(branch);
+
+    return isJoinable(parent, baseBranches) && isKnown(parent)
+      ? parent
+      : branch;
+  };
+
+type CountedBranch = { name: string; isBase: boolean };
+
+/** `known`은 한 프로젝트의 브랜치다. 브랜치를 모르면 `null`을 낸다. */
+export const createCountedBranchOf = ({
+  known,
+  baseBranches,
+}: {
+  known: Set<string | null>;
+  baseBranches: string[];
+}): ((line: Pick<Call, "branch">) => CountedBranch | null) => {
+  const joinedNameOf = createJoinedNameOf(
+    (branch) => known.has(branch),
+    baseBranches,
+  );
+
+  return (line) => {
+    const branch = branchOf(line);
+    if (branch === null) return null;
+
+    return baseBranches.includes(branch)
+      ? { name: branch, isBase: true }
+      : { name: joinedNameOf(branch), isBase: false };
+  };
+};
+
 /** `own`과 그 `--` 앞의 이름이다. 앞 이름의 브랜치가 있는지는 모르고, 기준 브랜치는 뺀다. */
 export const findOwnAndParentBranches = ({
   own,
@@ -195,6 +231,10 @@ const createWorkNames = ({
 }: WorkRecords) => {
   const tracks = fillTracks(calls, trackOfCall);
   const branchTracks = trackByBranch(calls, tracks);
+  const joinedNameOf = createJoinedNameOf(
+    (branch) => branchTracks.has(branch),
+    baseBranches,
+  );
 
   const workOfTrackedBranch = (branch: string): WorkName | null => {
     const track = branchTracks.get(branch) ?? null;
@@ -203,14 +243,10 @@ const createWorkNames = ({
   };
 
   const workOfBranch = (branch: string): WorkName => {
-    const parent = parentBranchOf(branch);
-    const joinsParent =
-      parent !== null &&
-      branchTracks.has(parent) &&
-      !baseBranches.includes(parent);
-    if (!joinsParent) return branchWork(branch);
+    const joined = joinedNameOf(branch);
+    if (joined === branch) return branchWork(branch);
 
-    return workOfTrackedBranch(parent) ?? branchWork(parent);
+    return workOfTrackedBranch(joined) ?? branchWork(joined);
   };
 
   const workOfCall = (call: Call): WorkName => {

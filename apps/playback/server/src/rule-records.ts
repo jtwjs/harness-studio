@@ -381,10 +381,14 @@ const judgedPlacesOf = (ranges: PlacedRanges["ranges"]) =>
       );
 
       return read.judged.map(
-        ({ judgment, work }) =>
+        ({ judgment, work, branch }) =>
           [
             judgment,
-            { project, work: workOfKey.get(work ?? "") ?? null },
+            {
+              project,
+              work: workOfKey.get(work ?? "") ?? null,
+              branch: branch === null ? null : branch.name,
+            },
           ] as const,
       );
     }),
@@ -396,6 +400,7 @@ const isoOf = (ms: number | null) =>
 const NOT_FOR_HOOKS = {
   verdicts: null,
   ruleProjects: null,
+  leftOutOfDrift: null,
   pairs: [],
   fixedAt: "unknown",
 } satisfies Partial<RuleDetailResponse>;

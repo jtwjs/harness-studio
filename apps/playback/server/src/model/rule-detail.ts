@@ -11,7 +11,7 @@ import { NO_RECORD, sumDrifts } from "./rows.ts";
 import type { RuleDrift } from "./rule-drift.ts";
 import { countJudgments, findPlacedVerdicts } from "./rule-rows.ts";
 
-type JudgedPlace = Pick<RuleVerdict, "project" | "work">;
+type JudgedPlace = Pick<RuleVerdict, "project" | "work" | "branch">;
 
 const RESULT_KEYS = {
   어김: "violated",
@@ -20,7 +20,7 @@ const RESULT_KEYS = {
   모름: "unknown",
 } as const satisfies Record<Judgment["result"], RuleVerdict["result"]>;
 
-const UNKNOWN_PLACE: JudgedPlace = { project: null, work: null };
+const UNKNOWN_PLACE: JudgedPlace = { project: null, work: null, branch: null };
 
 const violatedIn = ({ judgments }: RuleProject) =>
   "violated" in judgments ? judgments.violated : 0;
@@ -40,7 +40,10 @@ export const buildRuleDetail = ({
   placeOf: Map<Judgment, JudgedPlace>;
   /** 고른 프로젝트마다 하나다. */
   projects: { project: string; drifts: RuleDrift[]; rules: RepoRules[] }[];
-}): Pick<RuleDetailResponse, "verdicts" | "ruleProjects"> => {
+}): Pick<
+  RuleDetailResponse,
+  "verdicts" | "ruleProjects" | "leftOutOfDrift"
+> => {
   const verdicts = findPlacedVerdicts(
     judgments.filter(({ rule }) => rule === row.id),
   )
@@ -54,7 +57,12 @@ export const buildRuleDetail = ({
   const byProject = Map.groupBy(verdicts, ({ project }) => project);
   const isCounted = row.drifted !== null && "part" in row.drifted;
 
-  const ruleProjects = projects.flatMap(
+  const ownDrifts = projects.map(({ drifts, ...rest }) => ({
+    ...rest,
+    drifts: drifts.filter(({ rule }) => rule === row.id),
+  }));
+
+  const ruleProjects = ownDrifts.flatMap(
     ({ project, drifts, rules }): RuleProject[] => {
       const own = byProject.get(project) ?? [];
       const listed = rules
@@ -66,9 +74,7 @@ export const buildRuleDetail = ({
         {
           project,
           judgments: countJudgments(own.map(({ judgment }) => judgment)),
-          drifted: isCounted
-            ? sumDrifts(drifts.filter(({ rule }) => rule === row.id))
-            : NO_RECORD,
+          drifted: isCounted ? sumDrifts(drifts) : NO_RECORD,
           file: listed?.file ?? null,
           text: listed?.text ?? null,
         },
@@ -77,16 +83,22 @@ export const buildRuleDetail = ({
   );
 
   return {
-    verdicts: verdicts.map(({ judgment, project, work, places }) => ({
+    verdicts: verdicts.map(({ judgment, project, work, branch, places }) => ({
       at: new Date(judgment.atMs).toISOString(),
       result: RESULT_KEYS[judgment.result],
       project,
       work,
+      branch,
       places,
     })),
     ruleProjects: ruleProjects.sort(
       (a, b) =>
         violatedIn(b) - violatedIn(a) || (a.project < b.project ? -1 : 1),
     ),
+    leftOutOfDrift: isCounted
+      ? ownDrifts
+          .flatMap(({ drifts }) => drifts)
+          .reduce((sum, { leftOut }) => sum + leftOut, 0)
+      : null,
   };
 };
