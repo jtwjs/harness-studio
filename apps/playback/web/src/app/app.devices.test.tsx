@@ -536,6 +536,33 @@ describe("[장치]의 훅이 막은 때", () => {
     );
   });
 
+  context("세션 기록에서 센 막음이 막음 기록의 시작보다 앞인 경우", () => {
+    it.each([
+      ["막음 기록이 뒤에 시작함", iso("2026-11-28T00:00:00")],
+      ["막음 기록이 없음", null],
+    ])(
+      "그 막음은 막대로 보이고, 막음을 모르는 칸은 「기록 없음」이다: %s",
+      async (_, blocks) => {
+        serve({
+          recordedFrom: { blocks },
+          rows: [
+            {
+              ...rowWith(["2026-11-25T00:10:00", "2026-11-25T00:50:00"]),
+              kind: "hook-outside",
+              id: "",
+            },
+          ],
+        });
+        await openAt(HARNESS);
+
+        expect(await readAt("{Home}")).toBe("11-25 00:00 – 01:00 훅 막음 2");
+        expect(await readAt("{ArrowRight}")).toBe(
+          "11-25 01:00 – 02:00 기록 없음",
+        );
+      },
+    );
+  });
+
   context("고른 기간에 막음이 없는 경우", () => {
     it("막대 위에 0을 적지 않는다", async () => {
       serve({

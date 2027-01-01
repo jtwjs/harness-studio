@@ -4,7 +4,8 @@ import type { RuleRow } from "../contract.ts";
 import type { HookLine, HookOutcome } from "../sources/hook-log.ts";
 import type { Deny } from "../sources/rule-log.ts";
 import { context } from "../test/bdd.ts";
-import { buildHookRows, createHookOf } from "./hook-rows.ts";
+import { createHookOf } from "./blocks.ts";
+import { buildHookRows } from "./hook-rows.ts";
 
 const NO_RECORD = { none: "no-record" } as const;
 const AT = "2026-12-01T10:00:00+09:00";

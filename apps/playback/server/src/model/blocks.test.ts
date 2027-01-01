@@ -279,6 +279,25 @@ describe("행동 하나를 훅 여럿이 막은 막힘", () => {
   });
 
   it.each([
+    ["하네스 훅", deny("a", 0), ["hook", SAMPLE_HOOK]],
+    [
+      "따로 둔 훅",
+      deny("a", 0, { origin: "project", hook: "own-guard", rule: "own-guard" }),
+      ["hook-outside", ""],
+    ],
+  ] as const)(
+    "거절 줄이 한 훅만 대도 훅 기록에만 있는 다른 훅의 막음을 센다: %s",
+    (_name, line, denied) => {
+      expect(
+        hooksOf({
+          denies: [line],
+          hookLines: [blockedLine("a", "other-guard")],
+        }),
+      ).toEqual([["hook", "other-guard"], [...denied]]);
+    },
+  );
+
+  it.each([
     ["거절 줄", { denies: [deny("a", 0)] }],
     ["훅 기록", { hookLines: [blockedLine("a")] }],
   ])(
