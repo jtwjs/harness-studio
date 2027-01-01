@@ -15,7 +15,6 @@ export type LaneStack = {
 /** `textY`는 줄 머리의 글이 차지하는 높이다. */
 type LaneContent = { rowCount: number; textY: number };
 
-/** 맨 위에 지시 칸을 두고 그 아래로 `contents`의 차례로 쌓는다. */
 export const stackLanes = (contents: LaneContent[]): LaneStack => {
   let topY = INSTRUCTION_LANE_Y;
   const lanes = contents.map(({ rowCount, textY }): LanePlace => {

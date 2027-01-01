@@ -89,7 +89,6 @@ export type CheckLine = {
   reason: string | null;
 };
 
-/** `call`의 행동이 부른 확인이고, 받은 차례 그대로다. */
 export const checkLines = (checks: Check[], call: string): CheckLine[] =>
   checks
     .filter((check) => check.call === call)

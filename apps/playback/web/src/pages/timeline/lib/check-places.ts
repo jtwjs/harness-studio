@@ -108,7 +108,6 @@ const cutHit = (hit: Area, point: Point, other: Point): Area => {
     : { ...hit, y: Math.max(hit.y, middleY) };
 };
 
-/** `checks`의 차례로 누르는 칸을 낸다. 이웃과 겹치면 둘의 가운데까지만 받는다. */
 export const shareHits = (checks: Point[], neighbors: Point[]): Area[] =>
   checks.map((check, index) =>
     [...checks.filter((_, at) => at !== index), ...neighbors].reduce<Area>(
