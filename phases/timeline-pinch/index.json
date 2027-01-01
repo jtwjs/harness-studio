@@ -14,15 +14,17 @@
     {
       "step": 2,
       "name": "bundle-action-lines",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 8683deb"
+      "summary": "선을 작업과 단계마다 하나로 묶고 화살촉을 모든 선 위에 그린다. 테스트 8683deb · 구현 a874d52",
+      "error_message": "첫 판정에서 상세의 「앞 막힘의 답이 늦어도」가 실패했다. 고치기 전 코드도 원문 칸의 그리기를 30ms 늦추면 세 번 모두 같은 글로 실패한다. 이 변경과 상관없는 테스트의 결함이다. 다시 판정해 통과했다"
     },
     {
       "step": 3,
       "name": "keep-shapes-while-pinching",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 c712539"
     },
     {
       "step": 4,
