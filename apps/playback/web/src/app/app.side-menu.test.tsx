@@ -1,10 +1,4 @@
-import {
-  act,
-  cleanup,
-  fireEvent,
-  screen,
-  within,
-} from "@testing-library/react";
+import { act, cleanup, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { dayHandlers, sampleProjects } from "@/entities/day/api/day.msw.ts";
@@ -104,19 +98,16 @@ describe("넓은 창의 옆 메뉴", () => {
       await userEvent.keyboard("m");
       expect(isWidened()).toBe(true);
 
-      fireEvent.keyDown(document.body, { key: "ㅡ", code: "KeyM" });
+      await userEvent
+        .setup({ keyboardMap: [{ key: "ㅡ", code: "KeyM" }] })
+        .keyboard("ㅡ");
       expect(isShrunk()).toBe(true);
     });
 
     context("누르고 있는 경우", () => {
       it("한 번만 넓힌다", async () => {
         await openShop();
-        await userEvent.keyboard("m");
-        fireEvent.keyDown(document.body, {
-          key: "m",
-          code: "KeyM",
-          repeat: true,
-        });
+        await userEvent.keyboard("{m>2/}");
 
         expect(isWidened()).toBe(true);
       });
