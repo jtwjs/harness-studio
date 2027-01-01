@@ -30,7 +30,7 @@
       "name": "ask-list-first",
       "status": "pending",
       "tdd": true,
-      "summary": "테스트 89092ac"
+      "summary": "테스트 971f243 (첫 구현 f8a8726은 테스트 89092ac를 통과. 날이 바뀐 뒤 다시 받을 때 표가 뼈대로 바뀌어 테스트를 고쳐 다시 넘김)"
     },
     {
       "step": 5,
