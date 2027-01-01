@@ -12,6 +12,7 @@ import { headFacts, hasKnownStage, placeFacts } from "../../model/action-facts";
 import { detailTitle } from "../../model/action-title";
 import { laneOf } from "../../model/stage-lanes";
 import { useActionText } from "../../model/use-action-text";
+import { ActionReason } from "../action-reason";
 import { ActionWork } from "../action-work";
 import { BlockChain } from "../block-chain";
 import { StageEvidence } from "../stage-evidence";
@@ -29,7 +30,8 @@ export const ActionDetail = ({
   onSelect,
   onClose,
 }: ActionDetailProps) => {
-  const title = detailTitle(action, useActionText(action));
+  const text = useActionText(action);
+  const title = detailTitle(action, text);
   const Icon = TOOL_ICONS[toolKindOf(action.tool)];
   const lane = laneOf(action, day.hasStageRecord);
   const tone = day.hasStageRecord ? STAGE_TONES[lane] : UNRECORDED_TONE;
@@ -89,6 +91,7 @@ export const ActionDetail = ({
           </span>
         </p>
       </div>
+      <ActionReason project={day.project} action={action} text={text} />
       {action.blocks.length > 0 && (
         <BlockChain day={day} blockedAction={action} onSelect={onSelect} />
       )}

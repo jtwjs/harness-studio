@@ -11,31 +11,40 @@ interface FoldableTextProps {
   /** 단추가 부르는 이름이다. */
   name: string;
   piece: Piece;
+  isFramed?: boolean;
 }
 
-export const FoldableText = ({ name, piece }: FoldableTextProps) => {
+export const FoldableText = ({
+  name,
+  piece,
+  isFramed = false,
+}: FoldableTextProps) => {
   const [isExpanded, setIsExpanded] = useState(false);
   const { isLong, measure } = useLongText(piece);
   const isFolded = isLong && !isExpanded;
   const cutNote = cutNoteOf(piece);
 
+  const body = (
+    <>
+      <p
+        ref={measure}
+        className={cn(
+          "text-body wrap-anywhere whitespace-pre-wrap",
+          isFolded ? "line-clamp-3" : "block",
+        )}
+      >
+        {piece.text.trimEnd()}
+      </p>
+      {!isFolded && cutNote && (
+        <p className="text-label text-ink-mute">{cutNote}</p>
+      )}
+    </>
+  );
+
   return (
     <div className="flex flex-col items-start gap-1">
       <div className="w-full">
-        <BlockFrame>
-          <p
-            ref={measure}
-            className={cn(
-              "text-body wrap-anywhere whitespace-pre-wrap",
-              isFolded ? "line-clamp-3" : "block",
-            )}
-          >
-            {piece.text.trimEnd()}
-          </p>
-          {!isFolded && cutNote && (
-            <p className="text-label text-ink-mute">{cutNote}</p>
-          )}
-        </BlockFrame>
+        {isFramed ? <BlockFrame>{body}</BlockFrame> : body}
       </div>
       {isLong && (
         <LinkButton

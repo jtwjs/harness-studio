@@ -73,7 +73,6 @@ const delegatedFacts = (
   ];
 };
 
-/** 단계를 적거나 이은 행동이다. 단계 밖이거나 모르면 거짓이다. */
 export const hasKnownStage = ({ stage }: DayAction): boolean =>
   stage !== "unknown" && stage !== "outside";
 
@@ -90,7 +89,6 @@ const stageBasisFacts = (action: DayAction): Fact[] => {
   ];
 };
 
-/** 제목 아래 한 줄이다. */
 export const headFacts = (
   day: DayResponse,
   action: DayAction,
@@ -101,7 +99,6 @@ export const headFacts = (
   stage: STAGE_WORDS[action.stage],
 });
 
-/** 그 행동이 어디에 놓였는지다. */
 export const placeFacts = (day: DayResponse, action: DayAction): Fact[] => [
   ...untilNextFacts(day.actions, action),
   {

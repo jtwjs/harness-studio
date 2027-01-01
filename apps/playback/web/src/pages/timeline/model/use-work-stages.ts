@@ -15,7 +15,7 @@ export type WorkStages =
   | { state: "failed" }
   | { state: "received"; stages: WorkStagesResponse };
 
-/** 단계는 「할 일과 이유」의 단추가 받고, 여기서는 받은 것을 읽기만 한다. */
+/** 단계는 「할 일과 이유 보기」의 단추나 상세의 「왜」가 받고, 여기서는 받은 것을 읽기만 한다. */
 export const useWorkStages = ({
   project,
   workKey,

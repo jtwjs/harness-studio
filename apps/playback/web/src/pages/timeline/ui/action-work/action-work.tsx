@@ -11,7 +11,7 @@ import type { DayAction } from "@/shared/api";
 import { LinkButton } from "@/shared/ui/link-button";
 
 import { isSourceOpenAtFirst } from "../../model/action-title";
-import { sourceFailure, sourceName } from "../../model/source-words";
+import { sourceFailure, sourceToggleWords } from "../../model/source-words";
 import { SourceAction } from "../source-action";
 
 /** 다른 행동을 열면 `key`를 바꿔 처음 꼴로 되돌린다. */
@@ -59,15 +59,15 @@ const FoldedSource = ({
   const [isOpen, setIsOpen] = useState(isOpenAtFirst);
 
   return (
-    <>
+    <div className="flex flex-col gap-1">
       <LinkButton
         aria-expanded={isOpen}
         onClick={() => setIsOpen(!isOpen)}
         className="-ml-1 self-start"
       >
-        {`${sourceName(source)} ${isOpen ? "접기" : "보기"}`}
+        {sourceToggleWords(source, isOpen)}
       </LinkButton>
       {isOpen && <SourceAction source={source} />}
-    </>
+    </div>
   );
 };

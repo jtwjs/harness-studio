@@ -6,7 +6,6 @@ import {
 } from "@/entities/rule";
 import { BlockFrame } from "@/shared/ui/text-block";
 
-/** 접고 펴는 것은 부르는 쪽이 맡고, 여기서는 모두 보인다. */
 export const SourceAction = ({ source }: { source: ActionSource }) => {
   switch (source.kind) {
     case "command":

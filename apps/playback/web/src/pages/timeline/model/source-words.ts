@@ -4,7 +4,7 @@ import {
   readPathWords,
   withoutHookHead,
 } from "@/entities/rule";
-import type { SceneSourceResponse } from "@/shared/api";
+import type { ActionWords, SceneSourceResponse } from "@/shared/api";
 import { failureReason } from "@/widgets/app-shell";
 
 import { FOLDED_LINES } from "../config/timeline.ts";
@@ -52,9 +52,16 @@ const SOURCE_NAMES = {
   input: "도구에 준 값",
 } satisfies Record<ActionSource["kind"], string>;
 
-/** 원문을 접고 펴는 단추가 부르는 이름이다. */
-export const sourceName = ({ kind }: ActionSource): string =>
-  SOURCE_NAMES[kind];
+export const sourceToggleWords = (
+  { kind }: ActionSource,
+  isOpen: boolean,
+): string => `${SOURCE_NAMES[kind]} ${isOpen ? "접기" : "보기"}`;
+
+/** 혼자 부른 행동이면 `null`이다. */
+export const togetherWords = ({
+  calls,
+}: NonNullable<ActionWords["speech"]>): string | null =>
+  calls > 1 ? `이 말 뒤에 행동 ${calls}개를 같이 불렀다` : null;
 
 export const sourceFailure = (error: Error) => ({
   title: "원문을 받지 못했다",

@@ -11,14 +11,15 @@ export type Answer<Data> =
 
 const answerOf = <Data>({
   data,
-  isError,
+  errorUpdateCount,
 }: {
   data: Data | undefined;
-  isError: boolean;
+  /** 다시 시도하는 동안 `isError`는 꺼지지만 이 수는 남는다. */
+  errorUpdateCount: number;
 }): Answer<Data> => {
   if (data !== undefined) return { state: "received", data };
 
-  return { state: isError ? "failed" : "waiting" };
+  return { state: errorUpdateCount > 0 ? "failed" : "waiting" };
 };
 
 /** 막힌 행동의 원문을 부른 쪽은 따로 있고, 여기서는 그 답을 읽기만 한다. */

@@ -214,7 +214,7 @@ const OpenedSaid = ({ call }: { call: string }) => {
 
   const said = saidOf(source.data);
 
-  return said ? <FoldableText name="글" piece={said} /> : <NoSaid />;
+  return said ? <FoldableText name="글" piece={said} isFramed /> : <NoSaid />;
 };
 
 const OtherBlock = ({ call }: { call: string }) => {
