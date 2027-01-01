@@ -10,6 +10,7 @@ import {
 } from "../config/timeline.ts";
 import {
   createViewport,
+  type Hold,
   type TimelineView,
   type Viewport,
   type ViewSides,
@@ -31,8 +32,8 @@ interface FrameOptions {
   board: DayBoard;
   viewX: number;
   opened: OpenedView;
-  /** 끌어 옮긴 때다. 옮기지 않았으면 `null`이다. */
-  draggedMs: number | null;
+  /** 끌거나 확대한 범위다. 하지 않았으면 `null`이다. */
+  draggedView: TimelineView | null;
   /** 주소에 길이가 없으면 `undefined`다. */
   lengthMs: number | undefined;
   nextDays: NextDay[];
@@ -58,7 +59,7 @@ export const frameBoard = ({
   board,
   viewX,
   opened: { centerMs, range },
-  draggedMs,
+  draggedView,
   lengthMs = DEFAULT_LENGTH_MS * Math.min(1, viewX / FULL_FLOOR_X),
   nextDays,
   isRunning,
@@ -81,9 +82,9 @@ export const frameBoard = ({
   return {
     viewport,
     view:
-      draggedMs === null
+      draggedView === null
         ? view
-        : viewport.openAt(draggedMs, viewport.lengthMs(view)),
+        : viewport.openAt(draggedView.centerMs, viewport.lengthMs(draggedView)),
     viewX,
   };
 };
@@ -124,6 +125,17 @@ export const visibleInDay = (frame: BoardFrame): TimeSpan => {
     startMs: Math.max(startMs, day.startMs),
     endMs: Math.min(endMs, day.endMs),
   };
+};
+
+/** `floorX`는 바닥의 왼쪽 끝에서 잰 자리다. */
+export const holdAt = (
+  { viewport, view, viewX }: BoardFrame,
+  floorX: number,
+): Hold => {
+  const { toX, toMs } = viewport.scaleOf(view);
+  const x = floorX - viewX / 2;
+
+  return { atMs: toMs(toX(view.centerMs) + x), x };
 };
 
 /** 네모의 왼쪽 끝이 오른쪽 가장자리에 이보다 가까우면 보이지 않는 것으로 친다. */

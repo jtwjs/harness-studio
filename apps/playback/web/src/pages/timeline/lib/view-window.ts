@@ -38,8 +38,6 @@ export type Viewport = {
   panBy: (view: TimelineView, dx: number) => TimelineView;
   /** 보이는 길이를 `factor`로 나눈다. 가운데가 하루의 끝에 걸리면 붙든 때가 밀린다. */
   zoomAround: (view: TimelineView, hold: Hold, factor: number) => TimelineView;
-  /** `from`의 자리에 그린 것을 `to`의 자리로 옮기는 거리다. */
-  shiftX: (from: TimelineView, to: TimelineView) => number;
   /** 가장 좁게 본 단계다. 가장 넓게 본 단계는 0이다. */
   lastLevel: number;
   /** 정한 길이의 사이면 소수다. */
@@ -185,11 +183,6 @@ export const createViewport = ({
       const { toX, toMs } = scaleOf({ minuteX });
 
       return { centerMs: clampCenter(toMs(toX(atMs) - x)), minuteX };
-    },
-    shiftX: (from, to) => {
-      const { toX } = scaleOf(from);
-
-      return toX(from.centerMs) - toX(to.centerMs);
     },
     lastLevel,
     levelOf: (view) => lastLevel - stepOf(lengthMs(view)),

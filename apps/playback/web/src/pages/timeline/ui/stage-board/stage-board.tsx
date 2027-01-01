@@ -1,4 +1,4 @@
-import { type ReactNode, useState } from "react";
+import type { ReactNode } from "react";
 
 import { formatClock } from "@/entities/day";
 import type { DayResponse } from "@/shared/api";
@@ -11,6 +11,7 @@ import { ALL_WORKS } from "../../config/timeline";
 import type { LaneStack } from "../../lib/lane-stack";
 import type { TimelineView } from "../../lib/view-window";
 import {
+  type BoardFrame,
   bringIntoFrame,
   frameBoard,
   frameMap,
@@ -36,6 +37,7 @@ import { countLanes } from "../../model/stage-lanes";
 import { isWorkRunning, type OpenedView } from "../../model/opened-view";
 import type { TimelineSearch } from "../../model/timeline-search";
 import { useCurrentAction } from "../../model/use-current-action";
+import { useDraggedView } from "../../model/use-dragged-view";
 import { useKeptLength } from "../../model/use-kept-length";
 import { useOpenedScroll } from "../../model/use-opened-scroll";
 import type { NextDay, WorkDays } from "../../model/work-days";
@@ -81,18 +83,13 @@ export const StageBoard = ({
   onViewChange,
   onNextDayOpen,
 }: StageBoardProps) => {
-  /** 끌어 옮긴 때다. 주소가 `fromAt`에서 바뀌면 버리고 주소를 따른다. */
-  const [dragged, setDragged] = useState<{
-    centerMs: number;
-    fromAt: number | undefined;
-  } | null>(null);
-  if (dragged && dragged.fromAt !== search.at) setDragged(null);
-
+  const { draggedView, dragTo } = useDraggedView(search);
   const { width, measure } = useElementWidth();
   const { width: mapWidth, measure: measureMap } = useElementWidth();
   const { workKey } = opened;
   const counts = countLanes(day, workKey);
   const board = layDay(day, counts);
+  const works = listWorks(day.works, board.actions);
   const nextDays = workDays?.nextDays ?? [];
   const itemOf = (call: string | null) =>
     board.actions.find(({ action }) => action.call === call);
@@ -114,8 +111,6 @@ export const StageBoard = ({
     onLengthChange: () => frame && onViewChange(addressOf(frame.view)),
   });
 
-  const draggedMs =
-    dragged && dragged.fromAt === search.at ? dragged.centerMs : null;
   const openedFrame =
     width === null
       ? null
@@ -123,13 +118,13 @@ export const StageBoard = ({
           board,
           viewX: width,
           opened,
-          draggedMs,
+          draggedView,
           lengthMs,
           nextDays,
           isRunning: isWorkRunning(day.works, workKey),
         });
-  const isFirstRange = opened.range !== null && draggedMs === null;
-  const isResized = lengthMs !== search.span && draggedMs === null;
+  const isFirstRange = opened.range !== null && draggedView === null;
+  const isResized = lengthMs !== search.span && draggedView === null;
   const selected = itemOf(search.action ?? null);
   const frame =
     openedFrame && isResized && selected
@@ -161,30 +156,27 @@ export const StageBoard = ({
     at: Math.round(view.centerMs),
     span: frame ? Math.round(frame.viewport.lengthMs(view)) : undefined,
   });
-  const showView = (view: TimelineView) => {
-    setDragged(null);
-    onViewChange(addressOf(view));
-  };
-  const redraw = (centerMs: number) =>
-    setDragged({ centerMs, fromAt: search.at });
-  const settle = (centerMs: number, action = search.action) => {
-    if (!frame) return;
-
-    redraw(centerMs);
-    onViewChange({ ...addressOf({ ...frame.view, centerMs }), action });
+  const settle = (view: TimelineView, action = search.action) => {
+    dragTo(view);
+    onViewChange({ ...addressOf(view), action });
   };
   const selectAction = (call: string) =>
     frame && onViewChange({ ...addressOf(frame.view), action: call });
-  const showAction = ({ action, span }: BoardAction, isOpen: boolean) => {
-    if (!frame) return;
-
-    if (!isInFrame(frame, span.startMs)) {
-      settle(span.startMs, isOpen ? action.call : undefined);
+  const showAction = (
+    { action, span }: BoardAction,
+    shown: BoardFrame,
+    isOpen: boolean,
+  ) => {
+    if (!isInFrame(shown, span.startMs)) {
+      settle(
+        { ...shown.view, centerMs: span.startMs },
+        isOpen ? action.call : undefined,
+      );
     } else if (isOpen) {
-      selectAction(action.call);
+      onViewChange({ ...addressOf(shown.view), action: action.call });
     }
   };
-  const moveCurrent = (key: string) => {
+  const moveCurrent = (key: string, shown: BoardFrame) => {
     if (currentCall === undefined) return;
 
     const next = itemOf(
@@ -193,34 +185,47 @@ export const StageBoard = ({
     if (!next) return;
 
     holdAction(next.action.call);
-    showAction(next, search.action !== undefined);
+    showAction(next, shown, search.action !== undefined);
+  };
+
+  const renderControls = (shown: BoardFrame, stop: () => void) => {
+    const showView = (view: TimelineView) => {
+      stop();
+      settle(view);
+    };
+    const pickWork = (work: string | null) => {
+      stop();
+      dragTo(shown.view);
+      onViewChange(addressOf(shown.view, work));
+    };
+
+    return (
+      scene && (
+        <>
+          <div className="flex min-w-0 items-center gap-1">
+            <WorkPicker
+              works={works}
+              workKey={workKey}
+              longSpan={workDays?.span}
+              onPick={pickWork}
+              onFit={(span) => showView(shown.viewport.fitRange(span))}
+            />
+            {reasonsButton}
+          </div>
+          <ZoomControl
+            frame={shown}
+            hasFoldInView={scene.hasFoldInView}
+            onViewChange={showView}
+          />
+        </>
+      )
+    );
   };
 
   return (
     <MovingBoard
       deviceCounts={<DeviceCounts day={day} workKey={workKey} />}
-      controls={
-        frame &&
-        scene && (
-          <>
-            <div className="flex min-w-0 items-center gap-1">
-              <WorkPicker
-                works={listWorks(day.works, board.actions)}
-                workKey={workKey}
-                longSpan={workDays?.span}
-                onPick={(work) => onViewChange(addressOf(frame.view, work))}
-                onFit={(span) => showView(frame.viewport.fitRange(span))}
-              />
-              {reasonsButton}
-            </div>
-            <ZoomControl
-              frame={frame}
-              hasFoldInView={scene.hasFoldInView}
-              onViewChange={showView}
-            />
-          </>
-        )
-      }
+      controls={renderControls}
       panel={reasons}
       notes={
         <>
@@ -267,10 +272,10 @@ export const StageBoard = ({
       backdrop={
         <LaneFloors stack={board.stack} hasStageRecord={day.hasStageRecord} />
       }
-      onRedraw={redraw}
-      onSettle={(centerMs) => settle(centerMs)}
+      onRedraw={dragTo}
+      onSettle={(view) => settle(view)}
       onMoveKey={moveCurrent}
-      onOpenKey={() => current && showAction(current, true)}
+      onOpenKey={(shown) => current && showAction(current, shown, true)}
     >
       {scene && (
         <SceneLayer
