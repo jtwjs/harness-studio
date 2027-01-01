@@ -1,29 +1,37 @@
-# Step 2: real-records
+# Step 2: trim-comments
 
 ## 읽어야 할 파일
 
 - CLAUDE.md
-- 아래 설계문서는 적힌 칸만 읽는다. 제목을 grep으로 찾아 그 칸의 줄만 열고, 파일을 통째로 열지 않는다
-- docs/plans/playback-first-2026-12-29/PRD.md: 「무엇을」 · 「수용 조건」의 AC-2 · AC-5 · AC-135 · AC-194 · 「비기능」
-- docs/plans/playback-first-2026-12-29/ARCHITECTURE.md: 「불변 규칙」의 R-4 · R-5 · R-16 · 「경계 · 의존 방향」
-- docs/system/devices.md
+- .claude/rules/every-change.md: comment-hidden-only · scope-as-told
+- .claude/rules/code-smells.md: `comments`
 
 ## 의도
 
-- 수용 조건을 진짜 기록으로 확인한다: AC-2 · AC-5 · AC-135 · AC-194
+- 맡은 수용 조건은 없다. 이 PR이 더하거나 옮긴 주석 가운데 코드가 하는 일을 되풀이하는 것을 지운다
 
 ## 작업
 
-- 바꿀 파일이 없다. 검증 세션이 포트를 옮겨 서버와 화면을 띄우고, 자기가 띄운 것만 끈다. 4310과 5310은 건드리지 않는다
-- 서버의 답을 계약의 검증 스키마로 읽어 꼴이 맞는지 본다
-- 7일과 30일에서 위반의 합을 견준다: 종류의 수 · 그래프의 막대 · 표의 줄 · 상세의 「위반한 때」 · 프로젝트마다의 수
-- 1440 · 1280 · 1100 · 720에서 상세를 닫고 연 그림을 찍어 승인된 그림과 견준다. 글자와 막대가 겹치는지 본다
-- 하네스의 30일 목록을 다섯 번 재고 가운데 값과 그때의 부하를 적는다. 서버의 답과, 화면을 연 때부터 표가 뜰 때까지를 따로 적는다. 목표는 `docs/system/devices.md` 「불변량」의 표가 뜰 때까지다. 넘으면 멈추고 지휘에 알린다
-- 부하를 일부러 만들지 않는다. 진짜 기록과 그림은 커밋하지 않는다. `summary`에는 명령과 수 · 통과 여부만 적는다
+- 자리는 `apps/playback/web/src/` 아래의 아래 이름 바로 위 주석이다. 지워서 뜻이 안 보이면 이름을 고친다. 주석을 다른 말로 바꿔 남기지 않는다
+  - `entities/day/model/slot-axis.ts`의 `comeSlots`
+  - `entities/day/model/stacked-bars.ts`의 `mostStacked`
+  - `entities/rule/model/sort-rows.ts`의 `sortRows`
+  - `pages/devices/model/block-bars.ts`의 `blockBars`
+  - `pages/devices/model/detail-counts.ts`의 `driftedProjects`
+  - `pages/devices/model/hook-blocks.ts`의 `hookBlocks`
+  - `pages/devices/model/hook-columns.ts`의 `hasProjectColumn`
+  - `pages/devices/model/hook-groups.ts`의 `projectWords`
+  - `pages/devices/ui/blocked-hook-cells/blocked-hook-cells.tsx`의 `BlockedHookCells`
+- 코드에 안 보이는 이유 · 단위 · `null`의 까닭이 든 주석은 둔다. 위의 자리에 그런 것이 있으면 지우지 않고 끝 메시지에 적는다
+- 이름을 고쳐 테스트 파일이 바뀌어야 하면 고치지 않고 알린다
+- `rule.msw.ts`의 주석은 검증 세션이 고친다
+- tdd가 아닌 까닭: 동작이 안 바뀐다
+- 멈춤: 없음
 
 ## Acceptance Criteria
 
-- 위의 견줌이 모두 맞는다. 하나라도 다르면 수정 step을 더하고 이 step을 다시 돈다
+- `verify.typecheck` · `bunx eslint apps packages` · `verify.build` 통과
+- `verify.$step.test` 통과. 검증 세션이 판정한다
 
 ## 검증 절차
 

@@ -12,6 +12,12 @@
     },
     {
       "step": 2,
+      "name": "trim-comments",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
       "name": "real-records",
       "status": "pending",
       "tdd": false,

@@ -14,9 +14,9 @@
     {
       "step": 2,
       "name": "show-reasons",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 6520434"
+      "summary": "테스트 6520434. 자리마다 까닭을 보인다. 네 폭에서 넘침과 겹침이 없다"
     }
   ]
 }
