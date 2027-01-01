@@ -22,6 +22,7 @@ const judged = (
   call: `judge-${minute}`,
   nth: 1,
   branch: "feature/a",
+  where: null,
   ...over,
 });
 const call = (id: string, minute: number, session = "sess-1") => ({

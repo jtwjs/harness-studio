@@ -125,8 +125,40 @@ describe("규칙 기록 읽기", () => {
             call: "agent-sample-01",
             nth: 1,
             branch: "feature/sample",
+            where: "sample.ts:1",
           },
         ]);
+      });
+    });
+
+    context("어긴 자리가 없거나 글자가 아닌 줄인 경우", () => {
+      it("자리를 모르는 판정으로 읽고 깨진 줄로 세지 않는다", async () => {
+        const log = await readLines([
+          withKeys(judgeLine(), { where: undefined }),
+          withKeys(judgeLine(), { where: null }),
+          withKeys(judgeLine(), { where: 12 }),
+        ]);
+
+        expect(log.judgments.map(({ where }) => where)).toEqual([
+          null,
+          null,
+          null,
+        ]);
+        expect(log.brokenLines).toBe(0);
+      });
+    });
+
+    context("판정 줄과 실림 줄에 모르는 키가 있는 경우", () => {
+      it("둘 다 세고 건너뛴 줄로 세지 않는다", async () => {
+        const log = await readLines([
+          withKeys(judgeLine(), { brandNew: { deep: 1 } }),
+          withKeys(loadLine(), { brandNew: ["a"] }),
+        ]);
+
+        expect(log.judgments).toHaveLength(1);
+        expect(log.loads).toHaveLength(1);
+        expect(log.brokenLines).toBe(0);
+        expect(log.unreadKinds).toEqual([]);
       });
     });
 

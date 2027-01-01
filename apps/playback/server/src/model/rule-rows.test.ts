@@ -22,6 +22,7 @@ const judgment = (over: Partial<Judgment> = {}): Judgment => ({
   call: "agent-01",
   nth: 1,
   branch: "feature/sample",
+  where: null,
   ...over,
 });
 
@@ -45,6 +46,7 @@ const repoRules = (
     id,
     strength,
     file: "sample.md",
+    text: null,
   })),
 });
 
