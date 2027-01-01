@@ -1,12 +1,12 @@
 import { useQuery } from "@tanstack/react-query";
 
 import { useLatestReadDay } from "@/entities/day";
-import { type ListPeriod, ruleQueries } from "@/entities/rule";
+import { type RulePeriod, ruleQueries } from "@/entities/rule";
 
 import { findPickedRow, type PickedSearch } from "./picked-row";
 
 interface ReceivedListOptions {
-  period: ListPeriod;
+  period: RulePeriod;
   /** 프로젝트의 목록을 받은 날이다. */
   listedDay: string;
   search: PickedSearch;

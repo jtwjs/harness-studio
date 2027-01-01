@@ -18,7 +18,6 @@ import { hasProjectColumn } from "../../model/hook-columns";
 import { pickedRow } from "../../model/picked-row";
 import { rowIdOf } from "../../model/row-mover";
 import { useDevicesAddress } from "../../model/use-devices-address";
-import { useListPeriod } from "../../model/use-list-period";
 import { useReceivedList } from "../../model/use-received-list";
 import { DevicesBody } from "../devices-body";
 import { DevicesFrame } from "../devices-frame";
@@ -65,9 +64,9 @@ export const OpenedDevices = ({
     addressDay: search.day,
     listedDay,
   });
-  const listPeriod = useListPeriod({ project, search, day });
+  const period = { days, lastDay: day, project };
   const { isPending, today, selected } = useReceivedList({
-    period: listPeriod,
+    period,
     listedDay,
     search,
   });
@@ -125,7 +124,7 @@ export const OpenedDevices = ({
                   <RuleDetail
                     key={picked}
                     listed={selected}
-                    period={{ days, lastDay: day, project }}
+                    period={period}
                     projects={projects}
                     onClose={closeDetail}
                   />
@@ -133,7 +132,7 @@ export const OpenedDevices = ({
                   <HookDetail
                     key={picked}
                     listed={selected}
-                    period={{ days, lastDay: day, project }}
+                    period={period}
                     projects={projects}
                     openedScene={search.scene}
                     onSceneToggle={toggleScene}
@@ -169,8 +168,7 @@ export const OpenedDevices = ({
           >
             <DevicesSection
               projects={projects}
-              period={listPeriod}
-              day={day}
+              period={period}
               search={search}
               layout={layout}
               carriedRow={carriedRow}
