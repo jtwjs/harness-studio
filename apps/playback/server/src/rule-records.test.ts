@@ -411,7 +411,10 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
         project: null,
         days: 7,
         lastDay: "2026-12-20",
-        recordedFrom: { blocks: december(5, 0).toISOString() },
+        recordedFrom: {
+          blocks: december(5, 0).toISOString(),
+          violations: null,
+        },
         noProjectBlocks: 1,
       });
     });
@@ -836,7 +839,6 @@ describe("상세 경로", () => {
     ]);
     expect(body.patterns).toEqual([{ pattern: "pattern-a", blocked: 2 }]);
     expect(body).toMatchObject({
-      byRepo: [],
       byProject: [
         {
           project: "sample-repo",
@@ -845,7 +847,8 @@ describe("상세 경로", () => {
         },
       ],
       row: { judgments: null, violationRate: null },
-      violationRateByWork: null,
+      verdicts: null,
+      ruleProjects: null,
       pairs: [],
       fixedAt: "unknown",
     });
@@ -1010,7 +1013,6 @@ describe("상세 경로", () => {
         judgments: { violated: 1, kept: 1, notApplicable: 0, unknown: 0 },
         violationRate: { part: 1, whole: 2 },
       },
-      violationRateByWork: { part: 1, whole: 1 },
       patterns: null,
       nextCounts: null,
       fixedAt: "unknown",

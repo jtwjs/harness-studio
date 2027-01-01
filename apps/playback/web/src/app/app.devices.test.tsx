@@ -43,9 +43,10 @@ const RULES: RulesResponse = {
   project: null,
   days: 7,
   lastDay: LAST_DAY,
-  recordedFrom: { blocks: "2026-11-05T00:00:00.000Z" },
+  recordedFrom: { blocks: "2026-11-05T00:00:00.000Z", violations: null },
   nextCounts: [{ next: "success", blocked: 5 }],
   noProjectBlocks: 0,
+  noProjectViolations: 0,
   rows: [
     HOOK_ROW,
     {
@@ -431,7 +432,7 @@ describe("[장치]의 훅이 막은 때", () => {
   context("훅 둘이 같은 시간에 막은 7일인 경우", () => {
     beforeEach(() => {
       serve({
-        recordedFrom: { blocks: iso("2026-11-01T00:00:00") },
+        recordedFrom: { blocks: iso("2026-11-01T00:00:00"), violations: null },
         rows: [
           rowWith(["2026-11-25T00:10:00", "2026-11-25T01:05:00"]),
           {
@@ -498,7 +499,10 @@ describe("[장치]의 훅이 막은 때", () => {
       "%s에 막대 하나여도 모든 막대의 합은 막음의 수와 같다",
       async (words, width, address) => {
         serve({
-          recordedFrom: { blocks: iso("2026-11-01T00:00:00") },
+          recordedFrom: {
+            blocks: iso("2026-11-01T00:00:00"),
+            violations: null,
+          },
           rows: [
             rowWith([
               "2026-11-25T00:00:00",
@@ -544,7 +548,7 @@ describe("[장치]의 훅이 막은 때", () => {
       "그 막음은 막대로 보이고, 막음을 모르는 칸은 「기록 없음」이다: %s",
       async (_, blocks) => {
         serve({
-          recordedFrom: { blocks },
+          recordedFrom: { blocks, violations: null },
           rows: [
             {
               ...rowWith(["2026-11-25T00:10:00", "2026-11-25T00:50:00"]),
@@ -566,7 +570,7 @@ describe("[장치]의 훅이 막은 때", () => {
   context("고른 기간에 막음이 없는 경우", () => {
     it("막대 위에 0을 적지 않는다", async () => {
       serve({
-        recordedFrom: { blocks: iso("2026-11-01T00:00:00") },
+        recordedFrom: { blocks: iso("2026-11-01T00:00:00"), violations: null },
         rows: [rowWith([])],
       });
       await openAt(HARNESS);
@@ -598,7 +602,10 @@ describe("[장치]의 훅이 막은 때", () => {
       it("기록 앞의 날은 「기록 없음」이고 막음이 없는 날은 0이다", async () => {
         serve({
           days: 30,
-          recordedFrom: { blocks: iso("2026-11-21T00:00:00") },
+          recordedFrom: {
+            blocks: iso("2026-11-21T00:00:00"),
+            violations: null,
+          },
           rows: [rowWith(["2026-11-30T09:00:00"])],
         });
         await openAt(`${HARNESS}?days=30`);

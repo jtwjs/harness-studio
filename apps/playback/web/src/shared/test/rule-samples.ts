@@ -29,6 +29,10 @@ export const HOOK_ROW: Row = {
   guessed: 0,
   byProject: [{ project: "sample-project", blocked: 3 }],
   blockedEver: { value: 4 },
+  violatedAt: [],
+  judgedAt: [],
+  judgedEver: null,
+  files: [],
   test: { blocked: 1, judged: 0 },
 };
 
@@ -47,12 +51,22 @@ export const RULE_ROW: Row = {
   judgments: { violated: 0, kept: 5, notApplicable: 0, unknown: 0 },
   violationRate: { part: 0, whole: 5 },
   noSession: 0,
-  group: null,
-  drifted: null,
+  group: "kept",
+  drifted: { part: 0, whole: 4 },
   blockedAt: [],
   guessed: 0,
   byProject: [],
   blockedEver: null,
+  violatedAt: [],
+  judgedAt: [
+    "2026-12-28T02:00:00.000Z",
+    "2026-12-28T04:00:00.000Z",
+    "2026-12-28T06:00:00.000Z",
+    "2026-12-29T02:00:00.000Z",
+    "2026-12-29T04:00:00.000Z",
+  ],
+  judgedEver: { value: 5 },
+  files: ["sample.md"],
   test: { blocked: 0, judged: 0 },
 };
 
@@ -78,9 +92,9 @@ export const UNKNOWN_HOOK_ROW: Row = {
 export const hookDetail = (row: Row): RuleDetailResponse => ({
   row,
   scenes: [],
-  byRepo: [],
   byProject: [],
-  violationRateByWork: null,
+  verdicts: null,
+  ruleProjects: null,
   pairs: [],
   patterns: [],
   nextCounts: [],
