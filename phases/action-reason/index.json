@@ -8,7 +8,8 @@
       "step": 1,
       "name": "speech-with-action",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 54093da"
     },
     {
       "step": 2,
