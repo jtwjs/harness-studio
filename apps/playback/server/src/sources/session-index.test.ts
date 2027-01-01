@@ -258,6 +258,57 @@ describe("세션 기록의 색인", () => {
     });
   });
 
+  describe("다른 파일과 겹친 행동이 든 파일", () => {
+    const thirdCall = toolUse({
+      call: "toolu_sample_0003",
+      timestamp: SECOND_AT,
+    });
+    const openChain = async () => {
+      const files = {
+        first: writeLines("sess-0001", [firstCall]),
+        second: writeLines("sess-0002", [firstCall, secondCall]),
+        third: writeLines("sess-0003", [secondCall]),
+        apart: writeLines("sess-0004", [thirdCall]),
+      };
+      const index = await openIn(dataDir);
+      await index.refreshAll(Object.values(files));
+
+      return { index, ...files };
+    };
+
+    it("물은 파일 가운데 부른 번호가 바로 겹친 것만 낸다", async () => {
+      const { index, first, second, third, apart } = await openChain();
+
+      expect(index.filesSharing([second, third, apart], [first])).toEqual([
+        second,
+      ]);
+      expect(index.filesSharing([third, apart], [first, second])).toEqual([
+        third,
+      ]);
+    });
+
+    it("겹침을 거쳐서만 이어진 파일과 묻지 않은 파일은 내지 않는다", async () => {
+      const { index, first, third, apart } = await openChain();
+
+      expect(index.filesSharing([third, apart], [first])).toEqual([]);
+      expect(index.filesSharing([], [first])).toEqual([]);
+      expect(index.filesSharing([third], [])).toEqual([]);
+    });
+
+    context("행동이 아니라 결과만 겹친 경우", () => {
+      it("내지 않는다", async () => {
+        const called = writeLines("sess-0001", [firstCall]);
+        const answered = writeLines("sess-0002", [
+          toolResult({ call: "toolu_sample_0001", timestamp: SECOND_AT }),
+        ]);
+        const index = await openIn(dataDir);
+        await index.refreshAll([called, answered]);
+
+        expect(index.filesSharing([answered], [called])).toEqual([]);
+      });
+    });
+  });
+
   context("색인에 든 기록 파일을 지운 경우", () => {
     it("다시 켜면 그 파일의 행동이 빠진다", async () => {
       const kept = writeLines("sess-0001", [firstCall]);
