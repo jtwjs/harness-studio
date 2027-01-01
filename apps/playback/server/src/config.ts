@@ -98,7 +98,6 @@ export const isInside = (path: string, root: string) => {
   );
 };
 
-/** 같은 폴더가 여러 번 들어도 한 번만 본다. */
 export const foldersInside = (folders: string[], roots: string[]) =>
   new Set(
     [...new Set(folders)].filter((folder) =>

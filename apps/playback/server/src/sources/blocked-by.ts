@@ -94,9 +94,9 @@ const byMessage = (message: string, outsidePhrases: string[]): BlockedBy => {
   const known = hookByNotice(opening);
   if (known !== null) return { via: "text", hook: known };
 
-  const name = LEADING_NAME.exec(opening)?.groups?.hook;
+  const { hook } = LEADING_NAME.exec(opening)?.groups ?? {};
 
-  return name === undefined ? { via: "unknown" } : { via: "name", hook: name };
+  return hook === undefined ? { via: "unknown" } : { via: "name", hook };
 };
 
 /** 훅이 막은 결과가 아니거나 지운 훅이 막았으면 `null`이다. */
@@ -108,7 +108,7 @@ export const readBlockedBy = (
   if (head === null) return null;
 
   const source = head.groups?.source ?? "";
-  const hook = HOOK_FILE.exec(source)?.groups?.hook;
+  const { hook } = HOOK_FILE.exec(source)?.groups ?? {};
   if (hook !== undefined) {
     return isRemovedHook(hook)
       ? null

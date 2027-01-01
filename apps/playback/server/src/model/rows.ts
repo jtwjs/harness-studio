@@ -96,7 +96,6 @@ const KIND_ORDER = [
 
 const kindRank = ({ kind }: RuleRow) => KIND_ORDER.indexOf(kind);
 
-/** 훅 줄은 상태로 놓지 않는다. */
 const statusRank = ({ kind, status }: RuleRow) =>
   kind === "rule" && status !== null ? STATUS_ORDER.indexOf(status) : 0;
 

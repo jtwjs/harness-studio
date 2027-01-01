@@ -155,7 +155,6 @@ const blockedResultsIn = (files: AgentFile[]): BlockedResult[] =>
     ),
   );
 
-/** 하네스 밖의 훅은 넣지 않는다. */
 export const blockersIn = (blocks: HookBlockRecord[]) => {
   const blocksByCall = Map.groupBy(
     blocks.filter(({ kind }) => kind !== "hook-outside"),

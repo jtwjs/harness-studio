@@ -206,13 +206,12 @@ const createTogetherOf = (blocks: HookBlockRecord[], facts: SessionFacts) => {
     ]),
   );
 
-  return (block: HookBlockRecord): number =>
-    new Set(
-      byRow
-        .get(rowKeyOf(block))
-        ?.get(blockKeyOf(block, facts))
-        ?.map(({ call }) => call),
-    ).size;
+  return (block: HookBlockRecord): number => {
+    const byBlock = byRow.get(rowKeyOf(block));
+    const together = byBlock?.get(blockKeyOf(block, facts)) ?? [];
+
+    return new Set(together.map(({ call }) => call)).size;
+  };
 };
 
 /** 같이 막힌 것은 하나다. 새것부터 받는다. */

@@ -4,6 +4,7 @@ import { join } from "node:path";
 import { type Config, dataFolderState } from "../config.ts";
 import type { MadeKey, StatusResponse } from "../contract.ts";
 import type { BlockedBy } from "./blocked-by.ts";
+import { fieldsOf, parseJson } from "./log-lines.ts";
 import {
   factsFrom,
   type FirstFacts,
@@ -109,7 +110,22 @@ const readMade = (text: string): MadeKey[] =>
 const writeBlockedBy = (blockedBy: BlockedBy | null) =>
   blockedBy && JSON.stringify(blockedBy);
 
-const readBlockedBy = (text: string) => JSON.parse(text) as BlockedBy;
+const readBlockedBy = (text: string): BlockedBy => {
+  const { via, hook, from } = fieldsOf(parseJson(text)?.value);
+
+  if (via === "outside" || via === "unknown") return { via };
+  if (typeof hook === "string") {
+    if (via === "name" || via === "text") return { via, hook };
+    if (
+      via === "file" &&
+      (from === "harness" || from === "other-plugin" || from === "own")
+    ) {
+      return { via, hook, from };
+    }
+  }
+
+  throw new Error("색인에 적힌 막음의 꼴을 모른다");
+};
 
 type PlaceColumns = { branch: string | null; folder: string | null };
 type EventRow =
