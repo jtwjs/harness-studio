@@ -855,6 +855,264 @@ describe("[장치]의 훅이 막은 때", () => {
   });
 });
 
+describe("[장치]의 규칙 카드", () => {
+  const PICKED = `${HARNESS}?kind=rule`;
+  const iso = (text: string) => new Date(text).toISOString();
+  const serve = (over: Partial<RulesResponse>) =>
+    server.use(
+      ruleHandlers.answeringList(() => ({
+        ...RULES,
+        recordedFrom: {
+          blocks: iso("2026-11-01T00:00:00"),
+          violations: iso("2026-11-01T00:00:00"),
+        },
+        ...over,
+      })),
+    );
+  const ruleWith = (
+    id: string,
+    violatedAt: string[],
+    keptAt: string[] = [],
+  ): Row => ({
+    ...RULE_ROW,
+    id,
+    group: violatedAt.length > 0 ? "violated" : "kept",
+    judgments: {
+      violated: violatedAt.length,
+      kept: keptAt.length,
+      notApplicable: 0,
+      unknown: 0,
+    },
+    violatedAt: violatedAt.map(iso).toSorted(),
+    judgedAt: [...violatedAt, ...keptAt].map(iso).toSorted(),
+  });
+
+  describe("규칙을 위반한 때", () => {
+    const TITLE = "규칙을 위반한 때";
+    const findPlot = () => screen.findByRole("slider", { name: TITLE });
+    const readAt = async (keys: string) => {
+      const plot = await findPlot();
+      act(() => plot.focus());
+      await userEvent.keyboard(keys);
+
+      return plot.getAttribute("aria-valuetext");
+    };
+
+    context("규칙 둘이 같은 시간에 어긋나고 훅도 막은 경우", () => {
+      beforeEach(() => {
+        serve({
+          rows: [
+            { ...HOOK_ROW, blockedAt: [iso("2026-11-25T00:20:00")] },
+            ruleWith(
+              "rule-a",
+              ["2026-11-25T00:10:00"],
+              ["2026-11-25T00:30:00", "2026-11-25T01:30:00"],
+            ),
+            ruleWith("rule-b", ["2026-11-25T00:50:00"]),
+          ],
+        });
+      });
+
+      it("규칙의 위반과 판정만 칸마다 더해 읽는다", async () => {
+        await openAt(PICKED);
+
+        expect(await readAt("{Home}")).toBe(
+          "11-25 00:00 – 01:00 규칙 위반 2 · 판정 3",
+        );
+        expect(await readAt("{ArrowRight}")).toBe(
+          "11-25 01:00 – 02:00 규칙 위반 0 · 판정 1",
+        );
+        expect(await readAt("{ArrowRight}")).toBe(
+          "11-25 02:00 – 03:00 규칙 위반 0 · 판정 0",
+        );
+      });
+
+      it("가장 많은 막대 위에만 그 수를 적고, 막대 하나의 길이를 알린다", async () => {
+        await openAt(PICKED);
+
+        expect(within(await findPlot()).getByText("2")).toBeDefined();
+        expect(screen.getByText("한 시간에 막대 하나")).toBeDefined();
+      });
+
+      it("훅을 고르면 훅의 그래프만 있다", async () => {
+        await openAt(HARNESS);
+
+        expect(
+          await screen.findByRole("slider", { name: "훅이 막은 때" }),
+        ).toBeDefined();
+        expect(screen.queryByRole("slider", { name: TITLE })).toBeNull();
+        expect(screen.queryByText("판정된 규칙")).toBeNull();
+      });
+    });
+
+    context("위반이 막대의 경계에 걸친 7일인 경우", () => {
+      it.each([
+        ["한 시간", 1336],
+        ["두 시간", 1176],
+      ])(
+        "%s에 막대 하나여도 모든 막대의 합은 「규칙 위반」의 수와 같다",
+        async (words, width) => {
+          serve({
+            rows: [
+              ruleWith("rule-a", [
+                "2026-11-25T00:00:00",
+                "2026-11-25T01:59:59",
+                "2026-11-25T02:00:00",
+              ]),
+              ruleWith("rule-b", [
+                "2026-11-29T23:59:59",
+                "2026-11-30T00:00:00",
+              ]),
+            ],
+          });
+          stubWidths(width);
+          await openAt(PICKED);
+
+          const plot = await findPlot();
+          expect(screen.getByText(`${words}에 막대 하나`)).toBeDefined();
+          let sum = 0;
+          await readAt("{Home}");
+          for (
+            let at = 0;
+            at <= Number(plot.getAttribute("aria-valuemax"));
+            at += 1
+          ) {
+            expect(plot.getAttribute("aria-valuenow")).toBe(String(at));
+            sum += Number(
+              /규칙 위반 (\d+)/.exec(
+                plot.getAttribute("aria-valuetext") ?? "",
+              )?.[1],
+            );
+            fireEvent.keyDown(plot, { key: "ArrowRight" });
+          }
+          expect(sum).toBe(5);
+          expect(
+            plainText(await screen.findByRole("radiogroup", { name: "종류" })),
+          ).toContain("규칙위반5");
+        },
+      );
+    });
+
+    context("판정 기록이 기간의 가운데에서 시작한 경우", () => {
+      it("그 앞은 「기록 없음」이고 그 뒤는 0이다", async () => {
+        serve({
+          days: 30,
+          recordedFrom: {
+            blocks: iso("2026-11-01T00:00:00"),
+            violations: iso("2026-11-21T00:00:00"),
+          },
+          rows: [ruleWith("rule-a", ["2026-11-30T09:00:00"])],
+        });
+        await openAt(`${PICKED}&days=30`);
+
+        expect(await readAt("{End}{ArrowLeft}")).toBe(
+          "11-30 규칙 위반 1 · 판정 1",
+        );
+        expect(await readAt(`{End}${"{ArrowLeft}".repeat(10)}`)).toBe(
+          "11-21 규칙 위반 0 · 판정 0",
+        );
+        expect(await readAt(`{End}${"{ArrowLeft}".repeat(11)}`)).toBe(
+          "11-20 기록 없음",
+        );
+      });
+    });
+
+    context("판정 기록이 없는 경우", () => {
+      it("막음 기록이 있어도 「기록 없음」이다", async () => {
+        serve({
+          recordedFrom: {
+            blocks: iso("2026-11-01T00:00:00"),
+            violations: null,
+          },
+          rows: [HOOK_ROW],
+        });
+        await openAt(PICKED);
+
+        expect(await readAt("{Home}")).toBe("11-25 00:00 – 01:00 기록 없음");
+      });
+    });
+  });
+
+  describe("판정된 규칙", () => {
+    const findJudged = () =>
+      screen.findByRole("group", { name: "판정된 규칙" });
+    const groupsIn = (judged: HTMLElement) =>
+      within(judged).getAllByRole("listitem").map(plainText);
+    const ruleIn = (id: string, group: Row["group"]): Row => ({
+      ...RULE_ROW,
+      id,
+      group,
+    });
+
+    context("묶음 넷의 규칙과 훅이 있는 경우", () => {
+      it("판정된 수와 전체를 적고, 묶음마다의 수를 더하면 규칙의 수다", async () => {
+        serve({
+          rows: [
+            HOOK_ROW,
+            ruleIn("a", "violated"),
+            ruleIn("b", "kept"),
+            ruleIn("c", "kept"),
+            ruleIn("d", "kept"),
+            ruleIn("e", "never-hit"),
+            ruleIn("f", "not-judged"),
+            ruleIn("g", "not-judged"),
+          ],
+        });
+        await openAt(PICKED);
+        const judged = await findJudged();
+
+        expect(plainText(judged)).toContain("판정된규칙5/7");
+        expect(groupsIn(judged)).toEqual([
+          "위반1",
+          "지킴3",
+          "걸린적없음1",
+          "판정없음2",
+        ]);
+      });
+    });
+
+    context("규칙이 모두 지킴인 경우", () => {
+      it("0인 묶음도 보인다", async () => {
+        serve({ rows: [ruleIn("a", "kept")] });
+        await openAt(PICKED);
+
+        expect(groupsIn(await findJudged())).toEqual([
+          "위반0",
+          "지킴1",
+          "걸린적없음0",
+          "판정없음0",
+        ]);
+      });
+    });
+
+    context("훅을 고른 경우", () => {
+      it("「바로 다음 차례」가 그 자리에 있다", async () => {
+        await openAt(HARNESS);
+
+        expect(
+          await screen.findByRole("group", { name: "바로 다음 차례" }),
+        ).toBeDefined();
+        expect(screen.queryByRole("group", { name: "판정된 규칙" })).toBeNull();
+      });
+    });
+  });
+
+  context("목록을 기다리는 경우", () => {
+    it("그래프와 판정된 규칙의 이름이 먼저 보인다", async () => {
+      server.use(ruleHandlers.heldList(new Promise(() => {}), RULES));
+      await openAt(PICKED);
+
+      const waiting = await screen.findByRole("region", {
+        name: "장치의 목록",
+        busy: true,
+      });
+      expect(within(waiting).getByText("규칙을 위반한 때")).toBeDefined();
+      expect(within(waiting).getByText("판정된 규칙")).toBeDefined();
+      expect(within(waiting).getByText("한 시간에 막대 하나")).toBeDefined();
+    });
+  });
+});
+
 describe("[장치]의 바로 다음 차례", () => {
   const serve = (over: Partial<RulesResponse>) =>
     server.use(ruleHandlers.answeringList(() => ({ ...RULES, ...over })));
