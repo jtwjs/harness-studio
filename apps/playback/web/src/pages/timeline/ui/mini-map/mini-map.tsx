@@ -4,7 +4,7 @@ import {
   type MouseEvent,
   type ReactNode,
   type Ref,
-  type RefObject,
+  useRef,
 } from "react";
 
 import { formatClock } from "@/entities/day";
@@ -27,7 +27,6 @@ interface MiniMapProps {
   map: BoardFrame | null;
   isMoving: boolean;
   mapRef: Ref<HTMLDivElement>;
-  windowRef: RefObject<HTMLDivElement | null>;
   measureRef: Ref<HTMLDivElement>;
   /** 창을 끄는 손잡이다. */
   windowHandlers: DOMAttributes<HTMLElement>;
@@ -40,12 +39,12 @@ export const MiniMap = ({
   map,
   isMoving,
   mapRef,
-  windowRef,
   measureRef,
   windowHandlers,
   children,
   onViewChange,
 }: MiniMapProps) => {
+  const windowRef = useRef<HTMLDivElement>(null);
   const pressAt = ({ clientX, target, currentTarget }: MouseEvent) => {
     if (!frame || !map || !(target instanceof Node)) return;
     if (windowRef.current?.contains(target)) return;

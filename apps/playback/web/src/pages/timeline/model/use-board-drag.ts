@@ -69,7 +69,6 @@ export const useBoardDrag = ({
 }: BoardDragOptions) => {
   const floorRef = useRef<HTMLDivElement>(null);
   const mapRef = useRef<HTMLDivElement>(null);
-  const mapWindowRef = useRef<HTMLDivElement>(null);
   const pressRef = useRef<{
     x: number;
     view: TimelineView;
@@ -214,11 +213,8 @@ export const useBoardDrag = ({
     if (!mapElement) return;
 
     const onWheel = (event: WheelEvent) => {
-      const { ctrlKey, deltaY, clientX, target } = event;
-      const isInWindow =
-        target instanceof Node && mapWindowRef.current?.contains(target);
-      // 벌리면 창이 좁아져, 이어지는 핀치가 창 밖에 온다.
-      if (!ctrlKey || !(isInWindow || motionRef.current?.hold)) return;
+      const { ctrlKey, deltaY, clientX } = event;
+      if (!ctrlKey) return;
 
       pinchMap(deltaY, clientX - mapElement.getBoundingClientRect().left);
       waitRest();
@@ -231,7 +227,6 @@ export const useBoardDrag = ({
   return {
     floorRef,
     mapRef,
-    mapWindowRef,
     shownFrame: frame && { ...frame, view: viewOf(frame, motion) },
     isMoving: motion !== null,
     picture: frame && motion ? pictureOf(frame, motion) : { x: 0, scaleX: 1 },

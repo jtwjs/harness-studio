@@ -276,8 +276,10 @@ export const StageBoard = ({
         )
       }
       ruler={
+        frame &&
         scene && (
           <TimeRuler
+            viewX={frame.viewX}
             ticks={scene.ticks}
             folds={scene.folds}
             seams={scene.seams}

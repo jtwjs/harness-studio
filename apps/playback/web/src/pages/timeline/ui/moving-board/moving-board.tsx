@@ -13,6 +13,7 @@ import { Button } from "@/shared/ui/button";
 import { FLOOR_ID } from "../../config/timeline";
 import { blockId } from "../../lib/block-id";
 import type { LaneStack } from "../../lib/lane-stack";
+import { stretchedFloor } from "../../lib/stretched-picture";
 import type { TimelineView } from "../../lib/view-window";
 import type { BoardFrame } from "../../model/board-frame";
 import { isMoveKey } from "../../model/board-keys";
@@ -50,6 +51,7 @@ interface MovingBoardProps {
   scrollerRef: Ref<HTMLDivElement>;
   measureRef: Ref<HTMLDivElement>;
   measureMapRef: Ref<HTMLDivElement>;
+  /** 끌면 옮기고, 핀치하면 글자는 두고 담은 칸의 폭만 바꾼다. 자리는 칸의 폭에 대한 비율이어야 한다. */
   ruler: ReactNode;
   /** 끌어도 옮기지 않는다. */
   backdrop: ReactNode;
@@ -92,7 +94,6 @@ export const MovingBoard = ({
   const {
     floorRef,
     mapRef,
-    mapWindowRef,
     shownFrame,
     isMoving,
     picture,
@@ -123,11 +124,8 @@ export const MovingBoard = ({
   useZoomKeys((zoom) => {
     if (shownFrame) showView(shownFrame.viewport[zoom](shownFrame.view));
   });
-  const stretched = {
-    // 때의 눈금은 세로 스크롤 막대만큼 바닥보다 넓을 수 있다.
-    transformOrigin: `${(frame?.viewX ?? 0) / 2}px 0`,
-    transform: `translateX(${picture.x}px) scaleX(${picture.scaleX})`,
-  };
+  // 시각 줄은 세로 스크롤 막대만큼 바닥보다 넓을 수 있어, 폭을 바닥에서 구한다.
+  const rulerPlace = stretchedFloor(frame?.viewX ?? 0, picture);
 
   const showEnd = () => {
     // 누르면 단추가 사라져 초점을 잃는다.
@@ -168,7 +166,6 @@ export const MovingBoard = ({
           map={map}
           isMoving={isMoving}
           mapRef={mapRef}
-          windowRef={mapWindowRef}
           measureRef={measureMapRef}
           windowHandlers={windowHandlers}
           onViewChange={showView}
@@ -183,7 +180,13 @@ export const MovingBoard = ({
         scrollerRef={scrollerRef}
         ruler={
           <>
-            <div className="absolute inset-0" style={stretched}>
+            <div
+              className="absolute inset-y-0 left-0"
+              style={{
+                width: rulerPlace.widthX,
+                transform: `translateX(${rulerPlace.leftX}px)`,
+              }}
+            >
               {ruler}
             </div>
             {newCount > 0 && (
@@ -220,7 +223,13 @@ export const MovingBoard = ({
           onKeyDown={pressKey}
         >
           {backdrop}
-          <div ref={measureRef} className="absolute inset-0" style={stretched}>
+          <div
+            ref={measureRef}
+            className="absolute inset-0"
+            style={{
+              transform: `translateX(${picture.x}px) scaleX(${picture.scaleX})`,
+            }}
+          >
             {children}
           </div>
           {isMoving && shownFrame && (

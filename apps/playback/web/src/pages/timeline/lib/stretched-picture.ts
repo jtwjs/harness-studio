@@ -20,6 +20,12 @@ export type StretchedPicture = {
   coversFloor: boolean;
 };
 
+/** 늘리기 전에 바닥만 하던 부분이 늘린 뒤 차지하는 자리다. `leftX`는 바닥의 왼쪽 끝에서 잰다. */
+export const stretchedFloor = (
+  viewX: number,
+  { x, scaleX }: Pick<StretchedPicture, "x" | "scaleX">,
+) => ({ leftX: x + ((1 - scaleX) * viewX) / 2, widthX: scaleX * viewX });
+
 export const stretchPicture = ({
   viewport,
   viewX,
