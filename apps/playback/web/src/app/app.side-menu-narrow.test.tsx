@@ -1,4 +1,11 @@
-import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
+import {
+  act,
+  cleanup,
+  fireEvent,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ruleHandlers } from "@/entities/rule/api/rule.msw.ts";
@@ -129,6 +136,21 @@ describe("좁은 창의 옆 메뉴", () => {
 
       await waitForClosed();
       expect(window.location.pathname).toBe(SHOP);
+    });
+
+    context("m을 누르고 있는 경우", () => {
+      it("열린 채로 있다", async () => {
+        await openShop();
+        await userEvent.keyboard("m");
+        const menu = await findMenu();
+        fireEvent.keyDown(within(menu).getByRole("button", { name: SHRINK }), {
+          key: "m",
+          code: "KeyM",
+          repeat: true,
+        });
+
+        expect(queryMenu()).not.toBeNull();
+      });
     });
 
     context("글자 키를 끈 경우", () => {

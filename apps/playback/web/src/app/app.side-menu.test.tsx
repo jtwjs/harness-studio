@@ -102,6 +102,20 @@ describe("넓은 창의 옆 메뉴", () => {
       expect(isShrunk()).toBe(true);
     });
 
+    context("누르고 있는 경우", () => {
+      it("한 번만 넓힌다", async () => {
+        await openShop();
+        fireEvent.keyDown(document.body, { key: "m", code: "KeyM" });
+        fireEvent.keyDown(document.body, {
+          key: "m",
+          code: "KeyM",
+          repeat: true,
+        });
+
+        expect(isWidened()).toBe(true);
+      });
+    });
+
     context("글자를 치는 칸에 초점이 있는 경우", () => {
       it("메뉴가 그대로다", async () => {
         await openShop();
