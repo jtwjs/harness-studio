@@ -348,3 +348,152 @@ describe("타임라인 바닥의 핀치", () => {
     });
   });
 });
+
+describe("작은 지도의 창의 핀치", () => {
+  const findWindow = async () => {
+    await findFloor();
+
+    return screen.findByRole("slider", { name: "보는 때" });
+  };
+  const sidesOf = ({ style }: HTMLElement) => {
+    const leftX = numberOf(style.left);
+
+    return { leftX, rightX: leftX + numberOf(style.width) };
+  };
+  const middleOf = (mapWindow: HTMLElement) => {
+    const { leftX, rightX } = sidesOf(mapWindow);
+
+    return (leftX + rightX) / 2;
+  };
+
+  context("창 안에서 2배로 벌린 경우", () => {
+    it("바닥의 보이는 길이가 절반이 되고, 손가락이 가리킨 때는 바닥의 그 자리에 있고, 브라우저는 확대하지 않는다", async () => {
+      await openWith("list-07", 5);
+      const mapWindow = await findWindow();
+      const beforeX = await blockX("list-07");
+      expect(pinchSlowly(mapWindow, DOUBLE, middleOf(mapWindow))).toBe(true);
+
+      await expectSpan(2.5);
+      expect(Math.abs((await blockX("list-07")) - beforeX)).toBeLessThan(1);
+    });
+  });
+
+  context("창 안에서 Ctrl을 누르고 마우스 휠을 한 칸 굴린 경우", () => {
+    it("핀치처럼 보이는 길이를 바꾸고 브라우저는 확대하지 않는다", async () => {
+      await openWith("list-07", 10);
+      const mapWindow = await findWindow();
+      expect(pinch(mapWindow, -240, middleOf(mapWindow))).toBe(true);
+
+      await expectSpan(5);
+    });
+  });
+
+  context("핀치하는 동안 창이 좁아져 손가락이 창 밖이 된 경우", () => {
+    it("멎을 때까지 이어서 받고 브라우저는 확대하지 않는다", async () => {
+      await openWith("list-07", 10);
+      const mapWindow = await findWindow();
+      const handX = sidesOf(mapWindow).rightX - 1;
+      expect(pinch(mapWindow, DOUBLE, handX)).toBe(true);
+      const map = screen.getByRole("group", { name: "하루의 지도" });
+      expect(pinch(map, DOUBLE, handX)).toBe(true);
+
+      await expectSpan(2.5);
+    });
+  });
+
+  context("창 밖에서 핀치한 경우", () => {
+    it("막지 않고 보이는 길이도 그대로다", async () => {
+      await openWith("list-07", 5);
+      await findWindow();
+      const map = screen.getByRole("group", { name: "하루의 지도" });
+      expect(pinch(map, DOUBLE, 1)).toBe(false);
+      await wait(REST_MS);
+
+      expect(spanMinutes()).toBe(5);
+    });
+  });
+
+  context("창이 가장 좁은 폭으로 그려졌는데 가장자리에서 오므린 경우", () => {
+    /** 1분의 폭이 지도에서 가장 좁은 창보다 좁아지는 길이다. */
+    const fiveHours = dayWith(
+      Array.from({ length: 600 }, (_, index) => ({
+        call: `list-more-${String(index + 1)}`,
+        afterMs: (index + 1) * 30_000,
+      })),
+    );
+
+    it.each(["leftX", "rightX"] as const)(
+      "바닥에 보이던 때가 바닥에 남고 브라우저는 확대하지 않는다 (%s)",
+      async (side) => {
+        server.use(dayHandlers.day("sample-shop", LAST_DAY, fiveHours));
+        await openWith("list-07", 1);
+        const mapWindow = await findWindow();
+        expect(mapWindow.style.width).toBe("8px");
+        expect(pinch(mapWindow, -DOUBLE, sidesOf(mapWindow)[side])).toBe(true);
+
+        await expectSpan(2);
+        const x = await blockX("list-07");
+        expect(x).toBeGreaterThanOrEqual(0);
+        expect(x).toBeLessThanOrEqual(FLOOR_X);
+      },
+    );
+  });
+});
+
+describe("타임라인의 확대 키", () => {
+  const pressWithMeta = (target: HTMLElement, key: string) =>
+    !fireEvent.keyDown(target, { key, metaKey: true });
+  const findMap = async () => {
+    await findFloor();
+
+    return screen.findByRole("slider", { name: "보는 때" });
+  };
+
+  context.each([
+    ["바닥에", findFloor],
+    ["작은 지도의 창에", findMap],
+  ])("%s 초점이 있는 경우", (_, findTarget) => {
+    it("Cmd와 + −로 막대의 한 눈금씩 바꾸고, Cmd와 0은 브라우저에 남긴다", async () => {
+      await openWith("list-07", 5);
+      const target = await findTarget();
+      act(() => target.focus());
+      expect(pressWithMeta(target, "+")).toBe(true);
+      await expectSpan(2);
+      expect(pressWithMeta(target, "=")).toBe(true);
+      await expectSpan(1);
+      expect(pressWithMeta(target, "-")).toBe(true);
+      await expectSpan(2);
+      expect(`at=${searchValue("at")}`).toBe(centeredAt("list-07"));
+
+      expect(pressWithMeta(target, "0")).toBe(false);
+      await wait(50);
+      expect(spanMinutes()).toBe(2);
+    });
+  });
+
+  context("가장 좁게 보고 있는 경우", () => {
+    it("Cmd와 +를 눌러도 길이는 그대로이고 브라우저도 확대하지 않는다", async () => {
+      await openWith("list-07", 1);
+      const floor = await findFloor();
+      act(() => floor.focus());
+      expect(pressWithMeta(floor, "+")).toBe(true);
+      await wait(50);
+
+      expect(spanMinutes()).toBe(1);
+    });
+  });
+
+  context("핀치가 아직 멎지 않은 경우", () => {
+    it("Cmd와 +를 누르면 핀치로 바뀐 길이에서 한 눈금 줄고, 그 뒤에는 바뀌지 않는다", async () => {
+      await openWith("list-07", 10);
+      const floor = await findFloor();
+      act(() => floor.focus());
+      pinchSlowly(floor, DOUBLE);
+      pressWithMeta(floor, "+");
+
+      await expectSpan(2);
+      await wait(REST_MS);
+      expect(spanMinutes()).toBe(2);
+    });
+  });
+});
