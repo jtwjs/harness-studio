@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "read-gate-lines",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 fabe120"
+      "summary": "게이트 줄의 때 · 결과 · 까닭 · 세션을 gateLines로 읽는다. 테스트 fabe120 · 구현 6757024"
     },
     {
       "step": 2,
       "name": "read-background-shells",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 de357fb"
     },
     {
       "step": 3,

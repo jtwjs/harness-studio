@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "word-and-count-checks",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 7bb1ec5"
+      "summary": "게이트의 이름 · 결과 · 까닭의 글과 수를 정한다. 테스트 7bb1ec5 · 구현 019515a"
     },
     {
       "step": 2,
