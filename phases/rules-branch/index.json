@@ -1,0 +1,20 @@
+{
+  "project": "harness-studio",
+  "phase": "rules-branch",
+  "docs": "docs/plans/playback-first-2026-12-29",
+  "after": ["rules-be", "rules-fe"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "drifted-branches",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 2,
+      "name": "branch-words",
+      "status": "pending",
+      "tdd": true
+    }
+  ]
+}
