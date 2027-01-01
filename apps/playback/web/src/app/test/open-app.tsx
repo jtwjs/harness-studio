@@ -86,6 +86,8 @@ export const firstSource: SceneSourceResponse = {
   said: piece("바꾼 파일을 하나씩 고른다"),
   next: command("sample save --every"),
   results: [],
+  description: null,
+  speech: null,
 };
 
 export const againSource: SceneSourceResponse = {
@@ -94,6 +96,8 @@ export const againSource: SceneSourceResponse = {
   said: piece("모두 고르는 말은 쓸 수 없다"),
   next: command("sample save filter.ts"),
   results: [],
+  description: null,
+  speech: null,
 };
 
 // 개발인지 빌드인지를 모듈을 읽을 때 정할 수도 있어, 열 때마다 새로 읽는다.

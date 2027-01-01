@@ -522,7 +522,12 @@ export const dayHandlers = {
       ({ params: { call } }) => {
         onAsk(call);
 
-        return HttpResponse.json({ call, action });
+        return HttpResponse.json({
+          call,
+          action,
+          description: null,
+          speech: null,
+        } satisfies ActionSourceResponse);
       },
     ),
   actionSource: (response: ActionSourceResponse) =>

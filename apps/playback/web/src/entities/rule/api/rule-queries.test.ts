@@ -282,12 +282,15 @@ const SOURCE: SceneSourceResponse = {
     next,
     nextPattern: null,
   })),
+  description: "sample",
+  speech: { text: PIECE, calls: 2 },
 };
 
 const SOURCES: SceneSourceResponse[] = [
   ...ACTIONS.map((action) => ({ ...SOURCE, blocked: action, next: action })),
   ...NO_NEXTS.map((none) => ({ ...SOURCE, next: { none } })),
   { ...SOURCE, said: { none: "no-record" } },
+  { ...SOURCE, description: null, speech: null },
 ];
 
 const STATUS: StatusResponse = {
