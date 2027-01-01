@@ -37,9 +37,9 @@
     {
       "step": 5,
       "name": "review-fixes",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "줄인 메뉴에 남는 풍선을 고친다. 테스트 커밋 6897455. 고치기 전 코드에서 실패하는지는 아직 안 돌렸다"
+      "summary": "줄인 메뉴에 남는 풍선을 고쳤다. 테스트 6897455, 구현 4016ec3. 고치기 전 코드에서 실패하는 것을 봤고 브라우저에서도 남지 않는다"
     }
   ],
   "reviews": [
@@ -86,12 +86,12 @@
         {
           "grade": "🟡",
           "text": "96116fc-1 rail-item 풍선이 뜬 채 m으로 넓히고 떠난 뒤 줄이면 풍선이 남는다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
           "text": "96116fc-2 app-shell 상세가 덮은 동안 m을 듣지 않는 분기에 테스트가 없다",
-          "fixed": "테스트를 썼고 아직 안 돌렸다"
+          "fixed": true
         },
         {
           "grade": "🟡",
