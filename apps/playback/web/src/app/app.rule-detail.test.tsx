@@ -9,6 +9,7 @@ import type {
 } from "@/shared/api";
 import { server } from "@/shared/msw/server.ts";
 import { context } from "@/shared/test/bdd.ts";
+import { FakeEventSource } from "@/shared/test/event-source.ts";
 import { type Row, RULE_ROW, ruleDetail } from "@/shared/test/rule-samples.ts";
 import {
   LAST_DAY,
@@ -418,6 +419,47 @@ describe("[장치]의 규칙 상세", () => {
         const [late, early] = await findItems(VIOLATED);
         expect(late).toContain("나중의까닭");
         expect(early).toContain("먼저의까닭");
+      });
+    });
+
+    context("새 위반이 까닭보다 먼저 온 경우", () => {
+      it("까닭이 오기 전에는 없다고 적지 않고, 오면 채운다", async () => {
+        const place = "src/new.test.ts:9";
+        const { promise: released, resolve: release } =
+          Promise.withResolvers<void>();
+        await openAt(`${HARNESS}&rule=one-place`);
+        const detail = within(await findDetail());
+        await detail.findByText(REASON);
+        serve({
+          verdicts: [
+            verdict("11-30T15:00", { result: "violated", places: [place] }),
+            verdict("11-30T14:20", {
+              result: "violated",
+              places: ["src/a.test.ts:52"],
+            }),
+          ],
+        });
+        server.use(
+          ruleHandlers.heldReasons(released, "one-place", {
+            reasons: [
+              ...REASONS,
+              { call: "judge-11-30T15:00", place, reason: "새 까닭" },
+            ],
+          }),
+        );
+
+        const [source] = FakeEventSource.live;
+        act(() => {
+          source?.connect();
+          source?.send(JSON.stringify({ projects: ["sample-shop"] }));
+        });
+        await waitFor(async () => expect(await detailText()).toContain(place));
+        expect(detail.getByText(REASON)).toBeDefined();
+        expect(detail.queryByText(NO_REASON)).toBeNull();
+
+        release();
+        expect(await detail.findByText("새 까닭")).toBeDefined();
+        expect(detail.queryByText(NO_REASON)).toBeNull();
       });
     });
 
