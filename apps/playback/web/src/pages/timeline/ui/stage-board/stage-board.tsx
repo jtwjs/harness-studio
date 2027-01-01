@@ -46,6 +46,7 @@ import { ActionLines } from "../action-lines";
 import { BlockMark } from "../block-mark";
 import { BlockTooltips } from "../block-tooltips";
 import { BoardLegend } from "../board-legend";
+import { CheckMark } from "../check-mark";
 import { DaySeam } from "../day-seam";
 import { DeviceCounts } from "../device-counts";
 import { MadeMark } from "../made-mark";
@@ -366,10 +367,20 @@ const SceneLayer = ({
         />
       ))}
     </BlockTooltips>
+    {scene.checks
+      .filter(({ shape }) => shape !== "blocked")
+      .map((check) => (
+        <CheckMark key={check.id} check={check} onSelect={onSelect} />
+      ))}
     <MarkLines marks={scene.marks} links={scene.markLinks} />
     {scene.marks.map((mark) => (
       <BlockMark key={mark.id} mark={mark} onSelect={onSelect} />
     ))}
+    {scene.checks
+      .filter(({ shape }) => shape === "blocked")
+      .map((check) => (
+        <CheckMark key={check.id} check={check} onSelect={onSelect} />
+      ))}
     {scene.seams.map((seam) => (
       <DaySeam key={seam.next.side} seam={seam} onOpen={onNextDayOpen} />
     ))}

@@ -1,4 +1,5 @@
-import type { Check } from "@/shared/api";
+import { formatClockSeconds, STAGE_WORDS } from "@/entities/day";
+import type { Check, DayAction } from "@/shared/api";
 
 import {
   CHECK_NAME_WORDS,
@@ -8,7 +9,9 @@ import {
   NOT_CHECKED_WORD,
   SHARED_REASON_WORDS,
 } from "../config/check-words";
+import { actionTitle } from "./action-words";
 import type { CheckCount } from "./count-checks";
+import type { StageLane } from "./stage-lanes";
 
 const SEPARATOR = " · ";
 
@@ -58,3 +61,22 @@ export const unlinkedWords = ({ ran, blocked }: CheckCount): string | null => {
     ...(blocked > 0 ? [`막힘 ${blocked}번`] : []),
   ].join(SEPARATOR);
 };
+
+export type CheckWords = {
+  title: string;
+  /** 묶음이거나 까닭 줄을 두지 않으면 `null`이다. */
+  reason: string | null;
+  clock: string;
+  place: string;
+};
+
+/** `last`는 묶음의 마지막 확인이고, 때와 부른 행동은 그것의 것이다. */
+export const checkWords = (
+  checks: Check[],
+  last: { check: Check; lane: StageLane; action: DayAction },
+): CheckWords => ({
+  title: checkGroupTitle(checks),
+  reason: checks.length > 1 ? null : checkReason(last.check),
+  clock: formatClockSeconds(Date.parse(last.check.at)),
+  place: `${[STAGE_WORDS[last.lane], actionTitle(last.action)].join(SEPARATOR)} (추정)`,
+});

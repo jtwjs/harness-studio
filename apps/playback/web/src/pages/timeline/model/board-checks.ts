@@ -15,7 +15,7 @@ import {
 import type { BoardMade } from "./board-made.ts";
 import type { BoardMark } from "./board-marks.ts";
 import type { BoardWindow } from "./board-window.ts";
-import { checkName } from "./check-words.ts";
+import { checkName, type CheckWords, checkWords } from "./check-words.ts";
 import type { BoardAction, DayBoard } from "./day-board.ts";
 import { madeArea, markArea } from "./mark-areas.ts";
 
@@ -26,6 +26,7 @@ export type BoardCheck = {
   /** 묶음의 마지막 확인을 부른 행동이다. */
   call: string;
   checks: Check[];
+  words: CheckWords;
   /** 통과의 모양은 통과가 있고 오류가 없는 묶음만 쓴다. */
   shape: "blocked" | "passed" | "skipped";
   count: number;
@@ -113,6 +114,11 @@ const toBoardCheck = (
       id: [item.action.call, check.at, check.name, check.outcome].join(" "),
       call: last.item.action.call,
       checks,
+      words: checkWords(checks, {
+        check: last.check,
+        lane: last.item.lane,
+        action: last.item.action,
+      }),
       shape: shapeOf(checks),
       count: checks.length,
       work: spots.every((spot) => spot.item.action.work === work) ? work : null,
