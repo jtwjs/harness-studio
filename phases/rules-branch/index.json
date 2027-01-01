@@ -16,7 +16,8 @@
       "name": "branch-words",
       "status": "pending",
       "tdd": true,
-      "summary": "테스트 0d35f79"
+      "summary": "테스트 3ab066d",
+      "error_message": "화면 확인: 첫 칸을 넓혀 상세를 연 창 1280에서 위반 비율 칸이 빠지고 규칙 이름이 잘린다"
     }
   ]
 }
