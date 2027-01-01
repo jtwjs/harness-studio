@@ -29,7 +29,7 @@ checked: 2026-12-31
 
 - **[msw-one-handler-place]** HTTP는 MSW로 고정한다. 핸들러는 컴포넌트 폴더가 아니라 흉내 내는 요청 함수 옆에 둔다: 읽기는 `entities/<도메인>/api/<도메인>.msw.ts`, 쓰기는 `features/<행동>/api/<행동>.msw.ts`. 테스트와 스토리가 같은 함수를 쓴다
 - **[msw-function-per-case]** 상황마다 함수 하나로 내보낸다(`articleHandlers.list(rows)`). 핸들러 자체는 테스트하지 않는다
-- **[msw-no-global-default]** 전역 기본 핸들러를 두지 않고 `server.use(…)`로 그 테스트의 상황만 넣는다. 테스트마다 `server.resetHandlers()`로 되돌린다. 핸들러 없는 요청은 실패로 둔다. 진짜 네트워크로 새지 않는다
+- **[msw-no-global-default]** 전역 기본 핸들러를 두지 않고 `server.use(…)`로 그 테스트의 상황만 넣는다. 예외는 하나다: 앱 전체를 띄우는 테스트가 같이 쓰는 응답은 `app/test/open-app.tsx`의 `prepareApp`에 두고, 다른 상황은 그 테스트에서 덮는다. 테스트마다 `server.resetHandlers()`로 되돌린다. 핸들러 없는 요청은 실패로 둔다. 진짜 네트워크로 새지 않는다
 
 ## 스토리
 
