@@ -106,6 +106,8 @@ flowchart LR
 
 - 보이는 길이는 값 하나이고 막대 · 단추 · 핀치 · 키 · 주소가 같이 쓴다. 핀치의 배율을 따로 두면 막대가 말하는 길이와 그림이 어긋난다 (사용자가 정함)
 - 핀치하는 동안은 그려 둔 그림을 늘리고 바닥의 네모를 다시 그리지 않는다. 늘린 그림이 바닥을 덮지 못할 때와 새 하루가 왔을 때만 다시 그린다. 사건마다 다시 그리면 그림이 손보다 늦다. 그동안 보이는 범위는 가운데의 때가 아니라 붙든 때와 그 자리에서 구한다. 새 하루가 접은 틈을 나누면, 가운데의 때가 같아도 손가락 자리의 때가 밀린다 (사용자가 정함)
+- 타임라인의 화면이 떠 있는 동안에는 페이지 어디서든 브라우저의 핀치와 Cmd와 + −의 확대를 막는다. 바닥과 작은 지도의 창에서만 막으면, 밖에서 시작한 핀치는 바닥으로 들어와도 막을 수 없어 화면 전체가 커진다 (사용자가 정함)
+- Cmd와 + −는 초점이 어디에 있든, 창이 열려 있어도 보이는 길이를 바꾼다. 바닥과 작은 지도의 창 밖의 핀치는 막기만 한다. 초점에 따라 갈리면, 막히기만 하고 아무 일도 없는 키가 고장으로 보인다 (해석)
 
 커밋과 PR의 때:
 
@@ -168,5 +170,7 @@ flowchart LR
 | 주소와 고른 것을 잇는다                   | `pages/timeline/model/use-timeline-address.ts`             |
 | 행동의 단계에서 할 일과 이유를 고른다     | `pages/timeline/model/stage-reasons.ts`의 `reasonOfAction` |
 | 끌기와 핀치를 받아 보이는 범위를 바꾼다   | `pages/timeline/model/use-board-drag.ts`                   |
+| 페이지 전체에서 브라우저의 확대를 막는다  | `pages/timeline/model/use-browser-zoom-block.ts`           |
+| 확대 키를 가른다                          | `pages/timeline/model/board-keys.ts`의 `zoomOfKey`         |
 | 보이는 길이와 가운데의 때를 셈한다        | `pages/timeline/lib/view-window.ts`                        |
 | 그려 둔 그림을 늘리고, 바닥을 덮는지 본다 | `pages/timeline/lib/stretched-picture.ts`                  |
