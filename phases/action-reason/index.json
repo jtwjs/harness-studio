@@ -23,9 +23,9 @@
     {
       "step": 3,
       "name": "why-section",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 f76594d"
+      "summary": "테스트 f76594d · 구현 01ca2d9. 「왜」가 말 · 할 일 · 이유 · 없는 까닭을 사실로만 보인다. 바뀐 부분 테스트 · 타입 검사 · 빌드 통과. 지어낸 기록으로 띄워 고른 그림과 견줬다(1440 · 720)"
     }
   ]
 }
