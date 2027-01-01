@@ -111,5 +111,4 @@ export const SCENE: Scene = {
   next: "success",
   nextPattern: null,
   after: "unknown",
-  test: false,
 };

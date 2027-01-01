@@ -197,7 +197,6 @@ describe("막힌 장면 만들기", () => {
           next: "success",
           nextPattern: null,
           after: "unknown",
-          test: false,
         },
       ]);
     });
