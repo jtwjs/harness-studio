@@ -10,11 +10,12 @@ import {
 } from "../../model/rule-verdicts";
 import { sceneWorkName } from "../../model/scene-words";
 import { MoreButton } from "../more-button";
+import { VerdictPlaces } from "../verdict-places";
 
 interface VerdictGroupProps {
   title: string;
   verdicts: RuleVerdict[];
-  /** 줄마다 트랙과 위반한 자리를 둔다. */
+  /** 줄마다 위반한 자리를 둔다. */
   hasPlaces: boolean;
 }
 
@@ -38,8 +39,8 @@ export const VerdictGroup = ({
       <ul aria-label={title} className="flex flex-col gap-1 px-4 pb-3">
         {shown.map((verdict, index) => (
           <li key={`${verdict.at} ${index}`}>
-            <VerdictHead verdict={verdict} hasTrack={hasPlaces} />
-            {hasPlaces && <Places places={verdict.places} />}
+            <VerdictHead verdict={verdict} />
+            {hasPlaces && <VerdictPlaces places={verdict.places} />}
           </li>
         ))}
       </ul>
@@ -55,11 +56,10 @@ export const VerdictGroup = ({
 
 interface VerdictHeadProps {
   verdict: RuleVerdict;
-  hasTrack: boolean;
 }
 
-const VerdictHead = ({ verdict, hasTrack }: VerdictHeadProps) => {
-  const { at, project, work } = verdict;
+const VerdictHead = ({ verdict }: VerdictHeadProps) => {
+  const { at, project, work, branch } = verdict;
   const atMs = Date.parse(at);
   const workName = sceneWorkName(verdict);
 
@@ -80,25 +80,22 @@ const VerdictHead = ({ verdict, hasTrack }: VerdictHeadProps) => {
           {workName}
         </Link>
       )}
-      {hasTrack && work?.track && (
-        <span className="ml-auto shrink-0 text-ink-mute">{work.track}</span>
-      )}
+      {branch !== null && <BranchName name={branch} />}
     </div>
   );
 };
 
-const Places = ({ places }: Pick<RuleVerdict, "places">) =>
-  places.length === 0 ? (
-    <p className="text-ink-mute">자리 기록 없음</p>
-  ) : (
-    <ul aria-label="위반한 자리">
-      {places.map((place, index) => (
-        <li
-          key={`${place} ${index}`}
-          className="font-mono text-value-small wrap-anywhere text-ink-body"
-        >
-          {place}
-        </li>
-      ))}
-    </ul>
-  );
+interface BranchNameProps {
+  name: string;
+}
+
+/** 바깥의 `rtl`은 넘칠 때 앞을 줄이고, 안의 `ltr`은 글자와 기호의 차례를 지킨다. */
+const BranchName = ({ name }: BranchNameProps) => (
+  <span
+    dir="rtl"
+    title={name}
+    className="ml-auto max-w-1/2 shrink-0 truncate text-ink-mute"
+  >
+    <bdi dir="ltr">{name}</bdi>
+  </span>
+);

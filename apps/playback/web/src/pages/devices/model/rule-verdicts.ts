@@ -4,6 +4,12 @@ export type RuleVerdict = NonNullable<RuleDetailResponse["verdicts"]>[number];
 
 /** 묶음마다 처음 보이는 줄의 수다. */
 export const VERDICTS_PER_GROUP = 10;
+/** 판정마다 처음 보이는 자리의 수다. */
+export const PLACES_PER_VERDICT = 3;
+
+/** 이으면 받은 글 그대로다. */
+export const splitAfterSlashes = (place: string): string[] =>
+  place.split(/(?<=\/)/);
 
 const GROUP_TITLES: { result: RuleVerdict["result"]; title: string }[] = [
   { result: "violated", title: "위반한 때" },

@@ -38,7 +38,7 @@ export const TableHead = ({
       width={columns.driftedX}
       onSort={onSort}
     >
-      어긋난 작업
+      {columns.driftedWord}
     </SortHead>
     <div className="flex min-w-0 flex-1">
       <div role="columnheader">

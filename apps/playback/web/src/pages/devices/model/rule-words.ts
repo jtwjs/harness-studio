@@ -1,12 +1,18 @@
 import { dayAt, shortDay } from "@/entities/day";
 import { formatViolationRate } from "@/entities/rule";
-import type { Ratio, RuleRow, RulesResponse } from "@/shared/api";
+import type {
+  Ratio,
+  RuleDetailResponse,
+  RuleRow,
+  RulesResponse,
+} from "@/shared/api";
 import { formatCount } from "@/shared/lib/format-count";
 
 /** 분모가 이보다 작으면 비율 하나가 크게 흔들려 수를 그대로 쓴다. */
 const LEAST_RATE_WHOLE = 5;
 
 export const NOT_JUDGED = "판정 없음";
+export const DRIFTED_BRANCHES = "어긋난 브랜치";
 
 const STRENGTH_WORDS: Record<NonNullable<RuleRow["strength"]>, string> = {
   must: "필수",
@@ -50,11 +56,19 @@ export const fullViolationRateWords = (row: RuleRow): string | null => {
     : `${rate.percent} · ${rate.fraction}`;
 };
 
-/** 위반이나 지킴 판정이 있는 작업이 없으면 `null`이다. */
-export const driftedWorks = ({ drifted }: RuleRow): Ratio | null =>
+/** 위반이나 지킴 판정이 있는 브랜치가 없으면 `null`이다. */
+export const driftedBranches = ({ drifted }: RuleRow): Ratio | null =>
   drifted !== null && "whole" in drifted && drifted.whole === 0
     ? null
     : drifted;
+
+/** 빠진 판정이 없거나 세지 못했으면 `null`이다. */
+export const leftOutWords = ({
+  leftOutOfDrift,
+}: Pick<RuleDetailResponse, "leftOutOfDrift">): string | null =>
+  leftOutOfDrift === null || leftOutOfDrift === 0
+    ? null
+    : `브랜치를 모르거나 기준 브랜치에서 한 판정 ${formatCount(leftOutOfDrift)}번은 빠져 있다`;
 
 export const fileWords = ({ files: [first, ...others] }: RuleRow): string => {
   if (first === undefined) return "";

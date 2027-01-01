@@ -14,7 +14,7 @@ interface TableSkeletonProps {
 
 export const TableSkeleton = ({
   title,
-  columns: { nameX, driftedX, textColumn, counts },
+  columns: { nameX, driftedWord, driftedX, textColumn, counts },
   rowY,
 }: TableSkeletonProps) => (
   <div className="shrink-0 overflow-hidden rounded-lg border border-line bg-surface">
@@ -22,7 +22,7 @@ export const TableSkeleton = ({
       <span className="shrink-0 text-heading text-ink" style={{ width: nameX }}>
         {title}
       </span>
-      <span className="flex-1">어긋난 작업</span>
+      <span className="flex-1">{driftedWord}</span>
       {textColumn && (
         <span className="shrink-0 pl-6" style={{ width: textColumn.width }}>
           {textColumn.word}

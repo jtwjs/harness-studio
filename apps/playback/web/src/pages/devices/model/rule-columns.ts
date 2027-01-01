@@ -1,4 +1,5 @@
 import type { RuleSort } from "./devices-search";
+import { DRIFTED_BRANCHES } from "./rule-words";
 import { type CountColumn, type TableColumns, withSums } from "./table-columns";
 
 export type RuleCountKey = Exclude<RuleSort, "drifted">;
@@ -27,7 +28,8 @@ const VIOLATION_RATE: CountColumn<"violationRate"> = {
 const ROOMY_COLUMNS = {
   isNarrow: false,
   nameX: 248,
-  driftedX: 72,
+  driftedWord: DRIFTED_BRANCHES,
+  driftedX: 88,
   textColumn: null,
 } satisfies Partial<RuleColumns>;
 

@@ -12,6 +12,8 @@ export interface TableColumns<Key extends SortColumn = SortColumn> {
   /** 카드를 세로로 쌓는다. */
   isNarrow: boolean;
   nameX: number;
+  /** 첫 수의 칸 머리다. 훅과 규칙이 세는 것이 다르다. */
+  driftedWord: string;
   driftedX: number;
   /** 그래프 바로 뒤의 글 칸이다. 그 칸이 없으면 `null`이다. */
   textColumn: { word: string; width: number } | null;

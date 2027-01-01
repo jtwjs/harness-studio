@@ -19,10 +19,13 @@ export const RAN_COLUMN: CountColumn<"ran"> = {
   width: 72,
 };
 
+const DRIFTED_WORKS = "어긋난 작업";
+
 /** 실제 훅의 이름은 스무 글자까지 있다. */
 const WIDE_COLUMNS = {
   isNarrow: false,
   nameX: 192,
+  driftedWord: DRIFTED_WORKS,
   driftedX: 80,
   counts: [
     BLOCKED_COLUMN,
@@ -46,6 +49,7 @@ export const NO_PROJECT_COLUMNS: HookColumns = withSums({
 export const NARROW_COLUMNS: HookColumns = withSums({
   isNarrow: true,
   nameX: 160,
+  driftedWord: DRIFTED_WORKS,
   driftedX: 72,
   textColumn: null,
   counts: [BLOCKED_COLUMN],

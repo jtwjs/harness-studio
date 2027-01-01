@@ -5,7 +5,7 @@ import type { RuleRow } from "@/shared/api";
 import type { RowScale } from "../../model/row-scale";
 import type { RuleColumns, RuleCountKey } from "../../model/rule-columns";
 import {
-  driftedWorks,
+  driftedBranches,
   fileWords,
   judgmentCounts,
   violationRateWords,
@@ -28,7 +28,7 @@ export const RuleCells = ({
   columns,
   notJudged,
 }: RuleCellsProps) => {
-  const drifted = driftedWorks(row);
+  const drifted = driftedBranches(row);
   const isJudged = notJudged === undefined;
   const judged = isJudged ? judgmentCounts(row) : null;
   const valueOf: Record<RuleCountKey, ReactNode> = {

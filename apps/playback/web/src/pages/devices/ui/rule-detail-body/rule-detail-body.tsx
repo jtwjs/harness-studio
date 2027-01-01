@@ -8,7 +8,12 @@ import type { Project } from "@/widgets/app-shell";
 
 import { hasSplitTexts } from "../../model/rule-texts";
 import { verdictGroups } from "../../model/rule-verdicts";
-import { driftedWorks, judgmentCounts } from "../../model/rule-words";
+import {
+  DRIFTED_BRANCHES,
+  driftedBranches,
+  judgmentCounts,
+  leftOutWords,
+} from "../../model/rule-words";
 import { DetailSection } from "../detail-section";
 import { RatioValue } from "../ratio-value";
 import { RuleProjects } from "../rule-projects";
@@ -46,12 +51,13 @@ export const RuleDetailBody = ({
   }
 
   const judged = Object.values(counts).reduce((sum, count) => sum + count, 0);
-  const drifted = driftedWorks(row);
+  const drifted = driftedBranches(row);
+  const leftOut = leftOutWords(data);
 
   return (
     <>
       <DetailSection
-        title="어긋난 작업"
+        title={DRIFTED_BRANCHES}
         headSlot={
           <>
             {drifted ? (
@@ -71,12 +77,17 @@ export const RuleDetailBody = ({
           </>
         }
       >
-        {ruleProjects.length > 0 && (
-          <RuleProjects
-            label="프로젝트마다의 위반"
-            ruleProjects={ruleProjects}
-            projects={projects}
-          />
+        {(leftOut !== null || ruleProjects.length > 0) && (
+          <div className="flex flex-col gap-2">
+            {leftOut !== null && <p className="text-ink-mute">{leftOut}</p>}
+            {ruleProjects.length > 0 && (
+              <RuleProjects
+                label="프로젝트마다의 위반"
+                ruleProjects={ruleProjects}
+                projects={projects}
+              />
+            )}
+          </div>
         )}
       </DetailSection>
       {verdictGroups(verdicts ?? []).map(({ result, ...group }) => (
