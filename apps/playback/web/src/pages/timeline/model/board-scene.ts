@@ -23,7 +23,6 @@ import { openWindow } from "./board-window.ts";
 import { type BoardFrame, visibleInDay } from "./board-frame.ts";
 import type { DayBoard } from "./day-board.ts";
 import { listWorks } from "./day-works.ts";
-import { fitSideTexts } from "./side-texts.ts";
 import type { NextDay } from "./work-days.ts";
 
 const FLAG_TEXT_X = 48;
@@ -111,15 +110,16 @@ export const placeScene = ({
     viewX,
     workKey,
   });
-  const { marks, links: markLinks } = placeBoardMarks(
+  const { marks: hookMarks, links: markLinks } = placeBoardMarks(
     board.actions,
     window,
     choice.selectedCall,
   );
   const blocks = placeBlocks(board.actions, day.works, window, choice);
   const made = placeMade(board, window, choice.selectedCall);
-  const checks = placeBoardChecks(day.checks, board, window, {
-    marks,
+  const { marks, checks } = placeBoardChecks(day.checks, board, window, {
+    marks: hookMarks,
+    blocks,
     made,
     selectedCall: choice.selectedCall,
   });
@@ -185,7 +185,8 @@ export const placeScene = ({
       ...placeInstructionLinks(board.actions, day.instructions, window),
       ...placeLinks(board.actions, day.instructions, window),
     ],
-    ...fitSideTexts({ marks, checks, blocks, made }),
+    marks,
+    checks,
     markLinks,
     made,
     runningEnds: runningEnds

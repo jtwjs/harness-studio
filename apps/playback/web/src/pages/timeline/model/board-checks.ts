@@ -12,12 +12,14 @@ import {
   settleStops,
   shareHits,
 } from "../lib/check-places.ts";
+import type { BoardBlock } from "./board-blocks.ts";
 import type { BoardMade } from "./board-made.ts";
 import type { BoardMark } from "./board-marks.ts";
 import type { BoardWindow } from "./board-window.ts";
 import { checkName, type CheckWords, checkWords } from "./check-words.ts";
 import type { BoardAction, DayBoard } from "./day-board.ts";
 import { madeArea, markArea } from "./mark-areas.ts";
+import { fitSideTexts, fixedAreas } from "./side-texts.ts";
 
 const REACH = CHECK_MARK_SIZE / 2;
 
@@ -55,6 +57,7 @@ type CheckSpot = {
 
 interface PlacedSigns {
   marks: BoardMark[];
+  blocks: BoardBlock[];
   made: BoardMade[];
   selectedCall: string | undefined;
 }
@@ -136,22 +139,36 @@ export const placeBoardChecks = (
   checks: Check[],
   board: DayBoard,
   window: BoardWindow,
-  { marks, made, selectedCall }: PlacedSigns,
-): BoardCheck[] => {
+  { marks, blocks, made, selectedCall }: PlacedSigns,
+): { marks: BoardMark[]; checks: BoardCheck[] } => {
   const spots = listSpots(checks, board, window);
   const isStop = ({ check }: CheckSpot) => check.outcome === "blocked";
+  const toNear = (groups: SettledGroup<CheckSpot>[]) =>
+    groups
+      .filter(({ x }) => window.isNear(x - REACH, CHECK_MARK_SIZE))
+      .flatMap((group) => toBoardCheck(group, selectedCall));
+
   const markAreas = marks.map((mark) => markArea(mark, REACH));
   const stops = settleStops(spots.filter(isStop), [
     ...markAreas,
     ...made.map(madeArea),
   ]);
+  const stopTexts = fitSideTexts({
+    marks,
+    checks: toNear(stops),
+    taken: fixedAreas(blocks, made),
+  });
   const passes = settlePasses(
     spots.filter((spot) => !isStop(spot)),
-    [...markAreas, ...stops.map(groupArea)],
+    [...markAreas, ...stops.map(groupArea), ...stopTexts.texts],
   );
-  const near = [...passes, ...stops]
-    .filter(({ x }) => window.isNear(x - REACH, CHECK_MARK_SIZE))
-    .flatMap((group) => toBoardCheck(group, selectedCall));
+  const passTexts = fitSideTexts({
+    marks: [],
+    checks: toNear(passes),
+    taken: stopTexts.taken,
+  });
+
+  const near = [...passTexts.checks, ...stopTexts.checks];
   const hits = shareHits(
     near,
     marks.flatMap(({ x, y, isPaired }) =>
@@ -164,9 +181,12 @@ export const placeBoardChecks = (
     ),
   );
 
-  return near.flatMap((mark, index) => {
-    const hit = hits[index];
+  return {
+    marks: stopTexts.marks,
+    checks: near.flatMap((mark, index) => {
+      const hit = hits[index];
 
-    return hit ? [{ ...mark, hit }] : [];
-  });
+      return hit ? [{ ...mark, hit }] : [];
+    }),
+  };
 };
