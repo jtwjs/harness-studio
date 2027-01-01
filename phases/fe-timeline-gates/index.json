@@ -16,15 +16,16 @@
     {
       "step": 2,
       "name": "settle-check-places",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 09506e2"
+      "summary": "막힘은 빠짐없이, 통과는 빈 때에만 겹치지 않게 놓는다. 테스트 09506e2 · 구현 88acbf2"
     },
     {
       "step": 3,
       "name": "place-board-checks",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 8d01084"
     },
     {
       "step": 4,
