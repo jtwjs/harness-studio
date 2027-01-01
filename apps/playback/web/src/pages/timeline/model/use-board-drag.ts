@@ -9,7 +9,7 @@ import {
 import { pinchFactor } from "../lib/pinch-factor.ts";
 import { stretchPicture } from "../lib/stretched-picture.ts";
 import type { Hold, TimelineView } from "../lib/view-window.ts";
-import { type BoardFrame, holdAt } from "./board-frame.ts";
+import { type BoardFrame, holdAt, holdOnMap } from "./board-frame.ts";
 
 /** 이보다 적게 움직이면 누른 것이다. */
 const DRAG_FROM_X = 4;
@@ -68,6 +68,8 @@ export const useBoardDrag = ({
   onSettle,
 }: BoardDragOptions) => {
   const floorRef = useRef<HTMLDivElement>(null);
+  const mapRef = useRef<HTMLDivElement>(null);
+  const mapWindowRef = useRef<HTMLDivElement>(null);
   const pressRef = useRef<{
     x: number;
     view: TimelineView;
@@ -156,20 +158,29 @@ export const useBoardDrag = ({
     const from = viewOf(frame, motionRef.current);
     moveTo(frame, { view: panFloor(from, -deltaX), hold: null });
   });
-  const pinch = useEffectEvent((deltaY: number, floorX: number) => {
+  const pinchBy = (deltaY: number, holdIn: (shown: BoardFrame) => Hold) => {
     if (!frame || pressRef.current) return;
 
     const from = viewOf(frame, motionRef.current);
-    const hold =
-      motionRef.current?.hold ?? holdAt({ ...frame, view: from }, floorX);
+    const hold = motionRef.current?.hold ?? holdIn({ ...frame, view: from });
     moveTo(frame, {
       view: frame.viewport.zoomAround(from, hold, pinchFactor(deltaY)),
       hold,
     });
+  };
+  const pinchFloor = useEffectEvent((deltaY: number, floorX: number) =>
+    pinchBy(deltaY, (shown) => holdAt(shown, floorX)),
+  );
+  const pinchMap = useEffectEvent((deltaY: number, mapX: number) => {
+    if (map) pinchBy(deltaY, (shown) => holdOnMap(shown, map, mapX));
   });
   const rest = useEffectEvent(() => {
     // 누른 네모를 다시 그리면 손을 뗄 때 다른 네모가 눌린다.
     if (!pressRef.current) settle();
+  });
+  const waitRest = useEffectEvent(() => {
+    clearTimeout(restTimerRef.current);
+    restTimerRef.current = setTimeout(() => rest(), WHEEL_REST_MS);
   });
 
   useEffect(() => {
@@ -182,10 +193,12 @@ export const useBoardDrag = ({
 
       event.preventDefault();
       // 브라우저는 트랙패드의 핀치를 Ctrl을 누른 휠로 보낸다.
-      if (ctrlKey) pinch(deltaY, clientX - floor.getBoundingClientRect().left);
-      else roll(deltaX);
-      clearTimeout(restTimerRef.current);
-      restTimerRef.current = setTimeout(() => rest(), WHEEL_REST_MS);
+      if (ctrlKey) {
+        pinchFloor(deltaY, clientX - floor.getBoundingClientRect().left);
+      } else {
+        roll(deltaX);
+      }
+      waitRest();
     };
     // React는 구르기를 막을 수 없는 꼴로 이어서, 브라우저의 뒤로 가기와 확대를 못 막는다.
     floor.addEventListener("wheel", onWheel, { passive: false });
@@ -196,8 +209,30 @@ export const useBoardDrag = ({
     };
   }, []);
 
+  useEffect(() => {
+    const mapElement = mapRef.current;
+    if (!mapElement) return;
+
+    const onWheel = (event: WheelEvent) => {
+      const { ctrlKey, deltaY, clientX, target } = event;
+      const isInWindow =
+        target instanceof Node && mapWindowRef.current?.contains(target);
+      // 벌리면 창이 좁아져, 이어지는 핀치가 창 밖에 온다.
+      if (!ctrlKey || !(isInWindow || motionRef.current?.hold)) return;
+
+      event.preventDefault();
+      pinchMap(deltaY, clientX - mapElement.getBoundingClientRect().left);
+      waitRest();
+    };
+    mapElement.addEventListener("wheel", onWheel, { passive: false });
+
+    return () => mapElement.removeEventListener("wheel", onWheel);
+  }, []);
+
   return {
     floorRef,
+    mapRef,
+    mapWindowRef,
     shownFrame: frame && { ...frame, view: viewOf(frame, motion) },
     isMoving: motion !== null,
     picture: frame && motion ? pictureOf(frame, motion) : { x: 0, scaleX: 1 },

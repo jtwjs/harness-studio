@@ -15,7 +15,7 @@ import { blockId } from "../../lib/block-id";
 import type { LaneStack } from "../../lib/lane-stack";
 import type { TimelineView } from "../../lib/view-window";
 import type { BoardFrame } from "../../model/board-frame";
-import { isMoveKey } from "../../model/board-keys";
+import { isMoveKey, zoomByKey } from "../../model/board-keys";
 import type { LaneCounts } from "../../model/stage-lanes";
 import { useBoardDrag } from "../../model/use-board-drag";
 import { type FollowedWork, useFollowEnd } from "../../model/use-follow-end";
@@ -87,6 +87,8 @@ export const MovingBoard = ({
   const [isKeyed, setIsKeyed] = useState(false);
   const {
     floorRef,
+    mapRef,
+    mapWindowRef,
     shownFrame,
     isMoving,
     picture,
@@ -95,12 +97,12 @@ export const MovingBoard = ({
     floorHandlers,
     windowHandlers,
   } = useBoardDrag({ frame, map, onRedraw, onSettle });
-  const showCenter = (centerMs: number) => {
-    if (!shownFrame) return;
-
+  const showView = (view: TimelineView) => {
     stop();
-    onSettle({ ...shownFrame.view, centerMs });
+    onSettle(view);
   };
+  const showCenter = (centerMs: number) =>
+    shownFrame && showView({ ...shownFrame.view, centerMs });
   const { lastMs, newCount } = useFollowEnd({
     work: followed,
     frame: shownFrame,
@@ -126,6 +128,13 @@ export const MovingBoard = ({
   };
   const pressKey = (event: KeyboardEvent) => {
     if (event.target !== event.currentTarget) return;
+
+    const zoomed = shownFrame && zoomByKey(event, shownFrame);
+    if (zoomed) {
+      event.preventDefault();
+      showView(zoomed);
+      return;
+    }
     if (event.altKey || event.ctrlKey || event.metaKey) return;
 
     const isMove = isMoveKey(event.key);
@@ -157,9 +166,11 @@ export const MovingBoard = ({
           frame={shownFrame}
           map={map}
           isMoving={isMoving}
+          mapRef={mapRef}
+          windowRef={mapWindowRef}
           measureRef={measureMapRef}
           windowHandlers={windowHandlers}
-          onSettle={showCenter}
+          onViewChange={showView}
         >
           {mapPicture}
         </MiniMap>

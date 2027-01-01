@@ -4,14 +4,16 @@ import {
   type MouseEvent,
   type ReactNode,
   type Ref,
-  useRef,
+  type RefObject,
 } from "react";
 
 import { formatClock } from "@/entities/day";
 import { cn } from "@/shared/lib/cn";
 
 import { layMapWindow } from "../../lib/map-layout";
+import type { TimelineView } from "../../lib/view-window";
 import { type BoardFrame, visibleInDay } from "../../model/board-frame";
+import { zoomByKey } from "../../model/board-keys";
 
 const KEY_STEP_RATIO = 1 / 4;
 const KEY_DIRECTIONS: Partial<Record<string, number>> = {
@@ -25,52 +27,67 @@ interface MiniMapProps {
   /** 지도의 폭을 재기 전이면 `null`이다. */
   map: BoardFrame | null;
   isMoving: boolean;
+  mapRef: Ref<HTMLDivElement>;
+  windowRef: RefObject<HTMLDivElement | null>;
   measureRef: Ref<HTMLDivElement>;
   /** 창을 끄는 손잡이다. */
   windowHandlers: DOMAttributes<HTMLElement>;
   children: ReactNode;
-  onSettle: (centerMs: number) => void;
+  onViewChange: (view: TimelineView) => void;
 }
 
 export const MiniMap = ({
   frame,
   map,
   isMoving,
+  mapRef,
+  windowRef,
   measureRef,
   windowHandlers,
   children,
-  onSettle,
+  onViewChange,
 }: MiniMapProps) => {
-  const windowRef = useRef<HTMLDivElement>(null);
-
   const pressAt = ({ clientX, target, currentTarget }: MouseEvent) => {
-    if (!map || !(target instanceof Node)) return;
+    if (!frame || !map || !(target instanceof Node)) return;
     if (windowRef.current?.contains(target)) return;
 
     const { toMs, startMs, endMs } = map.viewport.scaleOf(map.view);
     const pressedMs = toMs(
       clientX - currentTarget.getBoundingClientRect().left,
     );
-    onSettle(Math.min(Math.max(pressedMs, startMs), endMs));
+    onViewChange({
+      ...frame.view,
+      centerMs: Math.min(Math.max(pressedMs, startMs), endMs),
+    });
   };
   const pressKey = (event: KeyboardEvent) => {
+    if (!frame) return;
+
+    const zoomed = zoomByKey(event, frame);
+    if (zoomed) {
+      event.preventDefault();
+      onViewChange(zoomed);
+      return;
+    }
+
     const direction = KEY_DIRECTIONS[event.key];
-    if (!frame || !direction) return;
+    if (!direction) return;
     if (event.altKey || event.ctrlKey || event.metaKey) return;
 
     event.preventDefault();
     const { viewport, view, viewX } = frame;
-    onSettle(viewport.panBy(view, direction * viewX * KEY_STEP_RATIO).centerMs);
+    onViewChange(viewport.panBy(view, direction * viewX * KEY_STEP_RATIO));
   };
 
   return (
     <div
-      ref={measureRef}
+      ref={mapRef}
       role="group"
       aria-label="하루의 지도"
       className="relative h-15 cursor-pointer overflow-clip rounded-md bg-surface"
       onClick={pressAt}
     >
+      <div ref={measureRef} className="pointer-events-none absolute inset-0" />
       {frame && map && (
         <MapWindow
           ref={windowRef}

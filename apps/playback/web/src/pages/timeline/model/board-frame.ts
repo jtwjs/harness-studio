@@ -138,6 +138,19 @@ export const holdAt = (
   return { atMs: toMs(toX(view.centerMs) + x), x };
 };
 
+/** `mapX`는 지도의 왼쪽 끝에서 잰 자리다. 가리킨 때가 바닥에 안 보이면 바닥의 가까운 끝을 붙든다. */
+export const holdOnMap = (
+  shown: BoardFrame,
+  map: BoardFrame,
+  mapX: number,
+): Hold => {
+  const { toX } = shown.viewport.scaleOf(shown.view);
+  const pointedMs = map.viewport.scaleOf(map.view).toMs(mapX);
+  const floorX = toX(pointedMs) - toX(shown.view.centerMs) + shown.viewX / 2;
+
+  return holdAt(shown, Math.min(Math.max(floorX, 0), shown.viewX));
+};
+
 /** 네모의 왼쪽 끝이 오른쪽 가장자리에 이보다 가까우면 보이지 않는 것으로 친다. */
 const EDGE_X = 24;
 
