@@ -92,6 +92,7 @@ const findMapWindow = async () => {
 
   return screen.findByRole("slider", { name: "보는 때" });
 };
+const findMap = () => screen.findByRole("group", { name: "하루의 지도" });
 const findTabs = () => screen.findByRole("navigation", { name: "화면" });
 /** 바닥의 왼쪽 끝에서 잰 네모의 자리다. */
 const blockX = async (call: string) => {
@@ -383,7 +384,7 @@ describe("타임라인 바닥의 핀치", () => {
   });
 });
 
-describe("작은 지도의 창의 핀치", () => {
+describe("작은 지도의 핀치", () => {
   const sidesOf = ({ style }: HTMLElement) => {
     const leftX = numberOf(style.left);
 
@@ -423,11 +424,28 @@ describe("작은 지도의 창의 핀치", () => {
       const mapWindow = await findMapWindow();
       const handX = sidesOf(mapWindow).rightX - 1;
       expect(pinch(mapWindow, DOUBLE, handX)).toBe(true);
-      const map = screen.getByRole("group", { name: "하루의 지도" });
-      expect(pinch(map, DOUBLE, handX)).toBe(true);
+      expect(pinch(await findMap(), DOUBLE, handX)).toBe(true);
 
       await expectSpan(2.5);
     });
+  });
+
+  context("창 밖에서 2배로 벌린 경우", () => {
+    it.each([
+      { side: "leftX", handX: (x: number) => x / 2 },
+      { side: "rightX", handX: (x: number) => (x + FLOOR_X) / 2 },
+    ] as const)(
+      "보이는 길이가 절반이 되고, 손가락 쪽의 끝($side)은 그대로이고, 브라우저는 확대하지 않는다",
+      async ({ side, handX }) => {
+        await openWith("list-07", 10);
+        const mapWindow = await findMapWindow();
+        const edgeX = sidesOf(mapWindow)[side];
+        expect(pinchSlowly(await findMap(), DOUBLE, handX(edgeX))).toBe(true);
+
+        await expectSpan(5);
+        expect(Math.abs(sidesOf(mapWindow)[side] - edgeX)).toBeLessThan(1);
+      },
+    );
   });
 
   context("창이 가장 좁은 폭으로 그려졌는데 가장자리에서 오므린 경우", () => {
@@ -551,10 +569,6 @@ describe("타임라인 화면의 브라우저 확대", () => {
       place: "프로젝트 줄",
       find: () => screen.findByRole("navigation", { name: "프로젝트" }),
     },
-    {
-      place: "작은 지도의 창 밖",
-      find: () => screen.findByRole("group", { name: "하루의 지도" }),
-    },
     { place: "상세", find: findDetail },
   ];
   const openPlace = async (find: () => Promise<HTMLElement | undefined>) => {
@@ -575,14 +589,17 @@ describe("타임라인 화면의 브라우저 확대", () => {
     });
   });
 
-  context.each(PLACES)("$place에서 Ctrl 없이 구른 경우", ({ find }) => {
-    it("구르게 둔다", async () => {
-      const target = await openPlace(find);
+  context.each([...PLACES, { place: "작은 지도", find: findMap }])(
+    "$place에서 Ctrl 없이 구른 경우",
+    ({ find }) => {
+      it("구르게 둔다", async () => {
+        const target = await openPlace(find);
 
-      expect(fireEvent.wheel(target, { deltaY: 100 })).toBe(true);
-      expect(fireEvent.wheel(target, { deltaX: 100 })).toBe(true);
-    });
-  });
+        expect(fireEvent.wheel(target, { deltaY: 100 })).toBe(true);
+        expect(fireEvent.wheel(target, { deltaX: 100 })).toBe(true);
+      });
+    },
+  );
 
   context("하루를 받는 중인 경우", () => {
     it("핀치해도 Cmd와 +를 눌러도 확대하지 않는다", async () => {
@@ -605,6 +622,8 @@ describe("타임라인 화면의 브라우저 확대", () => {
       await waitFor(() => {
         expect(window.location.pathname).toBe(WORKS);
       });
+
+      await screen.findByRole("group", { name: "기간" });
 
       expect(pinch(await findTabs(), DOUBLE)).toBe(false);
       expect(await pressWithMeta("+")).toBe(false);
