@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { stretchPicture } from "./stretched-picture.ts";
+import { stretchedFloor, stretchPicture } from "./stretched-picture.ts";
 import { createViewport } from "./view-window.ts";
 import { context } from "@/shared/test/bdd.ts";
 
@@ -59,6 +59,16 @@ describe("늘린 그림", () => {
         expect(pictureAt(hold, 0.55).coversFloor).toBe(true);
         expect(pictureAt(hold, 0.45).coversFloor).toBe(false);
       }
+    });
+
+    it("시각 줄의 칸을 그림과 같이 늘려, 붙든 때는 제자리에 두고 양 끝은 그림의 끝에 맞춘다", () => {
+      const picture = pictureAt({ atMs: minutes(301), x: 100 }, 2);
+      const { leftX, widthX } = stretchedFloor(VIEW_X, picture);
+      const holdRatio = (VIEW_X / 2 + 100) / VIEW_X;
+
+      expect(leftX + widthX * holdRatio).toBeCloseTo(350);
+      expect(leftX).toBeCloseTo(-350);
+      expect(leftX + widthX).toBeCloseTo(650);
     });
   });
 
