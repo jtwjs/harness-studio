@@ -266,8 +266,8 @@ describe("글 규칙의 줄 만들기", () => {
   });
 
   context("시험 세션의 판정과 세션을 가리지 못하는 판정이 섞인 경우", () => {
-    it("시험은 따로 세고 가리지 못한 줄은 기본 수에 넣고 센다", () => {
-      const { rows, undividedLines } = buildRules({
+    it("시험은 따로 세고 가리지 못한 줄은 기본 수에 넣는다", () => {
+      const { rows } = buildRules({
         judgments: [
           judgment({ call: "a", session: "sess-test" }),
           judgment({ call: "a", session: "sess-test" }),
@@ -283,7 +283,6 @@ describe("글 규칙의 줄 만들기", () => {
         notApplicable: 0,
         unknown: 0,
       });
-      expect(undividedLines).toBe(1);
     });
   });
 

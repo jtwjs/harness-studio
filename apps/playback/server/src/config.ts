@@ -113,10 +113,7 @@ export const isMissing = (error: unknown) =>
   typeof error.code === "string" &&
   MISSING_CODES.has(error.code);
 
-const recordFolderState = async (
-  dir: string | null,
-  hasKnownLines: (dir: string) => Promise<boolean>,
-): Promise<FolderState> => {
+const recordFolderState = async (dir: string | null): Promise<FolderState> => {
   if (dir === null) return "unset";
 
   try {
@@ -126,7 +123,7 @@ const recordFolderState = async (
     return isMissing(error) ? "missing" : "denied";
   }
 
-  return (await hasKnownLines(dir)) ? "ok" : "no-known-lines";
+  return "ok";
 };
 
 /** 폴더에 쓸 수 있는지는 보지 않는다. */
@@ -148,11 +145,9 @@ export const dataFolderState = (
 export const checkFolders = async ({
   config,
   repoRoots,
-  hasKnownLines,
 }: {
   config: Config;
   repoRoots: string[];
-  hasKnownLines: (key: FolderKey, dir: string) => Promise<boolean>;
 }): Promise<StatusResponse["folders"]> => {
   const recordFolders: { key: RecordKey; path: string | null }[] = [
     { key: "rule-log", path: config.ruleLogDir },
@@ -165,7 +160,7 @@ export const checkFolders = async ({
       key,
       setting: SETTINGS[key],
       path,
-      state: await recordFolderState(path, (dir) => hasKnownLines(key, dir)),
+      state: await recordFolderState(path),
     })),
   );
 

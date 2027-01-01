@@ -1,7 +1,7 @@
 import type { Judgments, RuleGroup } from "../contract.ts";
-import type { readRange } from "./range-records.ts";
+import type { readLinkedRange } from "./range-records.ts";
 
-type RangeRead = Pick<ReturnType<typeof readRange>, "judged">;
+type RangeRead = Pick<ReturnType<typeof readLinkedRange>, "judged">;
 
 /** 브랜치의 이름은 한 프로젝트 안에서만 겹치지 않는다. */
 export type RuleDrift = {

@@ -1859,13 +1859,16 @@ describe("프로젝트마다의 기간 기록", () => {
     const logs = await readLogs(deps.config);
     const found = await createDayReader({ ...deps, index }).readRangesWith(
       logs,
-      project,
-      dayRangeOf(DAY),
-      gatherBlocks({
-        denies: logs.ruleLog.denies,
-        hookLines: logs.hookLog.lines,
-        results: [],
-      }),
+      {
+        project,
+        range: dayRangeOf(DAY),
+        blocks: gatherBlocks({
+          denies: logs.ruleLog.denies,
+          hookLines: logs.hookLog.lines,
+          results: [],
+        }),
+        matched: new Set(),
+      },
     );
 
     return typeof found === "string" ? found : found.ranges;

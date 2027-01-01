@@ -80,10 +80,6 @@ export const splitTests = <Line extends SessionLine>(
   };
 };
 
-/** 시험인지 가리지 못하는 줄의 수다. */
-export const countUndivided = (lines: SessionLine[], sessions: SessionFacts) =>
-  lines.filter((line) => factOf(line, sessions) === undefined).length;
-
 /** 한 메시지에서 같이 막힌 줄은 같은 값이고, 메시지를 모르는 줄은 저마다 다른 값이다. */
 export const blockKeyOf = <Line extends SessionLine & { call: string | null }>(
   line: Line,

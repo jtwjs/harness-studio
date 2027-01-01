@@ -10,7 +10,6 @@ import type { Judgment, Load } from "../sources/rule-log.ts";
 import { isIn, type Range } from "./range.ts";
 import { type RuleDrift, ruleGroupOf } from "./rule-drift.ts";
 import {
-  countUndivided,
   NO_RECORD,
   NOT_COUNTED,
   type RepoOf,
@@ -241,7 +240,6 @@ export const buildRuleRows = ({
   firstJudgedMs: number | null;
 }): {
   rows: RuleRow[];
-  undividedLines: number;
   totals: RulesResponse["judgments"];
   details: Map<string, RuleCounts>;
 } => {
@@ -324,7 +322,6 @@ export const buildRuleRows = ({
         judgedInTest: testLinesByRule.get(id)?.length ?? 0,
       }),
     ),
-    undividedLines: countUndivided(judgments, sessions),
     totals: { must: totalOf("must"), recommended: totalOf("recommended") },
     details,
   };

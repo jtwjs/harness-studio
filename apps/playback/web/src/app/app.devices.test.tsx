@@ -7,7 +7,8 @@ import {
   within,
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { dayHandlers, sampleProjects } from "@/entities/day/api/day.msw.ts";
 import { ruleHandlers } from "@/entities/rule/api/rule.msw.ts";
 import type { PeriodDays, RulesResponse } from "@/shared/api";
 import { server } from "@/shared/msw/server.ts";
@@ -37,6 +38,7 @@ import {
 
 const HARNESS = "/devices";
 const DEVICES = "/p/sample-shop/devices";
+const NEXT_DAY = "2026-12-02";
 
 const NO_JUDGMENTS = { none: "no-record" } as const;
 const RULES: RulesResponse = {
@@ -47,6 +49,7 @@ const RULES: RulesResponse = {
   nextCounts: [{ next: "success", blocked: 5 }],
   noProjectBlocks: 0,
   noProjectViolations: 0,
+  offListHooks: [],
   rows: [
     HOOK_ROW,
     {
@@ -88,6 +91,8 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
   let asked: Record<string, string>[];
 
   beforeEach(() => {
+    // 답이 오래됐는지를 이 시계로 정한다. 멈추지 않으면 느린 컴퓨터에서 부름의 수가 달라진다.
+    vi.useFakeTimers({ toFake: ["Date"] });
     asked = [];
     server.use(
       ruleHandlers.answeringList((query) => {
@@ -101,6 +106,10 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
         };
       }),
     );
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
   });
 
   const findDevices = () =>
@@ -160,6 +169,104 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
       expect(asked).toEqual([
         { days: "7", lastDay: LAST_DAY, project: "sample-shop" },
       ]);
+    });
+  });
+
+  const passFreshTime = () => {
+    vi.setSystemTime(Date.now() + 2000);
+  };
+
+  context("날이 바뀐 뒤 옆 메뉴로 프로젝트를 오간 경우", () => {
+    it("돌아올 때마다 보이는 기간의 목록을 다시 받는다", async () => {
+      const visit = async (name: string) => {
+        passFreshTime();
+        await userEvent.click(screen.getByRole("link", { name }));
+        await findScreen(name);
+        await findDevices();
+      };
+      await openAt(DEVICES);
+      await findDevices();
+      await visit("Harness");
+      server.use(
+        dayHandlers.projects({
+          ...sampleProjects,
+          projects: sampleProjects.projects.map((row) =>
+            row.key === "sample-shop" ? { ...row, lastDay: NEXT_DAY } : row,
+          ),
+        }),
+      );
+      act(() => {
+        window.dispatchEvent(new Event("focus"));
+      });
+      await visit("sample-shop");
+      expect(await screen.findByText("11-26 – 12-02")).toBeDefined();
+      await visit("Harness");
+      const before = asked.length;
+
+      await visit("sample-shop");
+      await waitFor(() => {
+        expect(asked.slice(before)).toEqual([
+          { days: "7", lastDay: NEXT_DAY, project: "sample-shop" },
+        ]);
+      });
+    });
+  });
+
+  context("앞 기간에 갔다가 뒤 기간으로 돌아온 경우", () => {
+    it("받아 둔 표를 바로 보인다", async () => {
+      await openAt(HARNESS);
+      await findDevices();
+      await press("앞 기간");
+      await waitFor(() => {
+        expect(asked).toHaveLength(2);
+      });
+      await findDevices();
+      server.use(
+        ruleHandlers.heldList(Promise.withResolvers<void>().promise, RULES),
+      );
+
+      await press("뒤 기간");
+      expect(await findDevices()).toBeDefined();
+      expect(screen.getByText("11-25 – 12-01")).toBeDefined();
+    });
+  });
+
+  context("보는 동안 다음 날의 행동이 생겨 목록을 다시 받은 경우", () => {
+    it("처음 연 날을 적어 한 번만 부르고, 그동안 앞의 표를 그대로 둔다", async () => {
+      await openAt(HARNESS);
+      const table = within(await findDevices()).getByRole("table");
+      passFreshTime();
+      server.use(
+        dayHandlers.projects({
+          ...sampleProjects,
+          projects: sampleProjects.projects.map((row) => ({
+            ...row,
+            lastDay: NEXT_DAY,
+          })),
+        }),
+        ruleHandlers.answeringList((query) => {
+          asked.push(Object.fromEntries(query));
+
+          return {
+            ...RULES,
+            lastDay: query.get("lastDay"),
+            rows: [{ ...HOOK_ROW, id: "later-hook" }],
+          };
+        }),
+      );
+      act(() => {
+        window.dispatchEvent(new Event("focus"));
+      });
+
+      expect(
+        await screen.findByRole("rowheader", { name: /later-hook/ }),
+      ).toBeDefined();
+      expect(table.isConnected).toBe(true);
+      expect(asked).toEqual([
+        { days: "7", lastDay: LAST_DAY },
+        { days: "7", lastDay: LAST_DAY },
+      ]);
+      expect(screen.getByText("11-25 – 12-01")).toBeDefined();
     });
   });
 
@@ -506,8 +613,8 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
     context("목록에 없는 훅이 있는 경우", () => {
       it("훅을 골랐을 때만 보인다", async () => {
         server.use(
-          ruleHandlers.status({
-            ...status,
+          ruleHandlers.list({
+            ...RULES,
             offListHooks: [{ name: "gone-hook", lines: 2, inTable: false }],
           }),
         );
@@ -1683,8 +1790,8 @@ describe("[장치]의 훅 표", () => {
   });
 
   describe("목록에 넣지 않은 훅", () => {
-    const serveOffList = (offListHooks: typeof status.offListHooks) =>
-      server.use(ruleHandlers.status({ ...status, offListHooks }));
+    const serveOffList = (offListHooks: RulesResponse["offListHooks"]) =>
+      server.use(ruleHandlers.list({ ...RULES, offListHooks }));
     const findOffList = () =>
       screen.findByRole("button", { name: /^목록에 넣지 않은 훅/ });
 

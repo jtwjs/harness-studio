@@ -1,9 +1,9 @@
 import type { HookGroup } from "../contract.ts";
 import { sawTarget } from "../sources/hook-log.ts";
-import type { readRange } from "./range-records.ts";
+import type { readLinkedRange } from "./range-records.ts";
 
 type RangeRead = Pick<
-  ReturnType<typeof readRange>,
+  ReturnType<typeof readLinkedRange>,
   "actions" | "ownLines" | "works"
 >;
 

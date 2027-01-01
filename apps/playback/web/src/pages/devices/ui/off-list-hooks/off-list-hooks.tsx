@@ -1,13 +1,13 @@
 import { useState } from "react";
 
-import type { StatusResponse } from "@/shared/api";
+import type { RulesResponse } from "@/shared/api";
 import { formatCount } from "@/shared/lib/format-count";
 import { Disclosure } from "@/shared/ui/disclosure";
 
 const TITLE = "목록에 넣지 않은 훅";
 
 interface OffListHooksProps {
-  hooks: StatusResponse["offListHooks"];
+  hooks: RulesResponse["offListHooks"];
 }
 
 export const OffListHooks = ({ hooks }: OffListHooksProps) => {

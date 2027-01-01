@@ -22,7 +22,6 @@ type NoCount = Extract<Row["blocked"], { none: string }>["none"];
 type Action = SceneSourceResponse["blocked"];
 type NoNext = Extract<SceneSourceResponse["next"], { none: string }>["none"];
 type Folder = StatusResponse["folders"][number];
-type UnreadableFile = StatusResponse["unreadableFiles"][number]["key"];
 
 // 값이 하나라도 빠지면 타입 검사가 잡는다.
 const every = <Key extends string>(keys: Record<Key, true>) =>
@@ -126,13 +125,8 @@ const FOLDER_STATES = every<Folder["state"]>({
   unset: true,
   missing: true,
   denied: true,
-  "no-known-lines": true,
   "inside-repo": true,
   "inside-records": true,
-});
-const UNREADABLE_FILES = every<UnreadableFile>({
-  "rule-log": true,
-  "hook-log": true,
 });
 
 const HOOK = "sample-hook";
@@ -178,6 +172,7 @@ const RULES: RulesResponse = {
     })),
   ],
   judgments: { must: JUDGMENTS, recommended: { none: "no-record" } },
+  offListHooks: [{ name: "sample-off-list", lines: 5, inTable: false }],
   measured: MEASURED,
 };
 
@@ -310,14 +305,6 @@ const STATUS: StatusResponse = {
       state,
     })),
   ],
-  brokenLines: 1,
-  unreadKinds: [{ kind: "sample-kind", lines: 2 }],
-  widerHookLines: 3,
-  outsideHookLines: { project: 1, gate: 2, other: 3 },
-  undividedLines: 4,
-  unreadableRepos: ["sample-repo"],
-  offListHooks: [{ name: "sample-off-list", lines: 5, inTable: false }],
-  unreadableFiles: UNREADABLE_FILES.map((key) => ({ key, files: 1 })),
   reading: true,
   readAt: AT,
   records: { known: 3, found: 2 },

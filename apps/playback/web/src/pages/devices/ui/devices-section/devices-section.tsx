@@ -1,4 +1,4 @@
-import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
+import { useSuspenseQuery } from "@tanstack/react-query";
 import { Navigate } from "@tanstack/react-router";
 
 import type { Device } from "@/entities/day";
@@ -52,7 +52,6 @@ export const DevicesSection = ({
   const query = useSuspenseQuery(
     ruleQueries.list({ days, lastDay: day, project }),
   );
-  const { data: status } = useQuery(ruleQueries.status());
   const note = useRefetchNote({ query, isRefreshing });
   const picked = pickedRow(search);
   const isPickedMissing =
@@ -91,8 +90,8 @@ export const DevicesSection = ({
             onHookPick={onHookPick}
             onSort={onSort}
           />
-          {status && status.offListHooks.length > 0 && (
-            <OffListHooks hooks={status.offListHooks} />
+          {query.data.offListHooks.length > 0 && (
+            <OffListHooks hooks={query.data.offListHooks} />
           )}
         </>
       ) : (
