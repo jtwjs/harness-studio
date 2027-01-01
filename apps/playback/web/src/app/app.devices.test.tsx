@@ -203,22 +203,27 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
   });
 
   context("보는 동안 다음 날의 행동이 생겨 목록을 다시 받은 경우", () => {
-    it("처음 연 날로 끝나는 기간을 그대로 보인다", async () => {
+    it("처음 연 날을 적어 한 번만 부르고, 그동안 앞의 표를 그대로 둔다", async () => {
       await openAt(HARNESS);
-      await findDevices();
-      pickedDay = "2026-12-02";
+      const table = within(await findDevices()).getByRole("table");
+      server.use(
+        ruleHandlers.answeringList((query) => {
+          asked.push(Object.fromEntries(query));
+
+          return {
+            ...RULES,
+            lastDay: query.get("lastDay") ?? "2026-12-02",
+            rows: [{ ...HOOK_ROW, id: "later-hook" }],
+          };
+        }),
+      );
       act(() => {
         window.dispatchEvent(new Event("focus"));
       });
 
-      await waitFor(() => {
-        expect(asked).toEqual([
-          { days: "7" },
-          { days: "7" },
-          { days: "7", lastDay: LAST_DAY },
-        ]);
-      });
-      expect(await findDevices()).toBeDefined();
+      expect(await screen.findByText("later-hook")).toBeDefined();
+      expect(table.isConnected).toBe(true);
+      expect(asked).toEqual([{ days: "7" }, { days: "7", lastDay: LAST_DAY }]);
       expect(screen.getByText("11-25 – 12-01")).toBeDefined();
     });
   });
