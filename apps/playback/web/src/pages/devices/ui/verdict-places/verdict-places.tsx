@@ -28,7 +28,7 @@ export const VerdictPlaces = ({ places }: Pick<RuleVerdict, "places">) => {
       {restCount > 0 && (
         <MoreButton
           name={`${formatCount(restCount)}곳 더 보기`}
-          className="h-6 border-t-0 px-0"
+          className="-ml-1 h-6 border-t-0 px-0"
           onMore={() => setIsAll(true)}
         />
       )}

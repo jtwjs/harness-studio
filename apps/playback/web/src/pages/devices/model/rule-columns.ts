@@ -29,7 +29,7 @@ const ROOMY_COLUMNS = {
   isNarrow: false,
   nameX: 248,
   driftedWord: DRIFTED_BRANCHES,
-  driftedX: 88,
+  driftedX: 84,
   textColumn: null,
 } satisfies Partial<RuleColumns>;
 
