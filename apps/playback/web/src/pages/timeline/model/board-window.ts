@@ -1,3 +1,4 @@
+import { DRAWN_SIDE_VIEWS } from "../config/timeline.ts";
 import type { TimeScale } from "../lib/time-scale.ts";
 
 /** 바닥의 왼쪽 끝을 0으로 본 자리다. */
@@ -6,7 +7,7 @@ export type BoardWindow = {
   toX: (ms: number) => number;
   /** 보이는 창에 걸친다. */
   isVisible: (x: number, widthX: number) => boolean;
-  /** 보이는 창이나 그 양옆 한 화면에 걸친다. */
+  /** 보이는 창이나 그 양옆에 그려 두는 폭에 걸친다. */
   isNear: (x: number, widthX: number) => boolean;
 };
 
@@ -24,12 +25,13 @@ export const openWindow = ({
   workKey,
 }: BoardWindowOptions): BoardWindow & { leftX: number } => {
   const leftX = scale.toX(centerMs) - viewX / 2;
+  const sideX = DRAWN_SIDE_VIEWS * viewX;
 
   return {
     workKey,
     leftX,
     toX: (ms) => scale.toX(ms) - leftX,
     isVisible: (x, widthX) => x + widthX > 0 && x < viewX,
-    isNear: (x, widthX) => x + widthX > -viewX && x < 2 * viewX,
+    isNear: (x, widthX) => x + widthX > -sideX && x < viewX + sideX,
   };
 };

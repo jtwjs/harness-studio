@@ -1,7 +1,7 @@
 import { formatLength } from "@/entities/day";
 import type { DayResponse } from "@/shared/api";
 
-import { RUNNING_TEXT_X } from "../config/timeline.ts";
+import { DRAWN_SIDE_VIEWS, RUNNING_TEXT_X } from "../config/timeline.ts";
 import { FOLD_LABEL_X, placeTicks, type TimeTick } from "../lib/time-ticks.ts";
 import {
   type BlockChoice,
@@ -102,6 +102,7 @@ export const placeScene = ({
 }: SceneOptions): BoardScene => {
   const { viewport, view, viewX } = frame;
   const scale = viewport.scaleOf(view);
+  const sideX = DRAWN_SIDE_VIEWS * viewX;
   const window = openWindow({
     scale,
     centerMs: view.centerMs,
@@ -154,8 +155,8 @@ export const placeScene = ({
     ticks: placeTicks({
       scale,
       minuteX: view.minuteX,
-      fromX: window.leftX - viewX,
-      toX: window.leftX + 2 * viewX,
+      fromX: window.leftX - sideX,
+      toX: window.leftX + viewX + sideX,
     })
       .map((tick) => ({ ...tick, x: tick.x - window.leftX }))
       .filter(
