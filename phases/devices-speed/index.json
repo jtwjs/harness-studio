@@ -57,7 +57,14 @@
     {
       "step": 8,
       "name": "list-asked-once",
-      "summary": "테스트 bbe7904",
+      "summary": "테스트 bbe7904 · 고침 c79abb5. 판정은 통과했지만 날이 바뀐 뒤 프로젝트를 오가면 옛 표가 남았다. step 9에서 되돌린다",
+      "status": "completed",
+      "tdd": true
+    },
+    {
+      "step": 9,
+      "name": "undo-asked-once",
+      "summary": "테스트 307c99e",
       "status": "pending",
       "tdd": true
     }
