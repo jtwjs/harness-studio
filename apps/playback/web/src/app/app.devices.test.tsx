@@ -352,6 +352,23 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
       });
     });
 
+    context("규칙을 고른 채 앞 기간으로 간 경우", () => {
+      it("새 주소로 쌓고, 고른 종류는 그대로다", async () => {
+        await openAt(`${HARNESS}?kind=rule`);
+        await findDevices();
+        const opened = window.history.length;
+        await press("앞 기간");
+
+        await waitFor(() => {
+          expect(searchValue("day")).toBe("2026-11-24");
+        });
+        expect(window.history.length).toBe(opened + 1);
+        expect(searchValue("kind")).toBe("rule");
+        await findDevices();
+        expect((await findKind(RULE_KIND)).checked).toBe(true);
+      });
+    });
+
     context("훅의 상세를 열고 차례를 바꾼 채 종류를 바꾼 경우", () => {
       it("상세가 닫히고 그 종류의 것만 주소에서 빠진다", async () => {
         await openAt(
@@ -453,6 +470,30 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
             violations: "2026-11-05T00:00:00.000Z",
           },
           rows: [HOOK_ROW, RULE_ROW],
+        });
+        await openAt(HARNESS);
+
+        expect(plainText(await findDevices())).toContain("규칙위반0");
+      });
+    });
+
+    context("판정 기록은 시작했고 이 기간에는 판정이 없는 경우", () => {
+      it("「기록 없음」이 아니라 0을 보인다", async () => {
+        serve({
+          recordedFrom: {
+            blocks: RULES.recordedFrom.blocks,
+            violations: "2026-11-05T00:00:00.000Z",
+          },
+          rows: [
+            HOOK_ROW,
+            {
+              ...RULE_ROW,
+              judgments: NO_JUDGMENTS,
+              group: "not-judged",
+              drifted: NO_JUDGMENTS,
+              judgedAt: [],
+            },
+          ],
         });
         await openAt(HARNESS);
 
