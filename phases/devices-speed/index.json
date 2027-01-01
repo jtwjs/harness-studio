@@ -8,7 +8,8 @@
       "step": 1,
       "name": "read-only-table-values",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 5e860d6"
     },
     { "step": 2, "name": "light-status", "status": "pending", "tdd": true },
     {
