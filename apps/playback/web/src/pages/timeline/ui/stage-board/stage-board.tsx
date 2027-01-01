@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 
 import { formatClock } from "@/entities/day";
 import type { DayResponse } from "@/shared/api";
@@ -37,7 +37,6 @@ import { countLanes } from "../../model/stage-lanes";
 import { isWorkRunning, type OpenedView } from "../../model/opened-view";
 import type { TimelineSearch } from "../../model/timeline-search";
 import { useCurrentAction } from "../../model/use-current-action";
-import { useDraggedView } from "../../model/use-dragged-view";
 import { useKeptLength } from "../../model/use-kept-length";
 import { useOpenedScroll } from "../../model/use-opened-scroll";
 import type { NextDay, WorkDays } from "../../model/work-days";
@@ -83,7 +82,19 @@ export const StageBoard = ({
   onViewChange,
   onNextDayOpen,
 }: StageBoardProps) => {
-  const { draggedView, dragTo } = useDraggedView(search);
+  const { at, span } = search;
+  const [dragged, setDragged] = useState<{
+    view: TimelineView;
+    from: Pick<TimelineSearch, "at" | "span">;
+  } | null>(null);
+  const isAddressChanged =
+    dragged !== null && (dragged.from.at !== at || dragged.from.span !== span);
+  if (isAddressChanged) setDragged(null);
+
+  const draggedView = isAddressChanged ? null : (dragged?.view ?? null);
+  const dragTo = (view: TimelineView) =>
+    setDragged({ view, from: { at, span } });
+
   const { width, measure } = useElementWidth();
   const { width: mapWidth, measure: measureMap } = useElementWidth();
   const { workKey } = opened;

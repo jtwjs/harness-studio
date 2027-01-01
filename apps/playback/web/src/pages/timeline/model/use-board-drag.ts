@@ -236,9 +236,7 @@ export const useBoardDrag = ({
     shownFrame: frame && { ...frame, view: viewOf(frame, motion) },
     isMoving: motion !== null,
     picture: frame && motion ? pictureOf(frame, motion) : { x: 0, scaleX: 1 },
-    /** 움직이던 범위를 버린다. */
     stop,
-    /** 움직이던 범위에서 멎는다. */
     settle,
     floorHandlers: {
       onPointerDown,
