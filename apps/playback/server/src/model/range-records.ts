@@ -9,7 +9,7 @@ import {
   type HookBlockRecord,
   hookKeyOf,
 } from "./blocks.ts";
-import { findViolations } from "./day-violations.ts";
+import { findViolations, placeJudgments } from "./day-violations.ts";
 import { onePerVerdict } from "./rule-rows.ts";
 import {
   type CallRecord,
@@ -492,13 +492,14 @@ export const readLinkedRange = ({
 
     return work !== undefined && keysInRange.has(work) ? work : null;
   };
-  const violations = findViolations({
+  const judgedRange = {
     judgments: onePerVerdict(judgments).filter((line) => isIn(range, line)),
     calls,
     workOf,
     workOfBranch,
     dayKeys: keysInRange,
-  });
+  };
+  const violations = findViolations(judgedRange);
 
   return {
     calls,
@@ -508,6 +509,7 @@ export const readLinkedRange = ({
     works,
     instructions: instructionsIn(readFiles, range, workInRange),
     unread: worksOfUnread(files, readFiles, range, workInRange),
+    judged: placeJudgments(judgedRange),
     violations,
     driftedKeys: findDrifted(actions, violations),
     ...findWorkStates(calls, results, workOf, now),
