@@ -22,7 +22,8 @@
 ## 작업
 
 - 경로 `GET /api/rules/rule/<규칙 id>/reasons?days=&lastDay=`. 기간을 읽는 법과 틀린 값의 답은 상세의 경로와 같다. 프로젝트로 거르지 않는다. 화면이 판정의 번호로 맞춘다
-- 계약: `RuleReasonsResponse = { reasons: { call: string; place: string; reason: string }[] }`. `RuleVerdict`에 그 판정을 부른 번호 `call: string`을 더한다. `place`는 판정 기록의 자리 글자 그대로이고, 자리가 없으면 빈 글자다
+- 계약: `RuleReasonsResponse = { reasons: { call: string; place: string; reason: string }[] }`. `RuleVerdict`에 그 판정을 부른 번호 `call: string | null`을 더한다. 기록에 번호가 없으면 `null`이다. `place`는 판정 기록의 자리 글자 그대로이고, 자리가 없으면 빈 글자다
+- 까닭을 읽는 파일은 `apps/playback/server/src/reason-source.ts`다. 짝 테스트가 그 이름이다
 - 까닭은 그 세션의 `subagents/agent-<call>.jsonl`에서 읽는다. 파일은 세션 번호와 `call`로 바로 찾는다. 폴더를 훑지 않는다. `call`에 경로를 벗어나는 글자가 있으면 읽지 않는다
 - 에이전트가 쓴 글의 줄 가운데 `어김 | <규칙> | <자리> | <까닭>` 꼴이고 규칙과 자리가 판정 기록과 글자까지 같은 것을 쓴다. 까닭 안의 `|`는 그대로 둔다. 같은 자리가 여러 번이면 마지막 것이다
 - 파일이 없거나 꼴이 다르거나 자리가 안 맞으면 그 자리를 답에 싣지 않는다. 다른 자리의 까닭을 대신 내지 않는다. 답은 200이다

@@ -14,9 +14,9 @@
     {
       "step": 2,
       "name": "branch-words",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 3ab066d",
+      "summary": "테스트 3ab066d. 규칙의 첫 수를 어긋난 브랜치로 부르고 판정마다 브랜치를 보인다. 실제 기록의 네 폭에서 확인했다",
       "error_message": "화면 확인: 첫 칸을 넓혀 상세를 연 창 1280에서 위반 비율 칸이 빠지고 규칙 이름이 잘린다"
     }
   ]

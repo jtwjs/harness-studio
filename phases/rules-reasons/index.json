@@ -8,7 +8,8 @@
       "step": 1,
       "name": "read-reasons",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 13e6537"
     },
     {
       "step": 2,
