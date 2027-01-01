@@ -7,6 +7,7 @@ import {
   ruleDetailSchema,
   ruleReasonsSchema,
   rulesSchema,
+  type RulesResponse,
   sceneSourceSchema,
   statusSchema,
 } from "@/shared/api";
@@ -19,7 +20,7 @@ type RulePeriod = {
   project: string | null;
 };
 export type ListPeriod = Omit<RulePeriod, "lastDay"> & {
-  /** `null`이면 마지막 행동이 있는 날을 서버가 고른다. */
+  /** `null`이면 마지막 행동이 있는 날을 서버가 고른다. 다시 받을 때는 처음 고른 날 그대로다. */
   lastDay: string | null;
 };
 
@@ -41,8 +42,18 @@ export const ruleQueries = {
   list: (period: ListPeriod) =>
     queryOptions({
       queryKey: [...ruleQueries.lists(), period] as const,
-      queryFn: () =>
-        requestJson(`/api/rules?${periodQuery(period)}`, rulesSchema),
+      queryFn: ({ client, queryKey }) => {
+        // 서버가 날을 다시 고르면 보던 기간이 바뀐다.
+        const lastDay =
+          period.lastDay ??
+          client.getQueryData<RulesResponse>(queryKey)?.lastDay ??
+          null;
+
+        return requestJson(
+          `/api/rules?${periodQuery({ ...period, lastDay })}`,
+          rulesSchema,
+        );
+      },
     }),
   detail: (kind: RowKind, id: string, period: RulePeriod) =>
     queryOptions({
