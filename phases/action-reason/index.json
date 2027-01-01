@@ -7,9 +7,10 @@
     {
       "step": 1,
       "name": "speech-with-action",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 54093da"
+      "summary": "테스트 d7004b0 · 구현 e52d9d3. 원문의 답 둘에 말과 설명이 실린다. 바뀐 부분 테스트 · 타입 검사 통과",
+      "error_message": "첫 통과 판정: 답을 통째로 보는 옛 테스트 하나를 검증 세션이 빠뜨려 실패했다. 테스트를 고쳐 다시 커밋했다"
     },
     {
       "step": 2,
