@@ -35,15 +35,16 @@
     {
       "step": 5,
       "name": "rule-detail",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 56f3bc3"
+      "summary": "테스트 56f3bc3. 규칙의 상세에 글 · 판정의 수 · 위반한 때와 자리를 보인다. 실제 기록으로 상세를 연 1440 · 1280 · 1100 · 720을 봤고 넘치지 않는다"
     },
     {
       "step": 6,
       "name": "letter-keys-for-rules",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 93c0886"
     }
   ]
 }
