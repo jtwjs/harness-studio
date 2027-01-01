@@ -224,6 +224,27 @@ describe("규칙마다의 어긋난 브랜치와 판정한 브랜치", () => {
     });
   });
 
+  context(
+    "갈래 브랜치의 앞 이름이 기간 밖의 해당 없음 판정에만 있는 경우",
+    () => {
+      it("앞 이름에 합친다", () => {
+        const before = december(1, 0);
+        const drift = driftOf({
+          files: [],
+          judgments: [
+            judged("rule-a", "어김", "feature/a--be"),
+            judged("rule-b", "해당없음", "feature/a", {
+              t: new Date(before).toISOString(),
+              atMs: before,
+            }),
+          ],
+        });
+
+        expect(drift["rule-a"]?.drifted).toEqual(["feature/a"]);
+      });
+    },
+  );
+
   context("갈래 브랜치의 앞 이름이 어디에도 없거나 기준 브랜치인 경우", () => {
     it.each(["feature/x--be", "main--be"])(
       "자기 이름으로 센다: %s",

@@ -34,6 +34,7 @@ const verdict = (time: string, over: Partial<Verdict> = {}): Verdict => ({
   result: "kept",
   project: "sample-shop",
   work: { key: `work-${time}`, name: `일 ${time}`, track: null },
+  branch: `feature/${time}`,
   places: [],
   ...over,
 });

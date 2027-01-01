@@ -919,7 +919,7 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
           }),
         );
 
-      it("판정마다 때와 결과, 프로젝트와 작업을 새것부터 낸다", async () => {
+      it("판정마다 때와 결과, 프로젝트와 작업과 브랜치를 새것부터 낸다", async () => {
         const { verdicts } = await detailOf("rule-both");
         const inBranch = (name: string) => ({
           key: `b:${name}`,
@@ -933,6 +933,7 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
             result: "violated",
             project: NOTES,
             work: inBranch("feature/a"),
+            branch: "feature/a",
             places: ["sample.ts:1"],
           },
           {
@@ -940,6 +941,7 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
             result: "kept",
             project: SHOP,
             work: inBranch("feature/b"),
+            branch: "feature/b",
             places: [],
           },
           {
@@ -947,6 +949,7 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
             result: "violated",
             project: SHOP,
             work: inBranch("feature/a"),
+            branch: "feature/a",
             places: ["sample.ts:1"],
           },
         ] satisfies RuleVerdict[]);
@@ -1013,7 +1016,7 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
       });
 
       context("프로젝트는 알고 작업은 모르는 판정인 경우", () => {
-        it("판정을 내고 작업은 비운다", async () => {
+        it("판정과 브랜치를 내고 작업은 비운다", async () => {
           addLines([
             judgeLine({
               t: december(18, 0).toISOString(),
@@ -1027,8 +1030,26 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
           ]);
           const { verdicts } = await detailOf("rule-notes");
 
-          expect(verdicts?.[0]).toMatchObject({ project: NOTES, work: null });
+          expect(verdicts?.[0]).toMatchObject({
+            project: NOTES,
+            work: null,
+            branch: "feature/gone",
+          });
           expect(verdicts).toHaveLength(2);
+        });
+      });
+
+      context("갈래 브랜치에서 판정한 경우", () => {
+        it("판정의 브랜치를 센 이름인 앞 이름으로 낸다", async () => {
+          addLines(
+            judge("notes-a", "feature/a--be", december(18, 0), {
+              "rule-notes": "어김",
+            }),
+          );
+          const { row, verdicts } = await detailOf("rule-notes");
+
+          expect(row.drifted).toEqual({ part: 1, whole: 1 });
+          expect(verdicts?.[0]?.branch).toBe("feature/a");
         });
       });
 
@@ -1047,7 +1068,7 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
               }),
             ),
           );
-          const { row, ruleProjects, leftOutOfDrift } =
+          const { row, ruleProjects, verdicts, leftOutOfDrift } =
             await detailOf("rule-notes");
 
           expect(row).toMatchObject({
@@ -1056,6 +1077,11 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
           });
           expect(ruleProjects?.[0]?.drifted).toEqual({ part: 0, whole: 1 });
           expect(leftOutOfDrift).toBe(2);
+          expect(verdicts?.map(({ branch }) => branch)).toEqual([
+            null,
+            "main",
+            "feature/a",
+          ]);
         });
       });
 

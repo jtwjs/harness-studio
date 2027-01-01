@@ -220,9 +220,17 @@ const DETAIL: RuleDetailResponse = {
       result,
       project: "sample-project",
       work: { key: "sample-work", name: "sample-work", track: null },
+      branch: "sample-branch",
       places: ["sample.ts:1", "sample.ts:9"],
     })),
-    { at: AT, result: "kept", project: null, work: null, places: [] },
+    {
+      at: AT,
+      result: "kept",
+      project: null,
+      work: null,
+      branch: null,
+      places: [],
+    },
   ],
   ruleProjects: [
     {
