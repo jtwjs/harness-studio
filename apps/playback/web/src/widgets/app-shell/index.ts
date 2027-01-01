@@ -6,7 +6,6 @@ export {
   harnessTabs,
   screenLink,
   screenTabs,
-  type ShellLink,
 } from "./model/screen-tabs";
 export type { ScreenKey } from "./model/shell-link";
 export { useRefetchNote } from "./model/use-refetch-note";

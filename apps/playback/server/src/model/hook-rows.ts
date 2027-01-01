@@ -29,8 +29,6 @@ import {
 } from "./rows.ts";
 import { DAILY_DAYS, MIN_SESSIONS } from "./status-words.ts";
 
-export { createHookOf } from "./blocks.ts";
-
 /** 읽지 못했으면 까닭이다. */
 export type ReadResults =
   BlockedResult[] | { none: Extract<NoCountKey, "no-record" | "counting"> };

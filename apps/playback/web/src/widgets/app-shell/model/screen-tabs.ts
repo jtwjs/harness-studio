@@ -40,8 +40,6 @@ export const harnessLink = (search: ScreenLinkOptions["search"] = {}) => ({
   search,
 });
 
-export type ShellLink = ReturnType<typeof screenLink | typeof harnessLink>;
-
 export const screenTabs = (
   current: ScreenKey,
   hrefOf: (screen: ScreenKey) => string,

@@ -1,7 +1,7 @@
 import { useNavigate, useRouter } from "@tanstack/react-router";
 
 import { useMissingValues } from "@/shared/model/missing-values";
-import type { ShellLink } from "@/widgets/app-shell";
+import { useRouterLinks } from "@/shared/model/router-links";
 
 import type { WorksSearch } from "./works-search";
 
@@ -11,11 +11,11 @@ export const useWorksAddress = () => {
   const navigate = useNavigate();
   const router = useRouter();
   const missingValues = useMissingValues();
+  const routerLinks = useRouterLinks();
 
   return {
     ...missingValues,
-    linkHrefOf: (link: ShellLink) => router.buildLocation(link).href,
-    openLink: (link: ShellLink) => void navigate(link),
+    ...routerLinks,
     hrefOf: (project: string, period: Pick<WorksSearch, "days" | "day">) =>
       router.buildLocation({ to: WORKS, params: { project }, search: period })
         .href,

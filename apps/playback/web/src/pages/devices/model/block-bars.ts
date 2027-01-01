@@ -38,7 +38,7 @@ export const slotMinutesOf = (days: PeriodDays, plotX: number): SlotMinutes => {
 };
 
 export type BlockBar = PeriodSlot & {
-  /** 막음 기록이 시작되기 전이면 `null`이다. */
+  /** 막음이 없고 막음 기록이 시작되기 전이면 `null`이다. */
   blocks: number | null;
 };
 
@@ -62,10 +62,14 @@ export const blockBars = (
   const fromMs =
     recordedFrom.blocks === null ? Infinity : Date.parse(recordedFrom.blocks);
 
-  return slots.map((slot, index) => ({
-    ...slot,
-    blocks: fromMs < slot.endMs ? (counts[index] ?? 0) : null,
-  }));
+  return slots.map((slot, index) => {
+    const blocks = counts[index] ?? 0;
+
+    return {
+      ...slot,
+      blocks: blocks > 0 || fromMs < slot.endMs ? blocks : null,
+    };
+  });
 };
 
 export const stackBlocks = ({ blocks }: BlockBar): BarCounts =>

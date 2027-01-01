@@ -188,6 +188,11 @@ export const gatherBlocks = ({
   const hookOf = createHookOf({ denies, hookLines });
   const linked = linkDenies(denies, results);
   const deniedCalls = new Set(linked.flatMap(({ call }) => call ?? []));
+  const unnamedCalls = new Set(
+    linked.flatMap(({ deny, call }) =>
+      hookOf(deny) === UNKNOWN_HOOK ? (call ?? []) : [],
+    ),
+  );
   const linesOf = Map.groupBy(
     hookLines.filter(isBlockedCall),
     ({ call }) => call,
@@ -218,7 +223,7 @@ export const gatherBlocks = ({
   }));
   const fromLines = [...linesOf.values()]
     .flat()
-    .filter(({ call }) => !deniedCalls.has(call))
+    .filter(({ call }) => !unnamedCalls.has(call))
     .map(({ hook, call, session, atMs }) => ({
       ...hookNamed(hook),
       call,

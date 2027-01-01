@@ -33,8 +33,8 @@ export const KeyGuide = ({ open, onOpenChange }: KeyGuideProps) => (
       ))}
     </ul>
     <div className="flex items-center justify-between text-body">
-      글자 키 쓰기
-      <Switch aria-label="글자 키 쓰기" defaultChecked />
+      글자 키
+      <Switch aria-label="글자 키" defaultChecked />
     </div>
   </Dialog>
 );
