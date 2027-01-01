@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "widen-menu",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 1267556"
+      "summary": "테스트 1267556 · 구현 d4893b2, 1b77535. 넓은 창에서 메뉴를 넓히고 줄이며 고른 상태를 기억한다. 글자 키 스위치는 모든 화면의 도움말에 있다"
     },
     {
       "step": 2,
       "name": "cover-on-narrow",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 328d47f"
     },
     {
       "step": 3,
