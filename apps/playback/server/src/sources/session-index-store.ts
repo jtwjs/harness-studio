@@ -436,6 +436,22 @@ export const createIndexQueries = (db: Database) => {
        WHERE events.kind = 'call' AND events.call = value
      )`,
   );
+  /** `CROSS JOIN`은 SQLite가 조인의 차례를 바꾸지 못하게 한다. */
+  const sharingFiles = db.query<
+    { path: string },
+    { among: string; others: string }
+  >(
+    `WITH other AS MATERIALIZED (
+       SELECT id FROM files WHERE path IN (SELECT value FROM json_each($others))
+     )
+     SELECT path FROM files
+     WHERE path IN (SELECT value FROM json_each($among)) AND EXISTS (
+       SELECT 1 FROM events AS own CROSS JOIN events AS shared
+       WHERE own.kind = 'call' AND own.file = files.id
+         AND shared.kind = 'call' AND shared.call = own.call
+         AND shared.file IN (SELECT id FROM other)
+     )`,
+  );
   /** 파일마다 색인의 첫 줄만 본다. */
   const firstCall = db.query<{ atMs: number | null }, []>(
     `SELECT MIN((
@@ -538,6 +554,13 @@ export const createIndexQueries = (db: Database) => {
       branchPairs.all({ paths: JSON.stringify(paths) }),
     filesWith: (calls: string[]) =>
       callFiles.all({ calls: JSON.stringify(calls) }).map(({ path }) => path),
+    filesSharing: (among: string[], others: string[]) =>
+      sharingFiles
+        .all({
+          among: JSON.stringify(among),
+          others: JSON.stringify(others),
+        })
+        .map(({ path }) => path),
     blockedResults: () =>
       blockedRows.all().map(({ blockedBy, ...row }) => ({
         ...row,

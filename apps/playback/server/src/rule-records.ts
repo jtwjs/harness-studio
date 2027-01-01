@@ -20,19 +20,20 @@ import {
   type ProjectOf,
   type ReadResults,
 } from "./model/hook-rows.ts";
-import {
-  createCallReader,
-  isIn,
-  periodRangeOf,
-  type Range,
-} from "./model/range-records.ts";
+import { createCallReader, periodRangeOf } from "./model/range-records.ts";
+import { isIn, type Range } from "./model/range.ts";
 import {
   firstBlockMsOf,
+  firstMsOf,
+  NO_RECORD,
   orderRows,
   type RepoOf,
   type SessionFacts,
+  splitTests,
 } from "./model/rows.ts";
-import { buildRuleRows } from "./model/rule-rows.ts";
+import { buildRuleDetail } from "./model/rule-detail.ts";
+import { gatherRuleDrift } from "./model/rule-drift.ts";
+import { buildRuleRows, countViolations } from "./model/rule-rows.ts";
 import { buildScenes, countNexts, patternCounts } from "./model/scenes.ts";
 import { trackOf } from "./model/works.ts";
 import { mapInBatches } from "./sources/file-memory.ts";
@@ -76,6 +77,11 @@ type Placed = {
   /** 고른 프로젝트마다 하나다. */
   drifts: { project: string; drifts: HookDrift[] }[];
 };
+
+type RuleSources = Omit<
+  Parameters<typeof buildRuleRows>[0],
+  "loads" | "sessions"
+>;
 
 const UNPLACED: Placed = { projectOf: null, drifts: [] };
 
@@ -269,16 +275,75 @@ const buildHooks = (
     drifts: drifts.flatMap(({ drifts: own }) => own),
   });
 
-const buildRules = (records: Records) => {
-  const { ruleLog, facts, repos } = records;
+const buildRules = ({ ruleLog, facts }: Records, sources: RuleSources) =>
+  buildRuleRows({ ...sources, loads: ruleLog.loads, sessions: facts });
 
-  return buildRuleRows({
-    judgments: ruleLog.judgments,
-    loads: ruleLog.loads,
-    repoRules: repos.rules,
-    sessions: facts,
+/** 프로젝트를 가르지 않는다. */
+const unplacedRules = (records: Records, range: Range): RuleSources => {
+  const { judgments } = records.ruleLog;
+
+  return {
+    judgments,
+    repoRules: records.repos.rules,
     repoOf: createRepoOf(records),
-  });
+    range,
+    drifts: NO_RECORD,
+    firstJudgedMs: firstMsOf(judgments),
+  };
+};
+
+/** 본 클론에 규칙 폴더가 없으면 그 프로젝트의 작업 폴더 가운데 경로의 차례로 첫째 것을 쓴다. */
+const readProjectRules = async (
+  { project, clone }: PlacedRanges["ranges"][number],
+  projectOf: ProjectOf,
+  { sessions, repos }: Records,
+): Promise<RepoRules[]> => {
+  const inClone = await readRuleFiles(clone);
+  if (inClone !== null) return [{ ...inClone, repo: project }];
+
+  const ownRoots = new Set(
+    sessions
+      .filter(({ id }) => projectOf(id) === project)
+      .map(({ startFolder }) => repos.rootOf.get(startFolder ?? "")),
+  );
+
+  return repos.rules
+    .filter(({ root }) => ownRoots.has(root))
+    .sort((a, b) => (a.root < b.root ? -1 : 1))
+    .slice(0, 1)
+    .map((rules) => ({ ...rules, repo: project }));
+};
+
+const placeRules = async (
+  { projectOf, ranges }: PlacedRanges,
+  records: Records,
+  { project, range }: { project: string | null; range: Range },
+): Promise<{ sources: RuleSources; noProjectViolations: number }> => {
+  const all = records.ruleLog.judgments;
+  const { real, test } = splitTests(all, records.facts);
+  const placed = ranges.flatMap(({ judgments }) => judgments);
+  const isPlaced = new Set(placed);
+  const repoRules = await mapInBatches(ranges, (own) =>
+    readProjectRules(own, projectOf, records),
+  );
+
+  return {
+    sources: {
+      judgments: project === null ? [...placed, ...test] : placed,
+      repoRules: repoRules.flat(),
+      repoOf: ({ session, repo }) => projectOf(session) ?? repo,
+      range,
+      drifts: ranges.flatMap(({ read }) => gatherRuleDrift(read)),
+      firstJudgedMs: firstMsOf(project === null ? all : placed),
+    },
+    noProjectViolations:
+      project === null
+        ? countViolations(
+            real.filter((line) => !isPlaced.has(line)),
+            range,
+          )
+        : 0,
+  };
 };
 
 const placedOf = ({ projectOf, ranges }: PlacedRanges): Placed => ({
@@ -290,17 +355,40 @@ const placedOf = ({ projectOf, ranges }: PlacedRanges): Placed => ({
 });
 
 /** 기준 브랜치의 세션은 작업이 아니라 뺀다. */
+const ownWorksOf = ({ works }: PlacedRanges["ranges"][number]["read"]) =>
+  works
+    .filter(({ kind }) => kind === "work")
+    .map((work) => ({ ...work, track: trackOf(work) }));
+
 const callsOf = ({ ranges }: PlacedRanges) =>
-  ranges.map(({ project, read: { calls, actions, works } }) => ({
+  ranges.map(({ project, read }) => ({
     project,
     read: {
-      calls,
-      actions,
-      works: works
-        .filter(({ kind }) => kind === "work")
-        .map((work) => ({ ...work, track: trackOf(work) })),
+      calls: read.calls,
+      actions: read.actions,
+      works: ownWorksOf(read),
     },
   }));
+
+const judgedPlacesOf = (ranges: PlacedRanges["ranges"]) =>
+  new Map(
+    ranges.flatMap(({ project, read }) => {
+      const workOfKey = new Map(
+        ownWorksOf(read).map(({ key, name, track }) => [
+          key,
+          { key, name, track },
+        ]),
+      );
+
+      return read.judged.map(
+        ({ judgment, work }) =>
+          [
+            judgment,
+            { project, work: workOfKey.get(work ?? "") ?? null },
+          ] as const,
+      );
+    }),
+  );
 
 const isoOf = (ms: number | null) =>
   ms === null ? null : new Date(ms).toISOString();
@@ -314,12 +402,6 @@ const NOT_FOR_HOOKS = {
 
 export const createRuleReader = (settings: Settings) => {
   const { now, index, days } = settings;
-
-  const readAll = async (logs: Logs): Promise<Records> => {
-    await refreshBlocks(logs, index);
-
-    return readRecords(settings, logs, readBlocks(logs, index));
-  };
 
   /** 세션 기록의 폴더를 읽지 못해도, 프로젝트를 고르지 않았으면 훅의 줄은 낸다. */
   const readHooks = async (logs: Logs, { project, period }: RuleScope) => {
@@ -338,12 +420,29 @@ export const createRuleReader = (settings: Settings) => {
     return {
       records,
       placed,
+      ranges: isPlaced ? read : null,
       range,
       callOf: createCallReader(isPlaced ? callsOf(read) : [], now()),
       hooks: buildHooks(records, placed, { project, range }),
     };
   };
   type Hooks = Exclude<Awaited<ReturnType<typeof readHooks>>, string>;
+
+  const readPlacedRules = async (
+    { records, ranges, range }: Hooks,
+    { project }: RuleScope,
+  ) => {
+    const { sources, noProjectViolations } =
+      ranges === null
+        ? { sources: unplacedRules(records, range), noProjectViolations: 0 }
+        : await placeRules(ranges, records, { project, range });
+
+    return {
+      sources,
+      noProjectViolations,
+      rules: buildRules(records, sources),
+    };
+  };
 
   const countNextsOf = (
     { records: { blocks, facts }, callOf }: Hooks,
@@ -410,7 +509,9 @@ export const createRuleReader = (settings: Settings) => {
 
       return {
         undividedLines:
-          hooks.undividedLines + buildRules(records).undividedLines,
+          hooks.undividedLines +
+          buildRules(records, unplacedRules(records, EVERY_TIME))
+            .undividedLines,
         unreadableRepos: records.repos.unreadable,
         offListHooks: hooks.offListHooks,
       };
@@ -423,7 +524,10 @@ export const createRuleReader = (settings: Settings) => {
       if (typeof found === "string") return found;
       const { records, hooks } = found;
       const { ruleLog, hookLog } = records;
-      const rules = buildRules(records);
+      const { sources, noProjectViolations, rules } = await readPlacedRules(
+        found,
+        scope,
+      );
 
       return {
         project: scope.project,
@@ -431,17 +535,25 @@ export const createRuleReader = (settings: Settings) => {
         lastDay: scope.period?.lastDay ?? null,
         recordedFrom: {
           blocks: isoOf(firstBlockMsOf(ruleLog.denies, hookLog.lines)),
-          violations: null,
+          violations: isoOf(sources.firstJudgedMs),
         },
         nextCounts: countNextsOf(found, hooks.counted),
         noProjectBlocks: hooks.noProjectBlocks,
-        noProjectViolations: 0,
+        noProjectViolations,
         rows: orderRows([...hooks.rows, ...rules.rows]),
         judgments: rules.totals,
       };
     },
-    readRule: async (logs: Logs, id: string): Promise<FoundDetail> => {
-      const rules = buildRules(await readAll(logs));
+    readRule: async (
+      logs: Logs,
+      scope: RuleScope,
+      id: string,
+    ): Promise<FoundDetail> => {
+      const found = await readHooks(logs, scope);
+      if (typeof found === "string") return found;
+      const { records, range } = found;
+      const ranges = found.ranges?.ranges ?? [];
+      const { sources, rules } = await readPlacedRules(found, scope);
       const row = rules.rows.find((rule) => rule.id === id);
       const counts = rules.details.get(id);
       if (row === undefined || counts === undefined) return "not-found";
@@ -451,8 +563,17 @@ export const createRuleReader = (settings: Settings) => {
         scenes: [],
         ...counts,
         byProject: null,
-        verdicts: [],
-        ruleProjects: [],
+        ...buildRuleDetail({
+          row,
+          judgments: splitTests(sources.judgments, records.facts).real,
+          range,
+          placeOf: judgedPlacesOf(ranges),
+          projects: ranges.map(({ project, read }) => ({
+            project,
+            drifts: gatherRuleDrift(read),
+            rules: sources.repoRules.filter(({ repo }) => repo === project),
+          })),
+        }),
         patterns: null,
         nextCounts: null,
         fixedAt: "unknown",

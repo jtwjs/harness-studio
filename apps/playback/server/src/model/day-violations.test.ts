@@ -1,7 +1,7 @@
 import { describe, expect, it } from "bun:test";
 import type { Judgment } from "../sources/rule-log.ts";
 import { context } from "../test/bdd.ts";
-import { findViolations } from "./day-violations.ts";
+import { findViolations, placeJudgments } from "./day-violations.ts";
 
 const DAY_MS = Date.UTC(2026, 11, 1);
 /** 그날의 0시부터 센 분이다. */
@@ -22,6 +22,7 @@ const judged = (
   call: `judge-${minute}`,
   nth: 1,
   branch: "feature/a",
+  where: null,
   ...over,
 });
 const call = (id: string, minute: number, session = "sess-1") => ({
@@ -30,25 +31,27 @@ const call = (id: string, minute: number, session = "sess-1") => ({
   atMs: at(minute),
 });
 
+const placed = (judgments: Judgment[]) => ({
+  judgments,
+  calls: [
+    call("early", 1),
+    call("other-session", 3, "sess-2"),
+    call("late", 10),
+    call("past", 20),
+  ],
+  workOf: new Map([
+    ["early", "b:feature/a"],
+    ["other-session", "b:feature/c"],
+    ["late", "b:feature/b"],
+    ["past", "b:feature/past"],
+  ]),
+  workOfBranch: (branch: string | null) =>
+    branch === null || branch === "main" ? null : `b:${branch}`,
+  dayKeys: new Set(["b:feature/a", "b:feature/b", "b:feature/c"]),
+});
+
 const violationsOf = (judgments: Judgment[]) =>
-  findViolations({
-    judgments,
-    calls: [
-      call("early", 1),
-      call("other-session", 3, "sess-2"),
-      call("late", 10),
-      call("past", 20),
-    ],
-    workOf: new Map([
-      ["early", "b:feature/a"],
-      ["other-session", "b:feature/c"],
-      ["late", "b:feature/b"],
-      ["past", "b:feature/past"],
-    ]),
-    workOfBranch: (branch) =>
-      branch === null || branch === "main" ? null : `b:${branch}`,
-    dayKeys: new Set(["b:feature/a", "b:feature/b", "b:feature/c"]),
-  });
+  findViolations(placed(judgments));
 const worksOf = (judgments: Judgment[]) =>
   violationsOf(judgments).map(({ work }) => work);
 
@@ -114,6 +117,24 @@ describe("그날의 규칙 위반", () => {
           judged(21, { branch: null }),
         ]),
       ).toEqual([null, null]);
+    });
+  });
+});
+
+describe("판정마다의 작업", () => {
+  context("위반이 아닌 판정이 섞인 경우", () => {
+    it("위반과 같은 법으로 모든 판정에 작업을 붙인다", () => {
+      const kept = judged(5, { result: "지킴" });
+      const byCall = judged(10, { result: "해당없음", branch: null });
+      const lost = judged(11, { result: "모름", branch: null, session: null });
+      const gone = judged(12, { branch: "feature/a2" });
+
+      expect(placeJudgments(placed([kept, byCall, lost, gone]))).toEqual([
+        { judgment: kept, work: "b:feature/a" },
+        { judgment: byCall, work: "b:feature/b" },
+        { judgment: lost, work: null },
+        { judgment: gone, work: null },
+      ]);
     });
   });
 });

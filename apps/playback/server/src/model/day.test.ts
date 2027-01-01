@@ -668,6 +668,7 @@ describe("규칙 위반", () => {
     call: `judge-${minute}`,
     nth: 1,
     branch: "feature/a",
+    where: null,
     ...over,
   });
   const violationsOf = (judgments: Judgment[], files: File[], over = {}) =>

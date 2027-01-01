@@ -40,6 +40,12 @@ describe("레포의 규칙 파일 읽기", () => {
     return repo?.rules.map(({ id, strength }) => [id, strength]);
   };
 
+  const textsOf = async (text: string) => {
+    const repo = await readRuleFiles(writeRepo([{ name: "sample.md", text }]));
+
+    return repo?.rules.map((rule) => [rule.id, rule.text]);
+  };
+
   describe("레포 폴더 찾기", () => {
     context("레포 안의 깊은 폴더에서 시작한 경우", () => {
       it("규칙 폴더가 있는 가장 가까운 윗폴더를 낸다", async () => {
@@ -89,11 +95,17 @@ describe("레포의 규칙 파일 읽기", () => {
           repo: "sample-repo",
           root: repo,
           rules: [
-            { id: "sample-must", strength: "must", file: "sample.md" },
+            {
+              id: "sample-must",
+              strength: "must",
+              file: "sample.md",
+              text: "만든 규칙의 글이다",
+            },
             {
               id: "sample-should-2",
               strength: "recommended",
               file: "sample.md",
+              text: "만든 규칙의 글이다",
             },
           ],
         });
@@ -182,6 +194,76 @@ describe("레포의 규칙 파일 읽기", () => {
     });
   });
 
+  describe("규칙의 글", () => {
+    context("본문의 규칙 줄에 표시가 붙은 경우", () => {
+      it("id와 바로 뒤의 표시를 뺀 그 줄의 글을 낸다", async () => {
+        const text = [
+          "- **[sample-plain]** 표는 한 곳에서 센다. 안 그러면 수가 어긋난다  ",
+          "- **[sample-should]** (권함) 이름에 **뜻**을 담는다",
+          "- **[sample-person]** (사람) 눈으로 본다 (사람)",
+          "- **[sample-both]** (권함) (사람) 둘 다 붙었다",
+        ].join("\n");
+
+        expect(await textsOf(text)).toEqual([
+          ["sample-plain", "표는 한 곳에서 센다. 안 그러면 수가 어긋난다"],
+          ["sample-should", "이름에 **뜻**을 담는다"],
+          ["sample-person", "눈으로 본다 (사람)"],
+          ["sample-both", "둘 다 붙었다"],
+        ]);
+      });
+    });
+
+    context("파일 머리에 적힌 규칙과 본문의 규칙이 섞인 경우", () => {
+      it("저마다의 글을 내고, 머리에 글이 없으면 모른다고 낸다", async () => {
+        const text = [
+          "---",
+          "enforced:",
+          "  - id: sample-quoted",
+          "    by: 'eslint `sample/rule`'",
+          "    text: '머리의 글이다. id: sample-not-an-id'",
+          "  - id: sample-no-text",
+          "    by: 'eslint `sample/other`'",
+          "  - id: sample-bare",
+          "    text: 따옴표가 없는 글이다",
+          "---",
+          "- **[sample-body]** 본문의 글이다",
+        ].join("\n");
+
+        expect(await textsOf(text)).toEqual([
+          ["sample-quoted", "머리의 글이다. id: sample-not-an-id"],
+          ["sample-no-text", null],
+          ["sample-bare", "따옴표가 없는 글이다"],
+          ["sample-body", "본문의 글이다"],
+        ]);
+      });
+    });
+
+    context("파일 머리의 글이 여러 줄이거나 따옴표를 품은 경우", () => {
+      it("여러 줄이면 일부만 내지 않고 모른다고 내고, 겹친 따옴표는 하나로 낸다", async () => {
+        const text = [
+          "---",
+          "enforced:",
+          "  - id: sample-folded",
+          "    text: >",
+          "      첫 줄이다",
+          "      둘째 줄이다",
+          "  - id: sample-wrapped",
+          "    text: 첫 줄이다",
+          "      둘째 줄이다",
+          "  - id: sample-doubled",
+          "    text: '이름을 ''뜻''으로 짓는다'",
+          "---",
+        ].join("\n");
+
+        expect(await textsOf(text)).toEqual([
+          ["sample-folded", null],
+          ["sample-wrapped", null],
+          ["sample-doubled", "이름을 '뜻'으로 짓는다"],
+        ]);
+      });
+    });
+  });
+
   describe("파일", () => {
     context(
       "두 파일에 같은 id가 있고 아래 폴더와 다른 꼴의 파일이 섞인 경우",
@@ -206,7 +288,12 @@ describe("레포의 규칙 파일 읽기", () => {
           const repoRules = await readRuleFiles(repo);
 
           expect(repoRules?.rules).toEqual([
-            { id: "sample-same", strength: "must", file: "a.md" },
+            {
+              id: "sample-same",
+              strength: "must",
+              file: "a.md",
+              text: "만든 규칙의 글이다",
+            },
           ]);
         });
       },

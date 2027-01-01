@@ -24,10 +24,10 @@ import {
   dayRangeOf,
   gatherCalls,
   periodRangeOf,
-  type Range,
   type RangeRecords,
   readLinkedRange,
 } from "./model/range-records.ts";
+import type { Range } from "./model/range.ts";
 import { buildWorkStages } from "./model/work-stages.ts";
 import {
   findOwnAndParentBranches,
@@ -80,7 +80,14 @@ export type PlacedRanges = {
   /** 고르지 않은 프로젝트의 세션도 안다. 모르는 세션이면 `null`이다. */
   projectOf: (session: string | null) => string | null;
   /** 고른 프로젝트마다 하나이고 프로젝트 이름의 차례다. */
-  ranges: { project: string; read: ReturnType<typeof readLinkedRange> }[];
+  ranges: {
+    project: string;
+    /** 본 클론의 경로다. 답에 싣지 않는다. */
+    clone: string;
+    /** 이 프로젝트의 판정이고 범위 밖의 것도 든다. */
+    judgments: Judgment[];
+    read: ReturnType<typeof readLinkedRange>;
+  }[];
 };
 
 type SessionProjects = {
@@ -331,18 +338,25 @@ const createSessionLookup = (index: SessionIndex, files: SessionFile[]) => {
 
       return session === undefined ? [] : [{ session, branch }];
     });
-  const sessionsWith = (calls: string[]) =>
-    index.filesWith(calls).flatMap((path) => sessionOf.get(path) ?? []);
+  const sessionsAt = (paths: string[]) =>
+    paths.flatMap((path) => sessionOf.get(path) ?? []);
+  const pathsIn = (isWanted: (session: string) => boolean) =>
+    [...sessionOf]
+      .filter(([, session]) => isWanted(session))
+      .map(([path]) => path);
   /** 이어 연 세션은 앞 세션의 행동을 베껴 갖고 있어, 어느 쪽의 것인지 정하려면 둘 다 본다. */
   const withCopies = (
     sessions: Set<string>,
     unasked: Set<string> = sessions,
   ): Set<string> => {
-    const paths = [...sessionOf]
-      .filter(([, session]) => unasked.has(session))
-      .map(([path]) => path);
-    const calls = index.callTimesOf(paths).map(({ call }) => call);
-    const found = new Set(sessionsWith(calls)).difference(sessions);
+    const found = new Set(
+      sessionsAt(
+        index.filesSharing(
+          pathsIn((session) => !sessions.has(session)),
+          pathsIn((session) => unasked.has(session)),
+        ),
+      ),
+    );
 
     return found.size === 0
       ? sessions
@@ -350,7 +364,7 @@ const createSessionLookup = (index: SessionIndex, files: SessionFile[]) => {
   };
 
   return {
-    sessionsWith,
+    sessionsWith: (calls: string[]) => sessionsAt(index.filesWith(calls)),
     withCopies,
     branches,
     sessionsOn: (wanted: Set<string>) =>
@@ -672,6 +686,8 @@ export const createDayReader = (settings: Settings) => {
 
           return {
             project: project.row.key,
+            clone: project.clone,
+            judgments: records.judgments,
             read: readLinkedRange({ ...records, range, blockersOf }),
           };
         }),
