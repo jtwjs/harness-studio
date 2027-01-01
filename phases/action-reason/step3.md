@@ -10,7 +10,7 @@
 - .claude/rules/code-smells.md. 첫 파일을 쓰기 전에 읽는다
 - .claude/rules/react-components.md: calc-rules-in-model, fail-boundary, react-named-handler, react-callbacks-last, react-300-lines, react-one-folder, react-folder-index, react-no-raw-html, style-tokens, style-cn, style-no-outer-margin
 - .claude/rules/hooks.md: hook-call-order, hook-in-model, hook-effect-event, hook-stable-deps, hook-one-concern, state-server-in-query
-- .claude/rules/fsd.md: dep-alias-outside, dep-named-exports, dep-model-not-ui, contract-generated-types, fsd-one-component, fsd-helper-same-file
+- .claude/rules/fsd.md: dep-alias-outside, dep-named-exports, dep-model-not-ui, contract-generated-types, fsd-one-component, react-folder-outside
 - .claude/rules/typescript.md: contract-no-explicit-any, contract-null-in-type
 - .claude/rules/design.md: 「화면을 넘는 동작」 · 「문구」
 - .claude/design/design-system-map.md가 가리키는 토큰 파일 · .claude/design/DESIGN.md(있는 것만)
@@ -30,6 +30,7 @@
   - 말은 글자 그대로 보이고 세 줄을 넘으면 접는다(`FoldableText`의 글 꼴). 같이 부른 수는 2부터 보인다: 「이 말 뒤에 행동 N개를 같이 불렀다」
   - 말의 답을 기다리는 동안은 뼈대, 못 받으면 「말을 받지 못했다」만 보인다. 다시 시도는 두지 않는다
   - 할 일과 이유의 이름은 「이 단계에서 할 일」 · 「이 단계의 이유」다. 단계의 답은 여기서만 부르고 다시 시도한다. `useSuspenseQuery`로 부르고, 기다림과 못 받음은 이 자리의 `AsyncBoundary`가 맡는다. 단계 밖이거나 모르는 단계면 부르지 않는다
+- `model/use-action-text.ts`: 한 번 못 받은 답을 다시 시도하는 동안에는 「못 받음」을 그대로 낸다. 안 그러면 「명령」이던 제목과 「말을 받지 못했다」가 뼈대로 바뀌었다가 돌아온다. 막힘의 이어짐의 끝 행동도 같다
 - `ui/stage-evidence/`: 단계의 답을 읽기만 한다. 못 받았으면 아무것도 보이지 않는다
 - `ui/action-detail/`: 제목과 걸린 시간 아래에 「왜」를 넣는다. 원문의 답과 단계의 답은 나란히 나간다
 - 멈춤: `.claude/rules/frontend.md`: 남이 쓴 글(사용자 입력 · 외부 응답 · 로그)을 거르지 않고 HTML로 넣는다

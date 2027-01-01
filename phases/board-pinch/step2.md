@@ -11,7 +11,7 @@
 - .claude/rules/code-smells.md. 첫 파일을 쓰기 전에 읽는다
 - .claude/rules/react-components.md: calc-rules-in-model, fail-boundary, react-named-handler, react-callbacks-last, react-300-lines, react-one-folder, react-folder-index, react-no-raw-html, style-tokens, style-cn, style-no-outer-margin
 - .claude/rules/hooks.md: hook-call-order, hook-in-model, hook-effect-event, hook-stable-deps, hook-one-concern, state-server-in-query
-- .claude/rules/fsd.md: dep-alias-outside, dep-named-exports, dep-model-not-ui, contract-generated-types, fsd-one-component, fsd-helper-same-file
+- .claude/rules/fsd.md: dep-alias-outside, dep-named-exports, dep-model-not-ui, contract-generated-types, fsd-one-component, react-folder-outside
 - .claude/rules/typescript.md: contract-no-explicit-any, contract-null-in-type
 - apps/playback/web/src/pages/timeline/model/use-board-drag.ts · model/board-frame.ts · model/use-follow-end.ts · model/use-kept-length.ts
 - apps/playback/web/src/pages/timeline/ui/moving-board/moving-board.tsx · ui/stage-board/stage-board.tsx · ui/zoom-control/zoom-control.tsx · ui/work-picker/

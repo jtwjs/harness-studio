@@ -9,7 +9,7 @@
 - docs/plans/timeline-reason-2027-01-01/ADR.md: 핀치의 확대
 - .claude/rules/every-change.md: comment-hidden-only, scope-as-told, rule-user-only
 - .claude/rules/code-smells.md. 첫 파일을 쓰기 전에 읽는다
-- .claude/rules/fsd.md: dep-alias-outside, dep-named-exports, dep-model-not-ui, contract-generated-types, fsd-one-component, fsd-helper-same-file
+- .claude/rules/fsd.md: dep-alias-outside, dep-named-exports, dep-model-not-ui, contract-generated-types, fsd-one-component, react-folder-outside
 - .claude/rules/typescript.md: contract-no-explicit-any, contract-null-in-type
 - apps/playback/web/src/pages/timeline/lib/view-window.ts · lib/time-scale.ts · lib/view-window.test.ts(있는 꼴)
 - apps/playback/web/src/pages/timeline/model/board-scene.ts: 그려 두는 범위

@@ -15,15 +15,17 @@
     {
       "step": 2,
       "name": "title-and-folded-source",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 435591c"
+      "summary": "테스트 d50f8a2 · 구현 0d0302d. 제목이 한 일이고 원문은 맨 아래 하나다. 바뀐 부분 테스트 · 타입 검사 · 제품 코드 린트 통과. 브라우저로는 안 봤다",
+      "error_message": "첫 통과 판정: 상세에서 「시각」이라는 낱말을 찾는 옛 테스트 둘을 검증 세션이 빠뜨려 실패했다. 테스트를 고쳐 다시 커밋했다"
     },
     {
       "step": 3,
       "name": "why-section",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 f76594d"
     }
   ]
 }
