@@ -28,9 +28,16 @@
     {
       "step": 4,
       "name": "scoped-rule-detail",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 687e485. 글 규칙의 상세에 판정마다의 작업과 어긴 자리, 프로젝트마다의 수와 글을 낸다. 실제 기록의 규칙 12개에서 줄 · 판정 · 프로젝트마다의 합이 목록과 모두 같다. 상세의 답은 1.9~3.5초다(부하 8~11)"
+    },
+    {
+      "step": 5,
+      "name": "shared-calls-in-index",
       "status": "pending",
       "tdd": true,
-      "summary": "테스트 abe06a5"
+      "summary": "테스트 15da7a4"
     }
   ]
 }
