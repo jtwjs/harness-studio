@@ -10,7 +10,6 @@ export const shownOrder = ({
   direction: dir,
 });
 
-/** 처음 누른 열은 많은 것부터다. */
 export const nextOrder = (
   { column, direction }: SortOrder,
   pressed: SortColumn,

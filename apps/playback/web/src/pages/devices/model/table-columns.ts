@@ -7,8 +7,8 @@ export type CountColumn<Key extends SortColumn = SortColumn> = {
   width: number;
 };
 
-/** 표의 칸과 그 폭(px)이다. */
-export interface TableColumns<Key extends SortColumn = SortColumn> {
+/** 폭은 모두 px다. */
+export type TableColumns<Key extends SortColumn = SortColumn> = {
   /** 카드를 세로로 쌓는다. */
   isNarrow: boolean;
   nameX: number;
@@ -22,7 +22,7 @@ export interface TableColumns<Key extends SortColumn = SortColumn> {
   leadX: number;
   /** 그래프 뒤의 폭이다. 위 카드의 그래프도 이 폭으로 표의 그래프와 끝을 맞춘다. */
   tailX: number;
-}
+};
 
 export const withSums = <Key extends SortColumn>(
   columns: Omit<TableColumns<Key>, "leadX" | "tailX">,

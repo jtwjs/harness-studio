@@ -44,13 +44,11 @@ const invocationOf = (judgment: Judgment): Verdict["invocation"] => {
   return call === null ? judgment : JSON.stringify([call, session, nth]);
 };
 
-/** 한 번 부른 판정에서 규칙마다 한 묶음이다. */
 const groupByVerdict = (judgments: Judgment[]): Judgment[][] =>
   [...Map.groupBy(judgments, invocationOf).values()].flatMap((lines) => [
     ...Map.groupBy(lines, ({ rule }) => rule).values(),
   ]);
 
-/** 어김이 있으면 어김인 줄이다. */
 const representativeOf = (same: Judgment[]) => same.find(isViolated) ?? same[0];
 
 /** 한 번 부른 판정에서 규칙마다 한 줄이다. */

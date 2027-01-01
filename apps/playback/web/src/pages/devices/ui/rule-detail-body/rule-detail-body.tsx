@@ -11,6 +11,7 @@ import { verdictGroups } from "../../model/rule-verdicts";
 import {
   DRIFTED_BRANCHES,
   driftedBranches,
+  judgedTotal,
   judgmentCounts,
   leftOutWords,
 } from "../../model/rule-words";
@@ -53,7 +54,6 @@ export const RuleDetailBody = ({
     );
   }
 
-  const judged = Object.values(counts).reduce((sum, count) => sum + count, 0);
   const drifted = driftedBranches(row);
   const leftOut = leftOutWords(data);
 
@@ -71,7 +71,7 @@ export const RuleDetailBody = ({
             <span>
               {"판정 "}
               <span className="font-mono text-value-small">
-                {formatCount(judged)}
+                {formatCount(judgedTotal(counts))}
               </span>
             </span>
             <span className="ml-auto text-ink-mute">

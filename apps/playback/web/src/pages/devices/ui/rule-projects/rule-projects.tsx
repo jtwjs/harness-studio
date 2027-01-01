@@ -1,3 +1,5 @@
+import { cva } from "class-variance-authority";
+
 import { cn } from "@/shared/lib/cn";
 import { formatCount } from "@/shared/lib/format-count";
 import { NoValue } from "@/shared/ui/no-value";
@@ -70,6 +72,16 @@ const ProjectCounts = ({ name, judgments, drifted }: ProjectCountsProps) => {
   );
 };
 
+const countStyle = cva("font-mono text-value-small", {
+  variants: {
+    isZero: { true: "text-ink-mute", false: "text-ink" },
+    isStrong: { true: "", false: "" },
+  },
+  compoundVariants: [
+    { isZero: false, isStrong: true, className: "font-semibold" },
+  ],
+});
+
 interface NamedCountProps {
   name: string;
   count: number;
@@ -79,13 +91,7 @@ interface NamedCountProps {
 const NamedCount = ({ name, count, isStrong = false }: NamedCountProps) => (
   <span className="flex min-w-14 justify-between gap-1">
     <span className="text-ink-mute">{name}</span>
-    <span
-      className={cn(
-        "font-mono text-value-small",
-        count === 0 ? "text-ink-mute" : "text-ink",
-        isStrong && count > 0 && "font-semibold",
-      )}
-    >
+    <span className={cn(countStyle({ isZero: count === 0, isStrong }))}>
       {formatCount(count)}
     </span>
   </span>

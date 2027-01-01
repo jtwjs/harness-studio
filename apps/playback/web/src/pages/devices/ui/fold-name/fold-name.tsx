@@ -11,7 +11,6 @@ interface FoldNameProps {
   onToggle: () => void;
 }
 
-/** 누르면 펴고 접는 묶음의 이름이다. */
 export const FoldName = ({
   title,
   count,

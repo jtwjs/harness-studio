@@ -14,6 +14,8 @@ const LEAST_RATE_WHOLE = 5;
 export const NOT_JUDGED = "판정 없음";
 export const DRIFTED_BRANCHES = "어긋난 브랜치";
 
+type JudgmentCounts = NonNullable<ReturnType<typeof judgmentCounts>>;
+
 const STRENGTH_WORDS: Record<NonNullable<RuleRow["strength"]>, string> = {
   must: "필수",
   recommended: "권장",
@@ -25,6 +27,9 @@ export const strengthWord = ({ strength }: RuleRow): string | null =>
 /** 판정이 없으면 `null`이다. */
 export const judgmentCounts = ({ judgments }: Pick<RuleRow, "judgments">) =>
   judgments !== null && "violated" in judgments ? judgments : null;
+
+export const judgedTotal = (counts: JudgmentCounts): number =>
+  Object.values(counts).reduce((sum, count) => sum + count, 0);
 
 const rateParts = ({ violationRate }: RuleRow) => {
   if (violationRate === null || "none" in violationRate) return null;
@@ -46,7 +51,7 @@ export const violationRateWords = (row: RuleRow): string | null => {
   return rate && (rate.percent ?? rate.fraction);
 };
 
-/** 비율에 분모를 붙인다. 위반과 지킴의 판정이 없으면 `null`이다. */
+/** 위반과 지킴의 판정이 없으면 `null`이다. */
 export const fullViolationRateWords = (row: RuleRow): string | null => {
   const rate = rateParts(row);
   if (rate === null) return null;
@@ -87,7 +92,6 @@ export const notJudgedWords = (
     ? `이 기간 · ${isPast ? "다른 때" : "전에"} ${formatCount(judgedEver.value)}번 판정했다`
     : NOT_JUDGED;
 
-/** 판정을 세지 못한 쪽은 뺀다. */
 export const strengthWords = ({
   must,
   recommended,

@@ -12,7 +12,6 @@ interface TimesFrameProps {
   className?: string;
 }
 
-/** 위 카드의 그래프에 제목과 막대 하나의 길이를 단다. 받는 중이면 그래프의 뼈대를 보인다. */
 export const TimesFrame = ({
   title,
   slotMinutes,

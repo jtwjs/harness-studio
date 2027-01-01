@@ -87,21 +87,22 @@ const VerdictHead = ({ verdict }: VerdictHeadProps) => {
           {workName}
         </Link>
       )}
-      {branch !== null && <BranchName name={branch} />}
+      {branch !== null && <BranchName name={branch} className="ml-auto" />}
     </div>
   );
 };
 
 interface BranchNameProps {
   name: string;
+  className?: string;
 }
 
 /** 바깥의 `rtl`은 넘칠 때 앞을 줄이고, 안의 `ltr`은 글자와 기호의 차례를 지킨다. */
-const BranchName = ({ name }: BranchNameProps) => (
+const BranchName = ({ name, className }: BranchNameProps) => (
   <span
     dir="rtl"
     title={name}
-    className="ml-auto max-w-1/2 shrink-0 truncate text-ink-mute"
+    className={cn("max-w-1/2 shrink-0 truncate text-ink-mute", className)}
   >
     <bdi dir="ltr">{name}</bdi>
   </span>

@@ -11,7 +11,6 @@ import type { RuleRow } from "@/shared/api";
 
 import type { BarsOptions } from "./block-bars";
 
-/** 한 줄의 그래프에 그릴 것이다. */
 export type RowBars = {
   counts: BarCounts[];
   /** 바닥선 아래에 눈금을 둘 칸이다. */
@@ -31,7 +30,6 @@ export interface RowScaleOptions extends BarsOptions {
   width: number | null;
 }
 
-/** 표의 모든 줄이 같이 쓰는 눈금이다. */
 export interface RowScale {
   size: RowPlotSize;
   axis: SlotAxis | null;

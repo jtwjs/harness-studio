@@ -77,7 +77,6 @@ export const blockBars = (
 export const stackBlocks = ({ blocks }: BlockBar): BarCounts =>
   blocks === null ? null : { hook: blocks };
 
-/** 수가 가장 많은 칸 가운데 가장 앞의 것이다. 모두 0이면 없다. */
 export const mostCounted = (counts: number[]) => {
   const most = Math.max(0, ...counts);
 

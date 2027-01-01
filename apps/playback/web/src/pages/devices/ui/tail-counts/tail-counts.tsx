@@ -18,7 +18,6 @@ interface TailCountsProps {
   width?: number;
 }
 
-/** 위 카드의 그래프 뒤에서 이름마다의 수를 막대로 견준다. */
 export const TailCounts = ({
   title,
   note,

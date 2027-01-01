@@ -17,7 +17,6 @@ export type ViolationBar = PeriodSlot & {
   counts: { violated: number; judged: number } | null;
 };
 
-/** 모든 글 규칙 줄의 위반과 판정을 더해 칸마다 센다. */
 export const violationBars = (
   { rows, recordedFrom }: Pick<RulesResponse, "rows" | "recordedFrom">,
   { days, day, slotMinutes }: BarsOptions,

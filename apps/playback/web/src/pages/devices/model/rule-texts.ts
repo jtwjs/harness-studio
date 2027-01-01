@@ -23,7 +23,6 @@ export const hasSplitTexts = (projects: RuleProject[]): boolean =>
 
 type ProjectText = { text: string } | { sameAs: string };
 
-/** 프로젝트끼리 글이 다를 때만 글을 붙인다. 앞에 나온 글이면 그 프로젝트를 가리킨다. */
 export const withOwnTexts = (
   projects: RuleProject[],
 ): (RuleProject & { own: ProjectText | null })[] => {

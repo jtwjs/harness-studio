@@ -20,7 +20,6 @@ interface RowMoverOptions {
   onRowPick: (rowKey: string) => void;
 }
 
-/** 상세가 열려 있으면 옮긴 줄의 상세를 연다. 떠날 줄이 없으면 다음 줄은 첫 줄이다. */
 export const rowMover =
   ({ rowKeys, selectedRow, onRowPick }: RowMoverOptions) =>
   (from: string | undefined, step: RowStep) => {

@@ -21,14 +21,14 @@ export const PLACES_PER_VERDICT = 3;
 export const splitAfterSlashes = (place: string): string[] =>
   place.split(/(?<=\/)/);
 
-interface ReceivedReasons {
+type ReceivedReasons = {
   /** 한 번도 받지 못했으면 `undefined`다. */
   reasons: RuleReasonsResponse["reasons"] | undefined;
   isFetching: boolean;
   isFetched: boolean;
   /** 마지막으로 받은 것이 실패했다. 앞에 받은 까닭은 남아 있을 수 있다. */
   isError: boolean;
-}
+};
 
 const missingReason = ({
   reasons,
@@ -44,7 +44,6 @@ const missingReason = ({
   return { kind: isError ? "failed" : "none" };
 };
 
-/** 자리를 적지 않은 위반이면 `NO_PLACE` 하나다. */
 export const placesWithReasons = (
   { call, places }: Pick<RuleVerdict, "call" | "places">,
   received: ReceivedReasons,
@@ -72,7 +71,6 @@ const GROUP_TITLES: { result: RuleVerdict["result"]; title: string }[] = [
   { result: "unknown", title: "모름" },
 ];
 
-/** 묶음 안의 차례는 받은 차례 그대로다. 판정이 없는 묶음은 뺀다. */
 export const verdictGroups = (verdicts: RuleVerdict[]) =>
   GROUP_TITLES.map(({ result, title }) => ({
     result,

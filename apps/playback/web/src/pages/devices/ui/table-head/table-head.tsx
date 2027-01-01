@@ -18,7 +18,6 @@ interface TableHeadProps {
   onSort: (order: SortOrder) => void;
 }
 
-/** 첫 묶음의 이름과 칸 머리다. */
 export const TableHead = ({
   title,
   count,
