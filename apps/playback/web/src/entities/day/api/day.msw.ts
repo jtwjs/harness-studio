@@ -507,6 +507,12 @@ export const dayHandlers = {
       `/api/projects/${encodeURIComponent(project)}/works/${encodeURIComponent(work)}/stages`,
       () => HttpResponse.json(response),
     ),
+  /** 끝까지 답하지 않는다. */
+  silentStages: () =>
+    http.get(
+      "/api/projects/:project/works/:work/stages",
+      () => new Promise<never>(() => undefined),
+    ),
   /** 하루에 끝났고 단계를 적은 줄이 없는 작업이다. */
   noStages: (onAsk = () => {}) =>
     http.get<{ project: string; work: string }>(

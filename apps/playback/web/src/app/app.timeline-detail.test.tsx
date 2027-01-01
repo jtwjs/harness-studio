@@ -109,6 +109,39 @@ const findTitle = (detail: HTMLElement, name: string) =>
 const isExpanded = (button: HTMLElement) =>
   button.getAttribute("aria-expanded") === "true";
 
+type StageStart = WorkStagesResponse["starts"][number];
+
+const startOf = (
+  stage: StageStart["stage"],
+  startMs: number,
+  {
+    todo = "할 일 없음",
+    why = "이유 없음",
+  }: Partial<Pick<StageStart, "todo" | "why">> = {},
+): StageStart => ({ stage, at: new Date(startMs).toISOString(), todo, why });
+
+const listMs = (call: string) => Number(centeredAt(call).slice(3));
+
+const serveStarts = (starts: StageStart[]) =>
+  server.use(
+    dayHandlers.workStages("sample-shop", "work-list", {
+      ...sampleStages,
+      work: "work-list",
+      starts,
+    }),
+  );
+
+const findReason = (detail: HTMLElement) =>
+  within(detail).findByRole("region", { name: "왜" });
+
+/** 「왜」의 글이 이 꼴이 될 때까지 기다린다. */
+const expectReason = async (detail: HTMLElement, pattern: RegExp) => {
+  const reason = await findReason(detail);
+  await waitFor(() => {
+    expect(plainText(reason)).toMatch(pattern);
+  });
+};
+
 prepareApp();
 
 describe("고른 행동의 상세", () => {
@@ -596,26 +629,188 @@ describe("고른 행동의 상세", () => {
     });
   });
 
-  context("단계를 적은 줄이 있는 작업인 경우", () => {
-    const NO_OTHER = "이행동까지다른단계를적은기록이없다.";
-    const startOf = (
-      stage: WorkStagesResponse["starts"][number]["stage"],
-      startMs: number,
-    ) => ({
-      stage,
-      at: new Date(startMs).toISOString(),
-      todo: "할 일 없음",
-      why: "이유 없음",
+  context("에이전트의 말과 단계의 할 일과 이유가 있는 명령인 경우", () => {
+    const TODO = { todo: "거르기를 넣는다", why: "목록이 길어 찾기 어렵다" };
+    const WORDS = {
+      description: "담을 파일을 확인한다",
+      speech: { text: piece("막힌 까닭을 읽었다. 하나만 담는다"), calls: 1 },
+    };
+
+    it("제목과 돈 시간 아래에 말과 할 일과 이유를 차례로 보이고, 원문은 접어 둔다", async () => {
+      serveAction("list-10", command("sample save filter.ts"), WORDS);
+      serveStarts([startOf("implement", listMs("list-06"), TODO)]);
+      const detail = await openDetail("list-10");
+
+      await expectReason(
+        detail,
+        /^왜막힌까닭을읽었다\.하나만담는다이단계에서할일거르기를넣는다이단계의이유목록이길어찾기어렵다$/,
+      );
+      expect(plainText(detail)).toMatch(
+        /담을파일을확인한다.*돈시간3초.*왜막힌까닭을.*작업목록에거르기더하기.*명령보기$/,
+      );
     });
-    const listMs = (call: string) => Number(centeredAt(call).slice(3));
-    const serveStarts = (starts: WorkStagesResponse["starts"]) =>
+
+    it("말 하나 뒤에 행동을 둘 불렀으면 같이 부른 수를 말 아래에 보인다", async () => {
+      serveAction("list-10", command("sample save filter.ts"), {
+        speech: { ...WORDS.speech, calls: 2 },
+      });
+      const detail = await openDetail("list-10");
+
+      await expectReason(
+        detail,
+        /하나만담는다이말뒤에행동2개를같이불렀다이작업은/,
+      );
+    });
+
+    it("말이 길면 접어 두고, 누르면 편다", async () => {
+      serveAction("list-10", command("sample save filter.ts"), {
+        speech: { text: piece("하나만 담는다\n".repeat(12)), calls: 1 },
+      });
+      const detail = await openDetail("list-10");
+      const open = await within(await findReason(detail)).findByRole("button", {
+        name: "말 펼치기",
+      });
+      expect(isExpanded(open)).toBe(false);
+      await userEvent.click(open);
+
+      expect(
+        isExpanded(within(detail).getByRole("button", { name: "말 접기" })),
+      ).toBe(true);
+    });
+
+    it("단계의 답이 오지 않아도 제목과 말과 원문을 먼저 보인다", async () => {
+      serveAction("list-10", command("sample save filter.ts"), WORDS);
+      server.use(dayHandlers.silentStages());
+      const detail = await openDetail("list-10");
+
+      await findTitle(detail, "담을 파일을 확인한다");
+      await expectReason(detail, /^왜막힌까닭을읽었다\.하나만담는다/);
+      expect(
+        within(detail).getByRole("button", { name: "명령 보기" }),
+      ).toBeDefined();
+    });
+
+    it("단계의 답을 못 받으면 그 자리에서만 다시 시도하고, 나머지는 그대로 보인다", async () => {
+      serveAction("list-10", command("sample save filter.ts"), WORDS);
+      serveStarts([startOf("implement", listMs("list-06"), TODO)]);
+      server.use(dayHandlers.failedStages("sample-shop", "work-list"));
+      const detail = await openDetail("list-10");
+      const reason = await findReason(detail);
+      const retry = await within(reason).findByRole("button", {
+        name: "다시 시도",
+      });
+      await findTitle(detail, "담을 파일을 확인한다");
+      await expectReason(detail, /^왜막힌까닭을읽었다\.하나만담는다/);
+      expect(
+        within(detail).getByRole("button", { name: "명령 보기" }),
+      ).toBeDefined();
+      expect(
+        within(detail).getAllByRole("button", { name: "다시 시도" }),
+      ).toHaveLength(1);
+      await userEvent.click(retry);
+
+      await expectReason(detail, /이단계에서할일거르기를넣는다/);
+      await waitFor(() => {
+        expect(plainText(detail)).toContain("에구현을시작했다고적었다.");
+      });
+    });
+
+    it("원문의 답을 못 받으면 말을 받지 못했다고 하고, 다시 시도하는 동안에도 제목과 그 글을 그대로 둔다", async () => {
+      const answer = Promise.withResolvers<void>();
+      serveStarts([startOf("implement", listMs("list-06"), TODO)]);
       server.use(
-        dayHandlers.workStages("sample-shop", "work-list", {
-          ...sampleStages,
-          work: "work-list",
-          starts,
+        dayHandlers.failedActionSource("list-10"),
+        dayHandlers.heldActionSource(answer.promise, {
+          call: "list-10",
+          action: command("sample save filter.ts"),
+          ...WORDS,
         }),
       );
+      const detail = await openDetail("list-10");
+      const failed = /말을받지못했다.*이단계에서할일거르기를넣는다/;
+      const expectFailed = async () => {
+        await expectReason(detail, failed);
+        await findTitle(detail, "명령");
+      };
+      await expectFailed();
+      const retry = within(detail).getByRole("button", { name: "다시 시도" });
+      expect(within(await findReason(detail)).queryByRole("button")).toBeNull();
+      await userEvent.click(retry);
+      await within(detail).findByRole("button", { name: "받는 중" });
+      await expectFailed();
+      answer.resolve();
+
+      await findTitle(detail, "담을 파일을 확인한다");
+      await expectReason(detail, /^왜막힌까닭을읽었다/);
+    });
+  });
+
+  context("행동에 붙은 말이 없는 경우", () => {
+    it("읽기: 제목은 종류와 파일 이름이고, 할 일과 이유 뒤에 말이 없다고 쓴다", async () => {
+      serveAction("list-05", {
+        tool: "Read",
+        kind: "path",
+        path: "src/list.tsx",
+        range: { offset: null, limit: null, pages: null },
+      });
+      serveStarts([
+        startOf("plan", listMs("list-04"), {
+          todo: "걸음을 나눈다",
+          why: "한 번에 하면 크다",
+        }),
+      ]);
+      const detail = await openDetail("list-05");
+
+      await findTitle(detail, "읽기 · list.tsx");
+      await expectReason(
+        detail,
+        /^왜이단계에서할일걸음을나눈다이단계의이유한번에하면크다이행동에붙은말이없다$/,
+      );
+    });
+
+    it.each([
+      [
+        "할 일과 이유를 적지 않은 작업",
+        "list-07",
+        /이작업은할일과이유를적지않았다/,
+      ],
+      ["단계 밖의 행동", "cart-07", /단계밖의행동이다/],
+      ["단계를 모르는 행동", "note-01", /단계를몰라할일과이유를고를수없다/],
+    ])("%s: 할 일과 이유가 없는 까닭을 쓴다", async (_, call, pattern) => {
+      await expectReason(await openDetail(call), pattern);
+    });
+  });
+
+  context("같은 단계를 두 번 시작하며 다른 이유를 적은 작업인 경우", () => {
+    const FIRST = { todo: "거르기를 넣는다", why: "목록이 길다" };
+    const SECOND = { todo: "막힌 것을 푼다", why: "저장이 막혔다" };
+
+    it("두 시작 사이의 행동에는 먼저 적은 할 일과 이유를 보인다", async () => {
+      serveStarts([
+        startOf("implement", listMs("list-06"), FIRST),
+        startOf("implement", listMs("list-08"), SECOND),
+      ]);
+      const detail = await openDetail("list-07");
+
+      await expectReason(detail, /거르기를넣는다.*목록이길다/);
+      expect(plainText(detail)).not.toContain("막힌것을푼다");
+    });
+
+    it("첫 시작보다 앞선 행동에는 적은 것이 없다고 쓰고, 뒤에 적은 글은 쓰지 않는다", async () => {
+      serveStarts([
+        startOf("design", listMs("list-01"), SECOND),
+        startOf("implement", listMs("list-08"), FIRST),
+      ]);
+      const detail = await openDetail("list-07");
+
+      await expectReason(detail, /이행동앞에적은할일과이유가없다/);
+      expect(plainText(detail)).not.toContain("거르기를넣는다");
+      expect(plainText(detail)).not.toContain("막힌것을푼다");
+    });
+  });
+
+  context("단계를 적은 줄이 있는 작업인 경우", () => {
+    const NO_OTHER = "이행동까지다른단계를적은기록이없다.";
 
     it("그 단계를 시작했다고 적은 때를 보이고, 사이에 다른 단계가 없으면 그렇다고 쓴다", async () => {
       serveStarts([
@@ -668,22 +863,6 @@ describe("고른 행동의 상세", () => {
 
       expect(plainText(detail)).not.toContain("시작했다고적었다");
       expect(plainText(detail)).not.toContain(NO_OTHER);
-    });
-
-    it("줄을 받지 못하면 알리고, 다시 시도하면 근거가 보인다", async () => {
-      serveStarts([startOf("implement", listMs("list-06"))]);
-      server.use(dayHandlers.failedStages("sample-shop", "work-list"));
-      const detail = await openDetail("list-07");
-      expect(
-        await within(detail).findByText("단계를 적은 기록을 받지 못했다"),
-      ).toBeDefined();
-      await userEvent.click(
-        within(detail).getByRole("button", { name: "다시 시도" }),
-      );
-
-      await waitFor(() => {
-        expect(plainText(detail)).toContain("에구현을시작했다고적었다.");
-      });
     });
   });
 
