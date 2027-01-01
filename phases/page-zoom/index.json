@@ -2,11 +2,20 @@
   "project": "harness-studio",
   "phase": "page-zoom",
   "docs": "docs/plans/timeline-reason-2027-01-01",
-  "after": ["board-pinch"],
+  "after": [
+    "board-pinch"
+  ],
   "steps": [
     {
       "step": 1,
       "name": "block-browser-zoom",
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 7109ef1 · 구현 19e08a3 · 문서 0392e58. 페이지 전체에서 브라우저의 확대를 막는다. [작업]으로 옮긴 뒤의 테스트는 화면이 바뀌기 전에 봐서 step 2의 테스트 커밋에서 고쳤다"
+    },
+    {
+      "step": 2,
+      "name": "pinch-anywhere-on-map-and-ruler-text",
       "status": "pending",
       "tdd": true
     }
