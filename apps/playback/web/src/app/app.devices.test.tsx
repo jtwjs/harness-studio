@@ -221,7 +221,9 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
         window.dispatchEvent(new Event("focus"));
       });
 
-      expect(await screen.findByText("later-hook")).toBeDefined();
+      expect(
+        await screen.findByRole("rowheader", { name: /later-hook/ }),
+      ).toBeDefined();
       expect(table.isConnected).toBe(true);
       expect(asked).toEqual([{ days: "7" }, { days: "7", lastDay: LAST_DAY }]);
       expect(screen.getByText("11-25 – 12-01")).toBeDefined();

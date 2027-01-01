@@ -548,10 +548,12 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
       },
     );
 
-    it("모르는 프로젝트면 없다고 답한다", async () => {
-      expect(await ask("/api/rules?project=missing&days=7")).toEqual({
-        status: 404,
-        body: { error: "not-found" },
+    context("모르는 프로젝트인 경우", () => {
+      it("없다고 답한다", async () => {
+        expect(await ask("/api/rules?project=missing&days=7")).toEqual({
+          status: 404,
+          body: { error: "not-found" },
+        });
       });
     });
 

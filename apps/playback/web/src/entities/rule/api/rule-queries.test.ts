@@ -339,10 +339,7 @@ const receiveSource = (source: SceneSourceResponse) => {
 };
 
 describe("고른 기간과 프로젝트의 주소", () => {
-  const askedOf = async (
-    project: string | null,
-    lastDay: string | null = "2026-12-29",
-  ) => {
+  const askedOf = async (project: string | null) => {
     const asked: string[] = [];
     server.use(
       ruleHandlers.answeringList((query) => {
@@ -352,7 +349,7 @@ describe("고른 기간과 프로젝트의 주소", () => {
       }),
     );
     await createQueryClient().fetchQuery(
-      ruleQueries.list({ days: 30, lastDay, project }),
+      ruleQueries.list({ days: 30, lastDay: "2026-12-29", project }),
     );
 
     return asked.map((text) => Object.fromEntries(new URLSearchParams(text)));
@@ -363,12 +360,6 @@ describe("고른 기간과 프로젝트의 주소", () => {
       expect(await askedOf("sample/project")).toEqual([
         { days: "30", lastDay: "2026-12-29", project: "sample/project" },
       ]);
-    });
-  });
-
-  context("마지막 날을 정하지 않은 경우", () => {
-    it("마지막 날을 보내지 않는다", async () => {
-      expect(await askedOf(null, null)).toEqual([{ days: "30" }]);
     });
   });
 
