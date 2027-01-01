@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "read-reasons",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 13e6537"
+      "summary": "테스트 13e6537. 상세와 따로 까닭을 읽는 경로를 더했다. 진짜 기록의 까닭 214개가 대화 기록과 글자까지 같다"
     },
     {
       "step": 2,
       "name": "show-reasons",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 6520434"
     }
   ]
 }
