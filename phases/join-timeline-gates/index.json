@@ -17,6 +17,12 @@
       "status": "pending",
       "tdd": false,
       "kind": "measure"
+    },
+    {
+      "step": 3,
+      "name": "keep-stop-names",
+      "status": "pending",
+      "summary": "테스트 e31ee71"
     }
   ]
 }
