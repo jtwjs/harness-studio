@@ -100,9 +100,10 @@ const place = ({
     marks,
     placed: placeBoardChecks(checks, board, window, {
       marks,
+      blocks: [],
       made: [],
       selectedCall,
-    }),
+    }).checks,
   };
 };
 
