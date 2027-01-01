@@ -40,7 +40,17 @@ export const ActionDetail = ({
 
   return (
     <div className="flex shrink-0 flex-col gap-4 p-4">
-      <div className="sticky top-0 z-1 -mx-4 -mt-4 flex items-start gap-2 bg-surface px-4 pt-4 pb-2">
+      <div className="sticky top-0 z-1 -mx-4 -mt-4 flex justify-end bg-surface px-4 pt-3 pb-2">
+        <IconButton
+          label="닫기"
+          onClick={onClose}
+          className="border-transparent"
+        >
+          <X />
+        </IconButton>
+      </div>
+      {/* 닫기 단추의 띠보다 위에 그려야, 긴 제목이 띠에 가리지 않고 굴러 나간다. */}
+      <div className="z-2 -mt-12 mr-9 flex items-start gap-2">
         <span
           className={cn(
             "flex size-5.5 shrink-0 items-center justify-center rounded-sm",
@@ -57,15 +67,8 @@ export const ActionDetail = ({
         ) : (
           <h2 className="min-w-0 text-title wrap-anywhere text-ink">{title}</h2>
         )}
-        <IconButton
-          label="닫기"
-          onClick={onClose}
-          className="-my-1 ml-auto border-transparent"
-        >
-          <X />
-        </IconButton>
       </div>
-      <p className="-mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-label">
+      <p className="-mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-label">
         <span>{kind}</span>
         <span className="font-mono text-value-small font-semibold text-ink">
           {clock}
