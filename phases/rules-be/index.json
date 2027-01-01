@@ -2,13 +2,16 @@
   "project": "harness-studio",
   "phase": "rules-be",
   "docs": "docs/plans/playback-first-2026-12-29",
-  "after": ["rules-spec"],
+  "after": [
+    "rules-spec"
+  ],
   "steps": [
     {
       "step": 1,
       "name": "rule-texts-and-places",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 d668def"
     },
     {
       "step": 2,
