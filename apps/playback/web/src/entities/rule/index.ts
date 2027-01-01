@@ -6,7 +6,7 @@ export {
   type Piece,
   readPathWords,
   withoutHookHead,
-} from "./lib/source-words";
+} from "./model/source-words";
 export { formatBlockedRate } from "./model/format-ratio";
 export { hookWord } from "./model/hook-word";
 export { sceneKey } from "./model/scene-key";

@@ -7,7 +7,7 @@ import {
   type Piece,
   readPathWords,
   sizeOf,
-} from "../../lib/source-words";
+} from "../../model/source-words";
 
 const TEXT_LABELS = {
   expandLabel: (restCount: number) => `나머지 ${restCount}줄 보기`,
