@@ -37,5 +37,6 @@ export const buildDay = ({
     instructions: read.instructions,
     unreadAgentFiles: read.unread.length,
     violations: read.violations,
+    checks: [],
   };
 };
