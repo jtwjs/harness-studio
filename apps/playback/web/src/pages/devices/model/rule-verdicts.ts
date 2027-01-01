@@ -3,8 +3,8 @@ import type { RuleDetailResponse, RuleReasonsResponse } from "@/shared/api";
 export type RuleVerdict = NonNullable<RuleDetailResponse["verdicts"]>[number];
 
 /** `none`은 받았는데 기록에 없다는 뜻이다. */
-export type PlaceReason =
-  { kind: "found"; text: string } | { kind: "none" | "waiting" | "failed" };
+type MissingReason = { kind: "none" | "waiting" | "failed" };
+export type PlaceReason = { kind: "found"; text: string } | MissingReason;
 export type PlaceWithReason = { place: string; reason: PlaceReason };
 
 /** 서버는 자리를 적지 않은 위반의 까닭을 빈 글자에 붙여 준다. */
@@ -19,18 +19,40 @@ export const PLACES_PER_VERDICT = 3;
 export const splitAfterSlashes = (place: string): string[] =>
   place.split(/(?<=\/)/);
 
+interface ReceivedReasons {
+  /** 한 번도 받지 못했으면 `undefined`다. */
+  reasons: RuleReasonsResponse["reasons"] | undefined;
+  isFetching: boolean;
+  isFetched: boolean;
+  /** 마지막으로 받은 것이 실패했다. 앞에 받은 까닭은 남아 있을 수 있다. */
+  isError: boolean;
+}
+
+const missingReason = ({
+  reasons,
+  isFetching,
+  isFetched,
+  isError,
+}: ReceivedReasons): MissingReason => {
+  if (reasons === undefined) return { kind: isFetched ? "failed" : "waiting" };
+  if (isFetching) return { kind: "waiting" };
+
+  return { kind: isError ? "failed" : "none" };
+};
+
 /** 자리를 적지 않은 위반이면 `NO_PLACE` 하나다. */
 export const placesWithReasons = (
   { call, places }: Pick<RuleVerdict, "call" | "places">,
-  received: RuleReasonsResponse["reasons"] | "waiting" | "failed",
+  received: ReceivedReasons,
 ): PlaceWithReason[] => {
   const reasonOf = (place: string): PlaceReason => {
-    if (typeof received === "string") return { kind: received };
-    const found = received.find(
+    const found = received.reasons?.find(
       (reason) => reason.call === call && reason.place === place,
     );
 
-    return found ? { kind: "found", text: found.reason } : { kind: "none" };
+    return found
+      ? { kind: "found", text: found.reason }
+      : missingReason(received);
   };
 
   return (places.length === 0 ? [NO_PLACE] : places).map((place) => ({

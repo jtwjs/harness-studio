@@ -24,8 +24,11 @@ export const ViolatedGroup = ({
   reasonsQuery,
 }: ViolatedGroupProps) => {
   // 까닭은 아래의 `ReasonsReceiver`가 받고, 여기서는 받은 것을 읽기만 한다.
-  const { data, isFetched } = useQuery({ ...reasonsQuery, enabled: false });
-  const received = data?.reasons ?? (isFetched ? "failed" : "waiting");
+  const { data, isFetching, isFetched, isError } = useQuery({
+    ...reasonsQuery,
+    enabled: false,
+  });
+  const received = { reasons: data?.reasons, isFetching, isFetched, isError };
 
   return (
     <VerdictGroup
