@@ -7,7 +7,11 @@ import {
 } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { dayHandlers, sampleDay } from "@/entities/day/api/day.msw.ts";
+import {
+  dayHandlers,
+  sampleDay,
+  sampleStages,
+} from "@/entities/day/api/day.msw.ts";
 import type { DayResponse } from "@/shared/api";
 import { server } from "@/shared/msw/server.ts";
 import { context } from "@/shared/test/bdd.ts";
@@ -103,6 +107,42 @@ const blockX = async (call: string) => {
   return numberOf(block.style.left) + numberOf(inner?.style.left);
 };
 
+/** 시험 환경은 폭을 재지 못해 배수로 본다. */
+const stretchOf = (element: Element, floor: HTMLElement): number => {
+  if (element === floor) return 1;
+
+  const { transform = "", scale = "" } =
+    element instanceof HTMLElement ? element.style : {};
+  const stretched = /scaleX\(([^)]+)\)/.exec(transform)?.[1] ?? "1";
+  const own = Number(stretched) * (scale === "" ? 1 : Number.parseFloat(scale));
+
+  return element.parentElement
+    ? own * stretchOf(element.parentElement, floor)
+    : own;
+};
+const CIRCLE = "동그라미";
+const readShapes = (floor: HTMLElement) =>
+  [...floor.querySelectorAll("*")].flatMap((element) => {
+    const ownText = [...element.childNodes]
+      .filter(({ nodeType }) => nodeType === Node.TEXT_NODE)
+      .map(({ textContent }) => textContent)
+      .join("");
+    const name = element.matches("circle") ? CIRCLE : ownText;
+
+    return name === ""
+      ? []
+      : [
+          {
+            name,
+            isStretched: Math.abs(stretchOf(element, floor) - 1) > 0.001,
+          },
+        ];
+  });
+const stretchedNames = (floor: HTMLElement) =>
+  readShapes(floor)
+    .filter(({ isStretched }) => isStretched)
+    .map(({ name }) => name);
+
 const sampleAction = sampleDay.actions.find(({ call }) => call === "list-07");
 if (!sampleAction) throw new Error("견본에 list-07이 없다");
 /** `list-07`과 같은 행동이 그 뒤에 더 있는 하루다. */
@@ -179,6 +219,71 @@ describe("타임라인 바닥의 핀치", () => {
       await expectSpan(15);
     });
   });
+
+  context.each([
+    { way: "2배로 벌리는", deltaY: DOUBLE, stretch: 2 },
+    { way: "절반으로 오므리는", deltaY: -DOUBLE, stretch: 0.5 },
+  ])("$way 중인 경우", ({ deltaY, stretch }) => {
+    it("네모는 늘이거나 줄여도 글자와 동그라미는 제 폭이고, 멎으면 되돌린 값이 남지 않는다", async () => {
+      await openWith("list-07", 2);
+      const floor = await findFloor();
+      const block = await findBlock("list-07");
+      if (!block) throw new Error("네모가 없다");
+      const search = window.location.search;
+      pinchSlowly(floor, deltaY);
+
+      expect(stretchOf(block, floor)).toBeCloseTo(stretch);
+      expect(readShapes(floor).map(({ name }) => name)).toEqual(
+        expect.arrayContaining(["filter.ts", CIRCLE, "지시"]),
+      );
+      expect(stretchedNames(floor)).toEqual([]);
+      expect(window.location.search).toBe(search);
+
+      await expectSpan(2 / stretch);
+      expect(stretchedNames(floor)).toEqual([]);
+      expect(
+        [...floor.querySelectorAll<HTMLElement>("[style]")].filter(
+          ({ style }) => style.scale !== "",
+        ),
+      ).toEqual([]);
+    });
+  });
+
+  context(
+    "PR을 만들고 다른 날로 이어진, 지금 도는 작업의 끝을 벌리는 중인 경우",
+    () => {
+      it("PR의 표시와 이어진 날의 글, 「도는 중」도 제 폭이다", async () => {
+        const running = {
+          ...sampleDay,
+          works: sampleDay.works.map((work) => ({
+            ...work,
+            running: work.key === "work-cart",
+          })),
+          actions: sampleDay.actions.map((action) =>
+            action.call === "cart-07"
+              ? { ...action, made: ["pr" as const] }
+              : action,
+          ),
+        };
+        server.use(
+          dayHandlers.day("sample-shop", LAST_DAY, running),
+          dayHandlers.workStages("sample-shop", "work-cart", sampleStages),
+        );
+        await openAt(
+          `${SHOP}?work=work-cart&${centeredAt("cart-08")}&span=${String(5 * MINUTE_MS)}`,
+        );
+        const floor = await findFloor();
+        await within(floor).findByText("에 이어짐");
+        stopClock();
+        pinchSlowly(floor, DOUBLE);
+
+        expect(readShapes(floor).map(({ name }) => name)).toEqual(
+          expect.arrayContaining(["도는 중", "에 이어짐", "PR 만듦"]),
+        );
+        expect(stretchedNames(floor)).toEqual([]);
+      });
+    },
+  );
 
   context("가장 좁게 보고 있는 경우", () => {
     it("더 벌려도 브라우저는 확대하지 않는다", async () => {
@@ -356,6 +461,8 @@ describe("타임라인 바닥의 핀치", () => {
       await keepPinchingUntilDrawn(floor, "list-new", handX);
       expect(shownLength()).toMatch(/^[45]분/);
       expect(window.location.search).toBe(search);
+      expect(readShapes(floor).map(({ name }) => name)).toContain(CIRCLE);
+      expect(stretchedNames(floor)).toEqual([]);
 
       await expectSpan(5);
       expect(Math.abs((await blockX("list-07")) - handX)).toBeLessThan(1);

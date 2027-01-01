@@ -35,7 +35,10 @@ export const DaySeam = ({
       )}
       style={{ left: x, width: widthX }}
     >
-      <span className="sticky inset-y-2 flex flex-col items-center text-label text-ink">
+      <span
+        data-keep-shape
+        className="sticky inset-y-2 flex origin-center flex-col items-center text-label text-ink"
+      >
         <Icon aria-hidden className="size-4 stroke-[1.5]" />
         <span className="font-mono text-value-small font-semibold">
           {shortDay(next.day)}

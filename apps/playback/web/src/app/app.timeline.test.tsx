@@ -191,6 +191,43 @@ describe("작업 셋이 겹친 하루의 타임라인", () => {
     });
   });
 
+  context("「모든 작업」에서 한 작업의 네모에 올린 경우", () => {
+    it("다른 작업의 선만 숨기고, 떠나면 모두 되돌린다", async () => {
+      await openAt(
+        `${SHOP}?work=all&${centeredAt("list-07")}&span=${String(15 * 60_000)}`,
+      );
+      const floor = await findFloor();
+      const block = await findBlock("list-07");
+      if (!block) throw new Error("네모가 없다");
+      const linesOf = (isHidden: boolean) =>
+        new Set(
+          [...floor.querySelectorAll("path")]
+            .filter((path) => !path.closest("button"))
+            .filter(
+              (path) => Boolean(path.closest("[data-faded]")) === isHidden,
+            )
+            .map(
+              (path) =>
+                path.closest<SVGElement>("[data-work]")?.dataset.work ??
+                "작업 모름",
+            ),
+        );
+      const everyWork = new Set(sampleDay.works.map(({ key }) => key));
+      expect(linesOf(false)).toEqual(everyWork);
+
+      await userEvent.hover(block);
+      await waitFor(() => {
+        expect(linesOf(true)).toEqual(new Set(["work-cart", "work-session"]));
+      });
+      expect(linesOf(false)).toEqual(new Set(["work-list"]));
+
+      await userEvent.unhover(block);
+      await waitFor(() => {
+        expect(linesOf(true)).toEqual(new Set());
+      });
+    });
+  });
+
   context("네모의 풍선이 뜬 경우", () => {
     const openOn = async (show: (block: HTMLElement) => unknown) => {
       await openAt(`${SHOP}?work=all&${centeredAt("list-07")}&span=60000`);
