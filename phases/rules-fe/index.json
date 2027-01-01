@@ -21,9 +21,9 @@
     {
       "step": 3,
       "name": "violation-times",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 f66f420"
+      "summary": "테스트 c5967fe. 규칙을 고르면 위반한 때의 그래프와 판정된 규칙의 묶음 넷을 보인다. 실제 화면은 아직 보지 않았다"
     },
     {
       "step": 4,

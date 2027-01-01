@@ -21,15 +21,16 @@
     {
       "step": 3,
       "name": "scoped-rule-rows",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 e11f4b1"
+      "summary": "테스트 ddba8ca. 글 규칙의 목록을 고른 기간과 프로젝트로 센다. 실제 기록의 30일 목록은 다섯 번의 가운데 값 1,992ms이고 이 phase 앞의 코드는 1,978ms다(부하 12~20, 코어 8개). 위반의 합은 표 · 때 · 프로젝트마다 · [작업]이 30일 · 7일 · 하루에서 같다"
     },
     {
       "step": 4,
       "name": "scoped-rule-detail",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 abe06a5"
     }
   ]
 }
