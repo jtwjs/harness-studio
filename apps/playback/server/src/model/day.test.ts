@@ -421,15 +421,18 @@ describe("고른 하루", () => {
 describe("훅에 막힌 행동", () => {
   const one = [file([...denied("a", 1), call("b", 2)])];
 
-  context("거절 줄이 있거나, 거절 줄 없이 훅 기록에만 막음이 있는 경우", () => {
-    it("거절 줄의 훅을 쓰고, 없을 때만 훅 기록의 훅을 쓴다", () => {
+  context("훅 기록에만 막음이 있는 훅이 있는 경우", () => {
+    it("거절 줄이 댄 다른 훅이 있어도 없어도 그 훅의 막음을 센다", () => {
       const line = hookLine("a", 1, {
         hook: "other-guard",
         outcome: "blocked",
       });
 
       expect(blocksOf(one, { denies: [deny("a")], hookLines: [line] })).toEqual(
-        [["a", "sample-guard", false]],
+        [
+          ["a", "sample-guard", false],
+          ["a", "other-guard", false],
+        ],
       );
       expect(blocksOf(one, { hookLines: [line] })).toEqual([
         ["a", "other-guard", false],
