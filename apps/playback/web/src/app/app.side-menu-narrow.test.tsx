@@ -153,6 +153,16 @@ describe("좁은 창의 옆 메뉴", () => {
       });
     });
 
+    context("상세가 화면을 덮은 경우", () => {
+      it("m이 메뉴를 열지 않는다", async () => {
+        await openAt(`${HARNESS}?hook=${HOOK_ROW.id}`);
+        await screen.findByRole("dialog", { name: "상세" });
+        await userEvent.keyboard("m");
+
+        expect(queryMenu()).toBeNull();
+      });
+    });
+
     context("글자 키를 끈 경우", () => {
       it("m으로는 닫히지 않는다", async () => {
         localStorage.setItem("playback:letter-keys", "off");

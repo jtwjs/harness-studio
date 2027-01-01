@@ -330,5 +330,34 @@ describe("넓은 창의 옆 메뉴", () => {
         );
       });
     });
+
+    context("풍선이 뜬 채 m으로 넓히고, 떠난 뒤 m으로 줄인 경우", () => {
+      it.each([
+        [
+          "마우스",
+          (link: HTMLElement) => userEvent.hover(link),
+          (link: HTMLElement) => userEvent.unhover(link),
+        ],
+        [
+          "초점",
+          (link: HTMLElement) => act(() => link.focus()),
+          (link: HTMLElement) => act(() => link.blur()),
+        ],
+      ])("풍선이 다시 뜨지 않는다: %s", async (_, enter, leave) => {
+        await openShop();
+        const findLink = () =>
+          within(menu()).getByRole("link", { name: "sample-notes" });
+        await enter(findLink());
+        await screen.findByRole("tooltip");
+
+        await userEvent.keyboard("m");
+        expect(isWidened()).toBe(true);
+        await leave(findLink());
+        await userEvent.keyboard("m");
+
+        expect(isShrunk()).toBe(true);
+        expect(screen.queryByRole("tooltip")).toBeNull();
+      });
+    });
   });
 });
