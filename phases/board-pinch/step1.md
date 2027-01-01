@@ -22,6 +22,8 @@
 
 - `lib/view-window.ts`: `zoomAround(view, hold, factor)`를 더한다. 꼴과 묶는 법은 ARCHITECTURE 「확대의 계산」이다. `shiftX`는 다음 step에서 지운다
 - `lib/stretched-picture.ts`(새 파일): `stretchPicture`. 늘리고 옮길 값과, 늘린 그림이 바닥의 양 끝을 덮는지를 낸다. 배수가 1이면 옮길 값이 지금의 `shiftX`와 같다. 그려 둔 범위(양옆 한 폭)는 `board-scene.ts`와 같은 값을 쓴다
+- `zoomAround`는 `Viewport`의 메서드다(`panBy` 옆). `stretchPicture`의 `x`와 `scaleX`는 바닥의 가운데를 중심으로 늘린 다음 옮기는 값이다. 가운데에서 잰 자리 `p`는 `scaleX * p + x`로 간다
+- 이 step과 같이 고칠 것: 상세의 「말 펼치기」 단추가 본문보다 4px 안쪽에서 시작한다. 테두리가 없는 글에서는 본문의 왼쪽 끝에 맞춘다
 - 사건 하나의 배수를 내는 함수도 `lib`에 둔다. 0.5와 2 사이로 묶는다
 - 예상 냄새
   - data_clumps: 붙든 때와 자리는 `Hold` 하나로 다닌다
