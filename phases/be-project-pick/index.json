@@ -22,7 +22,8 @@
       "step": 3,
       "name": "keep-added-at-gate",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 a3b2e07"
     },
     {
       "step": 4,
