@@ -9,3 +9,4 @@ export const NONE_WORDS = {
 } as const;
 
 export const UNREAD_RULES = "규칙 기록을 읽지 못했어요";
+export const UNREAD_RULE_FILES = "규칙 파일을 읽지 못했어요";

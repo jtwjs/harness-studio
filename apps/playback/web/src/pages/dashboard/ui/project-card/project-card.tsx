@@ -94,7 +94,7 @@ interface CardBoxProps {
 const CardBox = ({ className, children }: CardBoxProps) => (
   <li
     className={cn(
-      "relative flex min-w-0 flex-col rounded-xl border border-line bg-surface px-4 pt-3 hover:border-line-strong",
+      "group relative flex min-w-0 flex-col rounded-xl border border-line bg-surface px-4 pt-3",
       className,
     )}
   >
@@ -125,7 +125,7 @@ const CardHead = ({ project, fill }: CardHeadProps) => {
             search: { day: cardDay(project) },
           })}
           title={name}
-          className="truncate text-heading text-ink after:absolute after:inset-0 after:rounded-xl"
+          className="truncate text-heading text-ink group-hover:underline after:absolute after:inset-0 after:rounded-xl"
         >
           {name}
         </Link>

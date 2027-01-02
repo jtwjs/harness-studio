@@ -1,7 +1,5 @@
-import { usePrefetchQuery } from "@tanstack/react-query";
 import { useState } from "react";
 
-import { dayQueries } from "@/entities/day";
 import { ProjectListGate, useShellProjects } from "@/widgets/app-shell";
 
 import {
@@ -9,6 +7,7 @@ import {
   DEFAULT_DAYS,
 } from "../../model/dashboard-search";
 import { useDashboardAddress } from "../../model/use-dashboard-address";
+import { usePrefetchDashboard } from "../../model/use-prefetch-dashboard";
 import { DashboardFrame } from "../dashboard-frame";
 import { DashboardPeriod } from "../dashboard-period";
 import { DashboardShell } from "../dashboard-shell";
@@ -21,11 +20,15 @@ interface DashboardPageProps {
 export const DashboardPage = ({ search }: DashboardPageProps) => {
   const { days = DEFAULT_DAYS, day } = search;
   const [isRefreshing, setIsRefreshing] = useState(false);
-  usePrefetchQuery(dayQueries.dashboard(days, day));
   const { openPeriod, replacePeriod } = useDashboardAddress();
   const { frame, listed } = useShellProjects({
     project: null,
     isOverview: true,
+  });
+  usePrefetchDashboard({
+    days,
+    day,
+    isNoneAdded: frame.unopened?.reason === "none-added",
   });
 
   return (

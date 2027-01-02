@@ -2,10 +2,7 @@
   "project": "harness-studio",
   "phase": "join-dashboard",
   "docs": "docs/plans/dashboard-2027-01-02",
-  "after": [
-    "be-dashboard",
-    "fe-dashboard"
-  ],
+  "after": ["be-dashboard", "fe-dashboard"],
   "steps": [
     {
       "step": 1,

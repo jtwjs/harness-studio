@@ -2,10 +2,10 @@ import { dayAt, shortDay } from "@/entities/day";
 import type { DashboardResponse } from "@/shared/api";
 import { formatCount } from "@/shared/lib/format-count";
 
-type Verdicts = Exclude<
-  DashboardResponse["totals"]["verdicts"],
-  { none: unknown }
->;
+import { UNREAD_RULE_FILES, UNREAD_RULES } from "../config/none-words";
+
+type TotalVerdicts = DashboardResponse["totals"]["verdicts"];
+type Verdicts = Exclude<TotalVerdicts, { none: unknown }>;
 type Recorded = Pick<DashboardResponse, "days" | "firstDay" | "firstVerdictAt">;
 
 /** 규칙 기록이 기간의 첫날보다 늦게 시작됐을 때만 준다. */
@@ -33,3 +33,9 @@ export const verdictNotes = (
     tight: joined([`프로젝트 ${projects}개`, started ?? violations]),
   };
 };
+
+/** 「판정된 규칙」을 못 읽은 까닭이다. 규칙 기록을 못 읽으면 준수율도 못 읽음이다. */
+export const unreadJudgedNote = (verdicts: TotalVerdicts) =>
+  "none" in verdicts && verdicts.none === "unreadable"
+    ? UNREAD_RULES
+    : UNREAD_RULE_FILES;

@@ -12,8 +12,8 @@ export type ProjectJudgments = {
   key: string;
   /** 고른 기간의 것이다. 같은 판정이 여러 줄일 수 있다. */
   judgments: Judgment[];
-  /** 지금 있는 규칙의 이름이다. */
-  rules: string[];
+  /** 지금 있는 규칙의 이름이다. 규칙 파일을 못 읽었으면 `null`이다. */
+  rules: string[] | null;
   hasHarness: boolean;
 };
 type Verdicts = DashboardProject["verdicts"];
@@ -65,29 +65,34 @@ const countVerdicts = (
   };
 };
 
-const sumVerdicts = (
-  projects: { rules: string[]; decided: Judgment[] }[],
-): Totals => {
-  const judged = projects.filter(({ decided }) => decided.length > 0);
-  if (judged.length === 0) {
-    return { judged: { none: "no-record" }, verdicts: { none: "no-record" } };
-  }
-  const all = judged.flatMap(({ decided }) => decided);
-  const violated = all.filter(isViolated).length;
-  const listedRules = new Set(projects.flatMap(({ rules }) => rules));
-  const judgedRules = new Set(all.map(({ rule }) => rule));
+type DecidedProject = Pick<ProjectJudgments, "rules"> & { decided: Judgment[] };
+
+const countJudgedRules = (projects: DecidedProject[]): Totals["judged"] => {
+  const readRules = projects
+    .map(({ rules }) => rules)
+    .filter((rules) => rules !== null);
+  if (readRules.length < projects.length) return { none: "unreadable" };
+
+  const decided = projects.flatMap((project) => project.decided);
+  if (decided.length === 0) return { none: "no-record" };
+
+  const listedRules = new Set(readRules.flat());
+  const judgedRules = new Set(decided.map(({ rule }) => rule));
 
   return {
-    judged: {
-      value: judgedRules.intersection(listedRules).size,
-      listed: listedRules.size,
-    },
-    verdicts: {
-      kept: all.length - violated,
-      violated,
-      projects: judged.length,
-    },
+    value: judgedRules.intersection(listedRules).size,
+    listed: listedRules.size,
   };
+};
+
+const sumVerdicts = (projects: DecidedProject[]): Totals["verdicts"] => {
+  const judged = projects.filter(({ decided }) => decided.length > 0);
+  if (judged.length === 0) return { none: "no-record" };
+
+  const all = judged.flatMap(({ decided }) => decided);
+  const violated = all.filter(isViolated).length;
+
+  return { kept: all.length - violated, violated, projects: judged.length };
 };
 
 export const buildVerdicts = (
@@ -121,7 +126,10 @@ export const buildVerdicts = (
         countVerdicts(decided, hasHarness),
       ]),
     ),
-    totals: sumVerdicts(decidedProjects),
+    totals: {
+      judged: countJudgedRules(decidedProjects),
+      verdicts: sumVerdicts(decidedProjects),
+    },
   };
 };
 

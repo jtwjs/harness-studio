@@ -35,7 +35,7 @@ import type { Period } from "./rule-records.ts";
 import { readBaseBranches } from "./sources/base-branch.ts";
 import { mapInBatches } from "./sources/file-memory.ts";
 import type { HookLine } from "./sources/hook-log.ts";
-import { readRuleFiles } from "./sources/rule-files.ts";
+import { readRuleIds } from "./sources/rule-files.ts";
 import type { SessionIndex } from "./sources/session-index.ts";
 
 type Settings = { config: Config; index: SessionIndex };
@@ -66,10 +66,10 @@ const hasHarness = (clone: string) =>
 
 const readClones = (config: Config, added: FoundProject[]) =>
   mapInBatches(added, async (project) => {
-    const [titles, baseBranches, ruleFiles, isHarnessed] = await Promise.all([
+    const [titles, baseBranches, rules, isHarnessed] = await Promise.all([
       titlesOf(config, project.clone),
       readBaseBranches(project.clone),
-      readRuleFiles(project.clone),
+      readRuleIds(project.clone),
       hasHarness(project.clone),
     ]);
 
@@ -77,7 +77,7 @@ const readClones = (config: Config, added: FoundProject[]) =>
       ...project,
       titles,
       baseBranches,
-      rules: ruleFiles?.rules.map(({ id }) => id) ?? [],
+      rules,
       hasHarness: isHarnessed,
     };
   });
@@ -140,17 +140,6 @@ const countCalls = async (
   });
   await index.refresh(filesByClone.flatMap(({ matched }) => matched));
 
-  const paths = files.flatMap(pathsOf);
-  const cloneOfFile = new Map(
-    filesByClone.flatMap((own) =>
-      own.files.flatMap(pathsOf).map((path) => [path, own.clone] as const),
-    ),
-  );
-  const byClone = <Line extends { file: string }>(lines: Line[]) =>
-    Map.groupBy(lines, ({ file }) => cloneOfFile.get(file));
-  const counts = byClone(index.callCountsOf(paths, range));
-  const lastCalls = byClone(index.lastCallsOf(paths));
-
   const counted = await mapInBatches(
     filesByClone,
     async ({
@@ -159,12 +148,13 @@ const countCalls = async (
       matched,
     }): Promise<[string, CountedProject]> => {
       const unread = matched.filter((path) => index.factsOf(path) === null);
-      const lastTimes = (lastCalls.get(clone) ?? []).map(({ atMs }) => atMs);
+      const paths = own.flatMap(pathsOf);
+      const lastTimes = index.lastCallsOf(paths).map(({ atMs }) => atMs);
 
       return [
         clone,
         {
-          counts: counts.get(clone) ?? [],
+          counts: index.callCountsOf(paths, range),
           placed: await placeCalls(index, own, hookLog.lines),
           lastMs: lastTimes.length === 0 ? null : Math.max(...lastTimes),
           missing:
@@ -178,7 +168,7 @@ const countCalls = async (
 
   return {
     callsOf: new Map(counted),
-    firstMs: index.firstCallMs(paths),
+    firstMs: index.firstCallMs(files.flatMap(pathsOf)),
   };
 };
 

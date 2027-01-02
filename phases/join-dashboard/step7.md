@@ -22,6 +22,7 @@
 3. 겹친 행동을 하나로 줄이는 범위를 프로젝트 하나로 한다. 카드의 행동이 그 프로젝트의 [작업]과 같은 범위에서 세어진다
 4. `shareOf`에서 1을 넘지 않게 막는 코드와 그 까닭의 주석을 지운다. 서버가 주는 `value`는 `listed`를 넘지 않는다
 5. 카드의 올림을 `DESIGN.md`대로 한다: 테의 색을 바꾸지 않고 이름에 밑줄만 선다. 카드의 어디에 올려도 같다
+
 - 예상 냄새: `speculative_generality` · `inconsistent_failures`
 
 ## Acceptance Criteria

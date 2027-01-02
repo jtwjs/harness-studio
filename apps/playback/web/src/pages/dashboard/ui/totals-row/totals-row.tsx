@@ -7,7 +7,7 @@ import { formatCount } from "@/shared/lib/format-count";
 import { NONE_WORDS, UNREAD_RULES } from "../../config/none-words";
 import { rateWords } from "../../model/rate-words";
 import { shareOf } from "../../model/share-of";
-import { verdictNotes } from "../../model/verdict-notes";
+import { unreadJudgedNote, verdictNotes } from "../../model/verdict-notes";
 import { ShareBar } from "../share-bar";
 import { UnreadMark } from "../unread-mark";
 
@@ -33,7 +33,7 @@ export const TotalsRow = ({ dashboard }: TotalsRowProps) => {
     >
       <div className="grid grid-cols-3 divide-x divide-line">
         <WorkedTotal worked={worked} />
-        <JudgedTotal judged={judged} />
+        <JudgedTotal judged={judged} verdicts={verdicts} />
         <VerdictTotal verdicts={verdicts} recorded={dashboard} />
       </div>
     </div>
@@ -71,9 +71,20 @@ const WorkedTotal = ({ worked }: Pick<Totals, "worked">) => {
   );
 };
 
-const JudgedTotal = ({ judged }: Pick<Totals, "judged">) => {
+const JudgedTotal = ({
+  judged,
+  verdicts,
+}: Pick<Totals, "judged" | "verdicts">) => {
   const name = "판정된 규칙";
-  if ("none" in judged) return <MissingRules name={name} {...judged} />;
+  if ("none" in judged) {
+    return (
+      <MissingRules
+        name={name}
+        none={judged.none}
+        unreadNote={unreadJudgedNote(verdicts)}
+      />
+    );
+  }
 
   return (
     <TotalCell
@@ -101,7 +112,15 @@ interface VerdictTotalProps extends Pick<Totals, "verdicts"> {
 
 const VerdictTotal = ({ verdicts, recorded }: VerdictTotalProps) => {
   const name = "규칙 준수율";
-  if ("none" in verdicts) return <MissingRules name={name} {...verdicts} />;
+  if ("none" in verdicts) {
+    return (
+      <MissingRules
+        name={name}
+        none={verdicts.none}
+        unreadNote={UNREAD_RULES}
+      />
+    );
+  }
 
   const { kept, violated } = verdicts;
   const { rate, counts } = rateWords({ kept, violated });
@@ -135,13 +154,12 @@ const VerdictTotal = ({ verdicts, recorded }: VerdictTotalProps) => {
 interface MissingRulesProps {
   name: string;
   none: "no-record" | "unreadable";
+  /** 못 읽었을 때만 쓴다. */
+  unreadNote: string;
 }
 
-const MissingRules = ({ name, none }: MissingRulesProps) => (
-  <TotalCell
-    name={name}
-    note={none === "unreadable" ? UNREAD_RULES : undefined}
-  >
+const MissingRules = ({ name, none, unreadNote }: MissingRulesProps) => (
+  <TotalCell name={name} note={none === "unreadable" ? unreadNote : undefined}>
     <MissingTotal reason={none} />
   </TotalCell>
 );
