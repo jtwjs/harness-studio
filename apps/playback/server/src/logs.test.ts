@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -104,5 +104,31 @@ describe("한 번 읽은 기록", () => {
     expect(found?.size).toBe(1);
     expect(await logs.findPlaces()).toEqual(found);
     expect(await (await readRecords()).findPlaces()).toBeNull();
+  });
+
+  context("세션이 시작한 폴더가 지워진 경우", () => {
+    it("훅 기록에 적힌 본 클론의 프로젝트로 찾는다", async () => {
+      const shop = join(dir, "home", "work", "sample-shop");
+      mkdirSync(join(shop, ".git"), { recursive: true });
+      const startedIn = (session: string, cwd: string) => ({
+        project: session,
+        session,
+        lines: [userText({ sessionId: session, cwd })],
+      });
+      const { readRecords } = await readerWith({
+        hookLog: [hookLine({ session: "sess-0002", mainRepo: "sample-shop" })],
+        sessions: [
+          startedIn("sess-0001", shop),
+          startedIn("sess-0002", join(dir, "home", "work", "gone")),
+        ],
+      });
+
+      const places = await (await readRecords()).findPlaces();
+
+      expect(places?.get("sess-0002")).toEqual({
+        project: shop,
+        guessed: false,
+      });
+    });
   });
 });
