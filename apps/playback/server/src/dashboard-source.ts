@@ -37,7 +37,6 @@ import { mapInBatches } from "./sources/file-memory.ts";
 import type { HookLine } from "./sources/hook-log.ts";
 import { readRuleFiles } from "./sources/rule-files.ts";
 import type { SessionIndex } from "./sources/session-index.ts";
-import { sessionOfFile } from "./sources/session-log.ts";
 
 type Settings = { config: Config; index: SessionIndex };
 type PlacedCalls = Pick<WorkRecords, "calls" | "trackOfCall">;
@@ -166,10 +165,7 @@ const countCalls = async (
       return [
         clone,
         {
-          counts: (counts.get(clone) ?? []).map((count) => ({
-            ...count,
-            session: sessionOfFile(count.file),
-          })),
+          counts: counts.get(clone) ?? [],
           placed: await placeCalls(index, own, hookLog.lines),
           lastMs: lastTimes.length === 0 ? null : Math.max(...lastTimes),
           missing:

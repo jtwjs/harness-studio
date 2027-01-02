@@ -14,11 +14,10 @@ import {
   type WorkRecords,
 } from "./works.ts";
 
-type SessionCount = CallCount & { session: string };
 export type ProjectCalls = {
   key: string;
   /** 고른 기간의 것만 있다. */
-  counts: SessionCount[];
+  counts: CallCount[];
   /** 고른 기간에 행동이 없거나 세지 못했으면 `null`이다. */
   works: Pick<CountedActions, "works" | "sessions" | "lastWork"> | null;
   lastMs: number | null;
@@ -48,7 +47,7 @@ export const slotStartsOf = (lastDay: string, days: PeriodDays): number[] =>
   );
 
 const countSlots = (
-  counts: SessionCount[],
+  counts: CallCount[],
   { days, lastDay }: Period,
 ): number[] => {
   const starts = slotStartsOf(lastDay, days);
