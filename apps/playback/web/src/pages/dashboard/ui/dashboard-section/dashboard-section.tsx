@@ -5,6 +5,7 @@ import type { PeriodDays } from "@/shared/api";
 import { useRefetchNote } from "@/widgets/app-shell";
 
 import { DashboardFrame } from "../dashboard-frame";
+import { ProjectCards } from "../project-cards";
 import { StaleBand } from "../stale-band";
 import { TotalsRow } from "../totals-row";
 
@@ -19,7 +20,7 @@ export const DashboardSection = ({
   searchedDay,
 }: DashboardSectionProps) => {
   const query = useSuspenseQuery(dayQueries.dashboard(days, searchedDay));
-  const { staleMs, retryRef, onRetry } = useRefetchNote({
+  const { isLoading, staleMs, retryRef, onRetry } = useRefetchNote({
     query,
     isRefreshing: false,
   });
@@ -30,6 +31,12 @@ export const DashboardSection = ({
         <StaleBand receivedMs={staleMs} retryRef={retryRef} onRetry={onRetry} />
       )}
       <TotalsRow dashboard={query.data} />
+      <ProjectCards
+        projects={query.data.projects}
+        days={days}
+        isRetrying={isLoading}
+        onRetry={onRetry}
+      />
     </DashboardFrame>
   );
 };

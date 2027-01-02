@@ -2,6 +2,7 @@ import type { DashboardResponse } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { formatCount } from "@/shared/lib/format-count";
 
+import { UNREAD_RULES } from "../../config/none-words";
 import { rateWords } from "../../model/rate-words";
 import { shareOf } from "../../model/share-of";
 import { verdictNotes } from "../../model/verdict-notes";
@@ -9,7 +10,6 @@ import { MissingTotal } from "../missing-total";
 import { ShareBar } from "../share-bar";
 import { TotalCell } from "../total-cell";
 
-const UNREAD_RULES = "규칙 기록을 읽지 못했어요";
 const ROOMY = "hidden @named-counts:inline";
 
 type Totals = DashboardResponse["totals"];

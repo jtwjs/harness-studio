@@ -3,6 +3,8 @@ import type { ReactNode } from "react";
 import { cn } from "@/shared/lib/cn";
 import { useRetryPlace } from "@/shared/model/retry-focus";
 
+import { CARD_GRID } from "../../config/card-grid";
+
 const CARD = "rounded-xl border border-line bg-surface";
 const BONE = "rounded-xs bg-line";
 const TOTALS = ["worked", "judged", "verdicts"];
@@ -44,18 +46,17 @@ const DashboardSkeleton = () => (
         </div>
       ))}
     </div>
-    <div className="grid grid-cols-2 gap-4 wide:grid-cols-4">
+    <div className={CARD_GRID}>
       {PROJECTS.map((project) => (
         <div
           key={project}
-          className={cn(CARD, "flex flex-col gap-3 px-4 py-3")}
+          className={cn(CARD, "flex h-48 flex-col justify-between px-4 py-3")}
         >
           <span className={cn(BONE, "h-4 w-2/5")} />
           <span className={cn(BONE, "h-3 w-3/5")} />
           <span className={cn(BONE, "h-3 w-7/10")} />
           <span className={cn(BONE, "h-3")} />
           <span className={cn(BONE, "h-3 w-9/10")} />
-          <span className={cn(BONE, "h-24")} />
           <span className={cn(BONE, "h-3")} />
         </div>
       ))}
