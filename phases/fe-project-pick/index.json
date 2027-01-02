@@ -28,15 +28,16 @@
     {
       "step": 4,
       "name": "open-picker",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 fe34eb0"
+      "summary": "테스트 21133a6 · 옆 메뉴에서 프로젝트를 추가하고 빼는 창을 연다"
     },
     {
       "step": 5,
       "name": "show-first-pick",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 81b08d2"
     },
     {
       "step": 6,
