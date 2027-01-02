@@ -14,15 +14,16 @@
     {
       "step": 2,
       "name": "change-row-on-save",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 9534de7"
+      "summary": "테스트 9534de7 · 구현 84756aa. 판정: 서버 799 통과, 화면 694 통과, 실패 0(재시도 없음, 부하 4 → 26)"
     },
     {
       "step": 3,
       "name": "drop-always-zero-counts",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 162f8ed. 네 수는 지어낸 기록(프로젝트 6)과 실제 기록(프로젝트 9, 줄 187, 막음 945)에서 0. 두 기록 다 글 규칙의 판정이 0건이라 판정 쪽은 84756aa까지의 서버 테스트로 봤다"
     },
     {
       "step": 4,

@@ -31,6 +31,7 @@
 - `works.md`: 「기록과 색인」에서 틀려진 문장이 있으면 고친다. 없으면 두고 `summary`에 적는다
 - `design-system-map.md`: 새 부품 `ProjectPicker` · `FirstPick` · `NotAdded`를 「부품 이름」 표에 더한다. 보드는 `Pick2-window` · `Pick2-states`다
 - `.claude/design/DESIGN.md`에서 옆 메뉴의 차례와 단추 이름만 지금 화면에 맞춘다: 맨 아래의 「읽은 폴더와 도움말만」 · 아이콘 줄의 「읽은 폴더」 · 「어두운 판으로 바꾸기」 · 「밝은 판으로 바꾸기」. `design-system-map.md` `Dialog` 줄의 「읽은 폴더」도 같다. 낱말 「밝은 판 · 어두운 판」은 이 글 안의 말이라 그대로 둔다. 브리프의 지난 기록은 고치지 않는다
+- `.claude/design/brief.md`의 [장치] 전이표 「정상」 줄에서 「프로젝트를 모르는 막음 N번은 빠져 있다」(규칙은 위반)만 뺀다. step 3이 그 글을 지웠고, `frontend.md`가 이 전이표를 지금의 화면 상태로 가리킨다. 지난 기록이 아니다
 - `docs/product.md`는 화면의 목표가 그대로라 고치지 않는다
 - 멈춤: 없음
 - 고정할 규칙(CLAUDE.md): 「**공개 레포다.** 사람 이름 · 회사 식별자 · 개인 기록 원문 · 비밀값 · 참고한 자료의 이름을 커밋(커밋되는 파일과 메시지)과 PR에 넣지 않는다」. 「**훅 끄기 금지** (`HUSKY=0` · `core.hooksPath` 바꾸기 등)」
