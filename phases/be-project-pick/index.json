@@ -36,7 +36,8 @@
       "step": 5,
       "name": "answer-picks",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 d700016"
     },
     {
       "step": 6,
