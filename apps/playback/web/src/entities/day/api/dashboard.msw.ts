@@ -146,10 +146,15 @@ export const dashboardHandlers = {
         : HttpResponse.json(next(days, lastDay));
     }),
   /** `released`가 끝날 때까지 그 기간의 답만 하지 않는다. */
-  held: (released: Promise<void>, held: PeriodDays) =>
+  held: (
+    released: Promise<void>,
+    held: PeriodDays,
+    onAsked: () => void = () => {},
+  ) =>
     http.get(PATH, async ({ request }) => {
       const { days, lastDay } = periodIn(request);
       if (days !== held) return undefined;
+      onAsked();
       await released;
 
       return HttpResponse.json(dashboardOf(days, lastDay));

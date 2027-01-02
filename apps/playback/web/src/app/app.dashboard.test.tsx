@@ -1,6 +1,6 @@
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import {
   dashboardHandlers,
   dashboardOf,
@@ -68,7 +68,25 @@ const tellChanged = () => {
   });
 };
 
+/** 받기 시작한 것이 화면에 그려질 틈을 준다. */
+const settle = () =>
+  act(async () => {
+    await new Promise((done) => setTimeout(done, 20));
+  });
+
+/** 7일의 답을 `release`를 부를 때까지 붙든다. `asked`는 7일을 물으면 끝난다. */
+const holdWeek = () => {
+  const { promise: released, resolve: release } = Promise.withResolvers<void>();
+  const { promise: asked, resolve: onAsked } = Promise.withResolvers<void>();
+  server.use(dashboardHandlers.held(released, 7, onAsked));
+
+  return { asked, release };
+};
+
 prepareApp();
+afterEach(() => {
+  vi.useRealTimers();
+});
 
 describe("앱의 첫 주소", () => {
   it("대시보드를 열고, 메뉴에서 지금 화면으로 표시한다", async () => {
@@ -248,6 +266,42 @@ describe("대시보드의 답", () => {
       expect(
         await screen.findByRole("dialog", { name: /^기록 폴더/ }),
       ).toBeDefined();
+    });
+  });
+
+  context("기록이 바뀌어 저절로 다시 받는 동안인 경우", () => {
+    it("앞의 수를 그대로 두고 받는 중이라고 하지 않는다", async () => {
+      await openAt("/");
+      await totalText("규칙 준수율");
+      const { asked, release } = holdWeek();
+      tellChanged();
+      await asked;
+      await settle();
+
+      expect(screen.queryByText("받는 중")).toBeNull();
+      expect(await totalText("규칙 준수율")).toContain("12/14");
+      release();
+    });
+  });
+
+  context("이미 받은 기간으로 돌아와 다시 받는 동안인 경우", () => {
+    it("앞의 수를 보이고 기간 옆에 받는 중이라고 쓴다", async () => {
+      await openAt("/");
+      await totalText("규칙 준수율");
+      await press("30일");
+      await totalText("규칙 준수율");
+      const { asked, release } = holdWeek();
+      // 받은 지 1초가 안 된 답은 TanStack Query가 다시 받지 않는다.
+      vi.setSystemTime(Date.now() + 2000);
+      await press("7일");
+      await asked;
+
+      expect(await screen.findByText("받는 중")).toBeDefined();
+      expect(await totalText("규칙 준수율")).toContain("12/14");
+      release();
+      await waitFor(() => {
+        expect(screen.queryByText("받는 중")).toBeNull();
+      });
     });
   });
 

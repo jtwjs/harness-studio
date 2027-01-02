@@ -79,7 +79,7 @@ describe("프로젝트의 카드", () => {
       "4위반",
       "행동120",
       "sample-rule-1",
-      "가장많이3",
+      "위반3",
     ]) {
       expect(shop).toContain(words);
     }
