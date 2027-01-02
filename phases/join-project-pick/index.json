@@ -35,14 +35,22 @@
     {
       "step": 5,
       "name": "run-e2e-in-ci",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "구현 6253bc5. CI=1 bun run e2e 통과(5.9초), 보고서 폴더가 생긴다. 판정: 서버 822 통과, 화면 843 통과, 실패 0(재시도 없음, 부하 13 → 45). 리눅스의 CI 실행은 PR을 올린 뒤에 본다"
     },
     {
       "step": 6,
       "name": "update-rules-and-docs",
+      "status": "completed",
+      "tdd": false,
+      "summary": "구현 22cff73 · 8ecc35a. testing-fe.md의 두 칸은 사용자가 구현 세션에서 직접 허락했다. works.md에서는 틀려진 문장을 못 찾아 안 고쳤다. 판정: 서버 822 통과, 화면 843 통과, 실패 0(재시도 없음, 부하 15 → 20), format:check 통과"
+    },
+    {
+      "step": 8,
+      "name": "read-appended-only",
       "status": "pending",
-      "tdd": false
+      "tdd": true
     },
     {
       "step": 7,
