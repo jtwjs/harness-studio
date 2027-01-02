@@ -54,7 +54,7 @@ type Settings = {
   index: SessionIndex;
 };
 
-type SessionFile = {
+export type SessionFile = {
   session: string;
   path: string;
   /** 맡긴 에이전트의 파일이다. */
@@ -127,7 +127,7 @@ const changedMsOf = (path: string) =>
     () => null,
   );
 
-const pathsOf = ({ path, helpers }: SessionFile) => [path, ...helpers];
+export const pathsOf = ({ path, helpers }: SessionFile) => [path, ...helpers];
 
 /** 고친 때가 늦은 것부터다. */
 export const stampSessions = async (

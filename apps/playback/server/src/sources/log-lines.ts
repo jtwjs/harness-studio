@@ -1,7 +1,8 @@
 import { createHash } from "node:crypto";
 import { createReadStream } from "node:fs";
 import { type FileHandle, open, readdir } from "node:fs/promises";
-import { join } from "node:path";
+import { basename, join } from "node:path";
+import { isMissing } from "../config.ts";
 
 export type LogLine = {
   text: string;
@@ -92,19 +93,30 @@ export async function* readLines(
 
 type LogExtension = ".jsonl" | ".tsv";
 
+/** 폴더가 없으면 비어 있고, 있는데 읽지 못하면 `null`이다. */
+const listLogFiles = async (
+  dir: string | null,
+  extension: LogExtension,
+): Promise<string[] | null> => {
+  if (dir === null) return [];
+  const names = await readdir(dir).catch((error: unknown) =>
+    isMissing(error) ? [] : null,
+  );
+
+  return (
+    names &&
+    names
+      .filter((name) => name.endsWith(extension))
+      .sort()
+      .map((name) => join(dir, name))
+  );
+};
+
 /** 폴더를 읽지 못하면 비어 있다. */
 export const findLogFiles = async (
   dir: string | null,
   extension: LogExtension,
-): Promise<string[]> => {
-  if (dir === null) return [];
-  const names = await readdir(dir).catch(() => []);
-
-  return names
-    .filter((name) => name.endsWith(extension))
-    .sort()
-    .map((name) => join(dir, name));
-};
+): Promise<string[]> => (await listLogFiles(dir, extension)) ?? [];
 
 /** `to`의 앞까지 읽는다. */
 const readBytes = async (
@@ -190,19 +202,27 @@ const readLogFile = async <Parsed>(
   }
 };
 
+export type UnreadableLog = {
+  /** 폴더가 없는 것은 기록이 없는 것이라 `false`다. */
+  folder: boolean;
+  /** 경로가 아니라 파일의 이름이다. */
+  files: string[];
+};
+
 /**
  * 돌려준 함수는 부를 때마다 폴더를 다시 보고, 파일마다 앞에 읽은 뒤에 덧붙은 줄만 푼다.
- * 폴더를 읽지 못하면 푼 값도 못 읽은 파일도 없다. `null`은 설정하지 않은 폴더다.
+ * `null`은 설정하지 않은 폴더다.
  */
 export const createLogReader = <Parsed>(
   dir: string | null,
   extension: LogExtension,
   parse: Parse<Parsed>,
-): (() => Promise<{ parsed: Parsed[]; unreadableFiles: number }>) => {
+): (() => Promise<{ parsed: Parsed[]; unreadable: UnreadableLog }>) => {
   let readFiles = new Map<string, ReadSoFar<Parsed>>();
 
   return async () => {
-    const paths = await findLogFiles(dir, extension);
+    const found = await listLogFiles(dir, extension);
+    const paths = found ?? [];
     const results = await Promise.all(
       paths.map(async (path) => {
         const read = await readLogFile(path, parse, readFiles.get(path)).catch(
@@ -219,7 +239,12 @@ export const createLogReader = <Parsed>(
       parsed: files.flatMap(({ soFar, unterminated }) =>
         soFar.parsed.concat(unterminated),
       ),
-      unreadableFiles: results.length - files.length,
+      unreadable: {
+        folder: found === null,
+        files: paths
+          .filter((path) => !readFiles.has(path))
+          .map((path) => basename(path)),
+      },
     };
   };
 };
