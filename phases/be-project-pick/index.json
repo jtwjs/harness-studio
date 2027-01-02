@@ -28,9 +28,9 @@
     {
       "step": 4,
       "name": "sync-index-to-list",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 dd12c41"
+      "summary": "테스트 8705fd5 · 색인을 추가한 프로젝트의 파일에만 맞춘다"
     },
     {
       "step": 5,
