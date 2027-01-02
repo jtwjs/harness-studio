@@ -42,16 +42,17 @@
     {
       "step": 6,
       "name": "answer-dashboard",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 8dffd2e"
+      "summary": "GET /api/dashboard가 요약을 한 번에 답한다. 테스트 8dffd2e · 구현 acb236b"
     },
     {
       "step": 7,
       "name": "time-real-answer",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "실제 기록(프로젝트 9개 · 파일 4001개), 서버를 켠 뒤 처음과 그다음 세 번, curl의 time_total. 30일 1.27초, 0.91 · 1.03 · 0.97초(행동 153,932개). 7일 0.73초, 0.62 · 0.60 · 0.57초. 하루 0.44초, 0.41 · 0.34 · 0.35초. 1분 부하 14 ~ 15. 색인을 처음 만든 시간 91초(1분 부하 끝에 16). 모두 2초 안이라 색인 표의 꼴은 바꾸지 않는다. 화면에서 여는 시간은 join에서 잰다"
     }
   ]
 }
