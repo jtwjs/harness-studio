@@ -1,0 +1,39 @@
+{
+  "project": "harness-studio",
+  "phase": "join-project-pick",
+  "docs": "docs/plans/project-add-2027-01-02",
+  "after": ["be-project-pick", "fe-project-pick"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "drop-always-zero-counts",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "open-e2e",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 3,
+      "name": "run-e2e-in-ci",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "update-rules-and-docs",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 5,
+      "name": "try-real-records",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}

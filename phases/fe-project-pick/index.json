@@ -1,0 +1,50 @@
+{
+  "project": "harness-studio",
+  "phase": "fe-project-pick",
+  "docs": "docs/plans/project-add-2027-01-02",
+  "after": ["spec-project-pick"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "match-contract",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "read-found-projects",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "change-added-projects",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 4,
+      "name": "open-picker",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 5,
+      "name": "show-first-pick",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 6,
+      "name": "guide-not-added",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 7,
+      "name": "name-reading-projects",
+      "status": "pending",
+      "tdd": true
+    }
+  ]
+}

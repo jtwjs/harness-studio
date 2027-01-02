@@ -1,0 +1,44 @@
+{
+  "project": "harness-studio",
+  "phase": "be-project-pick",
+  "docs": "docs/plans/project-add-2027-01-02",
+  "after": ["spec-project-pick"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "store-added-projects",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 2,
+      "name": "name-found-projects",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "keep-added-at-gate",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 4,
+      "name": "sync-index-to-list",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 5,
+      "name": "answer-picks",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 6,
+      "name": "watch-project-list",
+      "status": "pending",
+      "tdd": true
+    }
+  ]
+}
