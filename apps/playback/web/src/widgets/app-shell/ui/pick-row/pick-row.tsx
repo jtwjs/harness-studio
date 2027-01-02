@@ -10,6 +10,7 @@ import { IconButton } from "@/shared/ui/icon-button";
 import { Tooltip } from "@/shared/ui/tooltip";
 
 import {
+  isPressApplied,
   type PickedRow,
   type PickLook,
   pickLook,
@@ -109,7 +110,9 @@ export const PickRow = ({
                 className="flex shrink-0 items-center gap-1 text-label font-medium empty:absolute"
               >
                 {isLocked && "저장하는 중"}
-                {isSaved && <SavedNote isAdded={look === "added"} />}
+                {isPressApplied({ project, press }) && (
+                  <SavedNote isAdded={look === "added"} />
+                )}
               </span>
               {failure && <Failure error={failure} listFile={listFile} />}
             </div>

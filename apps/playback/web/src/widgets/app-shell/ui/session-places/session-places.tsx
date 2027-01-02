@@ -7,11 +7,11 @@ import { Message } from "@/shared/ui/message";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { RetryButton } from "@/shared/ui/retry-button";
 
+import type { AddedProject } from "../../model/added-projects";
 import { failureReason } from "../../model/failure-reason";
-import type { Project } from "../../model/latest-project";
 
 interface SessionPlacesProps {
-  projects: Project[];
+  projects: AddedProject[];
 }
 
 export const SessionPlaces = ({ projects }: SessionPlacesProps) => (

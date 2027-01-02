@@ -38,7 +38,11 @@ export const pickRows = (
     ({ key, isAdded }) => isAdded === isAddedShown && !pressed.has(key),
   );
   const held = presses.map(
-    ({ project }) => projects.find(({ key }) => key === project.key) ?? project,
+    ({ project }) =>
+      projects.find(({ key }) => key === project.key) ?? {
+        ...project,
+        isAdded: false,
+      },
   );
 
   return [...shown, ...held]
@@ -58,11 +62,17 @@ export const pickCounts = (projects: ProjectPick[], search: string) => {
 };
 
 export const pickLook = ({ project, press }: PickedRow): PickLook => {
-  if (!press) return project.isAdded ? "added" : "not-added";
-  if (!press.isSaved) return press.from;
+  if (press && !press.isSaved) return press.from;
+  if (project.isAdded) return "added";
 
-  return press.from === "added" ? "removed" : "added";
+  return press?.from === "added" ? "removed" : "not-added";
 };
+
+/** 저장한 뒤에 다른 탭이 되돌렸으면 아니다. */
+export const isPressApplied = ({ project, press }: PickedRow): boolean =>
+  press !== undefined &&
+  press.isSaved &&
+  project.isAdded === (press.from !== "added");
 
 const NEW_PROJECT_LINE = "새 프로젝트는 작업 기록이 생기면 여기에 나와요.";
 

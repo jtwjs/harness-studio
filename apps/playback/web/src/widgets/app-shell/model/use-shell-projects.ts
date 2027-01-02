@@ -3,6 +3,7 @@ import { useState } from "react";
 
 import { dayQueries } from "@/entities/day";
 
+import { type AddedProject, addedProjects } from "./added-projects";
 import { isListFileUnreadable } from "./failure-reason";
 import type { Project } from "./latest-project";
 import { type ListedProjects, listedProjects } from "./listed-projects";
@@ -10,12 +11,13 @@ import {
   LIST_FAILED,
   LIST_UNREADABLE,
   NONE_ADDED,
+  OPENING,
   type Unopened,
 } from "./unopened";
 
 type ShellFrame = {
   /** 아직 받지 못했으면 `null`이다. */
-  projects: Project[] | null;
+  projects: AddedProject[] | null;
   currentProject: string | null;
   /** 연 프로젝트가 없을 때만 준다. */
   unopened?: Unopened;
@@ -41,7 +43,7 @@ interface ShellProjects {
 
 const withoutOpened = (
   unopened: Unopened,
-  projects: Project[] = [],
+  projects: AddedProject[] = [],
 ): ShellProjects => ({
   frame: { projects, currentProject: null, unopened },
   listed: null,
@@ -54,7 +56,7 @@ export const useShellProjects = ({
   isHarness = false,
 }: ShellProjectsOptions): ShellProjects => {
   const [lastError, setLastError] = useState<Error | null>(null);
-  const { data, error, errorUpdateCount, refetch } = useQuery({
+  const { data, dataUpdatedAt, error, errorUpdateCount, refetch } = useQuery({
     ...dayQueries.projects(),
     enabled: false,
   });
@@ -79,22 +81,41 @@ export const useShellProjects = ({
   }
 
   const listed = listedProjects(data, project);
-  const shown = isHarness ? listed?.latest : listed?.opened;
+  const added = addedProjects({ list: { data, dataUpdatedAt }, found });
+  const isAdded = added.some(({ key }) => key === project);
+  const onListRetry = error ? () => void refetch() : undefined;
+  const opened = isAdded ? listed?.opened : null;
+  const shown = isHarness ? listed?.latest : opened;
   if (!listed || !shown) {
-    const menuNote = listed ? undefined : NONE_ADDED.menuNote;
+    if (isAdded) {
+      return {
+        frame: {
+          projects: added,
+          currentProject: project,
+          unopened: OPENING,
+          onListRetry,
+        },
+        listed: null,
+        openedDays: null,
+      };
+    }
+
+    const menuNote = added.length > 0 ? undefined : NONE_ADDED.menuNote;
     const notAdded = found.data?.projects.find(({ key }) => key === project);
     if (notAdded) {
       return withoutOpened(
         { reason: "not-added", title: notAdded.name, menuNote },
-        listed?.projects,
+        added,
       );
     }
 
     const hasFoundFailed = !found.data && found.errorUpdateCount > 0;
     const isFinding = project !== null && !found.data && !hasFoundFailed;
-    if (!listed && !isFinding) return withoutOpened(NONE_ADDED);
+    if (!listed && !isFinding) {
+      return withoutOpened({ ...NONE_ADDED, menuNote }, added);
+    }
     if (listed && project !== null && hasFoundFailed) {
-      return withoutOpened(LIST_FAILED, listed.projects);
+      return withoutOpened(LIST_FAILED, added);
     }
 
     return {
@@ -106,9 +127,9 @@ export const useShellProjects = ({
 
   return {
     frame: {
-      projects: listed.projects,
+      projects: added,
       currentProject: project,
-      onListRetry: error ? () => void refetch() : undefined,
+      onListRetry,
     },
     listed,
     openedDays: { lastDay: shown.lastDay, listedDay: listed.listedDay },

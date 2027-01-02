@@ -36,8 +36,8 @@ interface AppShellProps {
   harnessHref: string;
   /** 프로젝트가 아니라 Harness를 열었다. */
   isHarness?: boolean;
-  /** 연 프로젝트가 없을 때의 화면 이름이다. */
-  title?: string;
+  /** 연 프로젝트가 없을 때의 화면 이름이다. 연 것을 받는 중이면 `null`이다. */
+  title?: string | null;
   tabs: ScreenTab[];
   /** 머리 띠의 오른쪽 자리다. */
   headSlot?: ReactNode;
@@ -91,7 +91,8 @@ export const AppShell = ({
   const menuButtonRef = useMenuButtonFocus();
   const isCovered = detail !== undefined && !isWide;
   const currentName = projects?.find(({ key }) => key === currentProject)?.name;
-  const projectTitle = projects ? (currentName ?? title) : null;
+  const projectTitle =
+    projects && title !== null ? (currentName ?? title) : null;
 
   const pressMenuByKey = ({ repeat }: KeyboardEvent) => {
     if (!repeat) menu.press();

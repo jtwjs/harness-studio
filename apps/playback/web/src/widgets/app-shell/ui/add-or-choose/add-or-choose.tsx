@@ -1,6 +1,7 @@
-import { useQuery } from "@tanstack/react-query";
+import { useIsFetching, useQuery } from "@tanstack/react-query";
 import { CircleAlert } from "lucide-react";
 
+import { dayQueries } from "@/entities/day";
 import { ruleQueries } from "@/entities/rule";
 import { useChangeAdded } from "@/features/project-pick";
 import type { ProjectPick } from "@/shared/api";
@@ -19,10 +20,15 @@ interface AddOrChooseProps {
 /** 본문에서 바로 추가하거나 고르는 창을 연다. */
 export const AddOrChoose = ({ added, chooseLabel }: AddOrChooseProps) => {
   const { openPicker } = useShellWindows();
-  const { isSaving, error, change } = useChangeAdded();
+  const { isSaving, isSaved, error, change } = useChangeAdded();
   // 상태는 껍데기가 받고, 여기서는 받은 것을 읽기만 한다.
   const status = useQuery({ ...ruleQueries.status(), enabled: false });
-  const lockedLook = isSaving && "bg-line aria-disabled:bg-line";
+  const isListFetching =
+    useIsFetching({ queryKey: dayQueries.projects().queryKey, exact: true }) >
+    0;
+  // 이 본문은 목록이 와야 바뀐다. 그 전에 풀면 저장한 것을 또 누르게 된다.
+  const isLocked = isSaving || (isSaved && isListFetching);
+  const lockedLook = isLocked && "bg-line aria-disabled:bg-line";
 
   const add = (projects: ProjectPick[]) =>
     change({ add: projects.map(({ key }) => key), remove: [] });
@@ -33,19 +39,19 @@ export const AddOrChoose = ({ added, chooseLabel }: AddOrChooseProps) => {
         {added && (
           <Button
             variant="primary"
-            aria-disabled={isSaving}
-            onClick={() => add(added.projects)}
+            aria-disabled={isLocked}
+            onClick={isLocked ? undefined : () => add(added.projects)}
             className={cn("max-w-full", lockedLook)}
           >
             <span className="truncate">
-              {isSaving ? "저장하는 중" : added.label}
+              {isLocked ? "저장하는 중" : added.label}
             </span>
           </Button>
         )}
         <Button
           variant={added ? "secondary" : "primary"}
-          aria-disabled={isSaving}
-          onClick={isSaving ? undefined : openPicker}
+          aria-disabled={isLocked}
+          onClick={isLocked ? undefined : openPicker}
           className={cn(lockedLook)}
         >
           {chooseLabel}

@@ -1,4 +1,4 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
+import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
 import { dayQueries, useChangeEvents } from "@/entities/day";
@@ -7,6 +7,7 @@ import { AsyncBoundary } from "@/shared/ui/async-boundary";
 import { Message } from "@/shared/ui/message";
 import { RetryButton } from "@/shared/ui/retry-button";
 
+import { addedProjects } from "../../model/added-projects";
 import {
   failureReason,
   isListFileUnreadable,
@@ -55,9 +56,10 @@ const ReceivedList = ({
   pendingBody,
   children,
 }: ProjectListGateProps) => {
-  const { data, error, isFetching, refetch } = useSuspenseQuery(
+  const { data, dataUpdatedAt, error, isFetching, refetch } = useSuspenseQuery(
     dayQueries.projects(),
   );
+  const found = useQuery({ ...dayQueries.found(), enabled: false });
   if (error && isListFileUnreadable(error)) {
     return (
       <UnreadableList
@@ -68,8 +70,14 @@ const ReceivedList = ({
   }
 
   const listed = listedProjects(data, project);
+  const isAdded = addedProjects({
+    list: { data, dataUpdatedAt },
+    found,
+  }).some(({ key }) => key === project);
 
-  if (listed && (project === null || listed.opened)) return children(listed);
+  if (listed && (project === null || (isAdded && listed.opened))) {
+    return children(listed);
+  }
 
   return (
     <AsyncBoundary
@@ -83,7 +91,12 @@ const ReceivedList = ({
         />
       )}
     >
-      <UnopenedBody project={project} listed={listed} pendingBody={pendingBody}>
+      <UnopenedBody
+        project={project}
+        isAdded={isAdded}
+        listed={listed}
+        pendingBody={pendingBody}
+      >
         {children}
       </UnopenedBody>
     </AsyncBoundary>
@@ -91,12 +104,15 @@ const ReceivedList = ({
 };
 
 interface UnopenedBodyProps extends ProjectListGateProps {
+  /** 방금 추가해 `listed`에는 아직 없을 수 있다. */
+  isAdded: boolean;
   /** 추가한 것이 하나도 없으면 `null`이다. */
   listed: ListedProjects | null;
 }
 
 const UnopenedBody = ({
   project,
+  isAdded,
   listed,
   pendingBody,
   children,
@@ -108,6 +124,8 @@ const UnopenedBody = ({
     queryKey: dayQueries.found().queryKey,
     onListChanged: refreshStatus,
   });
+
+  if (isAdded) return pendingBody;
 
   const notAdded = data.projects.find(({ key }) => key === project);
   if (notAdded) return <NotAdded key={notAdded.key} project={notAdded} />;

@@ -12,10 +12,10 @@ import { Kbd } from "@/shared/ui/kbd";
 import { LinkButton } from "@/shared/ui/link-button";
 import { NoticeBand } from "@/shared/ui/notice-band";
 
+import type { AddedProject } from "../../model/added-projects";
 import { useClosedNotice } from "../../model/closed-notice";
 import { failureReason, unreadableListWords } from "../../model/failure-reason";
 import { buildingWords, problemWords } from "../../model/index-words";
-import type { Project } from "../../model/latest-project";
 import { readFolders, unreadRuleLogWords } from "../../model/read-folders";
 import type { ScreenKey, ScreenTab } from "../../model/shell-link";
 import type { Unopened } from "../../model/unopened";
@@ -40,7 +40,7 @@ const INDEX_POLL_MS = 2000;
 
 interface ProjectShellProps {
   /** 아직 받지 못했으면 `null`이다. */
-  projects: Project[] | null;
+  projects: AddedProject[] | null;
   currentProject: string | null;
   harnessHref: string;
   /** 프로젝트가 아니라 Harness를 열었다. */
@@ -230,12 +230,12 @@ export const ProjectShell = ({
     <>
       <AppShell
         projects={
-          projects?.map(({ key, name, short, lastDay }) => ({
+          projects?.map(({ key, name, short, hasRecords }) => ({
             key,
             name,
             short,
             parentFolder: parentFolders.get(key),
-            hasRecords: lastDay !== null,
+            hasRecords,
             href: hrefOf(key),
           })) ?? null
         }
