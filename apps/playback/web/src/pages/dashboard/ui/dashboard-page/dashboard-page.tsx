@@ -1,4 +1,5 @@
 import { usePrefetchQuery } from "@tanstack/react-query";
+import { useState } from "react";
 
 import { dayQueries } from "@/entities/day";
 import { ProjectListGate, useShellProjects } from "@/widgets/app-shell";
@@ -19,6 +20,7 @@ interface DashboardPageProps {
 
 export const DashboardPage = ({ search }: DashboardPageProps) => {
   const { days = DEFAULT_DAYS, day } = search;
+  const [isRefreshing, setIsRefreshing] = useState(false);
   usePrefetchQuery(dayQueries.dashboard(days, day));
   const { openPeriod, replacePeriod } = useDashboardAddress();
   const { frame, listed } = useShellProjects({
@@ -36,6 +38,7 @@ export const DashboardPage = ({ search }: DashboardPageProps) => {
             days={days}
             searchedDay={day}
             listedDay={listed.listedDay}
+            isRefreshing={isRefreshing}
             onDaysPick={(picked) => replacePeriod({ ...search, days: picked })}
             onDayOpen={(opened) => openPeriod({ ...search, day: opened })}
           />
@@ -46,7 +49,13 @@ export const DashboardPage = ({ search }: DashboardPageProps) => {
         project={null}
         pendingBody={<DashboardFrame isLoading />}
       >
-        {() => <OpenedDashboard days={days} searchedDay={day} />}
+        {() => (
+          <OpenedDashboard
+            days={days}
+            searchedDay={day}
+            onRefreshingChange={setIsRefreshing}
+          />
+        )}
       </ProjectListGate>
     </DashboardShell>
   );

@@ -16,6 +16,7 @@ export const DashboardPeriod = ({
   days,
   searchedDay,
   listedDay,
+  isRefreshing,
   onDaysPick,
   onDayOpen,
 }: DashboardPeriodProps) => {
@@ -23,6 +24,7 @@ export const DashboardPeriod = ({
     days,
     searchedDay,
     listedDay,
+    isRefreshing,
   });
 
   return (

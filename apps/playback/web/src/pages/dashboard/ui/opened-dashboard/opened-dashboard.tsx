@@ -4,20 +4,28 @@ import { dayQueries, useChangeEvents } from "@/entities/day";
 import { useRefreshStatus } from "@/entities/rule";
 import { AsyncBoundary } from "@/shared/ui/async-boundary";
 
+import { useReportRefreshing } from "../../model/use-report-refreshing";
 import { DashboardFailure } from "../dashboard-failure";
 import { DashboardFrame } from "../dashboard-frame";
 import { DashboardSection } from "../dashboard-section";
 
-export const OpenedDashboard = (
-  section: ComponentProps<typeof DashboardSection>,
-) => {
+interface OpenedDashboardProps
+  extends
+    Omit<ComponentProps<typeof DashboardSection>, "isRefreshing">,
+    Pick<Parameters<typeof useReportRefreshing>[0], "onRefreshingChange"> {}
+
+export const OpenedDashboard = ({
+  onRefreshingChange,
+  ...section
+}: OpenedDashboardProps) => {
   const { days, searchedDay } = section;
   const refreshStatus = useRefreshStatus();
-  useChangeEvents({
+  const { isRefreshing } = useChangeEvents({
     project: null,
     queryKey: dayQueries.dashboards(),
     onListChanged: refreshStatus,
   });
+  useReportRefreshing({ isRefreshing, onRefreshingChange });
 
   return (
     <AsyncBoundary
@@ -31,7 +39,7 @@ export const OpenedDashboard = (
         />
       )}
     >
-      <DashboardSection {...section} />
+      <DashboardSection {...section} isRefreshing={isRefreshing} />
     </AsyncBoundary>
   );
 };
