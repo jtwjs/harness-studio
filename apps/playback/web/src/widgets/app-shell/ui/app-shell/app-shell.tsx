@@ -2,7 +2,6 @@ import { type ReactNode, type Ref, useState } from "react";
 
 import { cn } from "@/shared/lib/cn";
 import { useLetterKeys } from "@/shared/model/letter-keys";
-import { useRetryPlace } from "@/shared/model/retry-focus";
 import { useIsWideWindow } from "@/shared/model/wide-window";
 import { Skeleton } from "@/shared/ui/skeleton";
 
@@ -202,48 +201,40 @@ const ScreenHead = ({
   tabs,
   children,
   onTabOpen,
-}: ScreenHeadProps) => {
-  const retryPlace = useRetryPlace();
-
-  return (
-    <header
-      className={cn(
-        "flex shrink-0 flex-wrap border-b border-line-control bg-base-head wide:flex-nowrap",
-        SHELL_EDGE,
+}: ScreenHeadProps) => (
+  <header
+    className={cn(
+      "flex shrink-0 flex-wrap border-b border-line-control bg-base-head wide:flex-nowrap",
+      SHELL_EDGE,
+    )}
+  >
+    <div className="mr-2 -ml-1.5 h-10.75 shrink-0 pt-2.75">{menuButton}</div>
+    <h1 className="h-10.75 min-w-0 grow basis-1 truncate pt-3.25 text-title text-ink wide:grow-0 wide:basis-auto">
+      {title ?? (
+        <>
+          <span className="sr-only">프로젝트를 받는 중</span>
+          <Skeleton width={120} className="bg-line-strong" />
+        </>
       )}
-    >
-      <div className="mr-2 -ml-1.5 h-10.75 shrink-0 pt-2.75">{menuButton}</div>
-      <h1
-        ref={title === null ? undefined : retryPlace}
-        tabIndex={-1}
-        className="h-10.75 min-w-0 grow basis-1 truncate pt-3.25 text-title text-ink outline-none wide:grow-0 wide:basis-auto"
+    </h1>
+    {tabs.length > 0 && (
+      <nav
+        aria-label="화면"
+        className="order-last flex h-10 w-full items-end gap-1 wide:order-none wide:ml-6 wide:h-auto wide:w-auto"
       >
-        {title ?? (
-          <>
-            <span className="sr-only">프로젝트를 받는 중</span>
-            <Skeleton width={120} className="bg-line-strong" />
-          </>
-        )}
-      </h1>
-      {tabs.length > 0 && (
-        <nav
-          aria-label="화면"
-          className="order-last flex h-10 w-full items-end gap-1 wide:order-none wide:ml-6 wide:h-auto wide:w-auto"
-        >
-          {tabs.map(({ key, ...tab }) => (
-            <TabLink key={key} {...tab} onOpen={() => onTabOpen(key)} />
-          ))}
-        </nav>
+        {tabs.map(({ key, ...tab }) => (
+          <TabLink key={key} {...tab} onOpen={() => onTabOpen(key)} />
+        ))}
+      </nav>
+    )}
+    <div className="-mr-1.5 flex h-10.75 shrink-0 items-start gap-4 pt-2.75 wide:ml-auto">
+      {children && (
+        <div className="flex h-full items-center gap-2">{children}</div>
       )}
-      <div className="-mr-1.5 flex h-10.75 shrink-0 items-start gap-4 pt-2.75 wide:ml-auto">
-        {children && (
-          <div className="flex h-full items-center gap-2">{children}</div>
-        )}
-        <ThemeButton />
-      </div>
-    </header>
-  );
-};
+      <ThemeButton />
+    </div>
+  </header>
+);
 
 interface TabLinkProps extends Omit<ScreenTab, "key"> {
   onOpen: () => void;

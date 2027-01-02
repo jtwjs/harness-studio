@@ -9,6 +9,7 @@ export {
 } from "./model/screen-tabs";
 export type { ScreenKey } from "./model/shell-link";
 export { useRefetchNote } from "./model/use-refetch-note";
+export { useShellProjects } from "./model/use-shell-projects";
 export { AppShell } from "./ui/app-shell";
 export { ClosedNoticeProvider } from "./ui/closed-notice-provider";
 export { ProjectGate } from "./ui/project-gate";

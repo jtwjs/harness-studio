@@ -1,16 +1,17 @@
 import type { ComponentProps, ReactNode } from "react";
 
 import type { Project } from "../../model/latest-project";
+import type { ListedProjects } from "../../model/listed-projects";
 import { ProjectListGate } from "../project-list-gate";
 
-type ListGateProps = ComponentProps<typeof ProjectListGate>;
-type ListedProjects = Parameters<ListGateProps["children"]>[0];
-
-interface OpenedProject extends Omit<ListedProjects, "latest"> {
+interface OpenedProject extends Pick<ListedProjects, "projects" | "listedDay"> {
   project: Project;
 }
 
-interface ProjectGateProps extends Omit<ListGateProps, "children"> {
+interface ProjectGateProps extends Omit<
+  ComponentProps<typeof ProjectListGate>,
+  "children"
+> {
   /** 주소의 프로젝트가 목록에 없을 때 그린다. `latest`는 가장 늦게까지 일한 프로젝트다. */
   renderUnknown: (latest: Project) => ReactNode;
   children: (opened: OpenedProject) => ReactNode;
@@ -22,20 +23,15 @@ export const ProjectGate = ({
   ...gate
 }: ProjectGateProps) => (
   <ProjectListGate {...gate}>
-    {({ latest, ...listed }) => {
-      const opened = listed.projects.find(({ key }) => key === gate.project);
-      if (opened) return children({ ...listed, project: opened });
-
-      return (
+    {({ opened, latest, ...listed }) =>
+      opened ? (
+        children({ ...listed, project: opened })
+      ) : (
         <>
           {renderUnknown(latest)}
-          {gate.renderShell({
-            projects: null,
-            currentProject: null,
-            children: gate.pendingBody,
-          })}
+          {gate.pendingBody}
         </>
-      );
-    }}
+      )
+    }
   </ProjectListGate>
 );
