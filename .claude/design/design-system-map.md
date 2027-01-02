@@ -79,12 +79,12 @@
 | `WorkDetail`([작업]의 상세) | `Day-screen` | `pages/works/ui/work-detail/` |
 | `RunLine` · `JudgedLine`(막힌 줄 · 규칙 판정의 줄) | `Day-screen` | `pages/works/ui/work-detail/` · `pages/works/ui/judged-line/` |
 | `RefetchNote`(받는 중 · 마지막으로 받은 때) | `Line-screen` · `Day-screen` | `widgets/app-shell/ui/refetch-note/` |
-| `TotalsRow` · `TotalCell`(위 칸의 합계와 큰 수) | `Dashboard-pick-pr1` · `Dashboard-pick-pr1-720` | `pages/dashboard/ui/totals-row/` · `pages/dashboard/ui/total-cell/` |
+| `TotalsRow` · `TotalCell`(위 칸의 합계와 큰 수) | `Dashboard-pick-pr1` · `Dashboard-pick-pr1-720` | `pages/dashboard/ui/totals-row/` |
 | `ShareBar`(비율 막대) | `Dashboard-pick-pr1` | `pages/dashboard/ui/share-bar/` |
 | `ProjectCards` · `ProjectCard`(프로젝트 카드) | `Dashboard-pick-pr1` · `Dashboard-pick-pr1-720` | `pages/dashboard/ui/project-cards/` · `pages/dashboard/ui/project-card/` |
 | `DashboardFrame`(대시보드의 본문 자리와 뼈대) | `Dashboard-pick-loading` | `pages/dashboard/ui/dashboard-frame/` |
-| `MissingTotal` · `UnreadMark`(수가 없는 까닭 · 못 읽음) | `Dashboard-pick-counting` · `Dashboard-pick-unread` | `pages/dashboard/ui/missing-total/` · `pages/dashboard/ui/unread-mark/` |
-| `DashboardFailure` · `StaleBand`(못 받음 · 옛 값의 띠) | `Dashboard-pick-error` · `Dashboard-pick-stale` | `pages/dashboard/ui/dashboard-failure/` · `pages/dashboard/ui/stale-band/` |
+| `MissingTotal` · `UnreadMark`(수가 없는 까닭 · 못 읽음) | `Dashboard-pick-counting` · `Dashboard-pick-unread` | `pages/dashboard/ui/totals-row/` · `pages/dashboard/ui/unread-mark/` |
+| `DashboardFailure` · `StaleBand`(못 받음 · 옛 값의 띠) | `Dashboard-pick-error` · `Dashboard-pick-stale` | `pages/dashboard/ui/dashboard-failure/` · `pages/dashboard/ui/dashboard-section/` |
 
 ### 새 부품
 

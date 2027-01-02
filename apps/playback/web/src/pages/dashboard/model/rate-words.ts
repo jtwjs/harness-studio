@@ -3,11 +3,11 @@ import { formatCount } from "@/shared/lib/format-count";
 /** 판정이 이보다 적으면 비율 대신 분수를 쓴다. */
 const LEAST_JUDGED = 5;
 
-interface RateWords {
+type RateWords = {
   rate: string;
   /** `rate`가 이미 분수면 `null`이다. */
   counts: string | null;
-}
+};
 
 export const rateWords = ({
   kept,

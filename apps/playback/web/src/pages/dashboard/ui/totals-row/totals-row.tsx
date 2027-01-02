@@ -1,14 +1,15 @@
-import type { DashboardResponse } from "@/shared/api";
+import type { ReactNode } from "react";
+
+import type { DashboardResponse, NoCountKey } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { formatCount } from "@/shared/lib/format-count";
 
-import { UNREAD_RULES } from "../../config/none-words";
+import { NONE_WORDS, UNREAD_RULES } from "../../config/none-words";
 import { rateWords } from "../../model/rate-words";
 import { shareOf } from "../../model/share-of";
 import { verdictNotes } from "../../model/verdict-notes";
-import { MissingTotal } from "../missing-total";
 import { ShareBar } from "../share-bar";
-import { TotalCell } from "../total-cell";
+import { UnreadMark } from "../unread-mark";
 
 const ROOMY = "hidden @named-counts:inline";
 
@@ -151,3 +152,42 @@ const PartOfWhole = ({ part, whole }: { part: number; whole: number }) => (
     {`/${formatCount(whole)}`}
   </span>
 );
+
+interface TotalCellProps {
+  name: string;
+  /** 수의 밑에 쓰는 글이다. */
+  note?: ReactNode;
+  children: ReactNode;
+}
+
+const TotalCell = ({ name, note, children }: TotalCellProps) => (
+  <div
+    role="group"
+    aria-label={name}
+    className="flex min-w-0 flex-col gap-1 px-4 py-3"
+  >
+    <p className="text-label font-medium text-ink-body">{name}</p>
+    <div className="flex h-7 items-center gap-3">{children}</div>
+    <div className="flex h-4 gap-2 text-label whitespace-nowrap text-ink-mute">
+      {note}
+    </div>
+  </div>
+);
+
+interface MissingTotalProps {
+  reason: NoCountKey;
+}
+
+/** 수의 자리에 0 대신 까닭을 쓴다. */
+const MissingTotal = ({ reason }: MissingTotalProps) =>
+  reason === "unreadable" ? (
+    <UnreadMark />
+  ) : (
+    <span
+      role={reason === "counting" ? "status" : undefined}
+      className="flex min-w-0 items-center gap-2 text-label whitespace-nowrap text-ink-mute"
+    >
+      <span aria-hidden className="h-2 w-24 rounded-xs bg-base-none" />
+      {NONE_WORDS[reason]}
+    </span>
+  );

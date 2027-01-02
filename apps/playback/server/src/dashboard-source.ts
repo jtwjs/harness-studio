@@ -120,7 +120,6 @@ const placeCalls = async (
   );
 };
 
-/** 세션 파일을 맞춘 뒤 색인에 묻는다. */
 const countCalls = async (
   index: SessionIndex,
   { sessionFiles, hookLog }: Logs,
