@@ -2,6 +2,7 @@ import { slotAxis } from "@/entities/day";
 import type { PeriodDays } from "@/shared/api";
 import { formatCount } from "@/shared/lib/format-count";
 
+import { GRAPH_Y } from "../config/plot-size";
 import {
   type ActivityBar,
   activityBars,
@@ -11,12 +12,9 @@ import {
 import { barWords } from "./activity-words";
 
 const WEEKDAYS = ["일", "월", "화", "수", "목", "금", "토"];
-/** 세로선과 글을 몇 칸마다 두는지다. */
-const TICK_SLOTS: Record<PeriodDays, number> = { 1: 6, 7: 24, 30: 7 };
+const SLOTS_PER_TICK: Record<PeriodDays, number> = { 1: 6, 7: 24, 30: 7 };
 const TOP_Y = 4;
 const LEAST_BAR_Y = 2;
-
-export const GRAPH_Y = 54;
 
 export type CardPeriod = Omit<SlotTimes, "slotsPerBar"> & { days: PeriodDays };
 
@@ -36,7 +34,6 @@ export const graphWords = (slots: ActivityBar[], days: PeriodDays) => ({
 export type GraphTick = {
   index: number;
   words: string;
-  /** 요일이고 그날에 행동이 있다. */
   isActiveDay: boolean;
 };
 
@@ -45,7 +42,7 @@ export const graphTicks = (
   slots: ActivityBar[],
   days: PeriodDays,
 ): GraphTick[] => {
-  const step = TICK_SLOTS[days];
+  const step = SLOTS_PER_TICK[days];
 
   return slots.flatMap((slot, index) => {
     if (index % step !== 0) return [];
@@ -69,7 +66,7 @@ export const graphTicks = (
   });
 };
 
-/** 막대의 자리(px)다. */
+/** 자리와 크기의 단위는 px다. */
 export const graphPlot = (slots: ActivityBar[], width: number) => {
   const { barX, leftOf } = slotAxis(width, slots.length);
   const most = mostOf(slots);

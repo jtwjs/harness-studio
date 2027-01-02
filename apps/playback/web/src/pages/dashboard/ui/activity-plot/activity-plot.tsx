@@ -6,11 +6,11 @@ import { useElementWidth } from "@/shared/model/element-width";
 import { useIsWideWindow } from "@/shared/model/wide-window";
 
 import { NONE_WORDS } from "../../config/none-words";
+import { PLOT_Y } from "../../config/plot-size";
 import {
   type ActivityBar,
   type ActivityLine,
   activityPlot,
-  PLOT_Y,
 } from "../../model/activity-plot";
 import { barWords, hasBarWords } from "../../model/activity-words";
 
@@ -30,8 +30,7 @@ interface ActivityPlotProps {
   bars: ActivityBar[];
   lines: ActivityLine[];
   days: PeriodDays;
-  /** 추가한 프로젝트가 하나다. 선 없이 그 색의 막대만 그린다. */
-  isSingle: boolean;
+  isSingleProject: boolean;
 }
 
 /** 같은 값을 표로도 주는 자리에 둔다. */
@@ -39,11 +38,11 @@ export const ActivityPlot = ({
   bars,
   lines,
   days,
-  isSingle,
+  isSingleProject,
 }: ActivityPlotProps) => {
   const { width, measure } = useElementWidth();
-  const isNarrow = !useIsWideWindow();
-  const plot = width && activityPlot(bars, { width, days, isNarrow });
+  const isNarrowWindow = !useIsWideWindow();
+  const plot = width && activityPlot(bars, { width, days, isNarrowWindow });
   const [only] = lines;
 
   return (
@@ -59,12 +58,12 @@ export const ActivityPlot = ({
             <Bars
               bars={plot.bars}
               fillClassName={
-                isSingle && only
+                isSingleProject && only
                   ? cn("fill-current", projectInk(only.colorIndex))
                   : "fill-line"
               }
             />
-            {!isSingle &&
+            {!isSingleProject &&
               lines
                 .toReversed()
                 .map((line) => (
@@ -88,7 +87,8 @@ export const ActivityPlot = ({
               "flex min-w-0 flex-1 justify-center whitespace-nowrap text-ink-mute",
             )}
           >
-            {hasBarWords(index, { days, isNarrow }) && barWords(bar, days)}
+            {hasBarWords(index, { days, isNarrowWindow }) &&
+              barWords(bar, days)}
           </span>
         ))}
       </div>

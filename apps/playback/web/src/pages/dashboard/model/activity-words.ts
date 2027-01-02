@@ -18,19 +18,17 @@ type Measured = Pick<
 export const barWords = ({ startMs }: ActivityBar, days: PeriodDays): string =>
   days === 1 ? `${new Date(startMs).getHours()}시` : shortDay(dayAt(startMs));
 
-/** 그림 아래에 글을 쓸 칸인지다. */
 export const hasBarWords = (
   index: number,
-  { days, isNarrow }: { days: PeriodDays; isNarrow: boolean },
+  { days, isNarrowWindow }: { days: PeriodDays; isNarrowWindow: boolean },
 ): boolean => {
   if (days === 7) return true;
   if (days === 1) return index % HOUR_STEP === 0;
 
-  return index % (isNarrow ? DATE_STEP.narrow : DATE_STEP.wide) === 0;
+  return index % (isNarrowWindow ? DATE_STEP.narrow : DATE_STEP.wide) === 0;
 };
 
-/** 표의 한 칸에 쓰는 글이다. */
-export const countWords = (
+export const tableCellWords = (
   { state }: ActivityBar,
   count: number | undefined,
 ): string => {
@@ -39,7 +37,6 @@ export const countWords = (
   return state === "to-come" ? "아직 오지 않음" : formatCount(count ?? 0);
 };
 
-/** 첫 기록보다 앞선 칸과 뒤의 칸이 같이 있을 때만 쓴다. */
 const sinceWords = (
   { days, firstActionAt }: Measured,
   bars: ActivityBar[],
@@ -68,7 +65,6 @@ const missingWords = ({ projects }: Measured): string | null => {
   return names.length === 0 ? null : `${names.join(", ")} 빠짐`;
 };
 
-/** 활동의 머리에 쓰는 글이다. */
 export const activityNote = (
   answer: Measured,
   { bars, hasLines }: { bars: ActivityBar[]; hasLines: boolean },

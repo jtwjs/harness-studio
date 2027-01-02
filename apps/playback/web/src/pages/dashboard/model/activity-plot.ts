@@ -1,6 +1,7 @@
 import { countStartedSlots, type PeriodSlot, shiftDay } from "@/entities/day";
 import type { DashboardResponse, PeriodDays } from "@/shared/api";
 
+import { PLOT_Y } from "../config/plot-size";
 import { actionCount } from "./project-card";
 
 const TICK_STEPS = 4;
@@ -14,19 +15,15 @@ const WEEK_GAP_X = 6;
 const GAP_X = 3;
 const SPAN_END_X = 2;
 
-export const PLOT_Y = { height: 136, floor: 134 };
-
 export type SlotTimes = Pick<
   DashboardResponse,
   "lastDay" | "slotStarts" | "slotsPerBar" | "firstActionAt" | "measured"
 >;
 
-/** `no-record`는 첫 기록보다 앞서 끝난 칸이고, `to-come`은 아직 시작하지 않은 칸이다. */
 type BarState = "counted" | "no-record" | "to-come";
 
 export type ActivityBar = PeriodSlot & {
   state: BarState;
-  /** 이 칸의 행동을 더한 수다. */
   total: number;
 };
 
@@ -35,15 +32,13 @@ export type ActivityLine = {
   name: string;
   /** 회색이면 `null`이다. */
   colorIndex: number | null;
-  /** 막대와 차례와 수가 같다. */
-  counts: number[];
+  barCounts: number[];
   total: number;
 };
 
 const sum = (counts: number[]): number =>
   counts.reduce((total, count) => total + count, 0);
 
-/** 0부터 고르게 놓은 눈금 다섯이다. */
 export const countTicks = (most: number): number[] => {
   const least = Math.max(1, most / MOST_SHARE / TICK_STEPS);
   const power = 10 ** Math.floor(Math.log10(least));
@@ -103,17 +98,16 @@ const mergeGray = (lines: ActivityLine[]): ActivityLine[] => {
       key: "gray",
       name: `그 밖 ${lines.length}`,
       colorIndex: null,
-      counts: others.reduce(
-        (merged, { counts }) =>
-          merged.map((count, index) => count + (counts[index] ?? 0)),
-        first.counts,
+      barCounts: others.reduce(
+        (merged, { barCounts }) =>
+          merged.map((count, index) => count + (barCounts[index] ?? 0)),
+        first.barCounts,
       ),
       total: sum(lines.map(({ total }) => total)),
     },
   ];
 };
 
-/** 기간에 행동이 있는 프로젝트만 준다. 회색은 모두 하나로 묶어 끝에 둔다. */
 export const activityLines = ({
   projects,
   slotsPerBar,
@@ -122,13 +116,13 @@ export const activityLines = ({
     if ("none" in actions) return [];
 
     const { slots } = actions;
-    const counts = Array.from(
+    const barCounts = Array.from(
       { length: slots.length / slotsPerBar },
       (_, index) =>
         sum(slots.slice(index * slotsPerBar, (index + 1) * slotsPerBar)),
     );
 
-    return [{ key, name, colorIndex, counts, total: actionCount(actions) }];
+    return [{ key, name, colorIndex, barCounts, total: actionCount(actions) }];
   });
 
   return [
@@ -137,31 +131,29 @@ export const activityLines = ({
   ];
 };
 
-/** 기록이 없는 앞쪽과 이미 온 칸의 폭(px)이다. */
+/** 단위는 px다. */
 export const spansOf = (bars: ActivityBar[], width: number) => {
   const slotX = width / bars.length;
   const unrecorded = bars.filter(({ state }) => state === "no-record").length;
   const started = bars.filter(({ state }) => state !== "to-come").length;
 
   return {
-    /** 기록이 없는 칸이 없으면 0이다. */
     unrecordedX: unrecorded === 0 ? 0 : unrecorded * slotX - SPAN_END_X,
     startedX: started * slotX,
   };
 };
 
 interface PlotOptions {
-  /** 그림의 폭(px)이다. */
+  /** 단위는 px다. */
   width: number;
   days: PeriodDays;
-  /** 좁은 창이다. 글을 덜 쓴다. */
-  isNarrow: boolean;
+  isNarrowWindow: boolean;
 }
 
-/** 막대와 선과 눈금의 자리(px)다. */
+/** 자리와 크기의 단위는 px다. */
 export const activityPlot = (
   bars: ActivityBar[],
-  { width, days, isNarrow }: PlotOptions,
+  { width, days, isNarrowWindow }: PlotOptions,
 ) => {
   const totals = bars.map(({ total }) => total);
   const most = Math.max(0, ...totals);
@@ -172,7 +164,7 @@ export const activityPlot = (
   const yOf = (count: number) =>
     PLOT_Y.floor - (count / top) * (PLOT_Y.floor - TOP_Y);
   const centerOf = (index: number) => (index + 0.5) * slotX;
-  const isMostOnly = days === 30 || (days === 1 && isNarrow);
+  const isMostOnly = days === 30 || (days === 1 && isNarrowWindow);
   const mostIndex = totals.indexOf(most);
 
   return {
@@ -198,8 +190,8 @@ export const activityPlot = (
         },
       ];
     }),
-    pointsOf: ({ counts }: ActivityLine) =>
-      counts.flatMap((count, index) =>
+    pointsOf: ({ barCounts }: ActivityLine) =>
+      barCounts.flatMap((count, index) =>
         bars[index]?.state === "counted"
           ? [{ index, x: centerOf(index), y: yOf(count) }]
           : [],

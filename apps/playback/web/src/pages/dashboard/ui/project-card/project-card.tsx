@@ -87,8 +87,8 @@ export const ProjectCard = ({
         <CardGraph
           name={project.name}
           colorIndex={project.colorIndex}
-          counts={actions.slots}
-          total={actionCount(actions)}
+          slotCounts={actions.slots}
+          actionTotal={actionCount(actions)}
           period={period}
         />
       )}

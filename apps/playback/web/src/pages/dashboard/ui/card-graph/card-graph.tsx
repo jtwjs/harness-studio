@@ -3,9 +3,9 @@ import { cn } from "@/shared/lib/cn";
 import { formatCount } from "@/shared/lib/format-count";
 import { useElementWidth } from "@/shared/model/element-width";
 
+import { GRAPH_Y } from "../../config/plot-size";
 import {
   type CardPeriod,
-  GRAPH_Y,
   graphPlot,
   graphSlots,
   type GraphTick,
@@ -20,23 +20,21 @@ interface CardGraphProps {
   name: string;
   /** 색을 받지 못한 프로젝트는 `null`이다. */
   colorIndex: number | null;
-  /** 칸마다의 행동이다. */
-  counts: number[];
-  /** 행동을 모두 더한 수다. */
-  total: number;
+  slotCounts: number[];
+  actionTotal: number;
   period: CardPeriod;
 }
 
 export const CardGraph = ({
   name,
   colorIndex,
-  counts,
-  total,
+  slotCounts,
+  actionTotal,
   period,
 }: CardGraphProps) => {
   const { width, measure } = useElementWidth();
   const { days } = period;
-  const slots = graphSlots(period, counts);
+  const slots = graphSlots(period, slotCounts);
   const ticks = graphTicks(slots, days);
   const { every, most } = graphWords(slots, days);
   const plot = width && graphPlot(slots, width);
@@ -49,7 +47,7 @@ export const CardGraph = ({
       </p>
       <div
         role="img"
-        aria-label={`${name}의 행동 수. 합 ${formatCount(total)}, ${most}`}
+        aria-label={`${name}의 행동 수. 합 ${formatCount(actionTotal)}, ${most}`}
       >
         <div ref={measure} style={{ height: GRAPH_Y }}>
           {plot && (
@@ -96,7 +94,7 @@ export const CardGraph = ({
         {days === 7 ? (
           <Weekdays ticks={ticks} />
         ) : (
-          <TickWords ticks={ticks} count={slots.length} />
+          <TickWords ticks={ticks} slotCount={slots.length} />
         )}
       </div>
     </div>
@@ -121,17 +119,16 @@ const Weekdays = ({ ticks }: { ticks: GraphTick[] }) => (
 
 interface TickWordsProps {
   ticks: GraphTick[];
-  /** 칸의 수다. */
-  count: number;
+  slotCount: number;
 }
 
-const TickWords = ({ ticks, count }: TickWordsProps) => (
+const TickWords = ({ ticks, slotCount }: TickWordsProps) => (
   <div className="relative h-4 translate-y-0.5 font-mono text-value-small text-ink-mute">
     {ticks.map(({ index, words }) => (
       <span
         key={index}
         className={cn("absolute whitespace-nowrap", index > 0 && "pl-1")}
-        style={{ left: `${(index / count) * 100}%` }}
+        style={{ left: `${(index / slotCount) * 100}%` }}
       >
         {words}
       </span>

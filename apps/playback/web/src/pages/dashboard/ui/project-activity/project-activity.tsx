@@ -16,7 +16,7 @@ import {
 import {
   activityNote,
   barWords,
-  countWords,
+  tableCellWords,
   readPercent,
 } from "../../model/activity-words";
 import { hasNoRecord, isUnreadable } from "../../model/project-card";
@@ -61,26 +61,30 @@ export const ProjectActivity = ({ dashboard }: ProjectActivityProps) => {
     );
   }
 
-  return <CountedActivity dashboard={dashboard} totals={totals.bars} />;
+  return <CountedActivity dashboard={dashboard} barTotals={totals.bars} />;
 };
 
 interface CountedActivityProps extends ProjectActivityProps {
-  /** 막대마다의 합계다. */
-  totals: number[];
+  barTotals: number[];
 }
 
-const CountedActivity = ({ dashboard, totals }: CountedActivityProps) => {
+const CountedActivity = ({ dashboard, barTotals }: CountedActivityProps) => {
   const { days, projects } = dashboard;
-  const bars = activityBars(dashboard, totals);
+  const bars = activityBars(dashboard, barTotals);
   const lines = activityLines(dashboard);
-  const isSingle = projects.length === 1;
+  const isSingleProject = projects.length === 1;
 
   return (
     <ActivityBox
-      note={activityNote(dashboard, { bars, hasLines: !isSingle })}
+      note={activityNote(dashboard, { bars, hasLines: !isSingleProject })}
       legend={lines.length > 0 && <Legend lines={lines} />}
     >
-      <ActivityPlot bars={bars} lines={lines} days={days} isSingle={isSingle} />
+      <ActivityPlot
+        bars={bars}
+        lines={lines}
+        days={days}
+        isSingleProject={isSingleProject}
+      />
       <ActivityTable bars={bars} lines={lines} days={days} />
     </ActivityBox>
   );
@@ -105,7 +109,7 @@ const ActivityBox = ({ note, legend, children }: ActivityBoxProps) => {
           활동
         </h2>
         {note && <p className="text-label text-ink-mute">{note}</p>}
-        {legend}
+        {legend && <div className="ml-auto">{legend}</div>}
       </div>
       {children}
     </section>
@@ -141,10 +145,7 @@ const Counting = () => {
 };
 
 const Legend = ({ lines }: { lines: ActivityLine[] }) => (
-  <ul
-    aria-label="프로젝트별 행동"
-    className="ml-auto flex flex-wrap gap-x-3 gap-y-1"
-  >
+  <ul aria-label="프로젝트별 행동" className="flex flex-wrap gap-x-3 gap-y-1">
     {lines.map(({ key, name, colorIndex, total }) => (
       <li key={key} className="flex items-center gap-1.5">
         <span
@@ -189,9 +190,9 @@ const ActivityTable = ({ bars, lines, days }: ActivityTableProps) => (
         {bars.map((bar, index) => (
           <tr key={bar.startMs}>
             <th scope="row">{barWords(bar, days)}</th>
-            <td>{countWords(bar, bar.total)}</td>
-            {lines.map(({ key, counts }) => (
-              <td key={key}>{countWords(bar, counts[index])}</td>
+            <td>{tableCellWords(bar, bar.total)}</td>
+            {lines.map(({ key, barCounts }) => (
+              <td key={key}>{tableCellWords(bar, barCounts[index])}</td>
             ))}
           </tr>
         ))}
