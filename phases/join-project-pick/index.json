@@ -61,6 +61,12 @@
       "summary": "테스트 33d4972 · 2defb34, 구현 3282175. 판정: 서버 839 통과, 화면 844 통과, 실패 0(부하 22 → 27). 그 앞의 판정은 실패 3(옛 말투를 단언한 테스트를 놓침)이고, app.first-pick이 끝없이 돌아 멈췄다. 그 파일은 부하를 주면 120번에 한 번 멈춘다. 원인은 아직 모른다. 새 줄은 지어낸 기록으로 1440과 720에서 봤다"
     },
     {
+      "step": 10,
+      "name": "share-repeated-text",
+      "status": "pending",
+      "tdd": false
+    },
+    {
       "step": 7,
       "name": "try-real-records",
       "status": "pending",
