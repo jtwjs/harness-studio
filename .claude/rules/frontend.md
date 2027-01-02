@@ -58,7 +58,7 @@ paths: ["apps/playback/web/src/**/*.ts", "apps/playback/web/src/**/*.tsx"]
 | 역할과 페이지 | 주소에 담을 상태(필터 · 화면 이동) | 프로젝트 · 화면 · 날이나 기간 · 고른 작업 · 행동 · 장치. 타임라인은 가운데의 때와 보이는 길이도 담는다. 프로젝트 · 탭 · 날을 바꾸는 것과 [장치]의 닫힌 목록에서 상세를 여는 것만 새 주소로 쌓고, 나머지는 지금 주소를 간다. [작업]의 상세는 열어도 쌓지 않는다 | 그 주소를 다시 열면 같은 화면이다. 끌기와 고르기까지 쌓으면 뒤로 가기를 여러 번 눌러야 한다. [장치]에서 여는 것은 뒤로 가기 한 번에 목록으로 돌아오게 쌓는다 | AI 추천 수용 | `apps/playback/web/src/app/app.test.tsx` · `apps/playback/web/src/app/app.timeline.test.tsx` · `apps/playback/web/src/app/app.timeline-day.test.tsx` · `apps/playback/web/src/app/app.works.test.tsx` · `apps/playback/web/src/app/app.devices.test.tsx` · `apps/playback/web/src/app/app.device-detail.test.tsx` |
 | 화면 구조 | 레이아웃 | 껍데기는 `widgets/app-shell` 하나가 맡고 화면은 본문만 준다 | 화면마다 옆 칸과 머리를 그리면 서로 달라진다 | AI 추천 수용 | 없음 |
 | 서버 데이터와 폼 | 로딩 · 빈 결과 · 오류마다 화면 상태와 다시 시도 가능 여부 | `.claude/design/brief.md`의 전이표대로. 실패는 모두 다시 시도할 수 있다 | 승인된 그림과 같은 글에서 나온다 | AI 추천 수용 | `apps/playback/web/src/app/app.timeline-day.test.tsx` · `apps/playback/web/src/app/app.works.test.tsx` |
-| 서버 데이터와 폼 | 두 번 처리되면 안 되는 제출 | 미정: 제출이 아직 없다 / 도움 · 방해 판정과 넘기기를 만드는 다섯째 PR | | | |
+| 서버 데이터와 폼 | 두 번 처리되면 안 되는 제출 | 답이 올 때까지 그 단추를 잠근다. 프로젝트 추가와 빼기는 두 번 보내도 결과가 같게 만든다. 미정: 두 번 처리되면 안 되는 제출(넘기기) / 넘기기를 만드는 PR | 답이 오기 전에 또 누르면 요청이 두 번 나간다 | AI 추천 수용 | `apps/playback/web/src/app/app.project-pick.test.tsx` |
 | 로그인과 보안 | 토큰 보관과 요청에 붙이기 | 해당 없음: 로그인이 없다 | | AI 추천 수용 | 없음 |
 | 로그인과 보안 | 401 처리 | 해당 없음: 로그인이 없다 | | AI 추천 수용 | 없음 |
 | 로그인과 보안 | 사용자 입력 출력 | 기록의 글은 모두 글자로만 그린다. HTML로 넣지 않는다 | 기록에는 남이 쓴 글과 도구 결과가 섞여 있어, HTML로 넣으면 그 안의 스크립트가 돈다 | AI 추천 수용 | 없음 |
@@ -70,7 +70,7 @@ paths: ["apps/playback/web/src/**/*.ts", "apps/playback/web/src/**/*.tsx"]
 | 성능 · 캐시 · 배포 | 캐시할 것과 안 할 것 | 목록과 상세는 메모리에만 두고, 창으로 돌아오면 다시 부른다. 펼친 원문도 메모리에만 두지만, 창으로 돌아와도 다시 부르지 않는다 | 목록과 상세는 이유 모름. 원문의 막힌 행동과 보인 글은 나중에 바뀌지 않는다. 다음 행동은 받은 때의 것이라 뒤에 채워져도 옛것이 남는다 | AI 추천 수용. 사람이 2026-12-31에 고침 | `apps/playback/web/src/app/app.test.tsx` · `apps/playback/web/src/app/app.timeline-day.test.tsx` · `apps/playback/web/src/app/app.timeline-detail.test.tsx` |
 | 성능 · 캐시 · 배포 | 화면 오류 수집 도구와 알림 받는 곳(개인정보 · 토큰은 안 보냄) | 해당 없음: 밖으로 보내지 않는 혼자 쓰는 도구다 | | AI 추천 수용 | 없음 |
 | 테스트와 확인 | 스테이징(있음 · 없음 · 주소) | 해당 없음: 이 컴퓨터에서만 돈다 | | AI 추천 수용 | 없음 |
-| 테스트와 확인 | 풀 E2E를 CI가 어디에 붙여 돌리나(서버를 직접 띄움 · 스테이징에 붙음) | 아직 E2E를 두지 않는다. 그동안은 실제 서버를 붙여 검증 세션이 확인한다. 미정: E2E를 둘 때 CI가 무엇에 붙여 돌리나 / 넘기기를 만드는 PR | 지금 화면은 읽기만 해서 실제 서버로 보는 것으로 흐름을 다 본다. E2E를 언제 두는지는 아래 「핵심 사용자 흐름마다 E2E 하나」 줄에 있다 | AI 추천 수용 | 없음 |
-| 테스트와 확인 | 핵심 사용자 흐름마다 E2E 하나(목록 자리. 실제 백엔드로 돌지는 `e2e.md`의 방식대로) | 아직 두지 않는다. 처음으로 파일에 쓰는 PR(넘기기)에서 하나 둔다 | 지금 화면은 읽기만 한다. 파일에 쓰는 흐름은 깨지면 손해가 크다. 버린 안: 지금 둔다(브라우저 설치와 CI 시간이 는다) | AI 추천 수용 | 없음 |
+| 테스트와 확인 | 풀 E2E를 CI가 어디에 붙여 돌리나(서버를 직접 띄움 · 스테이징에 붙음) | CI가 서버를 직접 띄운다. 기록은 지어낸 것이고 자료 폴더는 빈 임시 폴더다 | 실제 기록에는 개인 기록이 섞여 있고 돌릴 때마다 수가 달라진다 | AI 추천 수용 | `apps/playback/web/e2e/specs/project-pick.spec.ts` |
+| 테스트와 확인 | 핵심 사용자 흐름마다 E2E 하나(목록 자리. 실제 백엔드로 돌지는 `e2e.md`의 방식대로) | 파일에 쓰는 흐름마다 하나 둔다. 지금은 프로젝트를 추가하고 빼는 흐름 하나다. 읽기만 하는 화면에는 두지 않는다 | 파일에 쓰는 흐름은 깨지면 손해가 크다. 버린 안: 읽기만 하는 화면에도 둔다(CI 시간이 는다) | AI 추천 수용 | `apps/playback/web/e2e/specs/project-pick.spec.ts` |
 | 테스트와 확인 | 화면 확인 주소(로컬) | `http://localhost:5310` (`apps/playback/web/vite.config.ts`) | 흔한 기본 포트와 겹치지 않는다(뼈대 커밋의 `결정:` 줄) | 코드에서 읽음 | 없음 |
 | 테스트와 확인 | 스토리 대상 자리(경로. 미정이면 `shared/ui` · `src/entities/<이름>/ui` · 디자인 시스템 패키지) | 해당 없음: 부품 페이지 `apps/playback/web/src/pages/parts`가 대신한다 | | AI 추천 수용 | 없음 |
