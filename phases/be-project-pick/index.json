@@ -14,21 +14,23 @@
     {
       "step": 2,
       "name": "name-found-projects",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 2ecacf7"
+      "summary": "테스트 2ecacf7 · 찾은 프로젝트에 이름과 추가했는지를 붙인다"
     },
     {
       "step": 3,
       "name": "keep-added-at-gate",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 89efe82 · 기록을 읽는 입구가 추가한 프로젝트의 줄만 낸다"
     },
     {
       "step": 4,
       "name": "sync-index-to-list",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 dd12c41"
     },
     {
       "step": 5,
