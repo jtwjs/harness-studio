@@ -44,6 +44,7 @@ export const resultEvent = (
   userDecided: false,
   blockedBy: null,
   recorded: [],
+  madePr: null,
   background: false,
   atMs,
   ...over,

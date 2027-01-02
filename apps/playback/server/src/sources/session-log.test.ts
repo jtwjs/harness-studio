@@ -42,6 +42,7 @@ const sampleResult = {
   blockedBy: null,
   atMs: RESULT_MS,
   recorded: [],
+  madePr: null,
   background: false,
 } as const;
 const sampleUser = {
@@ -407,6 +408,23 @@ describe("세션 기록 읽기", () => {
             { recorded: [...expected] },
           ]);
         }
+      });
+    });
+
+    context("결과에 PR의 번호가 적힌 경우", () => {
+      it.each([
+        ["만든 PR", { action: "created", number: 12 }, 12],
+        ["합친 PR", { action: "merged", number: 12 }, null],
+        ["번호가 0", { action: "created", number: 0 }, null],
+        ["번호가 정수가 아님", { action: "created", number: 1.5 }, null],
+        ["번호가 글자", { action: "created", number: "12" }, null],
+        ["번호가 없음", { action: "created" }, null],
+      ])("만든 PR의 번호만 낸다: %s", async (_name, pr, madePr) => {
+        const file = writeLines([
+          withKeys(toolResult(), { toolUseResult: { gitOperation: { pr } } }),
+        ]);
+
+        expect((await readSession(file))?.events).toMatchObject([{ madePr }]);
       });
     });
   });

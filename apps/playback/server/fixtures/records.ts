@@ -108,7 +108,7 @@ export type CopiedToolUse = Pick<
 /** 커밋과 PR을 만든 명령의 결과에 가끔 있다. */
 export type GitOperation =
   | { commit: { branch: string; kind: "committed"; sha: string } }
-  | { pr: { action: "created"; number: number; url: string } };
+  | { pr: { action: "created" | "merged"; number: number; url: string } };
 export type ToolResult = SessionLine & {
   call: string;
   failed: boolean;

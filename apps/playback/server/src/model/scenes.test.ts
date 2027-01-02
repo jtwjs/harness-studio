@@ -71,6 +71,7 @@ const result = (id: string, failed = false): SessionEvent => ({
   blockedBy: null,
   atMs: 0,
   recorded: [],
+  madePr: null,
   background: false,
 });
 const typed: SessionEvent = {

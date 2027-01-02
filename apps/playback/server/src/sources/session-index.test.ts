@@ -385,6 +385,62 @@ describe("세션 기록의 색인", () => {
     });
   });
 
+  context("PR을 만든 결과가 든 경우", () => {
+    const made = (
+      call: string,
+      number: number,
+      action: "created" | "merged" = "created",
+    ) =>
+      toolResult({
+        call,
+        failed: false,
+        gitOperation: {
+          pr: { number, action, url: `https://example.com/pull/${number}` },
+        },
+      });
+
+    it("다시 켜도 그 번호와 부른 행동의 브랜치를 낸다", async () => {
+      const file = writeLines("sess-0001", [
+        firstCall,
+        made("toolu_sample_0001", 12),
+        secondCall,
+        made("toolu_sample_0002", 13, "merged"),
+      ]);
+      await (await openIn(dataDir)).refresh([file]);
+
+      expect((await reopen()).madePrsOf([file])).toEqual([
+        { call: "toolu_sample_0001", branch: "feature/sample", pr: 12 },
+      ]);
+    });
+
+    it("넘긴 파일의 것만 낸다", async () => {
+      const first = writeLines("sess-0001", [
+        firstCall,
+        made("toolu_sample_0001", 12),
+      ]);
+      const second = writeLines("sess-0002", [
+        secondCall,
+        made("toolu_sample_0002", 13),
+      ]);
+      const index = await openIn(dataDir);
+      await index.refresh([first, second]);
+
+      expect(index.madePrsOf([second]).map(({ pr }) => pr)).toEqual([13]);
+    });
+
+    it("이어 연 세션이 베낀 줄은 한 번만 낸다", async () => {
+      const lines = [firstCall, made("toolu_sample_0001", 12)];
+      const files = [
+        writeLines("sess-0001", lines),
+        writeLines("sess-0002", lines),
+      ];
+      const index = await openIn(dataDir);
+      await index.refresh(files);
+
+      expect(index.madePrsOf(files)).toHaveLength(1);
+    });
+  });
+
   context("행동이 브랜치 둘과 15분 묶음 여럿에 걸친 경우", () => {
     it("범위 안의 것을 파일 · 브랜치 · 15분마다 세고, 묶음의 마지막 때를 낸다", async () => {
       const callAt = (call: string, time: string, gitBranch?: string) =>
