@@ -1,9 +1,10 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http } from "msw";
 import { describe, expect, it } from "vitest";
-import { server } from "@/shared/msw/server.ts";
+import { dayHandlers } from "@/entities/day/api/day.msw.ts";
 import { ruleHandlers } from "@/entities/rule/api/rule.msw.ts";
+import { projectPickHandlers } from "@/features/project-pick/api/project-pick.msw.ts";
+import { server } from "@/shared/msw/server.ts";
 import { context } from "@/shared/test/bdd.ts";
 import {
   findScreen,
@@ -71,7 +72,7 @@ describe("추가한 프로젝트가 없는 화면", () => {
     it("타임라인이 아니라 고르는 자리의 뼈대를 보인다", async () => {
       const { promise, resolve } = Promise.withResolvers<void>();
       serve({ projects: [SHOP_PICK] });
-      server.use(http.get("/api/projects/found", () => promise));
+      server.use(dayHandlers.heldFound(promise));
       await openAt("/");
       await findScreen(OPEN);
 
@@ -190,15 +191,14 @@ describe("추가한 프로젝트가 없는 화면", () => {
 
   context("저장이 실패한 경우", () => {
     it("까닭과 파일의 자리를 보이고 다시 누를 수 있다", async () => {
-      const state = serve({ projects: [SHOP_PICK, NOTES_PICK] });
-      state.refusal = "projects-unsaved";
+      serve({ projects: [SHOP_PICK, NOTES_PICK] });
+      server.use(projectPickHandlers.unsaved());
       await openFirst();
       await press("2개 모두 추가");
       const { textContent } = await screen.findByRole("alert");
       expect(textContent).toContain("저장하지 못했어요.");
       expect(textContent).toContain(`이 파일에 쓸 수 없어요: ${LIST_FILE}`);
 
-      state.refusal = null;
       await press("2개 모두 추가");
       expect(await findScreen("sample-shop")).toBeDefined();
     });
@@ -262,8 +262,7 @@ describe("추가한 프로젝트의 목록 파일을 못 읽은 화면", () => {
   const findBroken = () => screen.findByText("목록 파일을 고쳐야 볼 수 있어요");
 
   it("파일의 자리와 할 일을 보이고 추가를 막으며, 고친 뒤에는 「다시 시도」로 화면을 연다", async () => {
-    const state = serve({ projects: [{ ...SHOP_PICK, isAdded: true }] });
-    state.isBroken = true;
+    server.use(...dayHandlers.brokenLists());
     await openAt("/");
     await findBroken();
 
@@ -275,7 +274,7 @@ describe("추가한 프로젝트의 목록 파일을 못 읽은 화면", () => {
     await userEvent.click(screen.getByRole("button", { name: OPEN }));
     expect(screen.queryByRole("dialog")).toBeNull();
 
-    state.isBroken = false;
+    serve({ projects: [{ ...SHOP_PICK, isAdded: true }] });
     await press("다시 시도");
     expect(await findScreen("sample-shop")).toBeDefined();
     expect(screen.queryByText(BANNER)).toBeNull();
@@ -283,10 +282,10 @@ describe("추가한 프로젝트의 목록 파일을 못 읽은 화면", () => {
 
   context("보던 중에 깨진 경우", () => {
     it("앞에 받은 프로젝트를 메뉴와 본문에 남기지 않는다", async () => {
-      const state = serve({ projects: [{ ...SHOP_PICK, isAdded: true }] });
+      serve({ projects: [{ ...SHOP_PICK, isAdded: true }] });
       await openAt(SHOP);
       await findScreen("sample-shop");
-      state.isBroken = true;
+      server.use(...dayHandlers.brokenLists());
       await notifyListChanged();
 
       await findBroken();
@@ -297,9 +296,7 @@ describe("추가한 프로젝트의 목록 파일을 못 읽은 화면", () => {
 
   context("상태를 받지 못한 경우", () => {
     it("자리 없이 까닭을 쓴다", async () => {
-      const state = serve({ projects: [] });
-      state.isBroken = true;
-      server.use(ruleHandlers.failedStatus());
+      server.use(...dayHandlers.brokenLists(), ruleHandlers.failedStatus());
       await openAt("/");
       await findBroken();
 

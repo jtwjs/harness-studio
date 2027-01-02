@@ -1,6 +1,6 @@
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { delay, http } from "msw";
+import { delay } from "msw";
 import { describe, expect, it, vi } from "vitest";
 import {
   dayHandlers,
@@ -213,10 +213,7 @@ describe("타임라인의 날", () => {
   // React는 따로 붙은 경계 둘이 같이 기다리면 서로를 끝없이 깨운다. 이벤트 루프가 돌지 않아 제한 시간이 걸리지 않으니 수로 끊는다.
   context("하루와 날마다의 수가 둘 다 늦는 경우", () => {
     it("기다리는 동안 그리기를 되풀이하지 않는다", async () => {
-      server.use(
-        http.get("/api/projects/:project/days/:day", () => delay(300)),
-        http.get("/api/projects/:project/activity/:day", () => delay(300)),
-      );
+      server.use(...dayHandlers.slowDays(() => delay(300)));
       let commits = 0;
       await openAt(SHOP, () => {
         commits += 1;
@@ -238,11 +235,7 @@ describe("타임라인의 날", () => {
       await findFloor();
       const retryAfter = async () => {
         const { promise, resolve } = Promise.withResolvers<void>();
-        server.use(
-          http.get("/api/projects/:project/activity/:day", () => promise, {
-            once: true,
-          }),
-        );
+        server.use(dayHandlers.heldActivity(promise));
         await press("다시 시도");
         const waiting = await screen.findByRole("button", { name: "받는 중" });
         expect(screen.getByText("날마다의 수를 받지 못했다")).toBeDefined();

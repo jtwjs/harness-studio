@@ -1,6 +1,7 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
+import { projectPickHandlers } from "@/features/project-pick/api/project-pick.msw.ts";
 import { server } from "@/shared/msw/server.ts";
 import { context } from "@/shared/test/bdd.ts";
 import { FakeEventSource } from "@/shared/test/event-source.ts";
@@ -88,15 +89,14 @@ describe("추가하지 않은 프로젝트의 주소", () => {
 
   context("저장이 실패한 경우", () => {
     it("까닭을 보이고 다시 누를 수 있다", async () => {
-      const state = serve({ projects: [SHOP_PICK, RECIPE_PICK] });
-      state.refusal = "projects-unsaved";
+      serve({ projects: [SHOP_PICK, RECIPE_PICK] });
+      server.use(projectPickHandlers.unsaved());
       await openRecipe();
       await press(ADD);
       const { textContent } = await screen.findByRole("alert");
       expect(textContent).toContain("저장하지 못했어요.");
       expect(textContent).toContain(`이 파일에 쓸 수 없어요: ${LIST_FILE}`);
 
-      state.refusal = null;
       await press(ADD);
       await waitForOpened();
     });

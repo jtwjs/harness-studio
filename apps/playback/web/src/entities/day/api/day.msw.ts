@@ -428,6 +428,8 @@ const daysBefore = (day: string, days: number) =>
 const unreadable = () =>
   HttpResponse.json({ error: "unreadable" }, { status: 500 });
 const ONCE = { once: true };
+const listUnreadable = () =>
+  HttpResponse.json({ error: "projects-unreadable" }, { status: 500 });
 
 export const dayHandlers = {
   failedProjects: () => http.get("/api/projects", unreadable),
@@ -484,6 +486,39 @@ export const dayHandlers = {
     http.get("/api/projects/found", () => HttpResponse.json(response)),
   /** 한 번만 실패한다. */
   failedFound: () => http.get("/api/projects/found", unreadable, ONCE),
+  /** `released`가 끝나면 앞서 넣은 핸들러가 답한다. */
+  heldFound: (released: Promise<void>) =>
+    http.get("/api/projects/found", () => released),
+  /** 추가한 목록과 찾은 목록의 답을, 부를 때마다 `next`가 주는 것으로 만든다. */
+  changingLists: (next: () => Promise<FoundProjectsResponse>) => [
+    http.get("/api/projects", async () => {
+      const { projects, measured } = await next();
+      const added = projects.filter(({ isAdded }) => isAdded);
+
+      return HttpResponse.json({
+        projects: added.map(({ key, name, short, lastDay }, colorIndex) => ({
+          key,
+          name,
+          short,
+          colorIndex,
+          lastDay,
+        })),
+        measured,
+      });
+    }),
+    http.get("/api/projects/found", async () =>
+      HttpResponse.json(await next()),
+    ),
+  ],
+  failedLists: () => [
+    http.get("/api/projects", unreadable),
+    http.get("/api/projects/found", unreadable),
+  ],
+  /** 추가한 목록의 파일이 깨졌다. */
+  brokenLists: () => [
+    http.get("/api/projects", listUnreadable),
+    http.get("/api/projects/found", listUnreadable),
+  ],
   places: (response: SessionPlacesResponse) =>
     http.get("/api/session-places", () => HttpResponse.json(response)),
   day: (project: string, day: string, response: DayResponse) =>
@@ -515,6 +550,14 @@ export const dayHandlers = {
         return response ? HttpResponse.json(response) : unreadable();
       },
     ),
+  /** 하루와 날마다의 수를 `wait`가 끝날 때까지 늦춘다. 그 뒤에는 앞서 넣은 핸들러가 답한다. */
+  slowDays: (wait: () => Promise<void>) => [
+    http.get("/api/projects/:project/days/:day", wait),
+    http.get("/api/projects/:project/activity/:day", wait),
+  ],
+  /** 한 번만 붙잡는다. `released`가 끝나면 앞서 넣은 핸들러가 답한다. */
+  heldActivity: (released: Promise<void>) =>
+    http.get("/api/projects/:project/activity/:day", () => released, ONCE),
   /** 물은 날로 끝나는 수를 어느 프로젝트에나 준다. */
   everyActivity: (over: Partial<ActivityResponse> = {}) =>
     http.get<{ project: string; day: string }>(

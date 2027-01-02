@@ -1,8 +1,8 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 import { dayHandlers } from "@/entities/day/api/day.msw.ts";
+import { projectPickHandlers } from "@/features/project-pick/api/project-pick.msw.ts";
 import { server } from "@/shared/msw/server.ts";
 import { context } from "@/shared/test/bdd.ts";
 import {
@@ -337,12 +337,7 @@ describe("프로젝트를 추가하는 창", () => {
   context("저장은 됐고 목록을 다시 받다 실패한 경우", () => {
     it("바꾼 줄과 메뉴를 그대로 둔다", async () => {
       await openPicker();
-      const failed = ["/api/projects", "/api/projects/found"].map((path) =>
-        http.get(path, () =>
-          HttpResponse.json({ error: "unreadable" }, { status: 500 }),
-        ),
-      );
-      server.use(...failed);
+      server.use(...dayHandlers.failedLists());
       await userEvent.click(button("sample-recipe 추가"));
 
       expect(await findButton("sample-recipe 빼기")).toBeDefined();
@@ -358,8 +353,7 @@ describe("프로젝트를 추가하는 창", () => {
 
   context("저장이 실패한 경우", () => {
     it("그 줄에 까닭과 파일의 자리를 보이고, 같은 단추를 다시 누를 수 있다", async () => {
-      const state = serve();
-      state.refusal = "projects-unsaved";
+      server.use(projectPickHandlers.unsaved());
       await openPicker();
       await userEvent.click(button("sample-recipe 추가"));
       const alert = await inDialog().findByRole("alert");
@@ -372,17 +366,14 @@ describe("프로젝트를 추가하는 창", () => {
       expect(menuNames()).not.toContain("sample-recipe");
       expect(document.activeElement).toBe(button("sample-recipe 추가"));
 
-      state.refusal = null;
       await userEvent.click(button("sample-recipe 추가"));
       expect(await findButton("sample-recipe 빼기")).toBeDefined();
       expect(inDialog().queryByRole("alert")).toBeNull();
     });
 
     it("답이 오기 전에 찾는 글과 보일 것을 바꿔도 그 줄을 남긴다", async () => {
-      const state = serve();
       const { promise, resolve } = Promise.withResolvers<void>();
-      state.held = promise;
-      state.refusal = "projects-unsaved";
+      server.use(projectPickHandlers.unsaved(promise));
       await openPicker();
       await userEvent.click(button("sample-recipe 추가"));
       await search("old");
@@ -516,17 +507,14 @@ describe("옆 메뉴의 프로젝트", () => {
       await openAt(SHOP);
       await findScreen("sample-shop");
       await press("메뉴 넓히기");
-      const textOf = (key: string) =>
-        document
-          .querySelector(`nav a[href^="/p/${key}/"]`)
-          ?.textContent.replaceAll(/\s/g, "");
+      const menu = within(screen.getByRole("navigation", { name: "프로젝트" }));
 
       await waitFor(() => {
-        expect(["twin-a", "twin-b", "sample-shop"].map(textOf)).toEqual([
-          "twinplay",
-          "twinwork",
-          "sample-shop",
-        ]);
+        expect(
+          menu
+            .getAllByRole("link")
+            .map(({ textContent }) => textContent.replaceAll(/\s/g, "")),
+        ).toEqual(["Harness", "sample-shop", "twinplay", "twinwork"]);
       });
     });
   });

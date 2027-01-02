@@ -1,8 +1,12 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import { expect } from "vitest";
-import { sampleFound } from "@/entities/day/api/day.msw.ts";
-import { pickServer } from "@/features/project-pick/api/project-pick.msw.ts";
-import type { FoundProjectsResponse, ProjectPick } from "@/shared/api";
+import { dayHandlers, sampleFound } from "@/entities/day/api/day.msw.ts";
+import { projectPickHandlers } from "@/features/project-pick/api/project-pick.msw.ts";
+import type {
+  ChangeAddedRequest,
+  FoundProjectsResponse,
+  ProjectPick,
+} from "@/shared/api";
 import { server } from "@/shared/msw/server.ts";
 import { FakeEventSource } from "@/shared/test/event-source.ts";
 
@@ -24,9 +28,41 @@ export const pickOf = (
   ...over,
 });
 
+/** 추가하고 빼면 그 뒤의 두 목록이 바뀐다. */
 export const serve = (over: Partial<FoundProjectsResponse> = {}) => {
-  const { state, handlers } = pickServer({ ...sampleFound, ...over });
-  server.use(...handlers);
+  const found = { ...sampleFound, ...over };
+  const state = {
+    projects: found.projects,
+    sent: [] as ChangeAddedRequest[],
+    /** 다음 저장의 답을 이것이 풀릴 때까지 붙잡는다. */
+    held: Promise.resolve(),
+    /** 두 목록의 답은 부른 때의 것이고, 이것이 풀릴 때까지 붙잡는다. */
+    listsHeld: Promise.resolve(),
+  };
+  const listsNow = async () => {
+    const lists = { ...found, projects: state.projects };
+    await state.listsHeld;
+
+    return lists;
+  };
+  const change = async (asked: ChangeAddedRequest) => {
+    state.sent.push(asked);
+    await state.held;
+    state.projects = state.projects.map((project) => ({
+      ...project,
+      isAdded:
+        asked.add.includes(project.key) ||
+        (project.isAdded && !asked.remove.includes(project.key)),
+    }));
+
+    return state.projects
+      .filter(({ isAdded }) => isAdded)
+      .map(({ key }) => key);
+  };
+  server.use(
+    ...dayHandlers.changingLists(listsNow),
+    projectPickHandlers.saved(change),
+  );
 
   return state;
 };
