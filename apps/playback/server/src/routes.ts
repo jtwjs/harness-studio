@@ -21,7 +21,7 @@ import type {
   WorkStagesResponse,
 } from "./contract.ts";
 import { createDayReader, createProjectFinder, isDay } from "./day-routes.ts";
-import { type Logs, measuredOf, readLogs } from "./logs.ts";
+import { createRecordReader, type Logs, measuredOf } from "./logs.ts";
 import { readRuleReasons } from "./reason-source.ts";
 import {
   createRuleReader,
@@ -62,6 +62,7 @@ type OpenedIndex = {
 };
 type Context = Deps &
   OpenedIndex & {
+    readRecords: ReturnType<typeof createRecordReader>;
     days: ReturnType<typeof createDayReader>;
     rules: ReturnType<typeof createRuleReader>;
     projects: ReturnType<typeof createProjectFinder>;
@@ -169,12 +170,12 @@ const answerText = (
 };
 
 const answerSceneSource = async (
-  { config, now, index }: Context,
+  { now, index, readRecords }: Context,
   call: string,
 ) => {
   const file = index.fileOf(call);
   if (file !== null) await index.refresh([file]);
-  const logs = await readLogs(config);
+  const logs = await readRecords();
 
   return answerText(
     await readSceneSource(logs, call, now, readBlockedResults(logs, index)),
@@ -191,10 +192,10 @@ const answerActionSource = async ({ index }: Context, call: string) => {
 
 /** 기록을 세는 답은 모두 같은 기록에서 읽고 같은 잰 때를 붙인다. */
 const answerMeasured = async (
-  { config, now }: Context,
+  { now, readRecords }: Context,
   read: (logs: Logs) => Promise<Unmeasured | keyof typeof ERROR_STATUS>,
 ) => {
-  const logs = await readLogs(config);
+  const logs = await readRecords();
   const found = await read(logs);
   if (typeof found === "string") return refuse(found);
 
@@ -246,16 +247,12 @@ const answerRules = (asked: Asked) =>
 const answerRule = (asked: Asked, id: string) =>
   answerScoped(asked, (logs, scope) => asked.rules.readRule(logs, scope, id));
 
-const answerReasons = async ({ config, query }: Asked, id: string) => {
+const answerReasons = async ({ query, readRecords }: Asked, id: string) => {
   const scope = scopeOf(query);
   if (scope === null) return refuse("bad-request");
 
   return answerText(
-    await readRuleReasons(
-      await readLogs(config),
-      id,
-      rangeOfPeriod(scope.period),
-    ),
+    await readRuleReasons(await readRecords(), id, rangeOfPeriod(scope.period)),
   );
 };
 
@@ -522,14 +519,16 @@ export const createPlayback = (
   let isReadingAhead = false;
   const prepare = shareOnce(async (): Promise<Context> => {
     const opened = await openIndex(deps);
+    const readRecords = createRecordReader({ ...deps, index: opened.index });
     const days = createDayReader({ ...deps, index: opened.index });
     const projects = createProjectFinder(async () =>
-      days.readSessionProjects(await readLogs(deps.config)),
+      days.readSessionProjects(await readRecords()),
     );
 
     return {
       ...deps,
       ...opened,
+      readRecords,
       days,
       rules: createRuleReader({ ...deps, index: opened.index, days }),
       projects,
