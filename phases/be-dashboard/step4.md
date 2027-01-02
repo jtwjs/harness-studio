@@ -26,8 +26,8 @@ export type ProjectCalls = {
   counts: (CallCount & { session: string })[];
   baseBranches: string[];
   lastMs: number | null;
-  /** 세션 기록을 세지 못한 까닭이다. 셌으면 `null`이다. */
-  missing: "counting" | "unreadable" | null;
+  /** 세션 기록을 세지 못한 까닭이다. 셌으면 `null`이다. `files`는 못 읽은 세션 기록의 수다. */
+  missing: { none: "counting" } | { none: "unreadable"; files: number } | null;
 };
 export const slotStartsOf: (lastDay: string, days: PeriodDays) => number[];
 export const buildProjectActions: (

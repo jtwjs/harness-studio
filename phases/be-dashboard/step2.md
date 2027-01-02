@@ -20,7 +20,7 @@
 ## 작업
 
 - `nameProjects`는 이름과 약자만 정한다. 이름의 차례로 주던 `colorIndex`를 지운다
-- `findProjects`와 `withAdded`가 `clones`와 `colors`를 같이 받아 추가한 프로젝트에 번호를 붙인다. 추가하지 않은 것은 `null`이다
+- `findProjects`와 `withAdded`가 `clones`와 `colors`를 같이 받아 추가한 프로젝트에 번호를 붙인다. 추가하지 않은 것은 `null`이다. 자리는 지금처럼 `FoundProject`의 `row.colorIndex`다
 - `GET /api/projects`의 `colorIndex`가 이 번호다
 - 옛 테스트 가운데 이름의 차례를 단언하는 것은 검증 세션이 넘기기 전에 고쳐 커밋한다
 - 멈춤: 없음
