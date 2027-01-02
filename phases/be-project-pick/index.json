@@ -35,14 +35,16 @@
     {
       "step": 5,
       "name": "answer-picks",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 d700016 · 고르는 창의 답을 내고 추가하고 빼는 요청을 받는다"
     },
     {
       "step": 6,
       "name": "watch-project-list",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 7aba5f4"
     }
   ]
 }
