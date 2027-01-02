@@ -307,6 +307,8 @@ const setUp = (db: Database): boolean => {
   db.run("PRAGMA journal_mode = WAL");
   db.run("PRAGMA synchronous = NORMAL");
   db.run("PRAGMA foreign_keys = ON");
+  // 많은 행동을 묶어 셀 때 임시 표를 파일에 두면 느리다.
+  db.run("PRAGMA temp_store = MEMORY");
 
   return isIntact(db) && (versionOf(db) === SCHEMA_VERSION || createTables(db));
 };
