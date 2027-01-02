@@ -15,7 +15,8 @@
       "step": 2,
       "name": "read-found-projects",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 02c53c3"
     },
     {
       "step": 3,

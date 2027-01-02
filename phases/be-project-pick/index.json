@@ -14,9 +14,9 @@
     {
       "step": 2,
       "name": "name-found-projects",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 2ecacf7"
+      "summary": "테스트 2ecacf7 · 찾은 프로젝트에 이름과 추가했는지를 붙인다"
     },
     {
       "step": 3,
