@@ -24,7 +24,10 @@ const RULES: RulesResponse = {
   days: 7,
   lastDay: LAST_DAY,
   recordedFrom: { blocks: null, violations: null },
-  judgments: { none: "no-record" },
+  judgments: {
+    must: { none: "no-record" },
+    recommended: { none: "no-record" },
+  },
   nextCounts: [],
   noProjectBlocks: 0,
   noProjectViolations: 0,
