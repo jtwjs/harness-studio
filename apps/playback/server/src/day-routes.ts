@@ -439,24 +439,6 @@ export const createDayReader = (settings: Settings) => {
     return project === undefined ? "not-found" : { project, projects };
   };
 
-  const countUnknown = async (
-    { sessionFiles }: Logs,
-    sessions: string[],
-  ): Promise<SessionPlacesResponse["unknown"]> => {
-    const wanted = new Set(sessions);
-    const calls = await readCallTimes(
-      await stampSessions(
-        new Map([...sessionFiles].filter(([session]) => wanted.has(session))),
-      ),
-    );
-
-    return {
-      sessions: sessions.length,
-      actions: calls.length,
-      lastDay: lastDayOf(calls),
-    };
-  };
-
   /** `matched`는 이 요청에서 이미 색인에 맞춘 파일이다. */
   const readAgents = async (
     files: SessionFile[],
@@ -596,13 +578,11 @@ export const createDayReader = (settings: Settings) => {
     > => {
       const places = await logs.findPlaces();
       if (places === null) return "unreadable";
-      const unknown = [...places].flatMap(([session, place]) =>
-        place === null ? [session] : [],
-      );
+      const unknown = [...places.values()].filter((place) => place === null);
 
       return {
         guessed: countGuessed(places),
-        unknown: await countUnknown(logs, unknown),
+        unknown: { sessions: unknown.length },
       };
     },
     /** `day`는 `isDay`를 지난 글자다. */

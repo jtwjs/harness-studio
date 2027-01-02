@@ -98,6 +98,7 @@ type Unmeasured =
 type Asked = Context & { query: URLSearchParams };
 
 type Route = {
+  method: "GET" | "POST";
   /** 서버 로그에 쓰는 경로의 꼴이다. */
   shape: string;
   path: RegExp;
@@ -109,6 +110,8 @@ const ERROR_STATUS = {
   "bad-request": 400,
   "not-found": 404,
   unreadable: 500,
+  "projects-unreadable": 500,
+  "projects-unsaved": 500,
 } as const satisfies Partial<Record<ApiError["error"], number>>;
 
 const json = (body: Body, status = 200) => Response.json(body, { status });
@@ -147,11 +150,12 @@ const answerStatus = async (context: Context) =>
     folders: await readFolders(context),
     reading: context.isReadingAhead(),
     readAt: context.now().toISOString(),
+    projectListFile: join(context.config.dataDir, "projects.json"),
     records: {
       known: KNOWN_RECORDS_VERSION,
       found: await readRecordsVersion(context.config.harnessDir),
     },
-    index: context.index.state(),
+    index: { ...context.index.state(), projects: [] },
   });
 
 const answerText = (
@@ -327,7 +331,9 @@ const answerEvents = ({ watch }: Context) => {
     start: (controller) => {
       controller.enqueue(encoder.encode(": open\n\n"));
       stop = watch.listen((projects) => {
-        controller.enqueue(encoder.encode(eventText({ projects })));
+        controller.enqueue(
+          encoder.encode(eventText({ projects, listChanged: false })),
+        );
       });
     },
     cancel: () => {
@@ -345,75 +351,117 @@ const answerEvents = ({ watch }: Context) => {
   );
 };
 
+const answerNotFound = () => Promise.resolve(refuse("not-found"));
+
 const ROUTES: Route[] = [
-  { shape: "/api/status", path: /^\/api\/status$/, answer: answerStatus },
-  { shape: "/api/rules", path: /^\/api\/rules$/, answer: answerRules },
   {
+    method: "GET",
+    shape: "/api/status",
+    path: /^\/api\/status$/,
+    answer: answerStatus,
+  },
+  {
+    method: "GET",
+    shape: "/api/rules",
+    path: /^\/api\/rules$/,
+    answer: answerRules,
+  },
+  {
+    method: "GET",
     shape: "/api/rules/rule/:id",
     path: /^\/api\/rules\/rule\/([^/]+)$/,
     answer: answerRule,
   },
   {
+    method: "GET",
     shape: "/api/rules/rule/:id/reasons",
     path: /^\/api\/rules\/rule\/([^/]+)\/reasons$/,
     answer: answerReasons,
   },
   {
+    method: "GET",
     shape: "/api/rules/hook/:name",
     path: /^\/api\/rules\/hook\/([^/]+)$/,
     answer: answerHook,
   },
   {
+    method: "GET",
     shape: "/api/rules/hook-unknown",
     path: /^\/api\/rules\/hook-unknown$/,
     answer: answerUnknownHook,
   },
   {
+    method: "GET",
     shape: "/api/rules/hook-outside",
     path: /^\/api\/rules\/hook-outside$/,
     answer: answerOutsideHook,
   },
   {
+    method: "GET",
     shape: "/api/scenes/:call/source",
     path: /^\/api\/scenes\/([^/]+)\/source$/,
     answer: answerSceneSource,
   },
   {
+    method: "GET",
     shape: "/api/actions/:call/source",
     path: /^\/api\/actions\/([^/]+)\/source$/,
     answer: answerActionSource,
   },
   {
+    method: "GET",
     shape: "/api/projects",
     path: /^\/api\/projects$/,
     answer: answerProjects,
   },
   {
+    method: "GET",
+    shape: "/api/projects/found",
+    path: /^\/api\/projects\/found$/,
+    answer: answerNotFound,
+  },
+  {
+    method: "POST",
+    shape: "/api/projects/added",
+    path: /^\/api\/projects\/added$/,
+    answer: answerNotFound,
+  },
+  {
+    method: "GET",
     shape: "/api/session-places",
     path: /^\/api\/session-places$/,
     answer: answerPlaces,
   },
   {
+    method: "GET",
     shape: "/api/projects/:project/days/:day",
     path: /^\/api\/projects\/([^/]+)\/days\/([^/]+)$/,
     answer: answerDay,
   },
   {
+    method: "GET",
     shape: "/api/projects/:project/activity/:day",
     path: /^\/api\/projects\/([^/]+)\/activity\/([^/]+)$/,
     answer: answerActivity,
   },
   {
+    method: "GET",
     shape: "/api/projects/:project/periods/:days/:lastDay",
     path: /^\/api\/projects\/([^/]+)\/periods\/([^/]+)\/([^/]+)$/,
     answer: answerPeriod,
   },
   {
+    method: "GET",
     shape: "/api/projects/:project/works/:work/stages",
     path: /^\/api\/projects\/([^/]+)\/works\/([^/]+)\/stages$/,
     answer: answerWorkStages,
   },
-  { shape: "/api/events", path: /^\/api\/events$/, answer: answerEvents },
+  {
+    method: "GET",
+    shape: "/api/events",
+    path: /^\/api\/events$/,
+    answer: answerEvents,
+  },
 ];
 
 const decode = (text: string) => {
@@ -427,11 +475,15 @@ const decode = (text: string) => {
 const answerApi = async (
   method: string,
   { pathname, searchParams }: URL,
-  route: Route | undefined,
+  matched: Route[],
   prepare: () => Promise<Context>,
 ): Promise<Response> => {
-  if (method !== "GET") return refuse("bad-request");
-  if (route === undefined) return refuse("not-found");
+  const route = matched.find((candidate) => candidate.method === method);
+  if (route === undefined) {
+    return refuse(
+      method === "GET" && matched.length === 0 ? "not-found" : "bad-request",
+    );
+  }
 
   const encoded = route.path.exec(pathname)?.slice(1) ?? [];
   const params = encoded.flatMap((text) => decode(text) ?? []);
@@ -450,13 +502,13 @@ const handle = async (
   if (!pathname.startsWith("/api/")) return null;
 
   const startedAt = performance.now();
-  const route = ROUTES.find(({ path }) => path.test(pathname));
+  const matched = ROUTES.filter(({ path }) => path.test(pathname));
 
   try {
-    return await answerApi(method, address, route, prepare);
+    return await answerApi(method, address, matched, prepare);
   } finally {
     const took = Math.round(performance.now() - startedAt);
-    console.log(`${route?.shape ?? "/api/*"} ${took}ms`);
+    console.log(`${matched[0]?.shape ?? "/api/*"} ${took}ms`);
   }
 };
 

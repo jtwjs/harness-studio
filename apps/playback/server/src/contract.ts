@@ -253,6 +253,8 @@ export type StatusResponse = {
   }[];
   reading: boolean;
   readAt: string;
+  /** 추가한 목록 파일의 자리다. */
+  projectListFile: string;
   /** 기록 칸의 정본의 판이다. `known`은 도구가 아는 판이고, `found`는 설치된 하네스의 판이며 읽지 못하면 `null`이다. */
   records: { known: number; found: number | null };
   /** `problem`이 `null`이 아니면 파일에 두지 못해 메모리에 둔 것이다. */
@@ -261,11 +263,19 @@ export type StatusResponse = {
     readFiles: number;
     totalFiles: number;
     problem: "inside-repo" | "inside-records" | "denied" | null;
+    /** 지금 읽는 프로젝트의 `key`다. */
+    projects: string[];
   };
 };
 
+/** `projects-unreadable`은 추가한 목록 파일을 읽지 못한 것, `projects-unsaved`는 쓰지 못한 것이다. */
 export type ApiErrorKey =
-  "not-found" | "bad-request" | "forbidden-origin" | "unreadable";
+  | "not-found"
+  | "bad-request"
+  | "forbidden-origin"
+  | "unreadable"
+  | "projects-unreadable"
+  | "projects-unsaved";
 export type ApiError = { error: ApiErrorKey };
 
 export type StageKey =
@@ -282,11 +292,28 @@ export type ProjectRow = {
   lastDay: string | null;
 };
 export type ProjectsResponse = { projects: ProjectRow[]; measured: Measured };
+export type ProjectPick = Pick<ProjectRow, "key" | "name"> & {
+  /** 홈은 `~`로 줄였다. */
+  folder: string;
+  /** 세션 파일을 마지막으로 고친 날이다. 기록이 없으면 `null`이다. */
+  lastDay: string | null;
+  isAdded: boolean;
+};
+export type FoundProjectsResponse = {
+  projects: ProjectPick[];
+  /** 어느 프로젝트인지 찾지 못한 세션의 수다. */
+  unknownSessions: number;
+  measured: Measured;
+};
+/** 값은 `ProjectRow`의 `key`다. 두 번 보내도 결과가 같다. */
+export type ChangeAddedRequest = { add: string[]; remove: string[] };
+/** 바꾼 뒤에 추가되어 있는 프로젝트의 `key`다. */
+export type ChangeAddedResponse = { added: string[] };
 export type SessionPlacesResponse = {
   /** 지워진 폴더의 이름으로 짐작해 놓은 세션이다. `project`는 `ProjectRow`의 `key`다. */
   guessed: { project: string; sessions: number }[];
   /** 어느 프로젝트인지 찾지 못해 목록과 하루에서 뺀 세션이다. */
-  unknown: { sessions: number; actions: number; lastDay: string | null };
+  unknown: { sessions: number };
   measured: Measured;
 };
 export type DayWork = {
@@ -438,4 +465,8 @@ export type ActionSourceResponse = {
   call: string;
   action: ActionSource;
 } & ActionWords;
-export type ChangeEvent = { projects: string[] };
+export type ChangeEvent = {
+  projects: string[];
+  /** 추가한 목록이 바뀌었다. */
+  listChanged: boolean;
+};

@@ -55,7 +55,7 @@ export type SessionIndex = {
   firstCallMs: () => number | null;
   /** 여러 파일에 있으면 가장 이른 때의 파일이다. */
   fileOf: (call: string) => string | null;
-  state: () => StatusResponse["index"];
+  state: () => Omit<StatusResponse["index"], "projects">;
   close: () => void;
 };
 
