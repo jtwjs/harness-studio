@@ -20,15 +20,11 @@ export type FoundProjects = {
   unknownSessions: number;
 };
 
-/** 추가한 것만 남기지 않고 찾은 것을 모두 낸다. 세션 기록의 폴더를 못 읽으면 `null`이다. */
-export const findProjects = async (
-  records: { hookLines: HookLine[]; sessionFiles: Map<string, string> },
+const foundIn = (
+  places: SessionPlaces,
+  files: Map<string, string>,
   added: string[],
-  settings: { config: Config; home: string; index: SessionIndex },
-): Promise<FoundProjects | null> => {
-  const places = await findSessionPlaces(records, settings);
-  if (places === null) return null;
-
+): FoundProjects => {
   const placed = [...places].flatMap(([session, place]) =>
     place === null ? [] : [{ session, clone: place.project }],
   );
@@ -37,7 +33,7 @@ export const findProjects = async (
   const sessionFilesOf = (clone: string) =>
     new Map(
       (sessionsByClone.get(clone) ?? []).flatMap(({ session }) => {
-        const file = records.sessionFiles.get(session);
+        const file = files.get(session);
 
         return file === undefined ? [] : [[session, file] as const];
       }),
@@ -56,3 +52,25 @@ export const findProjects = async (
     unknownSessions: places.size - placed.length,
   };
 };
+
+/** 추가한 것만 남기지 않고 찾은 것을 모두 낸다. 세션 기록의 폴더를 못 읽으면 `null`이다. */
+export const findProjects = async (
+  records: { hookLines: HookLine[]; sessionFiles: Map<string, string> },
+  added: string[],
+  settings: { config: Config; home: string; index: SessionIndex },
+): Promise<FoundProjects | null> => {
+  const places = await findSessionPlaces(records, settings);
+
+  return places === null ? null : foundIn(places, records.sessionFiles, added);
+};
+
+/** 기록을 다시 읽지 않고 추가한 목록만 바꾼다. */
+export const withAdded = (
+  { projects, places }: FoundProjects,
+  added: string[],
+): FoundProjects =>
+  foundIn(
+    places,
+    new Map(projects.flatMap(({ sessionFiles }) => [...sessionFiles])),
+    added,
+  );

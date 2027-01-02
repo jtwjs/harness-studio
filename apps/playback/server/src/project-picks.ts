@@ -8,7 +8,8 @@ import type {
   ProjectPick,
 } from "./contract.ts";
 import { stampSessions } from "./day-routes.ts";
-import type { FoundProjects } from "./found-projects.ts";
+import { type FoundProjects, withAdded } from "./found-projects.ts";
+import type { IndexSync } from "./index-sync.ts";
 import type { Logs, Unread } from "./logs.ts";
 import { dayKey } from "./model/hook-rows.ts";
 import { fieldsOf, parseJson } from "./sources/log-lines.ts";
@@ -82,11 +83,13 @@ export const changeAdded = async (
     dataRepoRoots,
     projectList,
     readRecords,
+    sync,
   }: {
     config: Config;
     dataRepoRoots: string[];
     projectList: ProjectList;
     readRecords: () => Promise<Logs | Unread>;
+    sync: IndexSync;
   },
 ): Promise<ChangeAddedResponse | Refused> => {
   // 목록 파일에는 이 컴퓨터의 경로가 들어, 레포 안에 쓰면 커밋될 수 있다.
@@ -94,24 +97,22 @@ export const changeAdded = async (
     return "projects-unsaved";
   }
 
-  const before = await readRecords();
-  if (typeof before === "string") return before;
+  const logs = await readRecords();
+  if (typeof logs === "string") return logs;
 
-  const known = new Set(before.found.projects.map(({ row }) => row.key));
+  const known = new Set(logs.found.projects.map(({ row }) => row.key));
   if (!add.every((key) => known.has(key))) return "not-found";
 
   const saved = await projectList.change({
-    add: clonesOf(before.found, add),
-    remove: clonesOf(before.found, remove),
+    add: clonesOf(logs.found, add),
+    remove: clonesOf(logs.found, remove),
   });
   if (typeof saved === "string") return saved;
 
-  const after = await readRecords();
-  if (typeof after === "string") return after;
+  const { projects } = withAdded(logs.found, saved);
+  sync.follow(projects);
 
   return {
-    added: after.found.projects.flatMap(({ row, isAdded }) =>
-      isAdded ? row.key : [],
-    ),
+    added: projects.flatMap(({ row, isAdded }) => (isAdded ? row.key : [])),
   };
 };
