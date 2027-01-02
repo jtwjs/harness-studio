@@ -10,6 +10,7 @@
     "dev": "vite",
     "typecheck": "tsc",
     "test": "vitest run",
+    "e2e": "playwright test",
     "build": "vite build"
   },
   "dependencies": {
@@ -32,6 +33,7 @@
   },
   "devDependencies": {
     "@harness-studio/playback-server": "workspace:*",
+    "@playwright/test": "^1.66.1",
     "@tanstack/router-plugin": "^1.170.3",
     "@testing-library/dom": "^10.4.0",
     "@testing-library/react": "^16.3.3",

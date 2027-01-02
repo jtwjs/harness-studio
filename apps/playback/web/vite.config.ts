@@ -1,6 +1,10 @@
 import { readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { fileURLToPath } from "node:url";
+import {
+  readServerPort,
+  readWebPort,
+} from "@harness-studio/playback-server/ports";
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
@@ -48,12 +52,13 @@ export default defineConfig({
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
   server: {
-    port: 5310,
+    port: readWebPort(process.env),
     strictPort: true,
     // 글자로만 줘야 Host가 서버의 주소로 바뀌어 서버의 출처 검사를 지난다.
-    proxy: { "/api": "http://127.0.0.1:4310" },
+    proxy: { "/api": `http://127.0.0.1:${readServerPort(process.env)}` },
   },
   test: {
+    include: ["src/**/*.test.{ts,tsx}"],
     environment: "jsdom",
     setupFiles: ["./src/shared/test/setup.ts"],
     testTimeout: 20_000,
