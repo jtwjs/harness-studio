@@ -143,4 +143,22 @@ export const dashboardHandlers = {
         ? HttpResponse.json({ error: "bad-request" }, { status: 400 })
         : HttpResponse.json(next(days, lastDay));
     }),
+  /** `released`가 끝날 때까지 그 기간의 답만 하지 않는다. */
+  held: (released: Promise<void>, held: PeriodDays) =>
+    http.get(PATH, async ({ request }) => {
+      const { days, lastDay } = periodIn(request);
+      if (days !== held) return undefined;
+      await released;
+
+      return HttpResponse.json(dashboardOf(days, lastDay));
+    }),
+  /** 서버가 한 번 답하지 않는다. */
+  silent: () => http.get(PATH, () => HttpResponse.error(), { once: true }),
+  /** 세션 기록의 폴더를 한 번 못 읽는다. */
+  unreadable: () =>
+    http.get(
+      PATH,
+      () => HttpResponse.json({ error: "unreadable" }, { status: 500 }),
+      { once: true },
+    ),
 };
