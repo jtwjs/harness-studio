@@ -17,6 +17,8 @@ export type FoundProject = {
 export type FoundProjects = {
   /** 기록이 있는 것이 앞이고 저마다 이름의 차례다. */
   projects: FoundProject[];
+  /** 추가한 본 클론이고 추가한 차례다. 모두 `projects`에도 있다. */
+  addedClones: string[];
   places: SessionPlaces;
   /** 시험 세션은 세지 않는다. */
   unknownSessions: number;
@@ -31,7 +33,7 @@ const foundIn = (
     place === null ? [] : [{ session, clone: place.project }],
   );
   const sessionsByClone = Map.groupBy(placed, ({ clone }) => clone);
-  const addedClones = new Set(added.clones);
+  const addedClones = [...new Set(added.clones)];
   const sessionFilesOf = (clone: string) =>
     new Map(
       (sessionsByClone.get(clone) ?? []).flatMap(({ session }) => {
@@ -44,7 +46,7 @@ const foundIn = (
   return {
     projects: [...nameProjects([...sessionsByClone.keys()], added.clones)].map(
       ([clone, name]) => {
-        const isAdded = addedClones.has(clone);
+        const isAdded = addedClones.includes(clone);
 
         return {
           clone,
@@ -57,6 +59,7 @@ const foundIn = (
         };
       },
     ),
+    addedClones,
     places,
     unknownSessions: places.size - placed.length,
   };

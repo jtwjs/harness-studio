@@ -9,6 +9,7 @@ import type {
   ApiError,
   ChangeAddedResponse,
   ChangeEvent,
+  DashboardResponse,
   DayResponse,
   FoundProjectsResponse,
   PeriodDays,
@@ -22,6 +23,7 @@ import type {
   StatusResponse,
   WorkStagesResponse,
 } from "./contract.ts";
+import { createDashboardReader } from "./dashboard-source.ts";
 import { createDayReader, createProjectFinder, isDay } from "./day-routes.ts";
 import {
   createIndexSync,
@@ -29,6 +31,7 @@ import {
   withoutThrowing,
 } from "./index-sync.ts";
 import { createRecordReader, type Logs, measuredOf } from "./logs.ts";
+import { dayKey } from "./model/hook-rows.ts";
 import { changeAdded, readChange, readPicks } from "./project-picks.ts";
 import { readRuleReasons } from "./reason-source.ts";
 import {
@@ -77,6 +80,7 @@ type Context = Deps &
     readRecords: ReturnType<typeof createRecordReader>;
     projectList: ProjectList;
     days: ReturnType<typeof createDayReader>;
+    dashboard: ReturnType<typeof createDashboardReader>;
     rules: ReturnType<typeof createRuleReader>;
     watch: ReturnType<typeof createRecordWatch>;
     sync: IndexSync;
@@ -98,6 +102,7 @@ type Body =
   | PeriodResponse
   | ActivityResponse
   | WorkStagesResponse
+  | DashboardResponse
   | ApiError;
 
 type Unmeasured =
@@ -109,7 +114,8 @@ type Unmeasured =
   | Omit<DayResponse, "measured">
   | Omit<PeriodResponse, "measured">
   | Omit<ActivityResponse, "measured">
-  | Omit<WorkStagesResponse, "measured">;
+  | Omit<WorkStagesResponse, "measured">
+  | Omit<DashboardResponse, "measured">;
 
 type Asked = Context & { query: URLSearchParams; request: Request };
 
@@ -398,7 +404,18 @@ const answerEvents = ({ watch }: Context) => {
   );
 };
 
-const answerDashboard = () => Promise.resolve(refuse("not-found"));
+/** 묻지 않은 기간은 7일이고, 묻지 않은 마지막 날은 오늘이다. */
+const answerDashboard = async (asked: Asked) => {
+  const { query, now, dashboard } = asked;
+  const period = periodOf(
+    query.get("days") ?? "7",
+    query.get("lastDay") ?? dayKey(now()),
+  );
+
+  return period === null
+    ? refuse("bad-request")
+    : answerMeasured(asked, (logs) => dashboard.readDashboard(logs, period));
+};
 
 const ROUTES: Route[] = [
   {
@@ -658,6 +675,7 @@ export const createPlayback = (
       readRecords,
       projectList,
       days,
+      dashboard: createDashboardReader({ index: opened.index }),
       rules: createRuleReader({ ...deps, index: opened.index, days }),
       watch,
       sync,
