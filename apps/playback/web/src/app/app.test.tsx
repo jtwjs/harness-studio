@@ -44,12 +44,12 @@ prepareApp();
 
 describe("앱이 여는 화면", () => {
   context("맨 처음 주소나 모르는 주소를 연 경우", () => {
-    it("가장 늦게까지 일한 프로젝트의 타임라인을 연다", async () => {
+    it("대시보드를 연다", async () => {
       for (const path of ["/", "/nowhere"]) {
         await openAt(path);
 
-        expect(await findScreen("sample-shop")).toBeDefined();
-        expect(window.location.pathname).toBe(SHOP);
+        expect(await findScreen("대시보드")).toBeDefined();
+        expect(window.location.pathname).toBe("/");
         cleanup();
       }
     });
@@ -75,7 +75,7 @@ describe("앱이 여는 화면", () => {
       vi.stubEnv("DEV", false);
       await openAt("/parts");
 
-      expect(await findScreen("sample-shop")).toBeDefined();
+      expect(await findScreen("대시보드")).toBeDefined();
       expect(screen.queryByRole("heading", { name: PARTS_PAGE })).toBeNull();
     });
   });

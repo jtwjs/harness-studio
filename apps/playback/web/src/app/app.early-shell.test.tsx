@@ -27,7 +27,7 @@ const PROJECT_SCREENS = [
   { name: "장치", path: DEVICES, title: "sample-shop" },
 ];
 const SCREENS = [
-  { name: "첫 주소", path: "/", title: "sample-shop" },
+  { name: "첫 주소", path: "/", title: "대시보드" },
   ...PROJECT_SCREENS,
   { name: "Harness", path: "/devices", title: "Harness" },
 ];
@@ -110,15 +110,15 @@ describe("프로젝트 목록이 오기 전에 연 화면", () => {
 describe("프로젝트 목록을 못 받은 화면", () => {
   context("「다시 시도」를 키로 눌러 받은 경우", () => {
     it.each([
-      { name: "첫 주소", path: "/" },
-      { name: "타임라인", path: SHOP },
-    ])("초점이 본문으로 간다: $name", async ({ path }) => {
+      { name: "첫 주소", path: "/", title: "대시보드" },
+      { name: "타임라인", path: SHOP, title: "sample-shop" },
+    ])("초점이 본문으로 간다: $name", async ({ path, title }) => {
       server.use(dayHandlers.failedProjects());
       await openAt(path);
       const retry = await screen.findByRole("button", { name: "다시 시도" });
       server.use(dayHandlers.projects(sampleProjects));
       await pressByKey(retry);
-      await findScreen("sample-shop");
+      await findScreen(title);
 
       await waitFor(() => {
         expect(document.activeElement).toBe(screen.getByRole("main"));
