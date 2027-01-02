@@ -28,6 +28,9 @@ interface ShellProjects {
   frame: ShellFrame;
   /** 연 것을 아직 모르면 `null`이다. */
   listed: ListedProjects | null;
+  /** 연 것의 마지막 날과 목록을 받은 날이다. 연 것을 아직 모르면 `null`이다. */
+  openedDays:
+    (Pick<Project, "lastDay"> & Pick<ListedProjects, "listedDay">) | null;
 }
 
 const NO_PROJECTS: ShellFrame = {
@@ -55,13 +58,20 @@ export const useShellProjects = ({
         ? NO_PROJECTS
         : { projects: null, currentProject: project },
       listed: null,
+      openedDays: null,
     };
   }
 
   const listed = listedProjects(data, project);
-  if (!listed) return { frame: NO_PROJECTS, listed: null };
-  if (!isHarness && !listed.opened) {
-    return { frame: { projects: null, currentProject: null }, listed: null };
+  if (!listed) return { frame: NO_PROJECTS, listed: null, openedDays: null };
+
+  const shown = isHarness ? listed.latest : listed.opened;
+  if (!shown) {
+    return {
+      frame: { projects: null, currentProject: null },
+      listed: null,
+      openedDays: null,
+    };
   }
 
   return {
@@ -71,5 +81,6 @@ export const useShellProjects = ({
       onListRetry: isError ? () => void refetch() : undefined,
     },
     listed,
+    openedDays: { lastDay: shown.lastDay, listedDay: listed.listedDay },
   };
 };

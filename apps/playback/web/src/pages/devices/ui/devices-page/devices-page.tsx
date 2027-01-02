@@ -34,12 +34,14 @@ export const DevicesPage = ({ project, search }: DevicesPageProps) => {
   const [carriedRow, setCarriedRow] = useState<string>();
   const { openPeriod, openView, replaceView } = useDevicesAddress();
   const isHarness = project === null;
-  const { frame, listed } = useShellProjects({ project, isHarness });
+  const { frame, listed, openedDays } = useShellProjects({
+    project,
+    isHarness,
+  });
   const { days = DEFAULT_DAYS, kind: device = "hook" } = search;
-  const shown = isHarness ? listed?.latest : listed?.opened;
   const day = useOpenedDay({
     project,
-    listed: listed && shown ? { ...listed, ...shown } : null,
+    listed: openedDays,
     addressDay: search.day,
   });
   const { isPending, selected } = useReceivedList({

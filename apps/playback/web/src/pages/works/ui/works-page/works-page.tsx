@@ -23,11 +23,11 @@ interface WorksPageProps {
 export const WorksPage = ({ project, search }: WorksPageProps) => {
   const [carriedWork, setCarriedWork] = useState<string>();
   const { openPeriod, replaceView } = useWorksAddress();
-  const { frame, listed } = useShellProjects({ project });
+  const { frame, listed, openedDays } = useShellProjects({ project });
   const { days = 1 } = search;
   const day = useOpenedDay({
     project,
-    listed: listed?.opened ? { ...listed, ...listed.opened } : null,
+    listed: openedDays,
     addressDay: search.day,
   });
   const selected = useSelectedWork({ project, days, day, work: search.work });

@@ -22,10 +22,10 @@ interface TimelinePageProps {
 
 export const TimelinePage = ({ project, search }: TimelinePageProps) => {
   const { replaceView } = useTimelineAddress();
-  const { frame, listed } = useShellProjects({ project });
+  const { frame, listed, openedDays } = useShellProjects({ project });
   const day = useOpenedDay({
     project,
-    listed: listed?.opened ? { ...listed, ...listed.opened } : null,
+    listed: openedDays,
     addressDay: search.day,
   });
   const selected = useSelectedAction({ project, day, call: search.action });
