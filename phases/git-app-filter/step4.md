@@ -44,7 +44,7 @@ export const placeWorksInApps: (sources: {
 - 세 곳에서 찾은 파일을 모두 더한다. 한 작업에 PR이 여럿이면 모두, 브랜치가 여럿이면 모두다
 - `apps/*`는 `apps/<폴더>/` 아래의 파일에만 맞는다. `apps/README.md`는 앱 밖이다. 점으로 시작하는 폴더는 앱이 아니다. 두 꼴에 다 맞으면 긴 쪽이다. `frontend` 꼴을 정하는 화면은 다섯째 PR이 만든다. 가르는 법은 여기서 한 번에 정한다
 - `isUncommitted`는 그 앱의 파일이 커밋하지 않은 것에만 있을 때 `true`다
-- 작업을 모르는 것과 세션의 작업(`s:`)은 `apps`가 비고 `isUnknown`이 `false`다
+- 작업을 모르는 것은 `apps`가 비고 `isUnknown`이 `false`다. 세션의 작업(`s:`)도 만든 PR이 없으면 같다. 만든 PR이 있으면 다른 작업처럼 그 PR의 앱이다
 - `ChangedFiles`의 타입은 `sources`에서 가져온다. 지금 `model`이 `HookLine`을 가져오는 것과 같다
 - 작업의 앱은 고른 기간을 따르지 않는다. 같은 작업은 하루에서도 30일에서도 앱이 같다. 그래서 브랜치에서 작업을 찾을 때 기간 밖의 트랙도 쓴다. 훅 기록의 줄에는 `branch`와 `track`이 같이 있다. `model/works.ts`의 `groupWorks` · `placeWorks`에 기간 밖의 브랜치와 트랙을 넘기는 일은 이 step이 아니라 답을 거르는 step이 한다
 - 멈춤: 없음

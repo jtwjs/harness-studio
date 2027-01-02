@@ -37,10 +37,10 @@ export const readChangedFiles: (options: {
 }) => Promise<ChangedFiles | "git-unreadable">;
 ```
 
-- 부르는 명령은 넷뿐이다. 셸 없이 인자 배열로 부르고, 명령마다 `--no-optional-locks`를 붙인다
+- 부르는 명령은 아래 넷과, 3번이 실패했을 때만 부르는 `git merge-base`다. 셸 없이 인자 배열로 부르고, 명령마다 `--no-optional-locks`를 붙인다
   1. `git for-each-ref`로 로컬 브랜치와 원격 기준 브랜치의 이름을 읽는다
   2. `git log --first-parent -z --name-only`로 원격 기준 브랜치의 제목과 바뀐 파일을 한 번에 읽는다. 제목 끝이 `(#번호)`인 것만 담고, 번호가 같으면 더한다
-  3. `git diff -z --name-only <기준>...<브랜치>`로 갈라진 곳부터의 파일을 읽는다. 점 셋이라 기준 브랜치에서 합쳐 온 것은 들지 않는다
+  3. `git diff -z --name-only <기준>...<브랜치>`로 갈라진 곳부터의 파일을 읽는다. 점 셋이라 기준 브랜치에서 합쳐 온 것은 들지 않는다. 실패하면 `git merge-base <기준> <브랜치>`의 종료 코드를 본다. 1이면 공통 조상이 없는 브랜치라 빈 목록으로 두고 나머지를 읽는다. 그 밖의 실패는 못 읽은 것이다
   4. `git worktree list --porcelain -z`와, 워크트리마다 `git status --porcelain=v1 -z --untracked-files=all`. 이름을 바꾼 파일은 옛 자리와 새 자리를 둘 다 담는다
 - 견주는 기준은 원격 기준 브랜치다. 없으면 로컬 기준 브랜치다. 원격 기준 브랜치가 없는 것은 실패가 아니고 `merged`만 빈다. 둘 다 없으면 `branches`도 빈다
 - 브랜치의 이름은 1번이 준 `refs/heads/…` 전체로만 넘긴다. `-`로 시작하는 이름이 옵션으로 읽히지 않는다. 요청에서 받은 글은 인자로 넘기지 않는다

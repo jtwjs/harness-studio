@@ -15,27 +15,31 @@
     {
       "step": 2,
       "name": "keep-pr-number",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 5c0e699b · 구현 f74fe722. 만든 PR의 번호를 색인에 담고 `madePrsOf`로 낸다. 서버 테스트 894개 통과"
     },
     {
       "step": 3,
       "name": "read-changed-files",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 fea5590c · 구현 4c052984 d7893a96. 합친 커밋 · 브랜치 · 워크트리의 바뀐 파일을 읽는다. 공통 조상이 없는 브랜치는 빈 목록이다. 서버 테스트 911개 통과"
     },
     {
       "step": 4,
       "name": "place-works-in-apps",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 bb02be10 · 구현 0e1300b5. 바뀐 파일로 작업의 앱을 정한다. 서버 테스트 933개 통과"
     },
     {
       "step": 5,
       "name": "count-real-works",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "`bun count-now.ts <본 클론>`(임시 스크립트, 커밋 안 함). 1) 설계 때의 작업 42개 가운데 32개를 정했다: PR 28 · 브랜치 4 · 커밋 전 0 · 못 정함 10. 앱이 있는 것은 21개, 나머지는 앱 밖만 바꿨다. 그때 정한 31개의 답은 모두 같다. 는 하나는 그 뒤에 PR을 합친 작업이다. 그 뒤 늘어난 작업은 1개이고 브랜치로 정했다. 2) `readChangedFiles` 처음 73ms, 이어서 세 번의 가운뎃값 57ms. 합친 PR 31 · 로컬 브랜치 8 · 워크트리 5 · 부하 41.8. `madePrsOf` 3.2ms. 3) 명령마다 따로 재지 않았다: 모두 합쳐도 0.2초보다 짧다. 판정: 합친 커밋을 메모리에 들고 있지 않는다"
     },
     {
       "step": 6,
