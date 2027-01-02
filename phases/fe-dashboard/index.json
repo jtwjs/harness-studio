@@ -14,15 +14,16 @@
     {
       "step": 2,
       "name": "show-totals",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 9781ffb"
+      "summary": "위 칸의 합계와 답의 상태를 보인다. 테스트 9781ffb · 구현 2c9cdb4"
     },
     {
       "step": 3,
       "name": "show-project-cards",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 f0eb757"
     }
   ]
 }
