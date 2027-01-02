@@ -6,29 +6,46 @@ import {
   denyLine,
   hookLine,
   type Records,
+  userText,
   writeRecords,
 } from "../fixtures/records.ts";
-import { measuredOf, readLogs } from "./logs.ts";
+import { createRecordReader, measuredOf } from "./logs.ts";
+import { openSessionIndex } from "./sources/session-index.ts";
 import { context } from "./test/bdd.ts";
 
 const NOW = new Date(2026, 11, 20, 12);
 
 let dir: string;
 
-const measuredWith = async (records: Pick<Records, "ruleLog" | "hookLog">) => {
-  const dirs = writeRecords(dir, { ...records, sessions: [], repos: [] });
-  const logs = await readLogs({
-    ruleLogDir: dirs.ruleLog,
-    hookLogDir: dirs.hookLog,
-    sessionLogDir: dirs.sessions,
-    workLogFile: dirs.workLog,
-    outsideHooksFile: join(dir, "outside-hooks.txt"),
-    harnessDir: null,
-    dataDir: join(dir, "data"),
-    tempRoots: [],
+const readerWith = async (records: Partial<Records>) => {
+  const dirs = writeRecords(dir, {
+    ruleLog: [],
+    hookLog: [],
+    sessions: [],
+    repos: [],
+    ...records,
   });
+  const settings = {
+    config: {
+      ruleLogDir: dirs.ruleLog,
+      hookLogDir: dirs.hookLog,
+      sessionLogDir: dirs.sessions,
+      workLogFile: dirs.workLog,
+      outsideHooksFile: join(dir, "outside-hooks.txt"),
+      harnessDir: null,
+      dataDir: join(dir, "data"),
+      tempRoots: [],
+    },
+    home: join(dir, "home"),
+  };
+  const index = await openSessionIndex({ ...settings, repoRoots: [] });
 
-  return measuredOf(logs, NOW);
+  return { dirs, readRecords: createRecordReader({ ...settings, index }) };
+};
+const measuredWith = async (records: Pick<Records, "ruleLog" | "hookLog">) => {
+  const { readRecords } = await readerWith(records);
+
+  return measuredOf(await readRecords(), NOW);
 };
 const timeOf = (text: string | null) =>
   text === null ? null : new Date(text).getTime();
@@ -66,5 +83,26 @@ describe("기록을 센 범위", () => {
         to: null,
       });
     });
+  });
+});
+
+describe("한 번 읽은 기록", () => {
+  it("세션의 프로젝트를 한 번만 찾고, 다시 읽은 기록에서는 새로 찾는다", async () => {
+    const { dirs, readRecords } = await readerWith({
+      sessions: [
+        {
+          project: "sample-shop",
+          session: "sess-0001",
+          lines: [userText({ sessionId: "sess-0001", cwd: dir })],
+        },
+      ],
+    });
+    const logs = await readRecords();
+    const found = await logs.findPlaces();
+    rmSync(dirs.sessions, { recursive: true });
+
+    expect(found?.size).toBe(1);
+    expect(await logs.findPlaces()).toEqual(found);
+    expect(await (await readRecords()).findPlaces()).toBeNull();
   });
 });

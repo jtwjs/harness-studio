@@ -45,7 +45,7 @@ import type {
   WorkStagesResponse,
 } from "./contract.ts";
 import { createDayReader } from "./day-routes.ts";
-import { readLogs } from "./logs.ts";
+import { createRecordReader } from "./logs.ts";
 import { gatherBlocks } from "./model/blocks.ts";
 import { gatherHookDrift } from "./model/hook-drift.ts";
 import { dayRangeOf } from "./model/range-records.ts";
@@ -1911,7 +1911,7 @@ describe("프로젝트마다의 기간 기록", () => {
     const deps = settingsWith(settings);
     const index = await openSessionIndex({ ...deps, repoRoots: [] });
 
-    const logs = await readLogs(deps.config);
+    const logs = await createRecordReader({ ...deps, index })();
     const found = await createDayReader({ ...deps, index }).readRangesWith(
       logs,
       {
