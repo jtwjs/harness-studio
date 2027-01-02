@@ -1,0 +1,50 @@
+{
+  "project": "harness-studio",
+  "phase": "fe-app-filter",
+  "docs": "docs/plans/project-add-2027-01-02",
+  "after": ["spec-app-filter"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "ask-by-app",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 2,
+      "name": "pick-app-in-menu",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "pick-app-in-shrunk-menu",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 4,
+      "name": "tell-missing-app-and-git",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 5,
+      "name": "mark-works-in-timeline",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 6,
+      "name": "mark-works-in-table",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 7,
+      "name": "hide-device-columns",
+      "status": "pending",
+      "tdd": true
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "project": "harness-studio",
+  "phase": "spec-app-folders",
+  "docs": "docs/plans/project-add-2027-01-02",
+  "after": ["join-app-filter"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "fix-folder-contract",
+      "status": "pending",
+      "tdd": false
+    }
+  ]
+}

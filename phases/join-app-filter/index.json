@@ -1,0 +1,21 @@
+{
+  "project": "harness-studio",
+  "phase": "join-app-filter",
+  "docs": "docs/plans/project-add-2027-01-02",
+  "after": ["be-app-filter", "fe-app-filter"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "update-docs",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "try-real-records",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}

@@ -1,0 +1,47 @@
+{
+  "project": "harness-studio",
+  "phase": "git-app-filter",
+  "docs": "docs/plans/project-add-2027-01-02",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "measure-before",
+      "status": "completed",
+      "tdd": false,
+      "kind": "measure",
+      "summary": "`GET /api/projects` · `…/days/:day` · `…/activity/:day` · `…/periods/30/:day` · `/api/rules?days=30`을 저마다 처음 한 번, 이어서 세 번 불렀다(어제 날짜, 프로젝트 9개를 추가한 따로 만든 자료 폴더). 처음 → 세 번의 가운뎃값(초): 프로젝트 목록 0.221 → 0.209 · 하루 0.547 → 0.433 · 활동 30일 0.619 → 0.333 · 기간 30일 0.445 → 0.401 · 장치 30일 0.609 → 0.656. 작업 18개, 워크트리 5개, 부하 9.40. 처음 다 읽기 33.9초(파일 4018개). 규칙 판정: 어김 0, 모름 5(구현한 코드와 글을 봐야 하는 것)"
+    },
+    {
+      "step": 2,
+      "name": "keep-pr-number",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "read-changed-files",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 4,
+      "name": "place-works-in-apps",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 5,
+      "name": "count-real-works",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    },
+    {
+      "step": 6,
+      "name": "update-git-docs",
+      "status": "pending",
+      "tdd": false
+    }
+  ]
+}

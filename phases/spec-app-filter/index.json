@@ -1,0 +1,14 @@
+{
+  "project": "harness-studio",
+  "phase": "spec-app-filter",
+  "docs": "docs/plans/project-add-2027-01-02",
+  "after": ["git-app-filter"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "fix-contract",
+      "status": "pending",
+      "tdd": false
+    }
+  ]
+}

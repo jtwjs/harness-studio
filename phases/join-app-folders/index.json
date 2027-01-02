@@ -1,0 +1,27 @@
+{
+  "project": "harness-studio",
+  "phase": "join-app-folders",
+  "docs": "docs/plans/project-add-2027-01-02",
+  "after": ["be-app-folders", "fe-app-folders"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "update-folder-docs",
+      "status": "pending",
+      "tdd": false
+    },
+    {
+      "step": 2,
+      "name": "try-app-folder-e2e",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "try-folder-setting",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}

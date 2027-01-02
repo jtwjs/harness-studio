@@ -1,0 +1,32 @@
+{
+  "project": "harness-studio",
+  "phase": "be-app-filter",
+  "docs": "docs/plans/project-add-2027-01-02",
+  "after": ["spec-app-filter"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "list-project-apps",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 2,
+      "name": "filter-day-and-period",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "filter-activity",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 4,
+      "name": "filter-devices",
+      "status": "pending",
+      "tdd": true
+    }
+  ]
+}

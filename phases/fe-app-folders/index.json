@@ -1,0 +1,14 @@
+{
+  "project": "harness-studio",
+  "phase": "fe-app-folders",
+  "docs": "docs/plans/project-add-2027-01-02",
+  "after": ["spec-app-folders"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "set-app-folders",
+      "status": "pending",
+      "tdd": true
+    }
+  ]
+}
