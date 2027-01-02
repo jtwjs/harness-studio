@@ -22,9 +22,9 @@
     {
       "step": 3,
       "name": "read-through-one-entry",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 d667438"
+      "summary": "기록을 읽는 입구를 createRecordReader 하나로 모았다. 테스트 d667438 · 구현 df1b28b. 서버 테스트 727개 통과"
     },
     {
       "step": 4,
