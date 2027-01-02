@@ -29,7 +29,8 @@
       "step": 4,
       "name": "sync-index-to-list",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 dd12c41"
     },
     {
       "step": 5,

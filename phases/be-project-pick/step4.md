@@ -19,7 +19,8 @@
 
 ## 작업
 
-- `SessionIndex.refreshAll(files: string[], kept: string[] = files)`: `kept`에 없는 파일을 지우고 `files`를 맞춘다. 돌 때마다 `state()`가 `building`이고 진행 수는 `files`의 것이다. 지금은 처음 한 번만 그렇다
+- `SessionIndex.refreshAll(files: string[], kept: string[] = files)`: `kept`에 없는 파일을 지우고 `files`를 맞춘다. 둘 다 본 세션 파일을 받고, 맡긴 에이전트의 파일은 안에서 찾아 더한다. 그래야 부른 바로 뒤에 `state()`가 `building`이 된다. 진행 수는 `files`와 거기 딸린 파일의 것이다
+- `state()`는 읽을 파일이 있는 `refreshAll`이 도는 동안만 `building`이다. 맞춘 적이 없어도 `ready`다. 목록 파일이 깨진 채 켜면 맞추기를 시작하지 않으니, 처음부터 `building`이면 화면이 끝나지 않을 일을 기다린다
 - 새 파일 `apps/playback/server/src/index-sync.ts`
 
 ```ts
