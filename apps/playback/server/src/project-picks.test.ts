@@ -19,6 +19,7 @@ import type {
   StatusResponse,
 } from "./contract.ts";
 import { createPlayback } from "./routes.ts";
+import * as hookLog from "./sources/hook-log.ts";
 import { projectListFileOf } from "./sources/project-list.ts";
 import { context } from "./test/bdd.ts";
 import { holdIndexing } from "./test/playback.ts";
@@ -235,6 +236,46 @@ describe("추가하고 빼는 요청", () => {
         reading: true,
         index: { state: "building", projects: [SHOP] },
       });
+    });
+  });
+
+  context("기록이 많아 한 번 읽는 데도 오래 걸리는 경우", () => {
+    it("저장 한 번에 기록을 한 번만 읽는다", async () => {
+      const release = holdIndexing(
+        join(dirs.sessions, SHOP, "shop-0001", "subagents", "agent-slow.jsonl"),
+      );
+      const handle = playbackWith();
+      await opened.at(-1)?.readAhead();
+      const read = spyOn(hookLog, "readHookLog");
+
+      try {
+        const { status } = await change(handle, { add: [SHOP] });
+
+        expect(status).toBe(200);
+        expect(read).toHaveBeenCalledTimes(1);
+      } finally {
+        read.mockRestore();
+        await release();
+      }
+    });
+  });
+
+  context("추가한 뒤 기록이 없어진 것을 뺀 경우", () => {
+    it("답과 찾은 목록에서 빠지고, 남은 것의 주소 값은 그대로다", async () => {
+      const handle = playbackWith();
+      await change(handle, { add: [SHOP, NOTES] });
+      rmSync(join(dirs.sessions, NOTES), { recursive: true });
+
+      expect(await change(handle, { remove: [NOTES] })).toEqual({
+        status: 200,
+        body: { added: [SHOP] },
+      });
+      expect(
+        (await foundBy(handle)).projects.map(({ key, isAdded }) => ({
+          key,
+          isAdded,
+        })),
+      ).toEqual([{ key: SHOP, isAdded: true }]);
     });
   });
 
