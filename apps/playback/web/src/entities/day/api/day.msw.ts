@@ -102,6 +102,8 @@ export const sampleFound: FoundProjectsResponse = {
     {
       key: PROJECT,
       name: "sample-shop",
+      short: "SS",
+      sessions: 61,
       folder: "~/work/sample-shop",
       lastDay: DAY,
       isAdded: true,
@@ -109,6 +111,8 @@ export const sampleFound: FoundProjectsResponse = {
     {
       key: "sample-notes",
       name: "sample-notes",
+      short: "SN",
+      sessions: 20,
       folder: "~/work/sample-notes",
       lastDay: "2026-11-28",
       isAdded: true,
@@ -116,6 +120,8 @@ export const sampleFound: FoundProjectsResponse = {
     {
       key: "sample-recipe",
       name: "sample-recipe",
+      short: "SR",
+      sessions: 9,
       folder: "~/play/sample-recipe",
       lastDay: "2026-11-25",
       isAdded: false,
@@ -123,6 +129,8 @@ export const sampleFound: FoundProjectsResponse = {
     {
       key: "sample-old",
       name: "sample-old",
+      short: "SO",
+      sessions: 4,
       folder: "~/work/sample-old",
       lastDay: "2026-11-24",
       isAdded: false,
@@ -481,6 +489,8 @@ export const dayHandlers = {
     }),
   found: (response: FoundProjectsResponse) =>
     http.get("/api/projects/found", () => HttpResponse.json(response)),
+  /** 한 번만 실패한다. */
+  failedFound: () => http.get("/api/projects/found", unreadable, ONCE),
   places: (response: SessionPlacesResponse) =>
     http.get("/api/session-places", () => HttpResponse.json(response)),
   day: (project: string, day: string, response: DayResponse) =>

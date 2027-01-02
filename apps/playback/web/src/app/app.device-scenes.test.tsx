@@ -625,7 +625,7 @@ describe("[장치]의 막힌 장면", () => {
 
         await pressInDetail("다시 시도");
         expect(
-          await scene.findByText(/^서버와 화면의 판이 다르다/),
+          await scene.findByText(/^서버와 화면의 버전이 다르다/),
         ).toBeDefined();
         expect(await sceneText("pattern-b")).toBe(other);
 

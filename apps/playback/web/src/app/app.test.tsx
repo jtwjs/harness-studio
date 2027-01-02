@@ -34,9 +34,9 @@ const NOTES = "/p/sample-notes/timeline";
 
 const openFolders = async () => {
   await findScreen("sample-shop");
-  await press("읽은 폴더 3개");
+  await press("기록 폴더 3개");
 
-  return screen.findByRole("dialog", { name: "읽은 폴더 3개" });
+  return screen.findByRole("dialog", { name: "기록 폴더 3개" });
 };
 
 prepareApp();
@@ -133,7 +133,7 @@ describe("프로젝트가 여럿인 기록", () => {
   });
 
   context("못 읽은 기록 폴더가 있는 경우", () => {
-    it("읽은 폴더 단추에 그 수를 보인다", async () => {
+    it("기록 폴더 단추에 그 수를 보인다", async () => {
       server.use(
         ruleHandlers.status({
           ...status,
@@ -149,7 +149,7 @@ describe("프로젝트가 여럿인 기록", () => {
 
       expect(
         await screen.findByRole("button", {
-          name: "읽은 폴더 2개, 못 읽은 폴더 1개",
+          name: "기록 폴더 2개, 못 읽은 폴더 1개",
         }),
       ).toBeDefined();
     });
@@ -249,7 +249,7 @@ describe("색인의 알림", () => {
 });
 
 describe("지워진 폴더에서 시작한 세션이 있는 기록", () => {
-  context("읽은 폴더 창을 연 경우", () => {
+  context("기록 폴더 창을 연 경우", () => {
     it("짐작해 합친 세션과 뺀 세션의 수를 보인다", async () => {
       const [shop, ...others] = sampleProjects.projects;
       if (!shop) throw new Error("견본에 프로젝트가 없다");
@@ -318,23 +318,23 @@ describe("지워진 폴더에서 시작한 세션이 있는 기록", () => {
   });
 });
 
-describe("읽은 폴더의 단추", () => {
-  context("읽은 폴더의 상태를 받지 못한 경우", () => {
+describe("기록 폴더의 단추", () => {
+  context("기록 폴더의 상태를 받지 못한 경우", () => {
     it("까닭을 띠에 보이고, 다시 시도하면 폴더 단추가 보인다", async () => {
       server.use(ruleHandlers.failedStatus());
       await openAt(SHOP);
       expect(
         await screen.findByText(
-          "읽은 폴더를 받지 못했다. 서버가 기록을 읽지 못했다.",
+          "기록 폴더를 받지 못했다. 서버가 기록을 읽지 못했다.",
         ),
       ).toBeDefined();
       server.use(ruleHandlers.status(status));
       await press("다시 시도");
 
       expect(
-        await screen.findByRole("button", { name: "읽은 폴더 3개" }),
+        await screen.findByRole("button", { name: "기록 폴더 3개" }),
       ).toBeDefined();
-      expect(screen.queryByText(/^읽은 폴더를 받지 못했다/)).toBeNull();
+      expect(screen.queryByText(/^기록 폴더를 받지 못했다/)).toBeNull();
     });
   });
 });
@@ -432,15 +432,15 @@ describe("알림에 있는 「다시 시도」를 키로 누른 뒤의 초점", 
       window.dispatchEvent(new Event("focus"));
     });
 
-  context("읽은 폴더의 상태를 받은 경우", () => {
+  context("기록 폴더의 상태를 받은 경우", () => {
     it("본문으로 간다", async () => {
       server.use(ruleHandlers.failedStatus());
       await openAt(SHOP);
       await findFloor();
-      await screen.findByText(/^읽은 폴더를 받지 못했다/);
+      await screen.findByText(/^기록 폴더를 받지 못했다/);
       server.use(ruleHandlers.status(status));
       await retryByKey();
-      await screen.findByRole("button", { name: "읽은 폴더 3개" });
+      await screen.findByRole("button", { name: "기록 폴더 3개" });
 
       await waitFor(() => {
         expect(document.activeElement).toBe(screen.getByRole("main"));
@@ -448,16 +448,16 @@ describe("알림에 있는 「다시 시도」를 키로 누른 뒤의 초점", 
     });
   });
 
-  context("읽은 폴더의 상태를 또 받지 못한 경우", () => {
+  context("기록 폴더의 상태를 또 받지 못한 경우", () => {
     it("「다시 시도」에 있다", async () => {
       server.use(ruleHandlers.failedStatus());
       await openAt(SHOP);
       await findFloor();
-      await screen.findByText(/^읽은 폴더를 받지 못했다/);
+      await screen.findByText(/^기록 폴더를 받지 못했다/);
       const release = holdFailure(ruleHandlers.heldFailedStatus);
       await retryByKey();
       await waitFor(() => {
-        expect(screen.queryByText(/^읽은 폴더를 받지 못했다/)).toBeNull();
+        expect(screen.queryByText(/^기록 폴더를 받지 못했다/)).toBeNull();
       });
       release();
 
@@ -567,13 +567,13 @@ describe("화면 위의 알림", () => {
   });
 });
 
-describe("머리 줄의 판 바꾸기", () => {
+describe("머리 줄의 모드 바꾸기", () => {
   afterEach(() => {
     localStorage.clear();
     delete document.documentElement.dataset.theme;
   });
 
-  it("누를 때마다 판이 바뀌고, 단추의 이름은 다음에 바뀔 판이다", async () => {
+  it("누를 때마다 모드가 바뀌고, 단추의 이름은 다음에 바뀔 모드다", async () => {
     for (const path of [SHOP, WORKS]) {
       cleanup();
       localStorage.clear();
@@ -582,12 +582,12 @@ describe("머리 줄의 판 바꾸기", () => {
       const head = within(screen.getByRole("main"));
 
       await userEvent.click(
-        head.getByRole("button", { name: "어두운 판으로 바꾸기" }),
+        head.getByRole("button", { name: "어두운 모드로 바꾸기" }),
       );
       expect(document.documentElement.dataset.theme).toBe("dark");
 
       await userEvent.click(
-        head.getByRole("button", { name: "밝은 판으로 바꾸기" }),
+        head.getByRole("button", { name: "밝은 모드로 바꾸기" }),
       );
       expect(document.documentElement.dataset.theme).toBe("light");
     }
@@ -607,7 +607,7 @@ describe("옆 메뉴에서 연 창", () => {
         expect(screen.queryByRole("dialog")).toBeNull();
       });
       expect(document.activeElement).toBe(
-        screen.getByRole("button", { name: "읽은 폴더 3개" }),
+        screen.getByRole("button", { name: "기록 폴더 3개" }),
       );
     });
   });

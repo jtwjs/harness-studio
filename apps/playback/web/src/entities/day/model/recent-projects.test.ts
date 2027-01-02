@@ -7,8 +7,10 @@ import { context } from "@/shared/test/bdd.ts";
 const pick = (key: string, lastDay: string | null): ProjectPick => ({
   key,
   name: key,
+  short: "AB",
   folder: `~/work/${key}`,
   lastDay,
+  sessions: 1,
   isAdded: false,
 });
 const recentKeys = (...projects: ProjectPick[]) =>

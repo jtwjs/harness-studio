@@ -1,0 +1,64 @@
+import { http, HttpResponse } from "msw";
+import type {
+  ChangeAddedRequest,
+  FoundProjectsResponse,
+  ProjectPick,
+} from "@/shared/api";
+
+/** 추가하고 빼면 그 뒤의 두 목록이 바뀐다. */
+export const pickServer = (found: FoundProjectsResponse) => {
+  const state = {
+    projects: found.projects,
+    sent: [] as ChangeAddedRequest[],
+    /** 다음 저장을 이 답으로 거절한다. */
+    refusal: null as "projects-unsaved" | "unreadable" | null,
+    /** 다음 저장의 답을 이것이 풀릴 때까지 붙잡는다. */
+    held: Promise.resolve(),
+  };
+  const change = ({ add, remove }: ChangeAddedRequest) =>
+    state.projects.map((project): ProjectPick => ({
+      ...project,
+      isAdded:
+        add.includes(project.key) ||
+        (project.isAdded && !remove.includes(project.key)),
+    }));
+  const added = () => state.projects.filter(({ isAdded }) => isAdded);
+
+  return {
+    state,
+    handlers: [
+      http.get("/api/projects", () =>
+        HttpResponse.json({
+          projects: added().map(
+            ({ key, name, short, lastDay }, colorIndex) => ({
+              key,
+              name,
+              short,
+              colorIndex,
+              lastDay,
+            }),
+          ),
+          measured: found.measured,
+        }),
+      ),
+      http.get("/api/projects/found", () =>
+        HttpResponse.json({ ...found, projects: state.projects }),
+      ),
+      http.post<never, ChangeAddedRequest>(
+        "/api/projects/added",
+        async ({ request }) => {
+          const asked = await request.json();
+          state.sent.push(asked);
+          const { refusal, held } = state;
+          await held;
+          if (refusal !== null) {
+            return HttpResponse.json({ error: refusal }, { status: 500 });
+          }
+          state.projects = change(asked);
+
+          return HttpResponse.json({ added: added().map(({ key }) => key) });
+        },
+      ),
+    ],
+  };
+};

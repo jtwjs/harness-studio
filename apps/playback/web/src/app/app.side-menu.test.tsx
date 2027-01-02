@@ -254,7 +254,7 @@ describe("넓은 창의 옆 메뉴", () => {
     });
 
     context("못 읽은 폴더가 있는 경우", () => {
-      it("「읽은 폴더」 옆에 그 수를 글로 보이고, 누르면 창이 열린다", async () => {
+      it("「기록 폴더」 옆에 그 수를 글로 보이고, 누르면 창이 열린다", async () => {
         server.use(
           ruleHandlers.status({
             ...status,
@@ -271,7 +271,7 @@ describe("넓은 창의 옆 메뉴", () => {
         const button = await screen.findByRole("button", {
           name: /못 읽은 폴더 1개/,
         });
-        expect(button.textContent).toMatch(/^읽은 폴더\s*못 읽음 1$/);
+        expect(button.textContent).toMatch(/^기록 폴더\s*못 읽음 1$/);
         expect(screen.getByRole("button", { name: "도움말" })).toBeDefined();
 
         await userEvent.click(button);
