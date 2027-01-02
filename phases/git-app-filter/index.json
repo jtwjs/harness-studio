@@ -61,6 +61,12 @@
       "status": "completed",
       "tdd": true,
       "summary": "테스트 68392ef1 · 구현 f9c8ca53. PR을 「레포#번호」로 가리킨다. 실제 작업을 다시 셌다: 42개 가운데 32개를 정했다(PR 28 · 브랜치 4). 고치기 전과 같다. `readChangedFiles` 처음 100ms, 이어서 세 번의 가운뎃값 62ms. 부하 6.4"
+    },
+    {
+      "step": 9,
+      "name": "read-main-clone-status",
+      "status": "pending",
+      "tdd": true
     }
   ],
   "reviews": [
@@ -82,6 +88,27 @@
           "grade": "🟡",
           "text": "52e0fe1-2 다른 레포에 만든 PR의 번호를 이 레포의 것으로 쓴다",
           "fixed": true
+        }
+      ]
+    },
+    {
+      "at": "2027-01-03T01:48:00+09:00",
+      "head": "d562e7a79e54d31232ab4560e9aa449f58d28d32",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "d562e7a-1 본 클론이 서브모듈이면 커밋 전 파일이 표시 없이 빠진다",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟡",
+          "text": "d562e7a-2 워크트리 자리에 파일이 있으면 레포 전체를 못 읽는다",
+          "fixed": "아직 안 고침"
+        },
+        {
+          "grade": "🟢",
+          "text": "번호 없음. SSH 별칭과 443 포트의 GitHub 주소를 GitHub로 읽지 않는다",
+          "fixed": "호스트를 github.com만으로 정했다. 그런 원격을 쓰는 레포가 아직 없다. 못 읽으면 남은 브랜치와 워크트리로 정한다"
         }
       ]
     }
