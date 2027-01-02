@@ -4,6 +4,7 @@ import type { BlockedBy } from "./blocked-by.ts";
 import { mapInBatches } from "./file-memory.ts";
 import { fingerprintBefore, type PlacedLine, readLines } from "./log-lines.ts";
 import {
+  type CallCount,
   createIndexQueries,
   type FileStamp,
   type FileUpdate,
@@ -42,6 +43,16 @@ export type SessionIndex = {
   startFoldersOf: (files: string[]) => Promise<Map<string, string>>;
   /** 겹친 부른 번호는 가장 이른 때 하나다. */
   callTimesOf: (files: string[]) => { call: string; atMs: number }[];
+  /**
+   * 그 파일들의 행동을 파일 · 브랜치 · 15분으로 묶어 센다. 범위는 `toMs` 앞까지다.
+   * 겹친 부른 번호는 가장 이른 때의 것 하나만 센다.
+   */
+  callCountsOf: (
+    files: string[],
+    range: { fromMs: number; toMs: number },
+  ) => CallCount[];
+  /** 파일마다 마지막 행동의 때다. 행동이 없는 파일은 없다. */
+  lastCallsOf: (files: string[]) => { file: string; atMs: number }[];
   /** 파일마다 행동이 있던 브랜치다. 같은 짝은 한 번만 있다. */
   branchesOf: (files: string[]) => { file: string; branch: string }[];
   /** 그 부른 번호가 하나라도 든 모든 파일이다. */
@@ -324,6 +335,8 @@ export const openSessionIndex = async (
     factsOf: store.factsOf,
     startFoldersOf: createStartFolderFinder(store),
     callTimesOf: store.callTimesOf,
+    callCountsOf: store.callCountsOf,
+    lastCallsOf: store.lastCallsOf,
     branchesOf: store.branchesOf,
     filesWith: store.filesWith,
     filesSharing: store.filesSharing,
