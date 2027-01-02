@@ -61,6 +61,17 @@
           "fixed": true
         }
       ]
+    },
+    {
+      "at": "2027-01-02T12:37:49+09:00",
+      "head": "496779b9de8341eb7cf2be6481a0fbcb5c9b0362",
+      "issues": [
+        {
+          "grade": "확인 필요",
+          "text": "체크-2-1 다시 판정 comment-hidden-only: logs.ts와 겹치는 주석",
+          "fixed": true
+        }
+      ]
     }
   ]
 }
