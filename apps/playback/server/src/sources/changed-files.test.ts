@@ -304,6 +304,21 @@ describe("레포의 바뀐 파일", () => {
     });
   });
 
+  context("git 폴더를 따로 둔 레포의 워크트리를 읽는 경우", () => {
+    it("그 워크트리의 파일을 본 클론의 브랜치에 넣지 않는다", async () => {
+      const tree = join(root, "sample-tree");
+      repo.git(["init", "--quiet", "--separate-git-dir", join(root, "store")]);
+      repo.git(["worktree", "add", "--quiet", "-b", "feature/tree", tree]);
+      repo.write("apps/store/draft.ts", "draft", tree);
+      clone = tree;
+
+      const { uncommitted } = await read();
+
+      expect(uncommitted.get("feature/tree")).toEqual(["apps/store/draft.ts"]);
+      expect(uncommitted.get("main") ?? []).toEqual([]);
+    });
+  });
+
   context("git을 읽을 수 없는 경우", () => {
     it("레포가 아닌 폴더면 못 읽었다고 낸다", async () => {
       const plain = join(root, "plain");
