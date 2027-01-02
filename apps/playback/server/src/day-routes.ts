@@ -35,7 +35,7 @@ import {
   placeWorks,
   readWorkKey,
 } from "./model/works.ts";
-import { findSessionPlaces, type SessionPlaces } from "./session-places.ts";
+import type { SessionPlaces } from "./session-places.ts";
 import { readBaseBranches } from "./sources/base-branch.ts";
 import { mapInBatches } from "./sources/file-memory.ts";
 import type { HookLine } from "./sources/hook-log.ts";
@@ -50,7 +50,6 @@ import { readWorkLog } from "./sources/work-log.ts";
 
 type Settings = {
   config: Config;
-  home: string;
   now: () => Date;
   index: SessionIndex;
 };
@@ -359,13 +358,10 @@ const sessionsDeciding = (
 export const createDayReader = (settings: Settings) => {
   const { config, now, index } = settings;
 
-  const findPlaces = ({ hookLog, sessionFiles }: Logs) =>
-    findSessionPlaces({ hookLines: hookLog.lines, sessionFiles }, settings);
-
   const findProjects = async (logs: Logs): Promise<Project[] | null> => {
     const [files, places] = await Promise.all([
       stampSessions(logs.sessionFiles),
-      findPlaces(logs),
+      logs.findPlaces(),
     ]);
     if (places === null) return null;
 
@@ -384,7 +380,7 @@ export const createDayReader = (settings: Settings) => {
   const readSessionProjects = async (
     logs: Logs,
   ): Promise<SessionProjects | null> => {
-    const places = await findPlaces(logs);
+    const places = await logs.findPlaces();
     if (places === null) return null;
 
     const names = nameProjects(projectsIn(places));
@@ -598,7 +594,7 @@ export const createDayReader = (settings: Settings) => {
       | Omit<SessionPlacesResponse, "measured">
       | Extract<ApiErrorKey, "unreadable">
     > => {
-      const places = await findPlaces(logs);
+      const places = await logs.findPlaces();
       if (places === null) return "unreadable";
       const unknown = [...places].flatMap(([session, place]) =>
         place === null ? [session] : [],

@@ -1,9 +1,17 @@
 import type { Config } from "./config.ts";
 import type { Measured } from "./contract.ts";
+import { findSessionPlaces, type SessionPlaces } from "./session-places.ts";
 import { type HookLog, readHookLog } from "./sources/hook-log.ts";
 import { withoutRemovedHooks } from "./sources/removed-hooks.ts";
 import { readRuleLog, type RuleLog } from "./sources/rule-log.ts";
+import type { SessionIndex } from "./sources/session-index.ts";
 import { findSessionFiles } from "./sources/session-log.ts";
+
+type Settings = {
+  config: Config;
+  home: string;
+  index: SessionIndex;
+};
 
 export type Logs = {
   ruleLog: RuleLog;
@@ -12,17 +20,39 @@ export type Logs = {
   removedCalls: Set<string>;
   /** 세션 번호에서 본 세션 파일로 간다. */
   sessionFiles: Map<string, string>;
+  /** 처음 부를 때 찾고, 그 뒤에는 그 답을 다시 쓴다. */
+  findPlaces: () => Promise<SessionPlaces | null>;
 };
 
-export const readLogs = async (config: Config): Promise<Logs> => {
+const readLogs = async (settings: Settings): Promise<Logs> => {
+  const { config } = settings;
   const [ruleLog, hookLog, sessionFiles] = await Promise.all([
     readRuleLog(config.ruleLogDir),
     readHookLog(config.hookLogDir),
     findSessionFiles(config.sessionLogDir),
   ]);
 
-  return { ...withoutRemovedHooks({ ruleLog, hookLog }), sessionFiles };
+  const kept = withoutRemovedHooks({ ruleLog, hookLog });
+  let places: ReturnType<Logs["findPlaces"]> | null = null;
+
+  return {
+    ...kept,
+    sessionFiles,
+    findPlaces: () => {
+      places ??= findSessionPlaces(
+        { hookLines: kept.hookLog.lines, sessionFiles },
+        settings,
+      );
+
+      return places;
+    },
+  };
 };
+
+export const createRecordReader =
+  (settings: Settings): (() => Promise<Logs>) =>
+  () =>
+    readLogs(settings);
 
 export const measuredOf = (
   { ruleLog, hookLog }: Pick<Logs, "ruleLog" | "hookLog">,
