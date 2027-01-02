@@ -15,7 +15,7 @@ interface TimelineShellProps extends Pick<
   ComponentProps<typeof ProjectShell>,
   | "projects"
   | "currentProject"
-  | "title"
+  | "emptyReason"
   | "detail"
   | "children"
   | "onListRetry"

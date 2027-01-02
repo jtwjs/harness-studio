@@ -1,5 +1,7 @@
 import type { ComponentProps } from "react";
 
+import { cn } from "@/shared/lib/cn";
+
 import { RailItem } from "../rail-item";
 
 interface RailButtonProps
@@ -10,7 +12,11 @@ interface RailButtonProps
     >,
     Pick<
       ComponentProps<"button">,
-      "aria-label" | "aria-haspopup" | "aria-expanded" | "onClick"
+      | "aria-label"
+      | "aria-haspopup"
+      | "aria-expanded"
+      | "aria-disabled"
+      | "onClick"
     > {}
 
 export const RailButton = ({
@@ -28,6 +34,10 @@ export const RailButton = ({
     name={name}
     shrunkName={shrunkName}
     badge={badge}
+    className={cn(
+      props["aria-disabled"] &&
+        "cursor-default text-rail-mute hover:bg-transparent",
+    )}
   >
     {(root) => (
       <button

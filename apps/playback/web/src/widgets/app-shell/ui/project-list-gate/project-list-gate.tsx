@@ -1,17 +1,24 @@
 import { useSuspenseQuery } from "@tanstack/react-query";
 import type { ReactNode } from "react";
 
-import { dayQueries } from "@/entities/day";
+import { dayQueries, useChangeEvents } from "@/entities/day";
+import { useRefreshStatus } from "@/entities/rule";
 import { AsyncBoundary } from "@/shared/ui/async-boundary";
 import { Message } from "@/shared/ui/message";
 import { RetryButton } from "@/shared/ui/retry-button";
 
-import { failureReason, isServerSilent } from "../../model/failure-reason";
+import {
+  failureReason,
+  isListFileUnreadable,
+  isServerSilent,
+} from "../../model/failure-reason";
 import {
   type ListedProjects,
   listedProjects,
 } from "../../model/listed-projects";
 import { EmptyProjects } from "../empty-projects";
+import { FirstPick } from "../first-pick";
+import { UnreadableList } from "../unreadable-list";
 
 interface ProjectListGateProps {
   /** 주소의 프로젝트다. 주소에 없으면 `null`이다. */
@@ -25,14 +32,18 @@ interface ProjectListGateProps {
 export const ProjectListGate = (props: ProjectListGateProps) => (
   <AsyncBoundary
     pendingFallback={props.pendingBody}
-    rejectedFallback={({ error, reset, isRetrying }) => (
-      <LoadFailure
-        title="프로젝트 목록을 받지 못했다"
-        error={error}
-        isRetrying={isRetrying}
-        onRetry={reset}
-      />
-    )}
+    rejectedFallback={({ error, reset, isRetrying }) =>
+      isListFileUnreadable(error) ? (
+        <UnreadableList isRetrying={isRetrying} onRetry={reset} />
+      ) : (
+        <LoadFailure
+          title="프로젝트 목록을 받지 못했다"
+          error={error}
+          isRetrying={isRetrying}
+          onRetry={reset}
+        />
+      )
+    }
   >
     <ReceivedList {...props} />
   </AsyncBoundary>
@@ -43,10 +54,51 @@ const ReceivedList = ({
   pendingBody,
   children,
 }: ProjectListGateProps) => {
-  const { data } = useSuspenseQuery(dayQueries.projects());
+  const { data, error, isFetching, refetch } = useSuspenseQuery(
+    dayQueries.projects(),
+  );
+  if (error && isListFileUnreadable(error)) {
+    return (
+      <UnreadableList
+        isRetrying={isFetching}
+        onRetry={() => void refetch({ cancelRefetch: false })}
+      />
+    );
+  }
+
   const listed = listedProjects(data, project);
 
   if (listed) return children(listed);
+
+  return (
+    <AsyncBoundary
+      pendingFallback={pendingBody}
+      rejectedFallback={({ error, reset, isRetrying }) => (
+        <LoadFailure
+          title="찾은 프로젝트를 받지 못했어요"
+          error={error}
+          isRetrying={isRetrying}
+          onRetry={reset}
+        />
+      )}
+    >
+      <NothingAdded pendingBody={pendingBody} />
+    </AsyncBoundary>
+  );
+};
+
+const NothingAdded = ({
+  pendingBody,
+}: Pick<ProjectListGateProps, "pendingBody">) => {
+  const { data } = useSuspenseQuery(dayQueries.found());
+  const refreshStatus = useRefreshStatus();
+  useChangeEvents({
+    project: null,
+    queryKey: dayQueries.found().queryKey,
+    onListChanged: refreshStatus,
+  });
+
+  if (data.projects.length > 0) return <FirstPick found={data} />;
 
   return (
     <AsyncBoundary

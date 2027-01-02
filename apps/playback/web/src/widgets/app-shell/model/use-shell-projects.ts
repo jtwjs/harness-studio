@@ -1,18 +1,19 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 
 import { dayQueries } from "@/entities/day";
 
+import type { EmptyReason } from "./empty-reason";
+import { isListFileUnreadable } from "./failure-reason";
 import type { Project } from "./latest-project";
 import { type ListedProjects, listedProjects } from "./listed-projects";
-
-const APP_NAME = "playback";
 
 type ShellFrame = {
   /** 아직 받지 못했으면 `null`이다. */
   projects: Project[] | null;
   currentProject: string | null;
-  /** 연 프로젝트가 없을 때의 화면 이름이다. */
-  title?: string;
+  /** 보일 프로젝트가 없을 때만 준다. */
+  emptyReason?: EmptyReason;
   /** 목록을 다시 받다 실패해 앞의 목록을 보이는 중일 때만 준다. */
   onListRetry?: () => void;
 };
@@ -33,37 +34,43 @@ interface ShellProjects {
     (Pick<Project, "lastDay"> & Pick<ListedProjects, "listedDay">) | null;
 }
 
-const NO_PROJECTS: ShellFrame = {
-  projects: [],
-  currentProject: null,
-  title: APP_NAME,
-};
+const withoutProjects = (emptyReason: EmptyReason): ShellProjects => ({
+  frame: { projects: [], currentProject: null, emptyReason },
+  listed: null,
+  openedDays: null,
+});
 
 /** 목록은 본문의 `ProjectListGate`가 받고, 여기서는 받은 것을 읽기만 한다. */
 export const useShellProjects = ({
   project,
   isHarness = false,
 }: ShellProjectsOptions): ShellProjects => {
-  const { data, isError, errorUpdateCount, refetch } = useQuery({
+  const [lastError, setLastError] = useState<Error | null>(null);
+  const { data, error, errorUpdateCount, refetch } = useQuery({
     ...dayQueries.projects(),
     enabled: false,
   });
 
-  if (!data) {
-    // 다시 받는 동안에도 본문은 실패한 까닭을 둔다.
-    const hasFailed = errorUpdateCount > 0;
+  if (error && error !== lastError) setLastError(error);
 
-    return {
-      frame: hasFailed
-        ? NO_PROJECTS
-        : { projects: null, currentProject: project },
-      listed: null,
-      openedDays: null,
-    };
+  // 받은 것이 없으면 다시 받는 동안 `error`가 비지만, 본문은 실패한 까닭을 둔다.
+  const shownError = error ?? (data ? null : lastError);
+  if (shownError && isListFileUnreadable(shownError)) {
+    return withoutProjects("unreadable");
+  }
+
+  if (!data) {
+    return errorUpdateCount > 0
+      ? withoutProjects("failed")
+      : {
+          frame: { projects: null, currentProject: project },
+          listed: null,
+          openedDays: null,
+        };
   }
 
   const listed = listedProjects(data, project);
-  if (!listed) return { frame: NO_PROJECTS, listed: null, openedDays: null };
+  if (!listed) return withoutProjects("none-added");
 
   const shown = isHarness ? listed.latest : listed.opened;
   if (!shown) {
@@ -78,7 +85,7 @@ export const useShellProjects = ({
     frame: {
       projects: listed.projects,
       currentProject: project,
-      onListRetry: isError ? () => void refetch() : undefined,
+      onListRetry: error ? () => void refetch() : undefined,
     },
     listed,
     openedDays: { lastDay: shown.lastDay, listedDay: listed.listedDay },

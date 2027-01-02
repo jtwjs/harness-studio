@@ -1,5 +1,5 @@
 import { useIsFetching, useQuery } from "@tanstack/react-query";
-import { X } from "lucide-react";
+import { CircleAlert, X } from "lucide-react";
 import { type ComponentProps, type ReactNode, useState } from "react";
 
 import { dayQueries } from "@/entities/day";
@@ -13,11 +13,13 @@ import { LinkButton } from "@/shared/ui/link-button";
 import { NoticeBand } from "@/shared/ui/notice-band";
 
 import { useClosedNotice } from "../../model/closed-notice";
-import { failureReason } from "../../model/failure-reason";
+import { EMPTY_WORDS, type EmptyReason } from "../../model/empty-reason";
+import { failureReason, unreadableListWords } from "../../model/failure-reason";
 import { buildingWords, problemWords } from "../../model/index-words";
 import type { Project } from "../../model/latest-project";
 import { readFolders, unreadRuleLogWords } from "../../model/read-folders";
 import type { ScreenKey, ScreenTab } from "../../model/shell-link";
+import { useEmptyEndFocus } from "../../model/use-empty-end-focus";
 import { useNoticeFocus } from "../../model/use-notice-focus";
 import { useParentFolders } from "../../model/use-parent-folders";
 import { AppShell } from "../app-shell";
@@ -43,8 +45,8 @@ interface ProjectShellProps {
   harnessHref: string;
   /** 프로젝트가 아니라 Harness를 열었다. */
   isHarness?: boolean;
-  /** 연 프로젝트가 없을 때의 화면 이름이다. */
-  title?: string;
+  /** 보일 프로젝트가 없을 때만 준다. */
+  emptyReason?: EmptyReason;
   tabs: ScreenTab[];
   /** 머리 띠의 오른쪽 자리다. */
   headSlot?: ReactNode;
@@ -69,7 +71,7 @@ export const ProjectShell = ({
   currentProject,
   harnessHref,
   isHarness = false,
-  title,
+  emptyReason,
   tabs,
   headSlot,
   missing,
@@ -110,6 +112,12 @@ export const ProjectShell = ({
       isFetching: status.isFetching,
       onReceivedFocus: focusLeft,
     });
+  useEmptyEndFocus({
+    emptyReason,
+    onFocusLost: () => mainRef.current?.focus(),
+  });
+  const emptyWords = emptyReason && EMPTY_WORDS[emptyReason];
+  const isListUnreadable = emptyReason === "unreadable";
   const isOpened =
     currentProject !== null || (isHarness && Boolean(projects?.length));
   const unreadRuleLog =
@@ -136,6 +144,24 @@ export const ProjectShell = ({
     void status.refetch();
   };
   const notices = [
+    ...(isListUnreadable
+      ? [
+          {
+            id: "unreadable",
+            text: (
+              <span className="flex items-center gap-2">
+                <CircleAlert
+                  aria-hidden
+                  className="size-4 shrink-0 stroke-[1.5] text-state-blocked"
+                />
+                <span className="min-w-0">
+                  {unreadableListWords(status.data?.projectListFile)}
+                </span>
+              </span>
+            ),
+          },
+        ]
+      : []),
     ...missing.map((value) => ({
       id: value,
       text: `주소의 ${MISSING_WORDS[value]} 기록에서 찾지 못했다`,
@@ -212,10 +238,12 @@ export const ProjectShell = ({
             href: hrefOf(key),
           })) ?? null
         }
+        projectNote={emptyWords?.menuNote}
+        isPickerLocked={isListUnreadable}
         currentProject={currentProject}
         harnessHref={harnessHref}
         isHarness={isHarness}
-        title={title}
+        title={emptyWords?.title}
         tabs={tabs}
         headSlot={headSlot}
         notice={

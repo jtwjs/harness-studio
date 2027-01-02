@@ -24,6 +24,8 @@ const FOLDER_BAR = 104;
 interface ProjectRailProps {
   isWidened: boolean;
   projects: ShellProject[] | null;
+  /** 보일 프로젝트가 없을 때 그 자리에 쓰는 글이다. */
+  projectNote: string | undefined;
   currentProject: string | null;
   harnessHref: string;
   isHarness: boolean;
@@ -31,6 +33,7 @@ interface ProjectRailProps {
   folders: ReadFolders | null | undefined;
   isFolderOpen: boolean;
   isPickerOpen: boolean;
+  isPickerLocked: boolean;
   inert?: boolean;
   onHarnessOpen: () => void;
   onProjectOpen: (key: string) => void;
@@ -42,12 +45,14 @@ interface ProjectRailProps {
 export const ProjectRail = ({
   isWidened,
   projects,
+  projectNote,
   currentProject,
   harnessHref,
   isHarness,
   folders,
   isFolderOpen,
   isPickerOpen,
+  isPickerLocked,
   inert,
   onHarnessOpen,
   onProjectOpen,
@@ -74,7 +79,7 @@ export const ProjectRail = ({
           onOpen={onHarnessOpen}
         />
       </div>
-      {projects?.length !== 0 && (
+      {(projects?.length !== 0 || projectNote) && (
         <>
           <div className="mx-3 mt-2 h-px shrink-0 bg-rail-line" />
           {isWidened && (
@@ -105,6 +110,9 @@ export const ProjectRail = ({
           : PROJECT_BARS.map((bar) => (
               <RailSkeleton key={bar} isWidened={isWidened} bar={bar} />
             ))}
+        {isWidened && projectNote && (
+          <p className="px-3 text-label text-rail-mute">{projectNote}</p>
+        )}
       </div>
       <div className="flex flex-1 flex-col px-3">
         <OverflowLine />
@@ -117,7 +125,8 @@ export const ProjectRail = ({
         name="프로젝트 추가"
         aria-haspopup="dialog"
         aria-expanded={isPickerOpen}
-        onClick={onPickerOpen}
+        aria-disabled={isPickerLocked}
+        onClick={isPickerLocked ? undefined : onPickerOpen}
       />
       {folders === null && (
         <RailSkeleton isWidened={isWidened} bar={FOLDER_BAR} />

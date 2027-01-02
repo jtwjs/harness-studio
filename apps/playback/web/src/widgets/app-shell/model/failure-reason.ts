@@ -12,10 +12,20 @@ const SERVER_REASONS = {
 export const isServerSilent = (error: Error): boolean =>
   error instanceof RequestError && error.failure.kind === "no-answer";
 
-export const isListFileUnsaved = (error: Error): boolean =>
+const isServerError = (error: Error, key: keyof typeof SERVER_REASONS) =>
   error instanceof RequestError &&
   error.failure.kind === "server-error" &&
-  error.failure.key === "projects-unsaved";
+  error.failure.key === key;
+
+export const isListFileUnsaved = (error: Error): boolean =>
+  isServerError(error, "projects-unsaved");
+
+export const isListFileUnreadable = (error: Error): boolean =>
+  isServerError(error, "projects-unreadable");
+
+/** `listFile`은 추가한 프로젝트를 적는 파일의 자리다. 아직 모르면 `undefined`다. */
+export const unreadableListWords = (listFile: string | undefined): string =>
+  [SERVER_REASONS["projects-unreadable"], listFile].filter(Boolean).join(" ");
 
 export const failureReason = (error: Error): string => {
   if (!(error instanceof RequestError)) {

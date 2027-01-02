@@ -25,6 +25,8 @@ interface DialogProps extends VariantProps<typeof dialogStyle> {
   closeLabel: string;
   /** 주지 않으면 첫 단추인 닫기에 초점을 둔다. */
   initialFocusRef?: RefObject<HTMLElement | null>;
+  /** 창을 연 단추가 그사이 없어졌으면 닫을 때 여기에 초점을 둔다. */
+  fallbackFocusRef?: RefObject<HTMLElement | null>;
   open: boolean;
   children: ReactNode;
   onOpenChange: (open: boolean) => void;
@@ -35,6 +37,7 @@ export const Dialog = ({
   closeLabel,
   size,
   initialFocusRef,
+  fallbackFocusRef,
   open,
   children,
   onOpenChange,
@@ -57,7 +60,8 @@ export const Dialog = ({
   // radix-ui는 자기 Trigger로 연 창만 초점을 돌려준다. 이 창은 부모가 연다.
   const returnFocus = (event: Event) => {
     event.preventDefault();
-    openerRef.current?.focus();
+    const opener = openerRef.current;
+    (opener?.isConnected ? opener : fallbackFocusRef?.current)?.focus();
   };
 
   return (

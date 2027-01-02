@@ -1,5 +1,5 @@
 import { Check, CircleAlert, Minus, Plus, Undo2 } from "lucide-react";
-import { type MouseEvent, type ReactNode, useState } from "react";
+import { type ComponentProps, type MouseEvent, useState } from "react";
 
 import { formatMonthDay } from "@/entities/day";
 import { useChangeAdded } from "@/features/project-pick";
@@ -9,12 +9,12 @@ import { formatCount } from "@/shared/lib/format-count";
 import { IconButton } from "@/shared/ui/icon-button";
 import { Tooltip } from "@/shared/ui/tooltip";
 
-import { failureReason, isListFileUnsaved } from "../../model/failure-reason";
 import {
   type PickedRow,
   type PickLook,
   pickLook,
 } from "../../model/project-picks";
+import { SaveFailureReason } from "../save-failure-reason";
 
 const CELL = "h-12 border-b border-line py-1 align-middle font-normal";
 const VALUE = "text-right text-label whitespace-nowrap text-ink-body";
@@ -111,20 +111,7 @@ export const PickRow = ({
                 {isLocked && "저장하는 중"}
                 {isSaved && <SavedNote isAdded={look === "added"} />}
               </span>
-              {failure && (
-                <Failure
-                  reason={
-                    isListFileUnsaved(failure) && listFile !== undefined ? (
-                      <>
-                        이 파일에 쓸 수 없어요:{" "}
-                        <span className="font-mono">{listFile}</span>
-                      </>
-                    ) : (
-                      failureReason(failure)
-                    )
-                  }
-                />
-              )}
+              {failure && <Failure error={failure} listFile={listFile} />}
             </div>
           </div>
         </div>
@@ -176,12 +163,14 @@ const SavedNote = ({ isAdded }: { isAdded: boolean }) => (
 );
 
 /** 첫 글은 폴더의 옆에, 까닭은 그 아랫줄에 놓인다. */
-const Failure = ({ reason }: { reason: ReactNode }) => (
+const Failure = (failure: ComponentProps<typeof SaveFailureReason>) => (
   <div role="alert" className="contents text-label">
     <span className="flex items-center gap-1 font-medium text-ink">
       <CircleAlert aria-hidden className="size-3 text-state-blocked" />
       저장하지 못했어요.
     </span>
-    <span className="basis-full wrap-anywhere text-ink-body">{reason}</span>
+    <span className="basis-full wrap-anywhere text-ink-body">
+      <SaveFailureReason {...failure} />
+    </span>
   </div>
 );

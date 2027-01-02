@@ -1,7 +1,7 @@
 import { useQuery, useSuspenseQuery } from "@tanstack/react-query";
 import { Search } from "lucide-react";
 import { RadioGroup } from "radix-ui";
-import { type ReactNode, type Ref, useRef } from "react";
+import { type ReactNode, type Ref, type RefObject, useRef } from "react";
 
 import { dayQueries } from "@/entities/day";
 import { ruleQueries } from "@/entities/rule";
@@ -27,11 +27,16 @@ const PENDING_BARS = [
 ];
 
 interface ProjectPickerProps {
+  fallbackFocusRef?: RefObject<HTMLElement | null>;
   open: boolean;
   onOpenChange: (open: boolean) => void;
 }
 
-export const ProjectPicker = ({ open, onOpenChange }: ProjectPickerProps) => {
+export const ProjectPicker = ({
+  fallbackFocusRef,
+  open,
+  onOpenChange,
+}: ProjectPickerProps) => {
   const searchRef = useRef<HTMLInputElement>(null);
 
   return (
@@ -40,6 +45,7 @@ export const ProjectPicker = ({ open, onOpenChange }: ProjectPickerProps) => {
       closeLabel="프로젝트 추가 닫기"
       size="wide"
       initialFocusRef={searchRef}
+      fallbackFocusRef={fallbackFocusRef}
       open={open}
       onOpenChange={onOpenChange}
     >
