@@ -36,6 +36,7 @@ import type {
   ActivityResponse,
   ApiError,
   BlockRun,
+  ChangeEvent,
   DayResponse,
   PeriodResponse,
   ProjectsResponse,
@@ -1807,11 +1808,15 @@ describe("바뀐 알림 경로", () => {
 
     return { headers: response.headers, read, stop: () => reader.cancel() };
   };
-  /** 한 알림에 든 프로젝트다. */
-  const projectsIn = (text: string) => {
+  const eventIn = (text: string) => {
     const [, data] = /^event: change\ndata: (.+)\n\n$/.exec(text) ?? [];
     if (data === undefined) throw new Error("알림의 꼴이 아니다");
-    const { projects } = JSON.parse(data) as { projects: string[] };
+
+    return JSON.parse(data) as ChangeEvent;
+  };
+  const projectsIn = (text: string) => {
+    const { projects, listChanged } = eventIn(text);
+    expect(listChanged).toBe(false);
 
     return projects.toSorted();
   };
@@ -1913,6 +1918,111 @@ describe("바뀐 알림 경로", () => {
       await readAhead();
 
       expect(projectsIn(await read())).toEqual(BOTH);
+      await stop();
+    });
+  });
+
+  /** 색인을 다 맞춘 서버를 듣는다. 그 뒤의 알림은 바뀐 것 때문이다. */
+  const listenSettled = async (names: string[]) => {
+    await addProjects(settingsWith(), names);
+    const { wait, step, rest } = steppedClock();
+    const { handle, readAhead } = playbackWith({ wait });
+    await readAhead();
+    const { read, stop } = await listen(handle);
+    await rest();
+    /** 목록이 바뀐 뒤 색인을 맞춘 알림이 앞이나 뒤에 섞일 수 있다. */
+    const readListChange = async (): Promise<ChangeEvent> => {
+      const event = eventIn(await read());
+
+      return event.listChanged ? event : readListChange();
+    };
+
+    return { step, rest, read, stop, readAhead, readListChange };
+  };
+
+  context("추가한 프로젝트의 목록이 바뀐 경우", () => {
+    it("목록이 바뀌었다고, 바뀐 뒤에 추가되어 있는 것과 같이 알린다", async () => {
+      const { step, rest, stop, readListChange } = await listenSettled(BOTH);
+      await dropProject("sample-shop");
+      await step();
+      expect(await readListChange()).toEqual({
+        projects: ["sample-notes"],
+        listChanged: true,
+      });
+
+      await rest();
+      await dropProject("sample-notes");
+      await step();
+      expect(await readListChange()).toEqual({
+        projects: [],
+        listChanged: true,
+      });
+      await stop();
+    });
+
+    it("새로 추가한 프로젝트의 바뀜도 그 뒤로 알린다", async () => {
+      const { step, rest, read, stop, readAhead, readListChange } =
+        await listenSettled(["sample-notes"]);
+      await addProjects(settingsWith(), ["sample-shop"]);
+      await step();
+      const { projects } = await readListChange();
+      expect(projects.toSorted()).toEqual(BOTH);
+
+      await rest();
+      await readAhead();
+      appendFileSync(
+        sessionFile("sample-shop", "day-0004"),
+        newCall("day-0004", "sample-shop"),
+      );
+      await step();
+      const readUntilOne = async (): Promise<string[]> => {
+        const found = projectsIn(await read());
+
+        return found.length === 1 ? found : readUntilOne();
+      };
+      expect(await readUntilOne()).toEqual(["sample-shop"]);
+      await stop();
+    });
+  });
+
+  context("목록 파일이 깨진 경우", () => {
+    it("화면이 까닭을 다시 받도록 목록이 바뀌었다고 알린다", async () => {
+      const { step, stop, readListChange } = await listenSettled(BOTH);
+      writeFileSync(projectListFileOf(join(dir, "data")), "{");
+      await step();
+
+      expect(await readListChange()).toEqual({
+        projects: [],
+        listChanged: true,
+      });
+      await stop();
+    });
+  });
+
+  context("추가하지 않은 프로젝트의 세션만 바뀐 경우", () => {
+    it("알리지 않는다", async () => {
+      const { step, rest, read, stop } = await listenSettled(["sample-notes"]);
+      let heard = 0;
+      const next = read().then((text) => {
+        heard += 1;
+
+        return text;
+      });
+      appendFileSync(
+        sessionFile("sample-shop", "day-0004"),
+        newCall("day-0004", "sample-shop"),
+      );
+      await step();
+      await rest();
+      await Bun.sleep(0);
+      expect(heard).toBe(0);
+
+      appendFileSync(
+        sessionFile("sample-notes", "day-0005"),
+        newCall("day-0005", "sample-notes"),
+      );
+      await step();
+      expect(projectsIn(await next)).toEqual(["sample-notes"]);
       await stop();
     });
   });
