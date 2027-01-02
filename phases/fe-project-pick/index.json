@@ -2,9 +2,7 @@
   "project": "harness-studio",
   "phase": "fe-project-pick",
   "docs": "docs/plans/project-add-2027-01-02",
-  "after": [
-    "spec-project-pick"
-  ],
+  "after": ["spec-project-pick"],
   "steps": [
     {
       "step": 1,

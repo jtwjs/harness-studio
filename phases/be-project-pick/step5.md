@@ -21,6 +21,7 @@
 - `GET /api/projects/found`: `found.projects`마다 `ProjectPick`을 낸다. 차례는 `nameProjects`의 차례다. `lastDay`는 세션 파일과 맡긴 에이전트의 파일을 고친 때 가운데 가장 늦은 날이고, 색인을 부르지 않는다. 폴더는 홈으로 시작하면 `~`로 줄인다
 - `POST /api/projects/added`: `Content-Type`이 `application/json`이 아니거나, 몸이 JSON이 아니거나, `add`와 `remove`가 글자의 배열이 아니거나, 같은 `key`가 둘 다에 있으면 `bad-request`다. 몸은 `unknown`으로 받아 여기서 검사한다
 - `add`에 찾은 것도 추가한 것도 아닌 `key`가 하나라도 있으면 `not-found`이고 아무것도 쓰지 않는다. `remove`의 없는 `key`는 이미 뺀 것으로 본다
+- 자료 폴더가 레포나 기록 폴더 안이면(`dataFolderState`가 `inside-repo`나 `inside-records`) 쓰지 않고 `projects-unsaved`로 답한다. 로컬 경로가 든 파일이 커밋될 수 있다. 아직 없는 자료 폴더는 막지 않는다
 - 저장한 뒤 입구를 다시 불러 `follow`가 불린 다음에 답한다. 그래야 화면이 이어서 부른 상태가 이미 「읽는 중」이다
 - `GET /api/status`의 `projectListFile`은 `projectListFileOf`, `index.projects`는 `reading()`이다
 - 서버 로그에는 지금처럼 경로의 꼴과 걸린 시간만 쓴다
@@ -38,6 +39,7 @@
 - 경계 테스트:
   - `다른 사이트의 주소에서 와서 목록이 바뀔 수 있는 경우`
   - `모르는 프로젝트가 섞여 반만 저장될 수 있는 경우`
+  - `자료 폴더가 레포 안이라 로컬 경로가 커밋될 수 있는 경우`
 
 ## 검증 절차
 
