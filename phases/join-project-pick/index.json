@@ -92,9 +92,9 @@
     {
       "step": 13,
       "name": "fix-style-rules",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 af1002f"
+      "summary": "테스트 96a49e6 · af1002f, 구현 dbefdc6. 판정: 서버 822 통과, 화면 847 통과, 실패 0(재시도 없음, 부하 3 → 22). 서버 17개는 겹친 테스트 하나와 포트의 지나친 경계를 지운 것이다"
     }
   ]
 }
