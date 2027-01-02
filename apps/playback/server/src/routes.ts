@@ -33,6 +33,7 @@ import { readSceneSource } from "./scene-source.ts";
 import { mapInBatches } from "./sources/file-memory.ts";
 import { fieldsOf, numberOf, parseJson } from "./sources/log-lines.ts";
 import { findCheckout } from "./sources/main-clone.ts";
+import { createProjectList } from "./sources/project-list.ts";
 import {
   createRecordWatch,
   findTouched,
@@ -43,7 +44,11 @@ import {
   openSessionIndex,
   type SessionIndex,
 } from "./sources/session-index.ts";
-import { findSessionFiles, findSubagentFiles } from "./sources/session-log.ts";
+import {
+  findSessionFiles,
+  findSubagentFiles,
+  sessionOfFile,
+} from "./sources/session-log.ts";
 
 const KNOWN_RECORDS_VERSION = 3;
 const LOOK_EVERY_MS = 1000;
@@ -173,21 +178,38 @@ const answerText = (
   return response;
 };
 
+/** 추가한 프로젝트의 행동이 아니면 `null`이다. */
+const fileOfCall = (
+  { sessionFiles }: Logs,
+  index: SessionIndex,
+  call: string,
+) => {
+  const file = index.fileOf(call);
+
+  return file !== null && sessionFiles.has(sessionOfFile(file)) ? file : null;
+};
+
 const answerSceneSource = async (
   { now, index, readRecords }: Context,
   call: string,
 ) => {
-  const file = index.fileOf(call);
-  if (file !== null) await index.refresh([file]);
   const logs = await readRecords();
+  if (typeof logs === "string") return refuse(logs);
+  const file = fileOfCall(logs, index, call);
+  if (file !== null) await index.refresh([file]);
 
   return answerText(
     await readSceneSource(logs, call, now, readBlockedResults(logs, index)),
   );
 };
 
-const answerActionSource = async ({ index }: Context, call: string) => {
-  const file = index.fileOf(call);
+const answerActionSource = async (
+  { index, readRecords }: Context,
+  call: string,
+) => {
+  const logs = await readRecords();
+  if (typeof logs === "string") return refuse(logs);
+  const file = fileOfCall(logs, index, call);
 
   return answerText(
     file === null ? "not-found" : await readActionSource(file, call),
@@ -197,9 +219,12 @@ const answerActionSource = async ({ index }: Context, call: string) => {
 /** 기록을 세는 답은 모두 같은 기록에서 읽고 같은 잰 때를 붙인다. */
 const answerMeasured = async (
   { now, readRecords }: Context,
-  read: (logs: Logs) => Promise<Unmeasured | keyof typeof ERROR_STATUS>,
+  read: (
+    logs: Logs,
+  ) => Unmeasured | Promise<Unmeasured | keyof typeof ERROR_STATUS>,
 ) => {
   const logs = await readRecords();
+  if (typeof logs === "string") return refuse(logs);
   const found = await read(logs);
   if (typeof found === "string") return refuse(found);
 
@@ -255,8 +280,12 @@ const answerReasons = async ({ query, readRecords }: Asked, id: string) => {
   const scope = scopeOf(query);
   if (scope === null) return refuse("bad-request");
 
+  const logs = await readRecords();
+
   return answerText(
-    await readRuleReasons(await readRecords(), id, rangeOfPeriod(scope.period)),
+    typeof logs === "string"
+      ? logs
+      : await readRuleReasons(logs, id, rangeOfPeriod(scope.period)),
   );
 };
 
@@ -274,11 +303,9 @@ const answerOutsideHook = (asked: Asked) =>
   );
 
 const answerProjects = (context: Context) =>
-  answerMeasured(context, async (logs) => {
-    const projects = await context.days.readProjects(logs);
-
-    return typeof projects === "string" ? projects : { projects };
-  });
+  answerMeasured(context, async (logs) => ({
+    projects: await context.days.readProjects(logs),
+  }));
 
 const answerPlaces = (context: Context) =>
   answerMeasured(context, context.days.readPlaces);
@@ -571,11 +598,17 @@ export const createPlayback = (
   let isReadingAhead = false;
   const prepare = shareOnce(async (): Promise<Context> => {
     const opened = await openIndex(deps);
-    const readRecords = createRecordReader({ ...deps, index: opened.index });
+    const readRecords = createRecordReader({
+      ...deps,
+      index: opened.index,
+      projectList: createProjectList(deps.config.dataDir),
+    });
     const days = createDayReader({ ...deps, index: opened.index });
-    const projects = createProjectFinder(async () =>
-      days.readSessionProjects(await readRecords()),
-    );
+    const projects = createProjectFinder(async () => {
+      const logs = await readRecords();
+
+      return typeof logs === "string" ? null : days.readSessionProjects(logs);
+    });
 
     return {
       ...deps,

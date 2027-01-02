@@ -18,7 +18,6 @@ import { type HookBlockRecord, withLinkedCalls } from "./model/blocks.ts";
 import { buildDay } from "./model/day.ts";
 import { dayKey } from "./model/hook-rows.ts";
 import { buildPeriod } from "./model/period-works.ts";
-import { nameProjects } from "./model/projects.ts";
 import {
   blockersIn,
   dayRangeOf,
@@ -35,7 +34,7 @@ import {
   placeWorks,
   readWorkKey,
 } from "./model/works.ts";
-import type { SessionPlaces } from "./session-places.ts";
+import type { FoundProjects } from "./found-projects.ts";
 import { readBaseBranches } from "./sources/base-branch.ts";
 import { mapInBatches } from "./sources/file-memory.ts";
 import type { HookLine } from "./sources/hook-log.ts";
@@ -43,6 +42,7 @@ import type { Touched } from "./sources/record-watch.ts";
 import type { Judgment } from "./sources/rule-log.ts";
 import { findStartFolder, type SessionIndex } from "./sources/session-index.ts";
 import {
+  findSessionFiles,
   findSubagentFiles,
   readDelegatingCall,
 } from "./sources/session-log.ts";
@@ -74,9 +74,9 @@ type AgentSource = Pick<Agent, "session" | "agent" | "delegated"> & {
 
 type Agent = Parameters<typeof buildDay>[0]["files"][number];
 
-type ScopeError = Extract<ApiErrorKey, "not-found" | "unreadable">;
+type NotFound = Extract<ApiErrorKey, "not-found">;
 export type PlacedRanges = {
-  /** 고르지 않은 프로젝트의 세션도 안다. 모르는 세션이면 `null`이다. */
+  /** 추가한 프로젝트면 고르지 않았어도 안다. 모르는 세션이면 `null`이다. */
   projectOf: (session: string | null) => string | null;
   /** 고른 프로젝트마다 하나이고 프로젝트 이름의 차례다. */
   ranges: {
@@ -91,7 +91,7 @@ export type PlacedRanges = {
 
 type SessionProjects = {
   keys: string[];
-  /** 시험 세션과 프로젝트를 모르는 세션은 `null`이다. 시작 폴더가 아직 안 적힌 세션은 없다. */
+  /** 추가하지 않은 프로젝트의 세션 · 시험 세션 · 프로젝트를 모르는 세션은 `null`이다. 시작 폴더가 아직 안 적힌 세션은 없다. */
   keyOf: Map<string, string | null>;
 };
 
@@ -183,19 +183,10 @@ const titlesOf = async (config: Config, clone: string) => {
   );
 };
 
-/** 세션이 적힌 판정은 세션의 프로젝트를 따른다. 적힌 레포 이름은 세션이 없을 때만 본다. */
-const judgmentsOf = (
-  { files, row }: Project,
-  projects: Project[],
-  judgments: Judgment[],
-): Judgment[] => {
-  const sessions = new Set(files.map(({ session }) => session));
-  const isOnlyName =
-    projects.filter((project) => project.row.name === row.name).length === 1;
+const judgmentsOf = ({ files }: Project, judgments: Judgment[]): Judgment[] => {
+  const sessions = new Set<string | null>(files.map(({ session }) => session));
 
-  return judgments.filter(({ session, repo }) =>
-    session === null ? isOnlyName && repo === row.name : sessions.has(session),
-  );
+  return judgments.filter(({ session }) => sessions.has(session));
 };
 
 const createProjectOf = (projects: Project[]): PlacedRanges["projectOf"] => {
@@ -208,23 +199,17 @@ const createProjectOf = (projects: Project[]): PlacedRanges["projectOf"] => {
   return (session) => keyOf.get(session ?? "") ?? null;
 };
 
-const projectsIn = (places: SessionPlaces) =>
-  [...places.values()].flatMap((place) => place?.project ?? []);
+const addedIn = ({ projects }: FoundProjects) =>
+  projects.filter(({ isAdded }) => isAdded);
 
-const countGuessed = (
-  places: SessionPlaces,
-): SessionPlacesResponse["guessed"] => {
-  const guessed = Map.groupBy(
-    [...places.values()].filter((place) => place?.guessed),
-    (place) => place?.project,
-  );
+const countGuessed = (found: FoundProjects): SessionPlacesResponse["guessed"] =>
+  addedIn(found).flatMap(({ row, sessionFiles }) => {
+    const sessions = [...sessionFiles.keys()].filter(
+      (session) => found.places.get(session)?.guessed,
+    ).length;
 
-  return [...nameProjects(projectsIn(places))].flatMap(([clone, { key }]) => {
-    const sessions = guessed.get(clone)?.length ?? 0;
-
-    return sessions === 0 ? [] : [{ project: key, sessions }];
+    return sessions === 0 ? [] : [{ project: row.key, sessions }];
   });
-};
 
 /**
  * 바뀐 세션의 프로젝트를 낸다. 찾지 못한 세션이 있으면 모든 프로젝트다.
@@ -358,47 +343,41 @@ const sessionsDeciding = (
 export const createDayReader = (settings: Settings) => {
   const { config, now, index } = settings;
 
-  const findProjects = async (logs: Logs): Promise<Project[] | null> => {
-    const [files, places] = await Promise.all([
-      stampSessions(logs.sessionFiles),
-      logs.findPlaces(),
-    ]);
-    if (places === null) return null;
+  const readAdded = async (logs: Logs): Promise<Project[]> => {
+    const files = await stampSessions(logs.sessionFiles);
 
-    const filesOf = Map.groupBy(
-      files,
-      ({ session }) => places.get(session)?.project,
-    );
-
-    return [...nameProjects(projectsIn(places))].map(([clone, row]) => ({
+    return addedIn(logs.found).map(({ clone, row, sessionFiles }) => ({
       clone,
       row,
-      files: filesOf.get(clone) ?? [],
+      files: files.filter(({ session }) => sessionFiles.has(session)),
     }));
   };
 
-  const readSessionProjects = async (
-    logs: Logs,
-  ): Promise<SessionProjects | null> => {
-    const places = await logs.findPlaces();
-    if (places === null) return null;
-
-    const names = nameProjects(projectsIn(places));
-    const found = await mapInBatches(
-      [...logs.sessionFiles],
+  const readSessionProjects = async ({
+    found,
+  }: Logs): Promise<SessionProjects> => {
+    const added = addedIn(found);
+    const addedKeyOf = new Map(
+      added.flatMap(({ row, sessionFiles }) =>
+        [...sessionFiles.keys()].map((session) => [session, row.key] as const),
+      ),
+    );
+    const sessions = await mapInBatches(
+      [...(await findSessionFiles(config.sessionLogDir))],
       async ([session, path]) => {
-        const place = places.get(session);
-        const key = place ? (names.get(place.project)?.key ?? null) : null;
         const isStarted =
-          place !== undefined || (await findStartFolder(index, path)) !== null;
+          found.places.has(session) ||
+          (await findStartFolder(index, path)) !== null;
 
-        return isStarted ? [[session, key] as const] : [];
+        return isStarted
+          ? [[session, addedKeyOf.get(session) ?? null] as const]
+          : [];
       },
     );
 
     return {
-      keys: [...names.values()].map(({ key }) => key),
-      keyOf: new Map(found.flat()),
+      keys: added.map(({ row }) => row.key),
+      keyOf: new Map(sessions.flat()),
     };
   };
 
@@ -432,11 +411,9 @@ export const createDayReader = (settings: Settings) => {
     }));
 
   const findProject = async (logs: Logs, key: string) => {
-    const projects = await findProjects(logs);
-    if (projects === null) return "unreadable";
-    const project = projects.find(({ row }) => row.key === key);
+    const projects = await readAdded(logs);
 
-    return project === undefined ? "not-found" : { project, projects };
+    return projects.find(({ row }) => row.key === key) ?? null;
   };
 
   /** `matched`는 이 요청에서 이미 색인에 맞춘 파일이다. */
@@ -524,12 +501,10 @@ export const createDayReader = (settings: Settings) => {
     logs: Logs,
     {
       project,
-      projects,
       fromMs,
       matched,
     }: {
       project: Project;
-      projects: Project[];
       fromMs: number;
       matched: ReadonlySet<string>;
     },
@@ -548,52 +523,33 @@ export const createDayReader = (settings: Settings) => {
       hookLines: logs.hookLog.lines,
       titles,
       baseBranches,
-      judgments: judgmentsOf(project, projects, logs.ruleLog.judgments),
+      judgments: judgmentsOf(project, logs.ruleLog.judgments),
       now: now(),
     };
   };
 
   const readRecords = async (logs: Logs, key: string, fromMs: number) => {
-    const found = await findProject(logs, key);
+    const project = await findProject(logs, key);
 
-    return typeof found === "string"
-      ? found
-      : readProjectRecords(logs, { ...found, fromMs, matched: new Set() });
+    return project === null
+      ? "not-found"
+      : readProjectRecords(logs, { project, fromMs, matched: new Set() });
   };
 
   return {
     readSessionProjects,
-    readProjects: async (
-      logs: Logs,
-    ): Promise<ProjectRow[] | Extract<ApiErrorKey, "unreadable">> => {
-      const projects = await findProjects(logs);
-
-      return projects === null ? "unreadable" : readLastDays(projects);
-    },
-    readPlaces: async (
-      logs: Logs,
-    ): Promise<
-      | Omit<SessionPlacesResponse, "measured">
-      | Extract<ApiErrorKey, "unreadable">
-    > => {
-      const places = await logs.findPlaces();
-      if (places === null) return "unreadable";
-      const unknown = [...places.values()].filter((place) => place === null);
-
-      return {
-        guessed: countGuessed(places),
-        unknown: { sessions: unknown.length },
-      };
-    },
+    readProjects: async (logs: Logs): Promise<ProjectRow[]> =>
+      readLastDays(await readAdded(logs)),
+    readPlaces: ({ found }: Logs): Omit<SessionPlacesResponse, "measured"> => ({
+      guessed: countGuessed(found),
+      unknown: { sessions: found.unknownSessions },
+    }),
     /** `day`는 `isDay`를 지난 글자다. */
     readDay: async (
       logs: Logs,
       key: string,
       day: string,
-    ): Promise<
-      | Omit<DayResponse, "measured">
-      | Extract<ApiErrorKey, "not-found" | "unreadable">
-    > => {
+    ): Promise<Omit<DayResponse, "measured"> | NotFound> => {
       const records = await readRecords(logs, key, dayRangeOf(day).fromMs);
 
       return typeof records === "string"
@@ -621,9 +577,8 @@ export const createDayReader = (settings: Settings) => {
         /** 이 요청에서 이미 색인에 맞춘 파일이다. */
         matched: ReadonlySet<string>;
       },
-    ): Promise<PlacedRanges | ScopeError> => {
-      const projects = await findProjects(logs);
-      if (projects === null) return "unreadable";
+    ): Promise<PlacedRanges | NotFound> => {
+      const projects = await readAdded(logs);
       const chosen = projects.filter(
         ({ row }) => key === null || row.key === key,
       );
@@ -635,7 +590,6 @@ export const createDayReader = (settings: Settings) => {
         ranges: await mapInBatches(chosen, async (project) => {
           const records = await readProjectRecords(logs, {
             project,
-            projects,
             fromMs: range.fromMs,
             matched,
           });
@@ -655,37 +609,38 @@ export const createDayReader = (settings: Settings) => {
       key: string,
       days: PeriodDays,
       lastDay: string,
-    ): Promise<
-      | Omit<PeriodResponse, "measured">
-      | Extract<ApiErrorKey, "not-found" | "unreadable">
-    > => {
+    ): Promise<Omit<PeriodResponse, "measured"> | NotFound> => {
       const { fromMs } = periodRangeOf(lastDay, days);
       const records = await readRecords(logs, key, fromMs);
 
       return typeof records === "string"
         ? records
-        : buildPeriod({ ...records, project: key, days, lastDay });
+        : buildPeriod({
+            ...records,
+            project: key,
+            days,
+            lastDay,
+            firstBlockMs: logs.started.blockMs,
+          });
     },
     /** `lastDay`는 `isDay`를 지난 글자다. 전체 색인이 끝나기를 기다리지 않는다. */
     readActivity: async (
       logs: Logs,
       key: string,
       lastDay: string,
-    ): Promise<
-      | Omit<ActivityResponse, "measured">
-      | Extract<ApiErrorKey, "not-found" | "unreadable">
-    > => {
-      const found = await findProject(logs, key);
-      if (typeof found === "string") return found;
+    ): Promise<Omit<ActivityResponse, "measured"> | NotFound> => {
+      const project = await findProject(logs, key);
+      if (project === null) return "not-found";
 
       const isCounting = index.state().state === "building";
-      const calls = isCounting ? [] : await readCallTimes(found.project.files);
+      const calls = isCounting ? [] : await readCallTimes(project.files);
 
       return buildActivity({
         project: key,
         lastDay,
         calls,
         firstCallMs: index.firstCallMs(),
+        firstBlockMs: logs.started.blockMs,
         denies: withLinkedCalls(
           logs.ruleLog.denies,
           readBlockedResults(logs, index),
@@ -698,13 +653,9 @@ export const createDayReader = (settings: Settings) => {
       logs: Logs,
       key: string,
       work: string,
-    ): Promise<
-      | Omit<WorkStagesResponse, "measured">
-      | Extract<ApiErrorKey, "not-found" | "unreadable">
-    > => {
-      const found = await findProject(logs, key);
-      if (typeof found === "string") return found;
-      const { project } = found;
+    ): Promise<Omit<WorkStagesResponse, "measured"> | NotFound> => {
+      const project = await findProject(logs, key);
+      if (project === null) return "not-found";
       const { lines } = logs.hookLog;
 
       const baseBranches = await readBaseBranches(project.clone);

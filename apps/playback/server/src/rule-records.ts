@@ -21,9 +21,7 @@ import {
 import { createCallReader, periodRangeOf } from "./model/range-records.ts";
 import { isIn, type Range } from "./model/range.ts";
 import {
-  firstBlockMsOf,
   firstMsOf,
-  NO_RECORD,
   orderRows,
   type RepoOf,
   type SessionFacts,
@@ -58,8 +56,8 @@ type Settings = {
 type Records = Awaited<ReturnType<typeof readRecords>>;
 type Blocks = { results: ReadResults; blocks: HookBlockRecord[] };
 type Detail = Omit<RuleDetailResponse, "measured">;
-type ScopeError = Extract<ApiErrorKey, "not-found" | "unreadable">;
-type FoundDetail = Detail | ScopeError;
+type NotFound = Extract<ApiErrorKey, "not-found">;
+type FoundDetail = Detail | NotFound;
 
 type Session = {
   id: string;
@@ -73,8 +71,7 @@ export const rangeOfPeriod = (period: Period | null): Range =>
   period === null ? EVERY_TIME : periodRangeOf(period.lastDay, period.days);
 
 type Placed = {
-  /** 세션 기록을 읽지 못해 가를 수 없으면 `null`이다. */
-  projectOf: ProjectOf | null;
+  projectOf: ProjectOf;
   /** 고른 프로젝트마다 하나다. */
   drifts: { project: string; drifts: HookDrift[] }[];
 };
@@ -83,8 +80,6 @@ type RuleSources = Omit<
   Parameters<typeof buildRuleRows>[0],
   "loads" | "sessions"
 >;
-
-const UNPLACED: Placed = { projectOf: null, drifts: [] };
 
 /** 색인을 만드는 중에 모든 세션을 맞추면 답이 색인을 다 만들 때까지 기다린다. */
 const refreshBlocks = async (
@@ -242,7 +237,7 @@ const createRepoOf = ({ sessions, repos }: Records): RepoOf => {
 };
 
 const buildHooks = (
-  { ruleLog, hookLog, results, blocks, facts }: Records,
+  { hookLog, results, blocks, facts, started }: Records,
   { projectOf, drifts }: Placed,
   scope: { project: string | null; range: Range },
 ) =>
@@ -251,7 +246,7 @@ const buildHooks = (
     hookLines: hookLog.lines,
     results,
     sessions: facts,
-    firstBlockMs: firstBlockMsOf(ruleLog.denies, hookLog.lines),
+    firstBlockMs: started.blockMs,
     projectOf,
     scope,
     drifts: drifts.flatMap(({ drifts: own }) => own),
@@ -259,20 +254,6 @@ const buildHooks = (
 
 const buildRules = ({ ruleLog, facts }: Records, sources: RuleSources) =>
   buildRuleRows({ ...sources, loads: ruleLog.loads, sessions: facts });
-
-/** 프로젝트를 가르지 않는다. */
-const unplacedRules = (records: Records, range: Range): RuleSources => {
-  const { judgments } = records.ruleLog;
-
-  return {
-    judgments,
-    repoRules: records.repos.rules,
-    repoOf: createRepoOf(records),
-    range,
-    drifts: NO_RECORD,
-    firstJudgedMs: firstMsOf(judgments),
-  };
-};
 
 /** 본 클론에 규칙 폴더가 없으면 그 프로젝트의 작업 폴더 가운데 경로의 차례로 첫째 것을 쓴다. */
 const readProjectRules = async (
@@ -316,7 +297,8 @@ const placeRules = async (
       repoOf: ({ session, repo }) => projectOf(session) ?? repo,
       range,
       drifts: ranges.flatMap(({ read }) => gatherRuleDrift(read)),
-      firstJudgedMs: firstMsOf(project === null ? all : placed),
+      firstJudgedMs:
+        project === null ? records.started.judgedMs : firstMsOf(placed),
     },
     noProjectViolations:
       project === null
@@ -390,7 +372,6 @@ const NOT_FOR_HOOKS = {
 export const createRuleReader = (settings: Settings) => {
   const { now, index, days } = settings;
 
-  /** 세션 기록의 폴더를 읽지 못해도, 프로젝트를 고르지 않았으면 훅의 줄은 낸다. */
   const readHooks = async (logs: Logs, { project, period }: RuleScope) => {
     const range = rangeOfPeriod(period);
     const matched = await refreshBlocks(logs, index);
@@ -402,18 +383,16 @@ export const createRuleReader = (settings: Settings) => {
       matched,
     });
     if (read === "not-found") return read;
-    if (read === "unreadable" && project !== null) return read;
 
-    const isPlaced = read !== "unreadable";
-    const placed = isPlaced ? placedOf(read) : UNPLACED;
+    const placed = placedOf(read);
     const records = await readRecords(settings, logs, found);
 
     return {
       records,
       placed,
-      ranges: isPlaced ? read : null,
+      ranges: read,
       range,
-      callOf: createCallReader(isPlaced ? callsOf(read) : [], now()),
+      callOf: createCallReader(callsOf(read), now()),
       hooks: buildHooks(records, placed, { project, range }),
     };
   };
@@ -423,10 +402,10 @@ export const createRuleReader = (settings: Settings) => {
     { records, ranges, range }: Hooks,
     { project }: RuleScope,
   ) => {
-    const { sources, noProjectViolations } =
-      ranges === null
-        ? { sources: unplacedRules(records, range), noProjectViolations: 0 }
-        : await placeRules(ranges, records, { project, range });
+    const { sources, noProjectViolations } = await placeRules(ranges, records, {
+      project,
+      range,
+    });
 
     return {
       sources,
@@ -450,7 +429,7 @@ export const createRuleReader = (settings: Settings) => {
 
     return buildScenes({ counted, blocks, facts, callOf }).map((scene) => {
       const { session, repo } = scene;
-      const project = scene.project ?? projectOf?.(session) ?? null;
+      const project = scene.project ?? projectOf(session);
 
       return {
         ...scene,
@@ -482,11 +461,10 @@ export const createRuleReader = (settings: Settings) => {
     readRules: async (
       logs: Logs,
       scope: RuleScope,
-    ): Promise<Omit<RulesResponse, "measured"> | ScopeError> => {
+    ): Promise<Omit<RulesResponse, "measured"> | NotFound> => {
       const found = await readHooks(logs, scope);
       if (typeof found === "string") return found;
       const { records, hooks } = found;
-      const { ruleLog, hookLog } = records;
       const { sources, noProjectViolations, rules } = await readPlacedRules(
         found,
         scope,
@@ -497,7 +475,7 @@ export const createRuleReader = (settings: Settings) => {
         days: scope.period?.days ?? null,
         lastDay: scope.period?.lastDay ?? null,
         recordedFrom: {
-          blocks: isoOf(firstBlockMsOf(ruleLog.denies, hookLog.lines)),
+          blocks: isoOf(records.started.blockMs),
           violations: isoOf(sources.firstJudgedMs),
         },
         nextCounts: countNextsOf(found, hooks.counted),
@@ -516,7 +494,7 @@ export const createRuleReader = (settings: Settings) => {
       const found = await readHooks(logs, scope);
       if (typeof found === "string") return found;
       const { records, range } = found;
-      const ranges = found.ranges?.ranges ?? [];
+      const ranges = found.ranges.ranges;
       const { sources, rules } = await readPlacedRules(found, scope);
       const row = rules.rows.find((rule) => rule.id === id);
       const counts = rules.details.get(id);
@@ -560,17 +538,12 @@ export const createRuleReader = (settings: Settings) => {
         ...NOT_FOR_HOOKS,
         row,
         scenes: scenesOf(found, counted),
-        byProject:
-          projectOf === null
-            ? []
-            : detailByProject({
-                row,
-                lines: records.hookLog.lines.filter((line) =>
-                  isIn(range, line),
-                ),
-                drifts,
-                projectOf,
-              }),
+        byProject: detailByProject({
+          row,
+          lines: records.hookLog.lines.filter((line) => isIn(range, line)),
+          drifts,
+          projectOf,
+        }),
         patterns: patternCounts({ blocks: counted, facts: records.facts }),
         nextCounts: countNextsOf(found, counted),
       };
