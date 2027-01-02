@@ -9,6 +9,7 @@ import { RetryButton } from "@/shared/ui/retry-button";
 import { screenLink } from "@/widgets/app-shell";
 
 import { NONE_WORDS } from "../../config/none-words";
+import type { CardPeriod } from "../../model/card-graph";
 import {
   actionCount,
   cardDay,
@@ -19,6 +20,7 @@ import {
   verdictWords,
   workWords,
 } from "../../model/project-card";
+import { CardGraph } from "../card-graph";
 import { ShareBar } from "../share-bar";
 import { UnreadMark } from "../unread-mark";
 
@@ -26,14 +28,14 @@ const NUMBER = "font-mono text-value-small whitespace-nowrap";
 
 interface ProjectCardProps {
   project: DashboardProject;
-  days: PeriodDays;
+  period: CardPeriod;
   isRetrying: boolean;
   onRetry: () => void;
 }
 
 export const ProjectCard = ({
   project,
-  days,
+  period,
   isRetrying,
   onRetry,
 }: ProjectCardProps) => {
@@ -64,7 +66,7 @@ export const ProjectCard = ({
             </p>
           )}
         </div>
-        <CardCounts project={project} days={days} />
+        <CardCounts project={project} days={period.days} />
       </div>
       {"none" in actions && actions.none === "unreadable" ? (
         <div className="flex flex-col items-center gap-2">
@@ -80,6 +82,15 @@ export const ProjectCard = ({
         </div>
       ) : (
         <CardActions actions={actions} />
+      )}
+      {!("none" in actions) && (
+        <CardGraph
+          name={project.name}
+          colorIndex={project.colorIndex}
+          counts={actions.slots}
+          total={actionCount(actions)}
+          period={period}
+        />
       )}
       <CardVerdicts verdicts={verdicts} />
     </CardBox>
@@ -142,7 +153,10 @@ const CardHead = ({ project, fill }: CardHeadProps) => {
 const CardCounts = ({
   project: { actions, verdicts },
   days,
-}: Pick<ProjectCardProps, "project" | "days">) => (
+}: {
+  project: DashboardProject;
+  days: PeriodDays;
+}) => (
   <div className="flex gap-3 text-label whitespace-nowrap text-ink-mute empty:hidden">
     {!("none" in actions) && (
       <>

@@ -16,7 +16,7 @@ const SPAN_END_X = 2;
 
 export const PLOT_Y = { height: 136, floor: 134 };
 
-type Slots = Pick<
+export type SlotTimes = Pick<
   DashboardResponse,
   "lastDay" | "slotStarts" | "slotsPerBar" | "firstActionAt" | "measured"
 >;
@@ -26,7 +26,7 @@ type BarState = "counted" | "no-record" | "to-come";
 
 export type ActivityBar = PeriodSlot & {
   state: BarState;
-  /** 모든 프로젝트의 합이다. */
+  /** 이 칸의 행동을 더한 수다. */
   total: number;
 };
 
@@ -59,7 +59,7 @@ const barSlots = ({
   lastDay,
   slotStarts,
   slotsPerBar,
-}: Slots): PeriodSlot[] => {
+}: SlotTimes): PeriodSlot[] => {
   const starts = slotStarts
     .filter((_, index) => index % slotsPerBar === 0)
     .map((start) => Date.parse(start));
@@ -73,7 +73,7 @@ const barSlots = ({
 
 /** `totals`는 기간에 행동이 하나도 없으면 비어 있다. */
 export const activityBars = (
-  answer: Slots,
+  answer: SlotTimes,
   totals: number[],
 ): ActivityBar[] => {
   const { firstActionAt, measured } = answer;
@@ -137,6 +137,19 @@ export const activityLines = ({
   ];
 };
 
+/** 기록이 없는 앞쪽과 이미 온 칸의 폭(px)이다. */
+export const spansOf = (bars: ActivityBar[], width: number) => {
+  const slotX = width / bars.length;
+  const unrecorded = bars.filter(({ state }) => state === "no-record").length;
+  const started = bars.filter(({ state }) => state !== "to-come").length;
+
+  return {
+    /** 기록이 없는 칸이 없으면 0이다. */
+    unrecordedX: unrecorded === 0 ? 0 : unrecorded * slotX - SPAN_END_X,
+    startedX: started * slotX,
+  };
+};
+
 interface PlotOptions {
   /** 그림의 폭(px)이다. */
   width: number;
@@ -161,8 +174,6 @@ export const activityPlot = (
   const centerOf = (index: number) => (index + 0.5) * slotX;
   const isMostOnly = days === 30 || (days === 1 && isNarrow);
   const mostIndex = totals.indexOf(most);
-  const unrecorded = bars.filter(({ state }) => state === "no-record").length;
-  const toCome = bars.filter(({ state }) => state === "to-come").length;
 
   return {
     ticks: ticks.map((count) => ({ count, y: yOf(count) })),
@@ -193,9 +204,6 @@ export const activityPlot = (
           ? [{ index, x: centerOf(index), y: yOf(count) }]
           : [],
       ),
-    /** 기록이 없는 앞쪽의 폭이다. 없으면 0이다. */
-    unrecordedX: unrecorded === 0 ? 0 : unrecorded * slotX - SPAN_END_X,
-    /** 이미 온 칸이 끝나는 자리다. */
-    startedX: (bars.length - toCome) * slotX,
+    ...spansOf(bars, width),
   };
 };

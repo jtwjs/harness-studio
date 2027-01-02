@@ -40,7 +40,7 @@ export const DashboardSection = ({
       <ProjectActivity dashboard={query.data} />
       <ProjectCards
         projects={query.data.projects}
-        days={days}
+        period={query.data}
         isRetrying={isLoading}
         onRetry={onRetry}
       />
