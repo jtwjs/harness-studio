@@ -50,8 +50,9 @@
     {
       "step": 7,
       "name": "fix-reviewed",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "첫 리뷰의 지적을 고쳤다. 0e8eb27, 테스트 69b4cf6과 문구 시험. 실제 기록에서 옛 코드와 답이 같고 시간도 같다(기간마다 여섯 번: 30일 1.16 ~ 1.50초, 7일 0.95 ~ 1.31초, 하루 0.87 ~ 1.04초)"
     }
   ]
 }
