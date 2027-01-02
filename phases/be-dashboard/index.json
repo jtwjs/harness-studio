@@ -21,15 +21,16 @@
     {
       "step": 3,
       "name": "count-calls-in-index",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 0741d87"
+      "summary": "색인에서 행동을 파일 · 브랜치 · 15분마다 센다. 테스트 0741d87 · 204f8eb · 구현 71c45cb"
     },
     {
       "step": 4,
       "name": "count-project-actions",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 d23c024"
     },
     {
       "step": 5,
