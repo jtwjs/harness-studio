@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "open-dashboard-first",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 cd06281"
+      "summary": "앱의 첫 주소가 대시보드를 연다. 테스트 cd06281 · 구현 7c45678"
     },
     {
       "step": 2,
       "name": "show-totals",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 9781ffb"
     },
     {
       "step": 3,
