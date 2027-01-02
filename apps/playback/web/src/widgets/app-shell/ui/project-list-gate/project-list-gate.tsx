@@ -39,7 +39,7 @@ export const ProjectListGate = (props: ProjectListGateProps) => (
         <UnreadableList isRetrying={isRetrying} onRetry={reset} />
       ) : (
         <LoadFailure
-          title="프로젝트 목록을 받지 못했다"
+          title="프로젝트 목록을 받지 못했어요"
           error={error}
           isRetrying={isRetrying}
           onRetry={reset}
@@ -137,7 +137,7 @@ const UnopenedBody = ({
       pendingFallback={pendingBody}
       rejectedFallback={({ error, reset, isRetrying }) => (
         <LoadFailure
-          title="기록 폴더를 받지 못했다"
+          title="기록 폴더를 받지 못했어요"
           error={error}
           isRetrying={isRetrying}
           onRetry={reset}
@@ -165,7 +165,7 @@ const LoadFailure = ({
 }: LoadFailureProps) => (
   <Message
     place="page"
-    title={isServerSilent(error) ? "서버에 닿지 못했다" : title}
+    title={isServerSilent(error) ? "서버에 닿지 못했어요" : title}
     lines={[failureReason(error)]}
     action={<RetryButton isRetrying={isRetrying} onRetry={onRetry} />}
   />
