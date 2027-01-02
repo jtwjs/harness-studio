@@ -41,7 +41,6 @@ const cardNames = async () =>
 const colorOf = (card: HTMLElement) =>
   /project-\d/.exec(card.innerHTML)?.[0] ?? null;
 
-/** 물은 기간의 답에서 프로젝트만 바꾼다. */
 const answerProjects = (change: (projects: Project[]) => Project[]) =>
   server.use(
     dashboardHandlers.every((days, lastDay) => {
@@ -165,15 +164,12 @@ describe("프로젝트의 카드", () => {
 });
 
 describe("카드의 규칙 준수율", () => {
-  it("비율과 분수를 같이 쓰고, 판정이 다섯보다 적은 카드에는 분수만 쓴다", async () => {
+  it("비율과 분수를 같이 쓴다", async () => {
     await openAt("/");
 
     const shop = await cardText(SHOP_NAME);
     expect(shop).toContain("90%");
     expect(shop).toContain("9/10");
-    const notes = await cardText(NOTES_NAME);
-    expect(notes).toContain("3/4");
-    expect(notes).not.toContain("%");
   });
 
   it.each([

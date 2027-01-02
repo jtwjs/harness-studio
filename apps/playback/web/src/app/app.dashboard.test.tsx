@@ -46,7 +46,6 @@ const totalText = async (name: string) =>
     ).getByRole("group", { name }),
   );
 
-/** 물은 기간의 답에서 합계만 바꾼다. */
 const answerTotals = (totals: Partial<DashboardResponse["totals"]>) =>
   server.use(
     dashboardHandlers.every((days, lastDay) => {

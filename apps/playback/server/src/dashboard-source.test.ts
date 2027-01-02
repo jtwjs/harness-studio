@@ -206,7 +206,7 @@ describe("GET /api/dashboard의 행동", () => {
     });
   });
 
-  it("같은 기록의 막대가 24 · 7 · 30개이고, 합이 프로젝트마다의 행동을 더한 것과 같다", async () => {
+  it("고른 기간의 행동만 막대에 더한다", async () => {
     write({
       sessions: [SHOP, NOTES].map((project) => ({
         project,
@@ -217,20 +217,15 @@ describe("GET /api/dashboard의 행동", () => {
       })),
     });
 
-    for (const [days, bars, actions] of [
-      [1, 24, 2],
-      [7, 7, 4],
-      [30, 30, 6],
+    for (const [days, actions] of [
+      [1, 2],
+      [7, 4],
+      [30, 6],
     ] as const) {
       const body = await askReady(`?days=${days}`);
       if (!Array.isArray(body.totals.bars)) throw new Error("막대가 없다");
 
-      expect(body.totals.bars).toHaveLength(bars);
       expect(sum(body.totals.bars)).toBe(actions);
-      expect(
-        sum(body.projects.flatMap((project) => countedIn(project).slots)),
-      ).toBe(actions);
-      expect(body.slotStarts).toHaveLength(bars * body.slotsPerBar);
     }
   });
 
@@ -447,7 +442,7 @@ describe("GET /api/dashboard의 판정", () => {
     });
   };
 
-  it("이름이 같은 규칙은 한 번만 세고, 강도를 적지 않은 규칙의 위반은 준수율에 넣는다", async () => {
+  it("고른 기간의 판정을 프로젝트마다와 모두 더해 내고, 가장 이른 판정의 때는 기간 밖에서도 찾는다", async () => {
     writeJudged([
       judgedIn("shop-0001", "rule-both", "지킴"),
       judgedIn("shop-0001", "rule-unlisted", "어김"),

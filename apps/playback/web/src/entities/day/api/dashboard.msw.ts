@@ -31,7 +31,6 @@ const slotStartsOf = (days: PeriodDays, firstDay: string) =>
         at(firstDay, Math.floor(index / 24), index % 24),
       );
 
-/** 마지막 칸에만 행동이 있다. */
 const slotsOf = (days: PeriodDays, actions: number) => {
   const slots = Array.from({ length: days === 30 ? 30 : days * 24 }, () => 0);
 

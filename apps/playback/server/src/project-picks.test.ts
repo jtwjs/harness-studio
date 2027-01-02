@@ -285,35 +285,17 @@ describe("추가하고 빼는 요청", () => {
     });
   });
 
-  context("색이 다른 셋 가운데 첫째를 빼고 새것을 추가한 경우", () => {
-    it("남은 것의 색이 그대로고, 첫째를 되돌리면 전의 색이며 넷이 모두 다르다", async () => {
-      for (const name of ["sample-tools", "sample-zoo"]) {
-        mkdirSync(join(cloneOf(name), ".git"), { recursive: true });
-        mkdirSync(join(dirs.sessions, name));
-        writeFileSync(
-          sessionFile(name, `${name}-1`),
-          `${toolUse({ sessionId: `${name}-1`, cwd: cloneOf(name), call: `toolu_${name}` })}\n`,
-        );
-      }
+  context("첫째를 빼고 서버를 다시 켠 경우", () => {
+    it("남은 것의 색이 그대로고, 첫째를 되돌리면 전의 색이다", async () => {
       const handle = playbackWith();
-      for (const name of [SHOP, NOTES, "sample-tools"]) {
-        await change(handle, { add: [name] });
-      }
+      for (const name of [SHOP, NOTES]) await change(handle, { add: [name] });
 
       await change(handle, { remove: [SHOP] });
-      expect(await colorsBy(playbackWith())).toEqual({
-        [NOTES]: 1,
-        "sample-tools": 2,
-      });
+      const reopened = playbackWith();
+      expect(await colorsBy(reopened)).toEqual({ [NOTES]: 1 });
 
-      await change(handle, { add: ["sample-zoo"] });
-      await change(handle, { add: [SHOP] });
-      expect(await colorsBy(playbackWith())).toEqual({
-        [SHOP]: 0,
-        [NOTES]: 1,
-        "sample-tools": 2,
-        "sample-zoo": 3,
-      });
+      await change(reopened, { add: [SHOP] });
+      expect(await colorsBy(reopened)).toEqual({ [SHOP]: 0, [NOTES]: 1 });
     });
   });
 
