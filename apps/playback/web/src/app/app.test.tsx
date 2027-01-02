@@ -396,7 +396,7 @@ describe("프로젝트 목록", () => {
         ).toBeDefined();
         await press("다시 시도");
 
-        expect(await findScreen("sample-shop")).toBeDefined();
+        expect(await findScreen("대시보드")).toBeDefined();
       });
     });
 

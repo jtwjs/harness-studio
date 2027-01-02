@@ -8,6 +8,7 @@ import {
   sampleFound,
   sampleProjects,
 } from "@/entities/day/api/day.msw.ts";
+import { dashboardHandlers } from "@/entities/day/api/dashboard.msw.ts";
 import { periodHandlers, samplePeriod } from "@/entities/day/api/period.msw.ts";
 import { formatClockSeconds } from "@/entities/day";
 import { ruleHandlers } from "@/entities/rule/api/rule.msw.ts";
@@ -264,6 +265,7 @@ export const prepareApp = () => {
       serveEmptyDay("sample-shop", DAY_BEFORE),
       serveEmptyDay("sample-notes", "2026-11-28"),
       dayHandlers.everyActivity(),
+      dashboardHandlers.every(),
       periodHandlers.period(samplePeriod),
       periodHandlers.period({ ...samplePeriod, days: 7 }),
       periodHandlers.everyPeriod(),

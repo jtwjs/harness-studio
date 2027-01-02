@@ -70,10 +70,11 @@ describe("넓은 창의 옆 메뉴", () => {
   describe("머리 줄의 단추", () => {
     it("약자 대신 이름을 글로 보이고, 다시 줄인다", async () => {
       await openShop();
-      expect(menuTexts()).toEqual(["H", "SE", "SN", "SS"]);
+      expect(menuTexts()).toEqual(["", "H", "SE", "SN", "SS"]);
 
       await press(WIDEN);
       expect(menuTexts()).toEqual([
+        "대시보드",
         "Harness",
         expect.stringMatching(/^sample-empty/),
         "sample-notes",
@@ -87,7 +88,7 @@ describe("넓은 창의 옆 메뉴", () => {
       expect(screen.queryByRole("button", { name: WIDEN })).toBeNull();
 
       await press(SHRINK);
-      expect(menuTexts()).toEqual(["H", "SE", "SN", "SS"]);
+      expect(menuTexts()).toEqual(["", "H", "SE", "SN", "SS"]);
     });
   });
 
@@ -220,7 +221,7 @@ describe("넓은 창의 옆 메뉴", () => {
         server.use(dayHandlers.heldProjects(held.promise, sampleProjects));
         await openAt(SHOP);
         await press(WIDEN);
-        expect(menuTexts()).toEqual(["Harness"]);
+        expect(menuTexts()).toEqual(["대시보드", "Harness"]);
         expect(within(menu()).getByText("프로젝트")).toBeDefined();
 
         held.resolve();
@@ -236,7 +237,7 @@ describe("넓은 창의 옆 메뉴", () => {
         await findScreen(OPEN);
         await press(WIDEN);
 
-        expect(menuTexts()).toEqual(["Harness"]);
+        expect(menuTexts()).toEqual(["대시보드", "Harness"]);
         expect(within(menu()).getByText("프로젝트")).toBeDefined();
         expect(within(menu()).getByText("추가한 프로젝트 없음")).toBeDefined();
       });

@@ -164,6 +164,7 @@ describe("좁은 창의 옆 메뉴", () => {
     it.each([
       ["sample-notes", "/p/sample-notes/timeline"],
       ["Harness", HARNESS],
+      ["대시보드", "/"],
     ])(
       "그 화면으로 가고 메뉴를 닫고 초점을 넓히는 단추로 보낸다: %s",
       async (name, path) => {
