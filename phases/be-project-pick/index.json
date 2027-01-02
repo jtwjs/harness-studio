@@ -42,9 +42,9 @@
     {
       "step": 6,
       "name": "watch-project-list",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 7aba5f4"
+      "summary": "테스트 7aba5f4 · 추가한 목록이 바뀐 것을 화면에 알린다"
     }
   ]
 }
