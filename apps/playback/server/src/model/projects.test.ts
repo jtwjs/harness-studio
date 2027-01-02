@@ -21,7 +21,7 @@ const started = (session: string, over: Partial<Placed> = {}): Placed => ({
 
 describe("프로젝트의 이름 짓기", () => {
   context("폴더 이름이 모두 다른 경우", () => {
-    it("이름과 약자를 짓고 색의 차례를 이름의 차례로 준다", () => {
+    it("이름과 약자를 짓는다", () => {
       expect(nameProjects([SHOP, NOTES])).toEqual(
         new Map([
           [
@@ -30,10 +30,9 @@ describe("프로젝트의 이름 짓기", () => {
               key: "sample-shop",
               name: "sample-shop",
               short: "SS",
-              colorIndex: 1,
             },
           ],
-          [NOTES, { key: "notes", name: "notes", short: "NO", colorIndex: 0 }],
+          [NOTES, { key: "notes", name: "notes", short: "NO" }],
         ]),
       );
     });
@@ -53,9 +52,6 @@ describe("프로젝트의 이름 짓기", () => {
       }
       expect(new Set(projects.map(({ key }) => key)).size).toBe(2);
       expect(new Set(projects.map(({ short }) => short)).size).toBe(2);
-      expect(new Set(projects.map(({ colorIndex }) => colorIndex)).size).toBe(
-        2,
-      );
     });
 
     it("받은 차례가 달라도 같은 값을 준다", () => {

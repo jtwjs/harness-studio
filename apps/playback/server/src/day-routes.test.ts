@@ -244,7 +244,7 @@ describe("프로젝트 목록 경로", () => {
   });
 
   context("프로젝트 둘 가운데 하나만 추가한 경우", () => {
-    it("추가한 것만 내고 약자와 색의 차례는 둘 다 추가했을 때와 같다", async () => {
+    it("추가한 것만 내고 약자는 둘 다 추가했을 때와 같다", async () => {
       await addProjects(settingsWith(), ["sample-shop"]);
       const [only, ...rest] = await projectsOf();
 
@@ -252,7 +252,6 @@ describe("프로젝트 목록 경로", () => {
       expect(only).toMatchObject({
         key: "sample-shop",
         short: "SS",
-        colorIndex: 1,
       });
     });
   });
