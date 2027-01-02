@@ -3,6 +3,7 @@ export type ShellProject = {
   name: string;
   /** 옆 메뉴에 쓰는 약자다. */
   short: string;
+  hasRecords: boolean;
   href: string;
 };
 

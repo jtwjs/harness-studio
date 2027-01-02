@@ -55,6 +55,12 @@ export const readFolders = ({ folders }: StatusResponse): ReadFolders => {
   };
 };
 
+export const folderCountWords = ({ items, unread }: ReadFolders): string =>
+  [
+    `읽은 폴더 ${items.length}개`,
+    ...(unread.length > 0 ? [`못 읽은 폴더 ${unread.length}개`] : []),
+  ].join(", ");
+
 /** 규칙 기록의 폴더를 읽었으면 `null`이다. */
 export const unreadRuleLogWords = ({
   folders,

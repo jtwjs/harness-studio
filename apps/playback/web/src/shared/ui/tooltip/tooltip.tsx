@@ -8,11 +8,18 @@ interface TooltipProps {
   open?: boolean;
   /** 올리거나 초점을 둘 것 하나다. `ref`와 이벤트를 받아야 한다. */
   children: ReactElement;
+  onOpenChange?: (open: boolean) => void;
 }
 
-export const Tooltip = ({ content, side, open, children }: TooltipProps) => (
+export const Tooltip = ({
+  content,
+  side,
+  open,
+  children,
+  onOpenChange,
+}: TooltipProps) => (
   <TooltipPrimitive.Provider delayDuration={200}>
-    <TooltipPrimitive.Root open={open}>
+    <TooltipPrimitive.Root open={open} onOpenChange={onOpenChange}>
       <TooltipPrimitive.Trigger asChild>{children}</TooltipPrimitive.Trigger>
       <TooltipPrimitive.Portal>
         <TooltipPrimitive.Content
