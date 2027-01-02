@@ -30,8 +30,6 @@ const RULES: RulesResponse = {
   lastDay: LAST_DAY,
   recordedFrom: { blocks: "2026-11-05T00:00:00.000Z", violations: null },
   nextCounts: [{ next: "success", blocked: 6 }],
-  noProjectBlocks: 0,
-  noProjectViolations: 0,
   offListHooks: [],
   rows: [HOOK_ROW],
   judgments: { must: NO_JUDGMENTS, recommended: NO_JUDGMENTS },

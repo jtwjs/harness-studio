@@ -201,7 +201,6 @@ describe("목록 경로", () => {
 
         expect(await blockedOf(playback)).toMatchObject({
           blocked: { none: "no-record" },
-          test: { blocked: 0 },
         });
       });
     });
@@ -235,15 +234,17 @@ describe("목록 경로", () => {
 
   context("세션이 임시 폴더에서 시작한 경우", () => {
     it("거절과 판정을 어느 수에도 넣지 않는다", async () => {
-      const { rows, noProjectViolations } = await rules(handlerWith([dir]));
+      const { rows } = await rules(handlerWith([dir]));
 
-      expect(rows.filter(({ test }) => test.blocked + test.judged > 0)).toEqual(
-        [],
-      );
       expect(
         rows.filter(({ blocked }) => "value" in blocked && blocked.value > 0),
       ).toEqual([]);
-      expect(noProjectViolations).toBe(0);
+      expect(
+        rows.filter(
+          ({ judgments }) =>
+            judgments && "violated" in judgments && judgments.violated > 0,
+        ),
+      ).toEqual([]);
     });
   });
 });
@@ -430,7 +431,6 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
           blocks: december(5, 0).toISOString(),
           violations: null,
         },
-        noProjectBlocks: 0,
       });
     });
 
@@ -508,7 +508,6 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
         group: "not-drifted",
         drifted: { part: 0, whole: 1 },
       });
-      expect([shop.noProjectBlocks, notes.noProjectBlocks]).toEqual([0, 0]);
       expect(blocksIn(shop) + blocksIn(notes)).toBe(
         blocksIn(await listOf(LAST_WEEK)),
       );
@@ -772,7 +771,6 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
         const list = await listOf(LAST_WEEK);
 
         expect(violationsIn(list)).toBe(2);
-        expect(list.noProjectViolations).toBe(0);
       });
 
       it("꼭 지킬 규칙과 권함의 합도 같은 범위로 센다", async () => {
@@ -813,7 +811,7 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
         );
       });
 
-      it("합과 기록의 시작도 그 프로젝트의 것이고, 프로젝트를 모르는 위반은 0이다", async () => {
+      it("합과 기록의 시작도 그 프로젝트의 것이다", async () => {
         const notes = await listOf(`project=${NOTES}&${LAST_WEEK}`);
 
         expect(notes.judgments).toEqual({
@@ -823,7 +821,6 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
         expect(notes.recordedFrom.violations).toBe(
           december(17, 20).toISOString(),
         );
-        expect(notes.noProjectViolations).toBe(0);
       });
     });
 
@@ -1599,7 +1596,6 @@ describe("상세 경로", () => {
 
         expect(row).toMatchObject({
           blocked: { value: 2 },
-          test: { blocked: 0 },
         });
         expect(nextCounts).toEqual([
           { next: "success", blocked: 1 },

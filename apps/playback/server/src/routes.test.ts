@@ -207,9 +207,8 @@ describe("상태 경로", () => {
   context("세션이 일한 레포의 폴더가 지워진 경우", () => {
     it("그 세션의 위반을 세지 않는다", async () => {
       rmSync(join(dirs.repos, "sample-repo"), { recursive: true });
-      const { rows, noProjectViolations } = await rules();
+      const { rows } = await rules();
 
-      expect(noProjectViolations).toBe(0);
       expect(
         rows.filter(
           ({ judgments }) =>

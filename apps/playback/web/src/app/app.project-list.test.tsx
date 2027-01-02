@@ -29,8 +29,6 @@ const RULES: RulesResponse = {
     recommended: { none: "no-record" },
   },
   nextCounts: [],
-  noProjectBlocks: 0,
-  noProjectViolations: 0,
   offListHooks: [],
   rows: [HOOK_ROW],
   measured: sampleProjects.measured,

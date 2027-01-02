@@ -47,8 +47,6 @@ const RULES: RulesResponse = {
   lastDay: LAST_DAY,
   recordedFrom: { blocks: "2026-11-05T00:00:00.000Z", violations: null },
   nextCounts: [{ next: "success", blocked: 5 }],
-  noProjectBlocks: 0,
-  noProjectViolations: 0,
   offListHooks: [],
   rows: [
     HOOK_ROW,
@@ -1255,79 +1253,6 @@ describe("[장치]의 바로 다음 차례", () => {
       "통과1,649",
       "기록없음4",
     ]);
-  });
-
-  describe("프로젝트를 몰라 빠진 수", () => {
-    const LEFT_OUT = {
-      blocks: "프로젝트를 모르는 막음 18번은 빠져 있다",
-      violations: "프로젝트를 모르는 위반 1,204번은 빠져 있다",
-    };
-    const findKinds = async () => {
-      const list = await screen.findByRole("region", {
-        name: "장치의 목록",
-        busy: false,
-      });
-
-      return within(list).getByRole("radiogroup", { name: "종류" });
-    };
-
-    context("막음과 위반이 다 빠진 경우", () => {
-      it.each(["", "?kind=rule"])(
-        "고른 종류와 상관없이 저마다의 수를 종류 아래에 적는다: %s",
-        async (search) => {
-          serve({ noProjectBlocks: 18, noProjectViolations: 1_204 });
-          await openAt(`${HARNESS}${search}`);
-          const kinds = await findKinds();
-
-          expect(within(kinds).getByText(LEFT_OUT.blocks)).toBeDefined();
-          expect(within(kinds).getByText(LEFT_OUT.violations)).toBeDefined();
-          expect(screen.getAllByText(/빠져 있다/)).toHaveLength(2);
-        },
-      );
-
-      it("라디오의 이름에는 섞이지 않는다", async () => {
-        serve({ noProjectBlocks: 18, noProjectViolations: 1_204 });
-        await openAt(HARNESS);
-        const kinds = within(await findKinds());
-
-        expect(kinds.getAllByRole("radio")).toHaveLength(2);
-        expect(kinds.queryByRole("radio", { name: /빠져/ })).toBeNull();
-      });
-    });
-
-    context("막음만 빠진 경우", () => {
-      it("위반의 글은 없다", async () => {
-        serve({ noProjectBlocks: 18, noProjectViolations: 0 });
-        await openAt(HARNESS);
-
-        expect(
-          within(await findKinds()).getByText(LEFT_OUT.blocks),
-        ).toBeDefined();
-        expect(screen.getAllByText(/빠져 있다/)).toHaveLength(1);
-      });
-    });
-
-    context("위반만 빠진 경우", () => {
-      it("막음의 글은 없다", async () => {
-        serve({ noProjectBlocks: 0, noProjectViolations: 1_204 });
-        await openAt(HARNESS);
-
-        expect(
-          within(await findKinds()).getByText(LEFT_OUT.violations),
-        ).toBeDefined();
-        expect(screen.getAllByText(/빠져 있다/)).toHaveLength(1);
-      });
-    });
-
-    context("빠진 것이 없는 경우", () => {
-      it("빠진 것이 있다고 적지 않는다", async () => {
-        serve({ noProjectBlocks: 0, noProjectViolations: 0 });
-        await openAt(HARNESS);
-        await findKinds();
-
-        expect(screen.queryByText(/빠져 있다/)).toBeNull();
-      });
-    });
   });
 
   context("보일 결과가 하나도 없는 경우", () => {

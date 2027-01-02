@@ -17,7 +17,6 @@ const row = (over: Partial<RuleRow>): RuleRow => ({
   blockedRate: null,
   judgments: null,
   violationRate: null,
-  noSession: 0,
   group: null,
   drifted: null,
   blockedAt: [],
@@ -28,7 +27,6 @@ const row = (over: Partial<RuleRow>): RuleRow => ({
   judgedAt: [],
   judgedEver: null,
   files: [],
-  test: { blocked: 0, judged: 0 },
   ...over,
 });
 

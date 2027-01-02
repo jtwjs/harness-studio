@@ -113,8 +113,6 @@ const LIST: RulesResponse = {
   lastDay: LAST_DAY,
   recordedFrom: { blocks: null, violations: at("11-05T00:00") },
   nextCounts: [],
-  noProjectBlocks: 0,
-  noProjectViolations: 0,
   offListHooks: [],
   rows: [ONE_PLACE, OTHER, UNJUDGED],
   judgments: {
