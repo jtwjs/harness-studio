@@ -411,6 +411,23 @@ describe("규칙 기록 읽기", () => {
 
         expect(log.denies).toEqual([sampleDeny]);
         expect(log.unreadableFiles).toBe(1);
+        expect(log.unreadable).toEqual({
+          folder: false,
+          files: ["2026-11.jsonl"],
+        });
+      });
+    });
+
+    context("폴더를 읽을 권한이 없는 경우", () => {
+      it("빈 기록과 가르도록 폴더를 못 읽었다고 낸다", async () => {
+        const dir = join(root, "locked");
+        mkdirSync(dir, { recursive: true });
+        chmodSync(dir, 0o000);
+
+        const log = await createRuleLogReader(dir)();
+        chmodSync(dir, 0o700);
+
+        expect(log.unreadable).toEqual({ folder: true, files: [] });
       });
     });
 
@@ -425,6 +442,7 @@ describe("규칙 기록 읽기", () => {
           brokenLines: 0,
           unreadKinds: [],
           unreadableFiles: 0,
+          unreadable: { folder: false, files: [] },
           first: null,
           last: null,
         });

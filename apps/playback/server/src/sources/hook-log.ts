@@ -282,8 +282,8 @@ export const createHookLogReader = (
   );
 
   return async () => {
-    const { parsed, unreadableFiles } = await read();
+    const { parsed, unreadable } = await read();
 
-    return hookLogOf(parsed, unreadableFiles);
+    return hookLogOf(parsed, unreadable.files.length);
   };
 };

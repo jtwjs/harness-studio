@@ -278,8 +278,8 @@ export type ProjectRow = {
   key: string;
   name: string;
   short: string;
-  /** 이름의 차례로 정해 기간이 바뀌어도 그대로다. */
-  colorIndex: number;
+  /** 0 ~ 5이고, 여섯 색이 모두 쓰인 뒤에 추가했으면 `null`이다. */
+  colorIndex: number | null;
   /** `YYYY-MM-DD`이고 서버가 도는 컴퓨터의 시간대다. */
   lastDay: string | null;
 };
@@ -444,6 +444,73 @@ export type ActivityResponse = {
   firstDay: string | null;
   /** 이른 날부터 30개다. */
   days: { day: string; actions: Count; blocks: Count }[];
+  measured: Measured;
+};
+/** 세션 기록으로 세는 수가 없는 까닭이다. */
+export type NoActionKey = "no-record" | "counting" | "unreadable";
+/** 규칙 기록으로 세는 수가 없는 까닭이다. `no-harness`는 프로젝트 하나에만 쓴다. */
+export type NoVerdictKey = "no-record" | "unreadable" | "no-harness";
+/** `work`의 이름은 `PeriodWork`의 이름과 같다. 기준 브랜치와 브랜치가 없는 행동에는 이름이 없다. */
+export type DashboardWork =
+  { kind: "work"; name: string } | { kind: "base" } | { kind: "no-branch" };
+export type DashboardProject = Pick<
+  ProjectRow,
+  "key" | "name" | "colorIndex"
+> & {
+  /** 고른 기간과 상관없는 마지막 행동의 때다. */
+  lastActionAt: { value: string } | { none: NoActionKey };
+  /** 고른 기간의 것이다. */
+  actions:
+    | {
+        /** `DashboardResponse`의 `slotStarts`와 차례와 수가 같다. */
+        slots: number[];
+        activeDays: number;
+        /** 같은 기간의 `PeriodResponse`에 있는 작업의 수와 같다. */
+        works: number;
+        /** 기준 브랜치나 브랜치 없이 일한 세션의 수다. `works`에 들지 않는다. */
+        sessions: number;
+        lastWork: DashboardWork;
+        /** 고른 기간에 마지막으로 행동한 날이다. */
+        lastDay: string;
+      }
+    | { none: Exclude<NoActionKey, "unreadable"> }
+    /** `files`는 못 읽은 세션 기록의 수다. */
+    | { none: "unreadable"; files: number };
+  verdicts:
+    | {
+        kept: number;
+        violated: number;
+        /** 위반이 없으면 `null`이다. */
+        mostViolated: { rule: string; violated: number } | null;
+      }
+    | { none: NoVerdictKey };
+};
+export type DashboardResponse = {
+  days: PeriodDays;
+  firstDay: string;
+  lastDay: string;
+  /** 추가한 프로젝트 모두에서 가장 이른 행동의 때다. 행동이 없거나 집계 중이면 `null`이다. */
+  firstActionAt: string | null;
+  /** 모든 판정 가운데 가장 이른 것의 때다. 판정이 없으면 `null`이다. */
+  firstVerdictAt: string | null;
+  /** 칸이 시작하는 때다. 하루는 24칸, 7일은 168칸, 30일은 30칸이다. */
+  slotStarts: string[];
+  /** 활동의 막대 하나에 든 칸의 수다. 7일은 24, 나머지는 1이다. */
+  slotsPerBar: 1 | 24;
+  projects: DashboardProject[];
+  totals: {
+    /** `unread`는 세션 기록을 못 읽어 뺀 프로젝트의 수다. */
+    worked:
+      { value: number; added: number; unread: number } | { none: "counting" };
+    /** 활동의 막대마다의 합계다. 못 읽은 프로젝트는 뺀다. */
+    bars: number[] | { none: "counting" };
+    /** `listed`는 지금 있는 규칙의 수다. */
+    judged:
+      { value: number; listed: number } | { none: "no-record" | "unreadable" };
+    verdicts:
+      | { kept: number; violated: number; projects: number }
+      | { none: "no-record" | "unreadable" };
+  };
   measured: Measured;
 };
 export type WorkStagesResponse = {

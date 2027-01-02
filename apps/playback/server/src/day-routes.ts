@@ -54,7 +54,7 @@ type Settings = {
   index: SessionIndex;
 };
 
-type SessionFile = {
+export type SessionFile = {
   session: string;
   path: string;
   /** 맡긴 에이전트의 파일이다. */
@@ -127,7 +127,7 @@ const changedMsOf = (path: string) =>
     () => null,
   );
 
-const pathsOf = ({ path, helpers }: SessionFile) => [path, ...helpers];
+export const pathsOf = ({ path, helpers }: SessionFile) => [path, ...helpers];
 
 /** 고친 때가 늦은 것부터다. */
 export const stampSessions = async (
@@ -158,7 +158,7 @@ export const stampSessions = async (
   return files.flat().sort((a, b) => b.changedMs - a.changedMs);
 };
 
-const agentsOf = async ({
+export const agentsOf = async ({
   session,
   path,
   helpers,
@@ -173,7 +173,7 @@ const agentsOf = async ({
   return [{ session, agent: session, delegated: null, path }, ...delegated];
 };
 
-const titlesOf = async (config: Config, clone: string) => {
+export const titlesOf = async (config: Config, clone: string) => {
   const { titles } = await readWorkLog(config.workLogFile);
 
   return new Map(

@@ -35,6 +35,7 @@ export const ShellPreview = ({ hash }: { hash: ShellHash }) => {
       <AppShell
         projects={isLoading ? null : PROJECT_SAMPLES}
         currentProject={projectKey}
+        dashboardHref="/parts"
         harnessHref="/parts"
         tabs={TAB_SAMPLES}
         folders={isLoading ? null : FOLDER_SAMPLE}
@@ -47,6 +48,7 @@ export const ShellPreview = ({ hash }: { hash: ShellHash }) => {
                 onClose: closeDetail,
               }
         }
+        onDashboardOpen={ignore}
         onHarnessOpen={ignore}
         onProjectOpen={setProjectKey}
         onTabOpen={ignore}

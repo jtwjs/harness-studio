@@ -68,17 +68,23 @@
 | `DeviceCounts`(위의 줄의 장치 표시와 수) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/device-counts/` |
 | `BoardLegend` · `LegendEntry`(그림을 읽는 법) | `Parts-light` · `Parts-dark` | `pages/timeline/ui/board-legend/` · `pages/timeline/ui/legend-entry/` |
 | `DaySeam`(이어짐 칸) | `Parts-light` · `Parts-dark` | `pages/timeline/ui/day-seam/` |
-| `PeriodPicker`(화면 머리의 기간) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/works/ui/period-picker/` |
+| `PeriodPicker`(화면 머리의 기간) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `entities/day/ui/period-picker/` |
 | `WorksFrame`([작업]의 본문 자리와 뼈대) | `Day-screen` | `pages/works/ui/works-frame/` |
-| `PeriodChart` · `PeriodPlot`(막히거나 위반한 때 · 고른 막대의 기둥) | `Day-screen` | `pages/works/ui/period-chart/` · `pages/works/ui/period-plot/` |
-| `DeviceCount` · `DeviceMark`(장치의 색과 수 한 줄 · 색 표식) | `Day-screen` | `pages/works/ui/device-count/` · `pages/works/ui/device-mark/` |
+| `PeriodChart` · `PeriodPlot`(막히거나 위반한 때 · 고른 막대의 기둥) | `Day-screen` | `pages/works/ui/period-chart/` · `entities/day/ui/period-plot/` |
+| `DeviceCount` · `DeviceMark`(장치의 색과 수 한 줄 · 색 표식) | `Day-screen` | `entities/day/ui/device-count/` · `entities/day/ui/device-mark/` |
 | `WorksTable`(하루의 `DayTable`과 여러 날의 `GroupTable`) | `Day-screen` | `pages/works/ui/works-table/` · `pages/works/ui/day-table/` · `pages/works/ui/group-table/` |
 | `WorkRow` · `BaseRow`(작업의 줄 · 기준 브랜치의 줄) | `Day-screen` | `pages/works/ui/work-row/` · `pages/works/ui/day-table/` |
 | `steady-scrollbar`(스크롤 막대) | `Parts-light` · `Parts-dark` | `app/styles/index.css`의 유틸리티 |
-| `BarStack` · `RowPlot`(쌓은 막대와 바닥선 · 줄의 그림) | `Day-screen` | `pages/works/ui/bar-stack/` · `pages/works/ui/row-plot/` |
+| `BarStack` · `RowPlot`(쌓은 막대와 바닥선 · 줄의 그림) | `Day-screen` | `entities/day/ui/bar-stack/` · `pages/works/ui/row-plot/` |
 | `WorkDetail`([작업]의 상세) | `Day-screen` | `pages/works/ui/work-detail/` |
 | `RunLine` · `JudgedLine`(막힌 줄 · 규칙 판정의 줄) | `Day-screen` | `pages/works/ui/work-detail/` · `pages/works/ui/judged-line/` |
 | `RefetchNote`(받는 중 · 마지막으로 받은 때) | `Line-screen` · `Day-screen` | `widgets/app-shell/ui/refetch-note/` |
+| `TotalsRow` · `TotalCell`(위 칸의 합계와 큰 수) | `Dashboard-pick-pr1` · `Dashboard-pick-pr1-720` | `pages/dashboard/ui/totals-row/` |
+| `ShareBar`(비율 막대) | `Dashboard-pick-pr1` | `pages/dashboard/ui/share-bar/` |
+| `ProjectCards` · `ProjectCard`(프로젝트 카드) | `Dashboard-pick-pr1` · `Dashboard-pick-pr1-720` | `pages/dashboard/ui/project-cards/` · `pages/dashboard/ui/project-card/` |
+| `DashboardFrame`(대시보드의 본문 자리와 뼈대) | `Dashboard-pick-loading` | `pages/dashboard/ui/dashboard-frame/` |
+| `MissingTotal` · `UnreadMark`(수가 없는 까닭 · 못 읽음) | `Dashboard-pick-counting` · `Dashboard-pick-unread` | `pages/dashboard/ui/totals-row/` · `pages/dashboard/ui/unread-mark/` |
+| `DashboardFailure` · `StaleBand`(못 받음 · 옛 값의 띠) | `Dashboard-pick-error` · `Dashboard-pick-stale` | `pages/dashboard/ui/dashboard-failure/` · `pages/dashboard/ui/dashboard-section/` |
 
 ### 새 부품
 
@@ -91,10 +97,8 @@
 | 시간 막대 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | [작업]은 `PeriodPlot`과 `RowPlot`. 다른 화면의 것은 아직 없음 |
 | 바닥선 아래 눈금 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 합친 막힘 | | `Parts-light` · `Parts-dark` | 아직 없음 |
-| 비율(분수 · 막대 · 네모) | | `Parts-light` · `Parts-dark` | 아직 없음 |
+| 비율(분수 · 막대 · 네모) | | `Parts-light` · `Parts-dark` | 대시보드는 `ShareBar`. 다른 화면의 것은 아직 없음 |
 | 단계 띠 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
-| 프로젝트 카드 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
-| 큰 수 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 먼저 볼 것의 줄 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 횟수를 견주는 가로 막대 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 거미줄과 표 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |

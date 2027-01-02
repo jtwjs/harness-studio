@@ -15,6 +15,12 @@ import { createProjectList, projectListFileOf } from "./project-list.ts";
 const SHOP = "/work/sample-shop";
 const NOTES = "/work/sample-notes";
 
+/** 추가한 차례로 앞의 색부터 받은 목록이다. */
+const listOf = (...clones: string[]) => ({
+  clones,
+  colors: new Map(clones.map((clone, index) => [clone, index])),
+});
+
 describe("추가한 프로젝트의 목록 파일", () => {
   let root: string;
   let dataDir: string;
@@ -40,26 +46,35 @@ describe("추가한 프로젝트의 목록 파일", () => {
 
   context("파일이 아직 없는 경우", () => {
     it("빈 목록을 낸다", async () => {
-      expect(await createProjectList(dataDir).read()).toEqual([]);
+      expect(await createProjectList(dataDir).read()).toEqual(listOf());
     });
   });
 
   context("추가한 뒤 서버를 다시 켠 경우", () => {
     it("추가한 목록을 그대로 낸다", async () => {
-      expect(await add(SHOP, NOTES)).toEqual([SHOP, NOTES]);
+      expect(await add(SHOP, NOTES)).toEqual(listOf(SHOP, NOTES));
 
-      expect(await createProjectList(dataDir).read()).toEqual([SHOP, NOTES]);
+      expect(await createProjectList(dataDir).read()).toEqual(
+        listOf(SHOP, NOTES),
+      );
     });
   });
 
   context("추가한 프로젝트를 뺀 경우", () => {
-    it("나머지만 남긴다", async () => {
+    it("나머지만 남기고, 둘의 색을 모두 기억한다", async () => {
       await add(SHOP, NOTES);
+      const rest = {
+        clones: [NOTES],
+        colors: new Map([
+          [SHOP, 0],
+          [NOTES, 1],
+        ]),
+      };
 
       const list = createProjectList(dataDir);
 
-      expect(await list.change({ add: [], remove: [SHOP] })).toEqual([NOTES]);
-      expect(await list.read()).toEqual([NOTES]);
+      expect(await list.change({ add: [], remove: [SHOP] })).toEqual(rest);
+      expect(await createProjectList(dataDir).read()).toEqual(rest);
     });
   });
 
@@ -67,8 +82,8 @@ describe("추가한 프로젝트의 목록 파일", () => {
     it("성공으로 답하고 하나만 둔다", async () => {
       await add(SHOP);
 
-      expect(await add(SHOP)).toEqual([SHOP]);
-      expect(await createProjectList(dataDir).read()).toEqual([SHOP]);
+      expect(await add(SHOP)).toEqual(listOf(SHOP));
+      expect(await createProjectList(dataDir).read()).toEqual(listOf(SHOP));
     });
   });
 
@@ -77,12 +92,14 @@ describe("추가한 프로젝트의 목록 파일", () => {
       await add(SHOP);
       const list = createProjectList(dataDir);
 
-      expect(await list.change({ add: [], remove: [NOTES] })).toEqual([SHOP]);
-      expect(await list.read()).toEqual([SHOP]);
+      expect(await list.change({ add: [], remove: [NOTES] })).toEqual(
+        listOf(SHOP),
+      );
+      expect(await list.read()).toEqual(listOf(SHOP));
     });
   });
 
-  context("파일에 이 판이 모르는 칸이 있는 경우", () => {
+  context("색을 적다가 목록의 모르는 칸을 잃을 수 있는 경우", () => {
     it("프로젝트를 더해도 모르는 칸을 그대로 남긴다", async () => {
       const known = { clone: SHOP, later: ["apps/*"] };
       await writeList(
@@ -94,8 +111,43 @@ describe("추가한 프로젝트의 목록 파일", () => {
       expect(JSON.parse(fileText())).toEqual({
         version: 1,
         projects: [known, { clone: NOTES }],
+        colors: { [SHOP]: 0, [NOTES]: 1 },
         note: "sample",
       });
+    });
+  });
+
+  context("색을 기억하지 않는 옛 목록인 경우", () => {
+    it("추가한 차례로 색을 내고, 읽기만 하면 파일을 그대로 둔다", async () => {
+      const text = JSON.stringify({
+        version: 1,
+        projects: [{ clone: NOTES }, { clone: SHOP }],
+      });
+      await writeList(text);
+
+      expect(await createProjectList(dataDir).read()).toEqual(
+        listOf(NOTES, SHOP),
+      );
+      expect(fileText()).toBe(text);
+    });
+  });
+
+  context("틀린 색 하나 때문에 추가한 목록을 모두 못 읽을 수 있는 경우", () => {
+    it.each([
+      ["묶음이 아닌 값", "red"],
+      ["모르는 번호", { [SHOP]: 9, [NOTES]: 1 }],
+    ])("%s이 들어도 목록을 읽고 색을 다시 준다", async (_name, colors) => {
+      await writeList(
+        JSON.stringify({
+          version: 1,
+          projects: [{ clone: SHOP }, { clone: NOTES }],
+          colors,
+        }),
+      );
+
+      expect(await createProjectList(dataDir).read()).toEqual(
+        listOf(SHOP, NOTES),
+      );
     });
   });
 
@@ -125,7 +177,7 @@ describe("추가한 프로젝트의 목록 파일", () => {
         list.change({ add: [NOTES], remove: [] }),
       ]);
 
-      expect(await list.read()).toEqual([SHOP, NOTES]);
+      expect(await list.read()).toEqual(listOf(SHOP, NOTES));
     });
 
     it("앞의 변경이 실패해도 뒤의 변경을 한다", async () => {
@@ -140,7 +192,7 @@ describe("추가한 프로젝트의 목록 파일", () => {
       });
 
       expect(await failed).toBe("projects-unreadable");
-      expect(await next).toEqual([NOTES]);
+      expect(await next).toEqual(listOf(NOTES));
     });
   });
 

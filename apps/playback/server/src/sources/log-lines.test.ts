@@ -37,7 +37,7 @@ describe("기록 폴더의 줄 모으기", () => {
           { text: "third", unterminated: false },
           { text: "fourth", unterminated: true },
         ],
-        unreadableFiles: 0,
+        unreadable: { folder: false, files: [] },
       });
     });
   });
@@ -122,10 +122,13 @@ describe("기록 폴더의 줄 모으기", () => {
         const locked = await read();
         chmodSync(file, 0o600);
 
-        expect(locked).toEqual({ parsed: [], unreadableFiles: 1 });
+        expect(locked).toEqual({
+          parsed: [],
+          unreadable: { folder: false, files: [DECEMBER] },
+        });
         expect(await read()).toEqual({
           parsed: [{ text: "c", unterminated: false }],
-          unreadableFiles: 0,
+          unreadable: { folder: false, files: [] },
         });
       });
     });

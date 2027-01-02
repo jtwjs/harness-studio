@@ -48,6 +48,28 @@ export type FileUpdate = {
   notes: LineNote[];
 };
 
+export type CallCount = {
+  file: string;
+  branch: string | null;
+  /** 15분 묶음이 시작하는 때다. */
+  atMs: number;
+  lastMs: number;
+  calls: number;
+};
+/** 행동 하나의 작업을 정하는 데 드는 칸이다. */
+export type CallPlace = {
+  file: string;
+  call: string;
+  branch: string | null;
+  atMs: number;
+};
+export type LastEvent = {
+  file: string;
+  kind: SessionEvent["kind"];
+  atMs: number;
+};
+type CallRange = { fromMs: number; toMs: number };
+
 const INDEX_FILE = "session-index.sqlite";
 const SIDE_FILES = [`${INDEX_FILE}-wal`, `${INDEX_FILE}-shm`];
 const PRIVATE_FOLDER = 0o700;
@@ -55,6 +77,8 @@ const PRIVATE_FILE = 0o600;
 /** 기다리는 동안 서버가 멈춰서 짧게 두고, 넘으면 비켜 주었다가 다시 한다. */
 const LOCK_WAIT_MS = 100;
 const LOCK_RETRY_MS = 50;
+/** 시간대의 차이는 모두 15분의 배수라, 읽는 쪽이 제 시간대의 시간과 날로 다시 가를 수 있다. */
+const COUNT_STEP_MS = 15 * 60 * 1000;
 
 const SCHEMA = [
   `CREATE TABLE files (
@@ -295,6 +319,8 @@ const setUp = (db: Database): boolean => {
   db.run("PRAGMA journal_mode = WAL");
   db.run("PRAGMA synchronous = NORMAL");
   db.run("PRAGMA foreign_keys = ON");
+  // 많은 행동을 묶어 셀 때 임시 표를 파일에 두면 느리다.
+  db.run("PRAGMA temp_store = MEMORY");
 
   return isIntact(db) && (versionOf(db) === SCHEMA_VERSION || createTables(db));
 };
@@ -469,6 +495,53 @@ export const createIndexQueries = (db: Database) => {
      )) AS atMs FROM files
      WHERE path IN (SELECT value FROM json_each($paths))`,
   );
+  /** 범위 앞에서 처음 부른 것의 사본은 뺀다. 범위 안의 행동만 읽으려고 앞의 것은 번호로 찾는다. */
+  const callCounts = db.query<
+    CallCount,
+    CallRange & { paths: string; stepMs: number }
+  >(
+    `WITH chosen AS MATERIALIZED (
+       SELECT id, path FROM files
+       WHERE path IN (SELECT value FROM json_each($paths))
+     ), first_calls AS (
+       SELECT chosen.path, events.call, events.branch, MIN(events.at_ms) AS at_ms
+       FROM chosen CROSS JOIN events ON events.file = chosen.id
+       WHERE events.kind = 'call'
+         AND events.at_ms >= $fromMs AND events.at_ms < $toMs
+       GROUP BY events.call
+     )
+     SELECT path AS file, branch, at_ms - at_ms % $stepMs AS atMs,
+       MAX(at_ms) AS lastMs, COUNT(*) AS calls
+     FROM first_calls
+     WHERE NOT EXISTS (
+       SELECT 1 FROM events
+       WHERE events.kind = 'call' AND events.call = first_calls.call
+         AND events.at_ms < $fromMs
+         AND events.file IN (SELECT id FROM chosen)
+     )
+     GROUP BY path, branch, atMs`,
+  );
+  /** 파일마다 색인의 마지막 줄만 본다. */
+  const lastCalls = db.query<{ file: string; atMs: number }, { paths: string }>(
+    `SELECT path AS file, (
+       SELECT MAX(at_ms) FROM events WHERE kind = 'call' AND file = files.id
+     ) AS atMs FROM files
+     WHERE path IN (SELECT value FROM json_each($paths)) AND atMs IS NOT NULL`,
+  );
+  /** 파일의 줄 차례다. */
+  const callPlaces = db.query<CallPlace, { paths: string }>(
+    `SELECT files.path AS file, events.call, events.branch, events.at_ms AS atMs
+     FROM files CROSS JOIN events ON events.file = files.id
+     WHERE files.path IN (SELECT value FROM json_each($paths))
+       AND events.kind = 'call'
+     ORDER BY files.id, events.line_start, events.nth`,
+  );
+  const lastEvents = db.query<LastEvent, { paths: string }>(
+    `SELECT files.path AS file, events.kind, MAX(events.at_ms) AS atMs
+     FROM files CROSS JOIN events ON events.file = files.id
+     WHERE files.path IN (SELECT value FROM json_each($paths))
+     GROUP BY files.id, events.kind`,
+  );
   const callFile = db.query<{ path: string }, { call: string }>(
     `SELECT files.path FROM events JOIN files ON files.id = events.file
      WHERE events.kind = 'call' AND events.call = $call
@@ -561,6 +634,19 @@ export const createIndexQueries = (db: Database) => {
       stampOf(path) === null ? null : factsFrom(factsBefore(path, Infinity)),
     callTimesOf: (paths: string[]) =>
       callTimes.all({ paths: JSON.stringify(paths) }),
+    callCountsOf: (paths: string[], { fromMs, toMs }: CallRange) =>
+      callCounts.all({
+        paths: JSON.stringify(paths),
+        fromMs,
+        toMs,
+        stepMs: COUNT_STEP_MS,
+      }),
+    lastCallsOf: (paths: string[]) =>
+      lastCalls.all({ paths: JSON.stringify(paths) }),
+    callPlacesOf: (paths: string[]) =>
+      callPlaces.all({ paths: JSON.stringify(paths) }),
+    lastEventsOf: (paths: string[]) =>
+      lastEvents.all({ paths: JSON.stringify(paths) }),
     branchesOf: (paths: string[]) =>
       branchPairs.all({ paths: JSON.stringify(paths) }),
     filesWith: (calls: string[]) =>

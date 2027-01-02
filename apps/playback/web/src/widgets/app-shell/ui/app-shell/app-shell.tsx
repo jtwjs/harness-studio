@@ -5,10 +5,11 @@ import { useLetterKeys } from "@/shared/model/letter-keys";
 import { useIsWideWindow } from "@/shared/model/wide-window";
 import { Skeleton } from "@/shared/ui/skeleton";
 
-import { HARNESS_NAME } from "../../config/harness";
+import type { Overview } from "../../config/overview";
 import { SHELL_EDGE } from "../../config/shell-edge";
 import { openInApp } from "../../lib/open-in-app";
 import type { ReadFolders } from "../../model/read-folders";
+import { screenTitle } from "../../model/screen-title";
 import type {
   ScreenKey,
   ScreenTab,
@@ -33,9 +34,10 @@ interface AppShellProps {
   /** 추가한 목록을 못 읽어 「프로젝트 추가」를 누를 수 없다. */
   isPickerLocked?: boolean;
   currentProject: string | null;
+  dashboardHref: string;
   harnessHref: string;
-  /** 프로젝트가 아니라 Harness를 열었다. */
-  isHarness?: boolean;
+  /** 프로젝트를 고르지 않은 화면을 열었을 때만 준다. */
+  overview?: Overview;
   /** 연 프로젝트가 없을 때의 화면 이름이다. 연 것을 받는 중이면 `null`이다. */
   title?: string | null;
   tabs: ScreenTab[];
@@ -57,6 +59,7 @@ interface AppShellProps {
     content: ReactNode;
     onClose: () => void;
   };
+  onDashboardOpen: () => void;
   onHarnessOpen: () => void;
   onProjectOpen: (key: string) => void;
   onTabOpen: (key: ScreenKey) => void;
@@ -68,9 +71,10 @@ export const AppShell = ({
   projectNote,
   isPickerLocked = false,
   currentProject,
+  dashboardHref,
   harnessHref,
-  isHarness = false,
-  title = "프로젝트 없음",
+  overview,
+  title,
   tabs,
   headSlot,
   notice,
@@ -79,6 +83,7 @@ export const AppShell = ({
   folders,
   folderSlot,
   detail,
+  onDashboardOpen,
   onHarnessOpen,
   onProjectOpen,
   onTabOpen,
@@ -90,9 +95,6 @@ export const AppShell = ({
   const menu = useShellMenu();
   const menuButtonRef = useMenuButtonFocus();
   const isCovered = detail !== undefined && !isWide;
-  const currentName = projects?.find(({ key }) => key === currentProject)?.name;
-  const projectTitle =
-    projects && title !== null ? (currentName ?? title) : null;
 
   const pressMenuByKey = ({ repeat }: KeyboardEvent) => {
     if (!repeat) menu.press();
@@ -102,6 +104,10 @@ export const AppShell = ({
 
   const openFolders = () => setIsFolderOpen(true);
   const openPicker = () => setIsPickerOpen(true);
+  const openDashboardFromMenu = () => {
+    menu.close();
+    onDashboardOpen();
+  };
   const openHarnessFromMenu = () => {
     menu.close();
     onHarnessOpen();
@@ -114,8 +120,9 @@ export const AppShell = ({
     projects,
     projectNote,
     currentProject,
+    dashboardHref,
     harnessHref,
-    isHarness,
+    overview,
     folders,
     isFolderOpen,
     isPickerOpen,
@@ -128,6 +135,7 @@ export const AppShell = ({
         {...rail}
         isWidened={menu.isWidened}
         inert={isCovered}
+        onDashboardOpen={onDashboardOpen}
         onHarnessOpen={onHarnessOpen}
         onProjectOpen={onProjectOpen}
         onPickerOpen={openPicker}
@@ -142,6 +150,7 @@ export const AppShell = ({
         <ProjectRail
           {...rail}
           isWidened
+          onDashboardOpen={openDashboardFromMenu}
           onHarnessOpen={openHarnessFromMenu}
           onProjectOpen={openProjectFromMenu}
           onPickerOpen={() => menu.closeThen(openPicker)}
@@ -171,7 +180,7 @@ export const AppShell = ({
         className="isolate flex min-w-0 flex-1 flex-col outline-none"
       >
         <ScreenHead
-          title={isHarness ? HARNESS_NAME : projectTitle}
+          title={screenTitle({ overview, projects, currentProject, title })}
           menuButton={
             <SideMenuButton
               ref={menuButtonRef}

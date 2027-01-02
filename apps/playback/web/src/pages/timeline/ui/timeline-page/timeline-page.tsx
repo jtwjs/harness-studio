@@ -15,8 +15,7 @@ import { StageLanes } from "../stage-lanes";
 import { TimelineShell } from "../timeline-shell";
 
 interface TimelinePageProps {
-  /** `null`이면 가장 늦게까지 일한 프로젝트로 보낸다. */
-  project: string | null;
+  project: string;
   search: TimelineSearch;
 }
 
@@ -49,7 +48,7 @@ export const TimelinePage = ({ project, search }: TimelinePageProps) => {
       {...frame}
       day={day}
       detail={
-        project !== null && listed && selected
+        listed && selected
           ? {
               id: selected.action.call,
               ownerId: FLOOR_ID,
@@ -73,7 +72,7 @@ export const TimelinePage = ({ project, search }: TimelinePageProps) => {
           <Navigate
             to="/p/$project/timeline"
             params={{ project: latest.key }}
-            state={{ missing: project === null ? [] : ["project"] }}
+            state={{ missing: ["project"] }}
             replace
           />
         )}

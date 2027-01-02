@@ -35,6 +35,11 @@ export const screenLink = ({
   search,
 });
 
+export const dashboardLink = (search: ScreenLinkOptions["search"] = {}) => ({
+  to: "/" as const,
+  search,
+});
+
 export const harnessLink = (search: ScreenLinkOptions["search"] = {}) => ({
   to: "/devices" as const,
   search,

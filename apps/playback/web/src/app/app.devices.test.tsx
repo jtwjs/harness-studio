@@ -141,19 +141,21 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
       expect(asked).toEqual([{ days: "7", lastDay: LAST_DAY }]);
     });
 
-    it("옆 메뉴의 맨 위에 「Harness」가 있고 지금 자리로 읽힌다", async () => {
+    it("옆 메뉴의 「대시보드」 아래에 「Harness」가 있고 지금 자리로 읽힌다", async () => {
       await openAt(HARNESS);
       await findDevices();
-      const [first, ...others] = projectLinks();
+      const [dashboard, harness, ...projects] = projectLinks();
 
-      expect(first?.getAttribute("aria-label")).toBe("Harness");
-      expect(first?.textContent).toBe("H");
-      expect(first?.getAttribute("href")).toBe(HARNESS);
-      expect(first?.getAttribute("aria-current")).toBe("true");
+      expect(dashboard?.getAttribute("aria-label")).toBe("대시보드");
+      expect(harness?.getAttribute("aria-label")).toBe("Harness");
+      expect(harness?.textContent).toBe("H");
+      expect(harness?.getAttribute("href")).toBe(HARNESS);
+      expect(harness?.getAttribute("aria-current")).toBe("true");
       expect(
-        others.filter((link) => link.hasAttribute("aria-current")),
+        [dashboard, ...projects].filter((link) =>
+          link?.hasAttribute("aria-current"),
+        ),
       ).toEqual([]);
-      expect(screen.queryByRole("link", { name: "대시보드" })).toBeNull();
     });
   });
 

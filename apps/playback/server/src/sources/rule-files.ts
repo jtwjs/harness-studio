@@ -1,6 +1,6 @@
 import { readdir, readFile, stat } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
-import { isInside } from "../config.ts";
+import { isInside, isMissing } from "../config.ts";
 import type { Strength } from "../contract.ts";
 
 export type RepoRules = {
@@ -151,4 +151,17 @@ export const readRuleFiles = async (
       ([first]) => first ?? [],
     ),
   };
+};
+
+const isRuleFolderMissing = (repoRoot: string) =>
+  stat(join(repoRoot, RULES_DIR)).then(() => false, isMissing);
+
+/** 규칙 폴더가 없으면 빈 목록이고, 있는데 못 읽었으면 `null`이다. */
+export const readRuleIds = async (
+  repoRoot: string,
+): Promise<string[] | null> => {
+  const repoRules = await readRuleFiles(repoRoot);
+  if (repoRules !== null) return repoRules.rules.map(({ id }) => id);
+
+  return (await isRuleFolderMissing(repoRoot)) ? [] : null;
 };

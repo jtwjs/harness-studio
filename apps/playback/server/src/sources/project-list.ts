@@ -2,18 +2,30 @@ import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { isMissing } from "../config.ts";
+import {
+  changeColors,
+  fillColors,
+  type ProjectColors,
+  readColors,
+} from "../model/project-colors.ts";
 import { fieldsOf, parseJson } from "./log-lines.ts";
 
 type Entry = Record<string, unknown> & { clone: string };
 type ListFile = Record<string, unknown> & { projects: Entry[] };
 type Change = { add: string[]; remove: string[] };
 
-export type ProjectList = {
+export type AddedProjects = {
   /** 본 클론의 경로다. 파일이 없으면 빈 배열이다. */
-  read: () => Promise<string[] | "projects-unreadable">;
+  clones: string[];
+  /** 뺀 프로젝트의 색도 있다. */
+  colors: ProjectColors;
+};
+
+export type ProjectList = {
+  read: () => Promise<AddedProjects | "projects-unreadable">;
   change: (
     change: Change,
-  ) => Promise<string[] | "projects-unreadable" | "projects-unsaved">;
+  ) => Promise<AddedProjects | "projects-unreadable" | "projects-unsaved">;
 };
 
 const VERSION = 1;
@@ -58,6 +70,15 @@ const readListFile = async (
 
 const clonesOf = ({ projects }: ListFile) => projects.map(({ clone }) => clone);
 
+const addedIn = (list: ListFile): AddedProjects => {
+  const clones = clonesOf(list);
+
+  return {
+    clones,
+    colors: fillColors(readColors(list.colors, clones), clones),
+  };
+};
+
 const entriesAfter = (projects: Entry[], { add, remove }: Change): Entry[] => {
   const known = new Set(projects.map(({ clone }) => clone));
   const removed = new Set(remove);
@@ -91,7 +112,10 @@ const save = async (
   }
 };
 
-const changeFile = async (dataDir: string, change: Change) => {
+const changeFile = async (
+  dataDir: string,
+  change: Change,
+): ReturnType<ProjectList["change"]> => {
   const list = await readListFile(projectListFileOf(dataDir));
   if (list === "projects-unreadable") return list;
 
@@ -99,12 +123,18 @@ const changeFile = async (dataDir: string, change: Change) => {
   const isSame =
     projects.length === list.projects.length &&
     projects.every((entry, at) => entry === list.projects[at]);
-  if (isSame) return clonesOf(list);
+  if (isSame) return addedIn(list);
 
-  const next = { ...list, projects };
-  const result = await save(dataDir, next);
+  const before = clonesOf(list);
+  const clones = projects.map(({ clone }) => clone);
+  const colors = changeColors(readColors(list.colors, before), before, clones);
+  const result = await save(dataDir, {
+    ...list,
+    projects,
+    colors: Object.fromEntries(colors),
+  });
 
-  return result === "saved" ? clonesOf(next) : result;
+  return result === "saved" ? { clones, colors } : result;
 };
 
 export const createProjectList = (dataDir: string): ProjectList => {
@@ -114,7 +144,7 @@ export const createProjectList = (dataDir: string): ProjectList => {
     read: async () => {
       const list = await readListFile(projectListFileOf(dataDir));
 
-      return list === "projects-unreadable" ? list : clonesOf(list);
+      return list === "projects-unreadable" ? list : addedIn(list);
     },
     change: (change) => {
       const run = () => changeFile(dataDir, change);

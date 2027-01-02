@@ -11,6 +11,7 @@ export type {
   ChangeEvent,
   Check,
   Count,
+  DashboardResponse,
   DayAction,
   DayResponse,
   FoundProjectsResponse,

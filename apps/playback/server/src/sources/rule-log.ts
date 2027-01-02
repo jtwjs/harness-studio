@@ -8,6 +8,7 @@ import {
   numberOf,
   parseJson,
   textOf,
+  type UnreadableLog,
 } from "./log-lines.ts";
 
 type Stamp = { t: string; atMs: number };
@@ -57,6 +58,7 @@ export type RuleLog = {
   brokenLines: number;
   unreadKinds: { kind: string; lines: number }[];
   unreadableFiles: number;
+  unreadable: UnreadableLog;
   /** 깨진 줄을 뺀 모든 줄 가운데 가장 이른 시각이다. */
   first: string | null;
   /** 깨진 줄을 뺀 모든 줄 가운데 가장 늦은 시각이다. */
@@ -202,7 +204,7 @@ export const ruleSessionsIn = ({ text }: LogLine): (string | null)[] => [
   textOf(fieldsOf(parseJson(text)?.value).session),
 ];
 
-const ruleLogOf = (lines: ParsedLine[], unreadableFiles: number): RuleLog => {
+const ruleLogOf = (lines: ParsedLine[], unreadable: UnreadableLog): RuleLog => {
   const { first, last } = firstAndLastOf(
     lines.flatMap((line) => (line.kind === "broken" ? [] : line.stamp)),
   );
@@ -215,7 +217,8 @@ const ruleLogOf = (lines: ParsedLine[], unreadableFiles: number): RuleLog => {
     loads: lines.flatMap((line) => (line.kind === "load" ? line.load : [])),
     brokenLines: lines.filter((line) => line.kind === "broken").length,
     unreadKinds: countKinds(lines),
-    unreadableFiles,
+    unreadableFiles: unreadable.files.length,
+    unreadable,
     first: first?.t ?? null,
     last: last?.t ?? null,
   };
@@ -228,8 +231,8 @@ export const createRuleLogReader = (
   const read = createLogReader(dir, RULE_LOG_EXTENSION, parseLine);
 
   return async () => {
-    const { parsed, unreadableFiles } = await read();
+    const { parsed, unreadable } = await read();
 
-    return ruleLogOf(parsed, unreadableFiles);
+    return ruleLogOf(parsed, unreadable);
   };
 };

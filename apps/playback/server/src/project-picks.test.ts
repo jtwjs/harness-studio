@@ -94,6 +94,12 @@ const addedBy = async (handle: Handle) =>
   (
     (await answerOf(handle, "/api/projects")).body as ProjectsResponse
   ).projects.map(({ key }) => key);
+const colorsBy = async (handle: Handle) =>
+  Object.fromEntries(
+    (
+      (await answerOf(handle, "/api/projects")).body as ProjectsResponse
+    ).projects.map(({ key, colorIndex }) => [key, colorIndex]),
+  );
 const listFile = (dataDir = join(dir, "data")) => projectListFileOf(dataDir);
 
 beforeEach(() => {
@@ -276,6 +282,20 @@ describe("추가하고 빼는 요청", () => {
           isAdded,
         })),
       ).toEqual([{ key: SHOP, isAdded: true }]);
+    });
+  });
+
+  context("첫째를 빼고 서버를 다시 켠 경우", () => {
+    it("남은 것의 색이 그대로고, 첫째를 되돌리면 전의 색이다", async () => {
+      const handle = playbackWith();
+      for (const name of [SHOP, NOTES]) await change(handle, { add: [name] });
+
+      await change(handle, { remove: [SHOP] });
+      const reopened = playbackWith();
+      expect(await colorsBy(reopened)).toEqual({ [NOTES]: 1 });
+
+      await change(reopened, { add: [SHOP] });
+      expect(await colorsBy(reopened)).toEqual({ [SHOP]: 0, [NOTES]: 1 });
     });
   });
 

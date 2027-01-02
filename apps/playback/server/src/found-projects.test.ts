@@ -21,7 +21,11 @@ const cloneIn = (...names: string[]) => {
 const findWith = async (
   sessions: Record<string, string>,
   added: string[],
-  { isSessionLogGone = false, tempRoots = [] as string[] } = {},
+  {
+    isSessionLogGone = false,
+    tempRoots = [] as string[],
+    colors = new Map<string, number | null>(),
+  } = {},
 ) => {
   const dirs = writeRecords(dir, {
     ruleLog: [],
@@ -49,10 +53,11 @@ const findWith = async (
   const index = await openSessionIndex({ ...settings, repoRoots: [] });
   const sessionFiles = await findSessionFiles(settings.config.sessionLogDir);
 
-  return findProjects({ hookLines: [], sessionFiles }, added, {
-    ...settings,
-    index,
-  });
+  return findProjects(
+    { hookLines: [], sessionFiles },
+    { clones: added, colors },
+    { ...settings, index },
+  );
 };
 
 beforeEach(() => {
@@ -93,13 +98,40 @@ describe("기록에서 프로젝트 찾기", () => {
     const otherShop = cloneIn("other", "sample-shop");
     const sessions = { "sess-0001": shop, "sess-0002": otherShop };
     const rowsWith = async (added: string[]) =>
-      (await findWith(sessions, added))?.projects.map(({ row }) => row);
+      (await findWith(sessions, added))?.projects.map(
+        ({ row: { key, name, short } }) => ({ key, name, short }),
+      );
 
     const before = await rowsWith([]);
 
     expect(before).toHaveLength(2);
     expect(await rowsWith([otherShop])).toEqual(before);
     expect(await rowsWith([shop, otherShop])).toEqual(before);
+  });
+
+  it("추가한 것에는 기억한 색을, 추가하지 않은 것에는 색이 없다고 붙인다", async () => {
+    const shop = cloneIn("work", "sample-shop");
+    const notes = cloneIn("work", "notes");
+
+    const found = await findWith(
+      { "sess-0001": shop, "sess-0002": notes },
+      [shop],
+      {
+        colors: new Map([
+          [shop, 4],
+          [notes, 2],
+        ]),
+      },
+    );
+
+    expect(
+      new Map(found?.projects.map(({ clone, row }) => [clone, row.colorIndex])),
+    ).toEqual(
+      new Map([
+        [shop, 4],
+        [notes, null],
+      ]),
+    );
   });
 
   context("추가한 프로젝트의 기록이 없는 경우", () => {

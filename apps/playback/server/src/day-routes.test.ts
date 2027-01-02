@@ -140,11 +140,11 @@ const indexedProjects = async () => {
 };
 const dropProject = async (name: string) => {
   const list = createProjectList(join(dir, "data"));
-  const clones = await list.read();
-  if (typeof clones === "string") throw new Error(clones);
+  const added = await list.read();
+  if (typeof added === "string") throw new Error(added);
   await list.change({
     add: [],
-    remove: clones.filter((clone) => clone.endsWith(name)),
+    remove: added.clones.filter((clone) => clone.endsWith(name)),
   });
 };
 
@@ -244,7 +244,7 @@ describe("프로젝트 목록 경로", () => {
   });
 
   context("프로젝트 둘 가운데 하나만 추가한 경우", () => {
-    it("추가한 것만 내고 약자와 색의 차례는 둘 다 추가했을 때와 같다", async () => {
+    it("추가한 것만 내고 약자는 둘 다 추가했을 때와 같다", async () => {
       await addProjects(settingsWith(), ["sample-shop"]);
       const [only, ...rest] = await projectsOf();
 
@@ -252,7 +252,6 @@ describe("프로젝트 목록 경로", () => {
       expect(only).toMatchObject({
         key: "sample-shop",
         short: "SS",
-        colorIndex: 1,
       });
     });
   });

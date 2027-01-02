@@ -39,7 +39,7 @@ const findClones = async ({
     ]);
     const found = await findProjects(
       { hookLines: hookLog.lines, sessionFiles },
-      [],
+      { clones: [], colors: new Map() },
       { config, home, index },
     );
 

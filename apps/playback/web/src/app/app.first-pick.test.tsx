@@ -2,6 +2,10 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { dayHandlers } from "@/entities/day/api/day.msw.ts";
+import {
+  dashboardHandlers,
+  dashboardOf,
+} from "@/entities/day/api/dashboard.msw.ts";
 import { ruleHandlers } from "@/entities/rule/api/rule.msw.ts";
 import { projectPickHandlers } from "@/features/project-pick/api/project-pick.msw.ts";
 import { server } from "@/shared/msw/server.ts";
@@ -30,6 +34,7 @@ const NOTES_PICK = pickOf("sample-notes", {
   sessions: 20,
 });
 const OLD_PICK = pickOf("sample-old", { lastDay: "2026-11-01" });
+const DASHBOARD = "대시보드";
 const TITLE = "볼 프로젝트 고르기";
 
 const openFirst = async () => {
@@ -40,7 +45,7 @@ const openFirst = async () => {
 prepareApp();
 
 describe("추가한 프로젝트가 없는 화면", () => {
-  it("최근 7일에 기록이 있는 것만 줄로 보이고, 한 번에 추가해 그 화면을 연다", async () => {
+  it("최근 7일에 기록이 있는 것만 줄로 보이고, 한 번에 추가해 대시보드를 연다", async () => {
     const state = serve({ projects: [NOTES_PICK, OLD_PICK, SHOP_PICK] });
     await openFirst();
 
@@ -65,7 +70,7 @@ describe("추가한 프로젝트가 없는 화면", () => {
     ).toBeDefined();
 
     await press("2개 모두 추가");
-    expect(await findScreen("sample-shop")).toBeDefined();
+    expect(await findScreen(DASHBOARD)).toBeDefined();
     expect(state.sent).toEqual([
       { add: ["sample-shop", "sample-notes"], remove: [] },
     ]);
@@ -73,7 +78,7 @@ describe("추가한 프로젝트가 없는 화면", () => {
   });
 
   context("찾은 프로젝트의 답이 아직 안 온 경우", () => {
-    it("타임라인이 아니라 고르는 자리의 뼈대를 보인다", async () => {
+    it("고르는 자리의 뼈대를 보인다", async () => {
       const { promise, resolve } = Promise.withResolvers<void>();
       serve({ projects: [SHOP_PICK] });
       server.use(dayHandlers.heldFound(promise));
@@ -84,7 +89,6 @@ describe("추가한 프로젝트가 없는 화면", () => {
       expect(
         await main.findByRole("table", { name: "프로젝트를 찾는 중" }),
       ).toBeDefined();
-      expect(main.queryByText("단계 모름")).toBeNull();
 
       resolve();
       expect(await screen.findByRole("heading", { name: TITLE })).toBeDefined();
@@ -100,7 +104,7 @@ describe("추가한 프로젝트가 없는 화면", () => {
       await openFirst();
       await press("sample-shop 추가");
 
-      expect(await findScreen("sample-shop")).toBeDefined();
+      expect(await findScreen(DASHBOARD)).toBeDefined();
       expect(state.sent).toEqual([{ add: ["sample-shop"], remove: [] }]);
     });
   });
@@ -124,7 +128,7 @@ describe("추가한 프로젝트가 없는 화면", () => {
   });
 
   context("창에서 하나를 골라 추가한 경우", () => {
-    it("창은 열려 있고, 닫으면 그 화면의 본문에 초점이 있다", async () => {
+    it("창은 열려 있고, 닫으면 대시보드의 본문에 초점이 있다", async () => {
       serve({ projects: [SHOP_PICK, OLD_PICK] });
       await openFirst();
       await press("2개에서 고르기");
@@ -139,7 +143,7 @@ describe("추가한 프로젝트가 없는 화면", () => {
       expect(screen.getByRole("dialog", { name: OPEN })).toBeDefined();
 
       await press("프로젝트 추가 닫기");
-      expect(await findScreen("sample-shop")).toBeDefined();
+      expect(await findScreen(DASHBOARD)).toBeDefined();
       await waitFor(() => {
         expect(document.activeElement).toBe(screen.getByRole("main"));
       });
@@ -167,7 +171,7 @@ describe("추가한 프로젝트가 없는 화면", () => {
       expect(state.sent).toHaveLength(1);
 
       resolve();
-      expect(await findScreen("sample-shop")).toBeDefined();
+      expect(await findScreen(DASHBOARD)).toBeDefined();
     });
   });
 
@@ -189,7 +193,52 @@ describe("추가한 프로젝트가 없는 화면", () => {
       expect(screen.getByRole("heading", { name: TITLE })).toBeDefined();
 
       await release();
-      expect(await findScreen("sample-shop")).toBeDefined();
+      expect(await findScreen(DASHBOARD)).toBeDefined();
+    });
+  });
+
+  context("추가한 뒤의 대시보드가 아직 안 온 경우", () => {
+    it("추가하기 전의 답을 보이지 않고 뼈대를 보인다", async () => {
+      const { promise, resolve } = Promise.withResolvers<void>();
+      serve({ projects: [SHOP_PICK] });
+      server.use(
+        dashboardHandlers.every((days, lastDay) => ({
+          ...dashboardOf(days, lastDay),
+          projects: [],
+        })),
+      );
+      await openFirst();
+      server.use(dashboardHandlers.held(promise, 7));
+      await press("sample-shop 추가");
+      await findScreen(DASHBOARD);
+
+      const summary = await screen.findByRole("region", { name: "요약" });
+      expect(summary.getAttribute("aria-busy")).toBe("true");
+      expect(screen.queryByText("이 기간의 기록이 없어요")).toBeNull();
+
+      resolve();
+      expect(
+        await screen.findByRole("list", { name: "프로젝트별 요약" }),
+      ).toBeDefined();
+    });
+  });
+
+  context("추가한 뒤의 대시보드를 받지 못한 경우", () => {
+    it("못 불러왔다고 알린다", async () => {
+      serve({ projects: [SHOP_PICK] });
+      server.use(
+        dashboardHandlers.every((days, lastDay) => ({
+          ...dashboardOf(days, lastDay),
+          projects: [],
+        })),
+      );
+      await openFirst();
+      server.use(dashboardHandlers.silent());
+      await press("sample-shop 추가");
+
+      expect(
+        await screen.findByText("대시보드를 불러오지 못했어요"),
+      ).toBeDefined();
     });
   });
 
@@ -204,12 +253,12 @@ describe("추가한 프로젝트가 없는 화면", () => {
       expect(textContent).toContain(`이 파일에 쓸 수 없어요: ${LIST_FILE}`);
 
       await press("2개 모두 추가");
-      expect(await findScreen("sample-shop")).toBeDefined();
+      expect(await findScreen(DASHBOARD)).toBeDefined();
     });
   });
 
   context("저장은 됐고 목록을 다시 받다 실패한 경우", () => {
-    it("화면 위 띠로 알리고, 다시 시도하면 그 화면을 연다", async () => {
+    it("화면 위 띠로 알리고, 다시 시도하면 대시보드를 연다", async () => {
       serve({ projects: [SHOP_PICK] });
       await openFirst();
       server.use(dayHandlers.failedProjects());
@@ -223,18 +272,18 @@ describe("추가한 프로젝트가 없는 화면", () => {
 
       serve({ projects: [{ ...SHOP_PICK, isAdded: true }] });
       await press("다시 시도");
-      expect(await findScreen("sample-shop")).toBeDefined();
+      expect(await findScreen(DASHBOARD)).toBeDefined();
     });
   });
 
   context("다른 탭에서 추가한 경우", () => {
-    it("그 화면으로 바뀐다", async () => {
+    it("대시보드로 바뀐다", async () => {
       const state = serve({ projects: [SHOP_PICK] });
       await openFirst();
       state.projects = [{ ...SHOP_PICK, isAdded: true }];
       await notifyListChanged();
 
-      expect(await findScreen("sample-shop")).toBeDefined();
+      expect(await findScreen(DASHBOARD)).toBeDefined();
     });
   });
 
@@ -289,7 +338,7 @@ describe("추가한 프로젝트의 목록 파일을 못 읽은 화면", () => {
   const findBroken = () =>
     screen.findByRole("heading", { name: "목록 파일을 고쳐야 볼 수 있어요" });
 
-  it("파일의 자리와 할 일을 보이고 추가를 막으며, 고친 뒤에는 「다시 시도」로 화면을 연다", async () => {
+  it("파일의 자리와 할 일을 보이고 추가를 막으며, 고친 뒤에는 「다시 시도」로 대시보드를 연다", async () => {
     server.use(...dayHandlers.brokenLists());
     await openAt("/");
     await findBroken();
@@ -304,7 +353,7 @@ describe("추가한 프로젝트의 목록 파일을 못 읽은 화면", () => {
 
     serve({ projects: [{ ...SHOP_PICK, isAdded: true }] });
     await press("다시 시도");
-    expect(await findScreen("sample-shop")).toBeDefined();
+    expect(await findScreen(DASHBOARD)).toBeDefined();
     expect(screen.queryByText(BANNER)).toBeNull();
   });
 

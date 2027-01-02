@@ -516,7 +516,13 @@ describe("옆 메뉴의 프로젝트", () => {
           menu
             .getAllByRole("link")
             .map(({ textContent }) => textContent.replaceAll(/\s/g, "")),
-        ).toEqual(["Harness", "sample-shop", "twinplay", "twinwork"]);
+        ).toEqual([
+          "대시보드",
+          "Harness",
+          "sample-shop",
+          "twinplay",
+          "twinwork",
+        ]);
       });
     });
   });

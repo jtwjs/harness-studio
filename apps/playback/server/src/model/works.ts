@@ -11,7 +11,7 @@ type Call = {
 type Work = Omit<DayWork, "drifted" | "unreadAgentFiles" | "running">;
 type WorkName = Pick<Work, "key" | "name" | "nameFrom" | "kind">;
 type Day = { fromMs: number; toMs: number };
-type WorkRecords = {
+export type WorkRecords = {
   calls: Call[];
   /** 트랙을 아는 부른 번호만 있다. */
   trackOfCall: Map<string, string>;
@@ -30,7 +30,7 @@ type WorkKey = { kind: "track" | "branch" | "session"; name: string };
 const NO_BRANCH = "HEAD";
 const PHASE_BREAK = "--";
 
-const branchOf = ({ branch }: Pick<Call, "branch">) =>
+export const branchOf = ({ branch }: Pick<Call, "branch">) =>
   branch === NO_BRANCH ? null : branch;
 
 const parentBranchOf = (branch: string) => {

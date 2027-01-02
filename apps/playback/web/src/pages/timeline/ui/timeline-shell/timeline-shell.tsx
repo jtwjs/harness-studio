@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 
 import {
+  dashboardLink,
   harnessLink,
   ProjectShell,
   type ScreenKey,
@@ -56,8 +57,10 @@ export const TimelineShell = ({
       }
       missing={missing}
       keyGuide={KEY_GUIDE}
+      dashboardHref={linkHrefOf(dashboardLink())}
       harnessHref={linkHrefOf(harnessLink())}
       hrefOf={hrefOf}
+      onDashboardOpen={() => openLink(dashboardLink())}
       onHarnessOpen={() => openLink(harnessLink())}
       onProjectOpen={openProject}
       onTabOpen={openTab}
