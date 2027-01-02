@@ -118,10 +118,13 @@ const outcomeOf = (word: string, detail: string): HookOutcome => {
 
 export const sawTarget = (outcome: HookOutcome) => SAW_TARGET[outcome];
 
+const NAMED_ORIGINS = ["project", "gate"] as const;
+
+/** 받은 글을 그대로 돌려주면 그 글이 나누기 전의 기록을 메모리에 붙든다. */
 const outsideOf = (origin: string): Outside | null => {
   if (origin === "") return null;
 
-  return origin === "project" || origin === "gate" ? origin : "other";
+  return NAMED_ORIGINS.find((name) => name === origin) ?? "other";
 };
 
 /** 줄마다 거의 다른 글은 `once`, 줄 사이에 되풀이되는 글은 `repeated`로 남긴다. */
