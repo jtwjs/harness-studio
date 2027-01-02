@@ -463,10 +463,11 @@ export const createIndexQueries = (db: Database) => {
      )`,
   );
   /** 파일마다 색인의 첫 줄만 본다. */
-  const firstCall = db.query<{ atMs: number | null }, []>(
+  const firstCall = db.query<{ atMs: number | null }, { paths: string }>(
     `SELECT MIN((
        SELECT MIN(at_ms) FROM events WHERE kind = 'call' AND file = files.id
-     )) AS atMs FROM files`,
+     )) AS atMs FROM files
+     WHERE path IN (SELECT value FROM json_each($paths))`,
   );
   const callFile = db.query<{ path: string }, { call: string }>(
     `SELECT files.path FROM events JOIN files ON files.id = events.file
@@ -578,7 +579,8 @@ export const createIndexQueries = (db: Database) => {
       })),
     messagesOf: (calls: string[]) =>
       callMessages.all({ calls: JSON.stringify(calls) }),
-    firstCallMs: () => firstCall.get()?.atMs ?? null,
+    firstCallMs: (paths: string[]) =>
+      firstCall.get({ paths: JSON.stringify(paths) })?.atMs ?? null,
     fileOf: (call: string) => callFile.get({ call })?.path ?? null,
     close: () => db.close(),
   };

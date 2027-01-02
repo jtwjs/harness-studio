@@ -629,8 +629,9 @@ export const createDayReader = (settings: Settings) => {
       key: string,
       lastDay: string,
     ): Promise<Omit<ActivityResponse, "measured"> | NotFound> => {
-      const project = await findProject(logs, key);
-      if (project === null) return "not-found";
+      const added = await readAdded(logs);
+      const project = added.find(({ row }) => row.key === key);
+      if (project === undefined) return "not-found";
 
       const isCounting = index.state().state === "building";
       const calls = isCounting ? [] : await readCallTimes(project.files);
@@ -639,7 +640,9 @@ export const createDayReader = (settings: Settings) => {
         project: key,
         lastDay,
         calls,
-        firstCallMs: index.firstCallMs(),
+        firstCallMs: index.firstCallMs(
+          added.flatMap(({ files }) => files.flatMap(pathsOf)),
+        ),
         firstBlockMs: logs.started.blockMs,
         denies: withLinkedCalls(
           logs.ruleLog.denies,

@@ -59,8 +59,8 @@ export type SessionIndex = {
     atMs: number;
     blockedBy: BlockedBy;
   }[];
-  /** 색인에 든 모든 파일에서 가장 이른 행동의 때다. */
-  firstCallMs: () => number | null;
+  /** 가장 이른 행동의 때다. 색인에 없는 파일은 읽지 않고 뺀다. */
+  firstCallMs: (files: string[]) => number | null;
   /** 여러 파일에 있으면 가장 이른 때의 파일이다. */
   fileOf: (call: string) => string | null;
   /** 읽을 파일이 있는 `refreshAll`이 도는 동안만 `building`이다. */
