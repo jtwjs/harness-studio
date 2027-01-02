@@ -70,8 +70,9 @@
     {
       "step": 11,
       "name": "stop-render-ping-pong",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 6dc7dce, 구현 70b7a23. 판정: 서버 839 통과, 화면 846 통과, 실패 0(재시도 없음, 부하 13 → 18). app.first-pick을 동시 9개로 180번 되풀이해 180번 통과(부하 70까지. 고치기 전에는 120번에 1번 멈춤). 실제 브라우저에서 하루와 날마다의 수를 4초 늦추니 여덟 번 모두 쉬는 시간이 하나만 늦출 때와 같다(고치기 전에는 열 번 가운데 다섯 번 0)"
     },
     {
       "step": 7,
