@@ -124,8 +124,40 @@ const outsideOf = (origin: string): Outside | null => {
   return origin === "project" || origin === "gate" ? origin : "other";
 };
 
-const filledOf = (cell: string | undefined) =>
-  cell === undefined || cell === "" ? null : cell;
+/** 줄마다 거의 다른 글은 `once`, 줄 사이에 되풀이되는 글은 `repeated`로 남긴다. */
+type KeepText = {
+  once: (text: string) => string;
+  repeated: (text: string) => string;
+};
+
+const keepAsIs = (text: string) => text;
+const KEEP_AS_IS: KeepText = { once: keepAsIs, repeated: keepAsIs };
+
+/** 나눈 글은 나누기 전의 기록을 통째로 메모리에 붙든다. 바이트로 옮겨 새 글로 만들면 끊긴다. */
+const detachedText = (text: string) => Buffer.from(text).toString();
+
+/** 오래 들고 있을 줄에 쓴다. 되풀이되는 글은 하나를 나눠 쓴다. */
+const createSharedText = (): KeepText => {
+  const sharedTexts = new Map<string, string>();
+
+  return {
+    once: detachedText,
+    repeated: (text) => {
+      const known = sharedTexts.get(text);
+      if (known !== undefined) return known;
+
+      const shared = detachedText(text);
+      sharedTexts.set(shared, shared);
+
+      return shared;
+    },
+  };
+};
+
+const filledOf = (
+  cell: string | undefined,
+  keep: (text: string) => string,
+): string | null => (cell === undefined || cell === "" ? null : keep(cell));
 
 const tookMsOf = (cell: string | undefined) => {
   const ms = Number(cell);
@@ -133,32 +165,35 @@ const tookMsOf = (cell: string | undefined) => {
   return Number.isFinite(ms) ? ms : 0;
 };
 
-const contextOf = (cells: string[]) => {
+const contextOf = (cells: string[], { once, repeated }: KeepText) => {
   const [call, , branch, stage, stageBy, mainRepo, track] = cells.slice(7);
 
   return {
-    call: filledOf(call),
-    branch: filledOf(branch),
-    stage: filledOf(stage),
-    stageBy: filledOf(stageBy),
-    mainRepo: filledOf(mainRepo),
-    track: trackOf(filledOf(track)),
+    call: filledOf(call, once),
+    branch: filledOf(branch, repeated),
+    stage: filledOf(stage, repeated),
+    stageBy: filledOf(stageBy, repeated),
+    mainRepo: filledOf(mainRepo, repeated),
+    track: trackOf(filledOf(track, repeated)),
   };
 };
 
 const gateLineOf = (
   line: HookLine,
-  detail: string,
+  reason: string | null,
   took: string | undefined,
 ): GateLine => ({
   name: line.hook,
   outcome: line.outcome,
-  reason: filledOf(detail),
+  reason,
   startedMs: line.atMs - tookMsOf(took),
   session: line.session,
 });
 
-const parseLine = ({ text, unterminated }: LogLine): ParsedLine[] => {
+const parseLine = (
+  { text, unterminated }: LogLine,
+  keep: KeepText,
+): ParsedLine[] => {
   const cells = text.split("\t");
   const [at, repo, hook, word, took, detail, session, , origin = ""] = cells;
   if (
@@ -177,15 +212,15 @@ const parseLine = ({ text, unterminated }: LogLine): ParsedLine[] => {
   const test = session === TEST_SESSION;
   const outside = outsideOf(origin);
   const line = {
-    at,
+    at: keep.once(at),
     atMs,
-    repo,
-    hook,
+    repo: keep.repeated(repo),
+    hook: keep.repeated(hook),
     outcome: outcomeOf(word, detail),
-    word,
-    session: test ? null : filledOf(session),
+    word: keep.repeated(word),
+    session: test ? null : filledOf(session, keep.once),
     test,
-    ...contextOf(cells),
+    ...contextOf(cells, keep),
   };
 
   return [
@@ -193,7 +228,9 @@ const parseLine = ({ text, unterminated }: LogLine): ParsedLine[] => {
       kind: "read",
       line,
       gateLine:
-        outside === "gate" && !test ? gateLineOf(line, detail, took) : null,
+        outside === "gate" && !test
+          ? gateLineOf(line, filledOf(detail, keep.once), took)
+          : null,
       outside,
       wider: cells.length > KNOWN_CELLS,
     },
@@ -202,7 +239,7 @@ const parseLine = ({ text, unterminated }: LogLine): ParsedLine[] => {
 
 /** 그 줄의 세션이다. 모르면 `null`이고, 시험 줄은 비어 있다. */
 export const hookSessionsIn = (logLine: LogLine): (string | null)[] =>
-  parseLine(logLine).flatMap((entry) => {
+  parseLine(logLine, KEEP_AS_IS).flatMap((entry) => {
     if (entry.kind === "broken") return [null];
 
     return entry.line.test ? [] : [entry.line.session];
@@ -236,7 +273,10 @@ const hookLogOf = (parsed: ParsedLine[], unreadableFiles: number): HookLog => {
 export const createHookLogReader = (
   dir: string | null,
 ): (() => Promise<HookLog>) => {
-  const read = createLogReader(dir, HOOK_LOG_EXTENSION, parseLine);
+  const keep = createSharedText();
+  const read = createLogReader(dir, HOOK_LOG_EXTENSION, (line) =>
+    parseLine(line, keep),
+  );
 
   return async () => {
     const { parsed, unreadableFiles } = await read();
