@@ -35,15 +35,16 @@
     {
       "step": 5,
       "name": "count-project-verdicts",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 6fe2cd1"
+      "summary": "프로젝트마다 지킴 · 위반을 세고 못 읽은 달을 가른다. 테스트 6fe2cd1 · 구현 ddfaaca"
     },
     {
       "step": 6,
       "name": "answer-dashboard",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 8dffd2e"
     },
     {
       "step": 7,
