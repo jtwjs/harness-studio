@@ -20,6 +20,31 @@
 ## 작업
 
 - 새 파일 `apps/playback/server/src/model/dashboard-verdicts.ts`. 프로젝트마다 지킴 · 위반 · 가장 많이 위반한 규칙을 세고, 판정된 규칙의 수와 합계를 낸다
+
+```ts
+export type ProjectJudgments = {
+  key: string;
+  /** 고른 기간의 것이다. 같은 판정이 여러 줄일 수 있다. */
+  judgments: Judgment[];
+  /** 지금 있는 규칙의 이름이다. */
+  rules: string[];
+  hasHarness: boolean;
+};
+export const buildVerdicts: (
+  projects: ProjectJudgments[],
+  isUnreadable: boolean,
+) => {
+  /** `key`에서 간다. */
+  projects: Map<string, DashboardProject["verdicts"]>;
+  totals: Pick<DashboardResponse["totals"], "judged" | "verdicts">;
+};
+/** 그 기간의 판정을 다 읽지 못했는지다. */
+export const isUnreadIn: (
+  unreadable: RuleLog["unreadable"],
+  range: Range,
+) => boolean;
+```
+
 - 같은 판정이 여러 줄이면 `onePerVerdict`로 한 번만 센다. 강도를 적지 않은 규칙도 든다
 - 판정된 규칙은 지킴이나 위반이 있고 지금도 있는 규칙의 이름이다. 프로젝트 둘의 이름이 같으면 하나다. `listed`도 이름으로 한 번만 센다
 - 지킴과 위반이 0이면 `no-record`다. 해당 없음과 모름만 있는 것도 같다
