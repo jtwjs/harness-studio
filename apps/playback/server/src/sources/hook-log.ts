@@ -2,7 +2,12 @@
  * 결과 낱말의 표는 하네스 플러그인 1.14.0의 훅 코드와 견줬다.
  * 하네스의 계약 정본이 나오면 이 표를 거기서 읽는다.
  */
-import { type LogLine, readLogLines, trackOf } from "./log-lines.ts";
+import {
+  createLogReader,
+  firstAndLastOf,
+  type LogLine,
+  trackOf,
+} from "./log-lines.ts";
 
 export type HookOutcome =
   "passed" | "blocked" | "asked" | "noticed" | "skipped" | "unseen";
@@ -57,8 +62,8 @@ export type HookLog = {
 type ReadLine = {
   kind: "read";
   line: HookLine;
-  reason: string | null;
-  tookMs: number;
+  /** 게이트의 줄이 아니거나 시험 줄이면 `null`이다. */
+  gateLine: GateLine | null;
   outside: Outside | null;
   wider: boolean;
 };
@@ -141,6 +146,18 @@ const contextOf = (cells: string[]) => {
   };
 };
 
+const gateLineOf = (
+  line: HookLine,
+  detail: string,
+  took: string | undefined,
+): GateLine => ({
+  name: line.hook,
+  outcome: line.outcome,
+  reason: filledOf(detail),
+  startedMs: line.atMs - tookMsOf(took),
+  session: line.session,
+});
+
 const parseLine = ({ text, unterminated }: LogLine): ParsedLine[] => {
   const cells = text.split("\t");
   const [at, repo, hook, word, took, detail, session, , origin = ""] = cells;
@@ -158,36 +175,30 @@ const parseLine = ({ text, unterminated }: LogLine): ParsedLine[] => {
   if (Number.isNaN(atMs)) return [{ kind: "broken" }];
 
   const test = session === TEST_SESSION;
+  const outside = outsideOf(origin);
+  const line = {
+    at,
+    atMs,
+    repo,
+    hook,
+    outcome: outcomeOf(word, detail),
+    word,
+    session: test ? null : filledOf(session),
+    test,
+    ...contextOf(cells),
+  };
 
   return [
     {
       kind: "read",
-      line: {
-        at,
-        atMs,
-        repo,
-        hook,
-        outcome: outcomeOf(word, detail),
-        word,
-        session: test ? null : filledOf(session),
-        test,
-        ...contextOf(cells),
-      },
-      reason: filledOf(detail),
-      tookMs: tookMsOf(took),
-      outside: outsideOf(origin),
+      line,
+      gateLine:
+        outside === "gate" && !test ? gateLineOf(line, detail, took) : null,
+      outside,
       wider: cells.length > KNOWN_CELLS,
     },
   ];
 };
-
-const gateLineOf = ({ line, reason, tookMs }: ReadLine): GateLine => ({
-  name: line.hook,
-  outcome: line.outcome,
-  reason,
-  startedMs: line.atMs - tookMs,
-  session: line.session,
-});
 
 /** 그 줄의 세션이다. 모르면 `null`이고, 시험 줄은 비어 있다. */
 export const hookSessionsIn = (logLine: LogLine): (string | null)[] =>
@@ -197,16 +208,9 @@ export const hookSessionsIn = (logLine: LogLine): (string | null)[] =>
     return entry.line.test ? [] : [entry.line.session];
   });
 
-export const readHookLog = async (dir: string | null): Promise<HookLog> => {
-  const { lines: logLines, unreadableFiles } = await readLogLines(
-    dir,
-    HOOK_LOG_EXTENSION,
-  );
-  const parsed = logLines.flatMap(parseLine);
+const hookLogOf = (parsed: ParsedLine[], unreadableFiles: number): HookLog => {
   const read = parsed.filter((entry) => entry.kind === "read");
-  const byTime = read
-    .map(({ line }) => line)
-    .toSorted((a, b) => a.atMs - b.atMs);
+  const { first, last } = firstAndLastOf(read.map(({ line }) => line));
   const countOutside = (origin: Outside) =>
     read.filter(({ line, outside }) => outside === origin && !line.test).length;
 
@@ -219,13 +223,24 @@ export const readHookLog = async (dir: string | null): Promise<HookLog> => {
       gate: countOutside("gate"),
       other: countOutside("other"),
     },
-    gateLines: read
-      .filter(({ line, outside }) => outside === "gate" && !line.test)
-      .map(gateLineOf),
+    gateLines: read.flatMap(({ gateLine }) => gateLine ?? []),
     brokenLines: parsed.length - read.length,
     widerLines: read.filter(({ wider }) => wider).length,
     unreadableFiles,
-    first: byTime[0]?.at ?? null,
-    last: byTime.at(-1)?.at ?? null,
+    first: first?.at ?? null,
+    last: last?.at ?? null,
+  };
+};
+
+/** 돌려준 함수는 부를 때마다 지금 기록을 낸다. */
+export const createHookLogReader = (
+  dir: string | null,
+): (() => Promise<HookLog>) => {
+  const read = createLogReader(dir, HOOK_LOG_EXTENSION, parseLine);
+
+  return async () => {
+    const { parsed, unreadableFiles } = await read();
+
+    return hookLogOf(parsed, unreadableFiles);
   };
 };

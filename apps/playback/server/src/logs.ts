@@ -2,10 +2,10 @@ import type { Config } from "./config.ts";
 import type { Measured } from "./contract.ts";
 import { findProjects, type FoundProjects } from "./found-projects.ts";
 import { firstBlockMsOf, firstMsOf } from "./model/rows.ts";
-import { type HookLog, readHookLog } from "./sources/hook-log.ts";
+import { createHookLogReader, type HookLog } from "./sources/hook-log.ts";
 import type { ProjectList } from "./sources/project-list.ts";
 import { withoutRemovedHooks } from "./sources/removed-hooks.ts";
-import { readRuleLog, type RuleLog } from "./sources/rule-log.ts";
+import { createRuleLogReader, type RuleLog } from "./sources/rule-log.ts";
 import type { SessionIndex } from "./sources/session-index.ts";
 import { findSessionFiles } from "./sources/session-log.ts";
 
@@ -54,16 +54,58 @@ const onlySessions = (
   };
 };
 
-const readLogs = async (settings: Settings): Promise<Logs | Unread> => {
-  const { config, projectList } = settings;
-  const added = await projectList.read();
-  if (typeof added === "string") return added;
+/**
+ * 부른 뒤에 시작한 읽기의 값을 낸다. 도는 읽기는 부르기 앞에 쓰인 줄을 놓쳤을 수 있어 합류하지 않고,
+ * 그것이 끝나기를 기다리는 요청끼리 다음 읽기 하나를 같이 쓴다.
+ */
+const shareNextRead = <Value>(
+  read: () => Promise<Value>,
+): (() => Promise<Value>) => {
+  let lastSettled: Promise<unknown> = Promise.resolve();
+  let next: Promise<Value> | null = null;
 
-  const [ruleLog, hookLog, allSessionFiles] = await Promise.all([
-    readRuleLog(config.ruleLogDir),
-    readHookLog(config.hookLogDir),
-    findSessionFiles(config.sessionLogDir),
-  ]);
+  const readAfterLast = async () => {
+    await lastSettled;
+    next = null;
+    const reading = read();
+    lastSettled = Promise.allSettled([reading]);
+
+    return reading;
+  };
+
+  return () => {
+    next ??= readAfterLast();
+
+    return next;
+  };
+};
+
+type AllRecords = Pick<Logs, "ruleLog" | "hookLog" | "sessionFiles">;
+
+const createAllRecordsReader = ({
+  ruleLogDir,
+  hookLogDir,
+  sessionLogDir,
+}: Config): (() => Promise<AllRecords>) => {
+  const readRuleLog = createRuleLogReader(ruleLogDir);
+  const readHookLog = createHookLogReader(hookLogDir);
+
+  return shareNextRead(async () => {
+    const [ruleLog, hookLog, sessionFiles] = await Promise.all([
+      readRuleLog(),
+      readHookLog(),
+      findSessionFiles(sessionLogDir),
+    ]);
+
+    return { ruleLog, hookLog, sessionFiles };
+  });
+};
+
+const logsOfAdded = async (
+  { ruleLog, hookLog, sessionFiles: allSessionFiles }: AllRecords,
+  added: string[],
+  settings: Settings,
+): Promise<Logs | Unread> => {
   const all = withoutRemovedHooks({ ruleLog, hookLog });
   const found = await findProjects(
     { hookLines: all.hookLog.lines, sessionFiles: allSessionFiles },
@@ -89,10 +131,21 @@ const readLogs = async (settings: Settings): Promise<Logs | Unread> => {
   };
 };
 
-export const createRecordReader =
-  (settings: Settings): (() => Promise<Logs | Unread>) =>
-  () =>
-    readLogs(settings);
+export const createRecordReader = (
+  settings: Settings,
+): (() => Promise<Logs | Unread>) => {
+  const readAllRecords = createAllRecordsReader(settings.config);
+
+  return async () => {
+    const records = await readAllRecords();
+    /** 기록보다 먼저 읽으면, 기록을 기다리는 동안 바뀐 목록을 놓친다. */
+    const added = await settings.projectList.read();
+
+    return typeof added === "string"
+      ? added
+      : logsOfAdded(records, added, settings);
+  };
+};
 
 export const measuredOf = (
   { ruleLog, hookLog }: Pick<Logs, "ruleLog" | "hookLog">,

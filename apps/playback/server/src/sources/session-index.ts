@@ -1,9 +1,8 @@
-import { createHash } from "node:crypto";
 import { open, readFile, stat } from "node:fs/promises";
 import type { StatusResponse } from "../contract.ts";
 import type { BlockedBy } from "./blocked-by.ts";
 import { mapInBatches } from "./file-memory.ts";
-import { type PlacedLine, readLines } from "./log-lines.ts";
+import { fingerprintBefore, type PlacedLine, readLines } from "./log-lines.ts";
 import {
   createIndexQueries,
   type FileStamp,
@@ -36,6 +35,11 @@ export type SessionIndex = {
   eventsOf: (file: string) => SessionEvents | null;
   /** 맞춘 적이 없거나 읽지 못한 파일은 `null`이다. */
   factsOf: (file: string) => FirstFacts | null;
+  /**
+   * 본 세션 파일에서 시작 폴더로 간다. 못 찾은 파일은 없다.
+   * 찾은 것은 들고 있다가 다시 낸다. 넘기지 않은 파일의 것은 버리므로, 지금 있는 파일을 모두 넘긴다.
+   */
+  startFoldersOf: (files: string[]) => Promise<Map<string, string>>;
   /** 겹친 부른 번호는 가장 이른 때 하나다. */
   callTimesOf: (files: string[]) => { call: string; atMs: number }[];
   /** 파일마다 행동이 있던 브랜치다. 같은 짝은 한 번만 있다. */
@@ -70,8 +74,6 @@ type Stats = Pick<FileStamp, "size" | "mtimeMs">;
 type Reader = { version: number; outsidePhrases: string[] };
 type Progress = { totalFiles: number; readFiles: number };
 
-const FINGERPRINT_BYTES = 4096;
-
 const readOutsidePhrases = async (file: string): Promise<string[]> => {
   const text = await readFile(file, "utf8").catch(() => "");
 
@@ -86,22 +88,11 @@ const readerOf = (outsidePhrases: string[]): Reader => ({
   outsidePhrases,
 });
 
-/** 자리 바로 앞의 바이트만 본다. 그보다 앞이 바뀐 것은 모른다. */
 const fingerprintAt = async (path: string, end: number): Promise<string> => {
-  const length = Math.min(FINGERPRINT_BYTES, end);
   const handle = await open(path);
 
   try {
-    const { buffer, bytesRead } = await handle.read(
-      Buffer.alloc(length),
-      0,
-      length,
-      end - length,
-    );
-
-    return createHash("sha256")
-      .update(buffer.subarray(0, bytesRead))
-      .digest("hex");
+    return await fingerprintBefore(handle, end);
   } finally {
     await handle.close();
   }
@@ -244,10 +235,44 @@ const createMatcher = (matching: Matching) => {
 
 /** 아직 맞추지 않은 파일은 앞부분만 읽는다. 끝까지 맞추지 않는다. */
 export const findStartFolder = async (
-  index: SessionIndex,
+  index: Pick<SessionIndex, "factsOf">,
   file: string,
 ): Promise<string | null> =>
   index.factsOf(file)?.startFolder ?? (await readFirstFacts(file)).startFolder;
+
+const sizeOf = (file: string): Promise<number | null> =>
+  stat(file).then(
+    ({ size }) => size,
+    () => null,
+  );
+
+const createStartFolderFinder = (
+  index: Pick<SessionIndex, "factsOf">,
+): SessionIndex["startFoldersOf"] => {
+  let held = new Map<string, { folder: string; size: number }>();
+
+  return async (files) => {
+    const results = await mapInBatches(files, async (file) => {
+      const size = await sizeOf(file);
+      const before = held.get(file);
+      const canReuse =
+        before !== undefined && size !== null && size >= before.size;
+      const folder = canReuse
+        ? before.folder
+        : await findStartFolder(index, file);
+
+      return folder === null ? [] : [{ file, folder, size }];
+    });
+    const found = results.flat();
+    held = new Map(
+      found.flatMap(({ file, folder, size }) =>
+        size === null ? [] : [[file, { folder, size }] as const],
+      ),
+    );
+
+    return new Map(found.map(({ file, folder }) => [file, folder]));
+  };
+};
 
 const withSubagentFiles = async (sessionFiles: string[]) => {
   const found = await mapInBatches([...new Set(sessionFiles)], async (file) => [
@@ -297,6 +322,7 @@ export const openSessionIndex = async (
     },
     eventsOf: store.eventsOf,
     factsOf: store.factsOf,
+    startFoldersOf: createStartFolderFinder(store),
     callTimesOf: store.callTimesOf,
     branchesOf: store.branchesOf,
     filesWith: store.filesWith,
