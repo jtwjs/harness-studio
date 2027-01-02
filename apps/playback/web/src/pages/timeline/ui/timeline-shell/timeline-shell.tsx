@@ -85,12 +85,20 @@ const KEY_GUIDE = {
         <LegendEntry kind="again" />
       </li>
       <li>
+        <LegendEntry kind="check-blocked" />
+      </li>
+      <li>
+        <LegendEntry kind="check-passed" />
+      </li>
+      <li>
+        <LegendEntry kind="check-skipped" />
+      </li>
+      <li>
         <LegendEntry kind="commit" />
       </li>
       <li>
         <LegendEntry kind="merged" />
       </li>
-      <li>게이트의 막음은 아직 세지 않는다</li>
     </ul>
   ),
 };

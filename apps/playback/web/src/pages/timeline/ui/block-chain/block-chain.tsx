@@ -6,7 +6,6 @@ import { formatClockSeconds } from "@/entities/day";
 import {
   AGAIN_WORD,
   BLOCKED_WORD,
-  hookWord,
   NEXT_WORDS,
   ruleQueries,
   SourceBoundary,
@@ -22,6 +21,7 @@ import {
   blockedBeforeEnd,
   chainOf,
   type ChainStep,
+  hookNames,
   isSameHookAgain,
   namedHooks,
   placeInWork,
@@ -42,8 +42,6 @@ const STEP_WORDS = {
 
 const TITLE = "막힘의 이어짐";
 const MOVE_BUTTON = "size-6 border-transparent disabled:border-transparent";
-
-const hookNames = (hooks: string[]) => hooks.map(hookWord).join(" · ");
 
 const stepKey = (step: ChainStep) =>
   step.kind === "instruction" ? step.at : step.action.call;

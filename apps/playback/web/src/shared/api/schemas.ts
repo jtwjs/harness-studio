@@ -393,6 +393,15 @@ const dayViolation = z.object({
   rule: z.string(),
 });
 
+const check = z.object({
+  source: z.literal("gate"),
+  name: z.string(),
+  outcome: z.enum(["passed", "blocked", "skipped", "error"]),
+  reason: z.string().nullable(),
+  at: z.string(),
+  call: z.string().nullable(),
+});
+
 export const daySchema = matching<DayResponse>()(
   z.object({
     project: z.string(),
@@ -403,6 +412,7 @@ export const daySchema = matching<DayResponse>()(
     instructions: z.array(z.object({ work: z.string(), at: z.string() })),
     unreadAgentFiles: z.number(),
     violations: z.array(dayViolation),
+    checks: z.array(check),
     measured,
   }),
 );

@@ -329,6 +329,19 @@ export type DayAction = {
   nextCall: string | null;
   made: MadeKey[];
 };
+/** 다음으로 넘어가도 되는지 검사한 기록 하나다. */
+export type Check = {
+  source: "gate";
+  /** 기록의 글자 그대로다. */
+  name: string;
+  outcome: "passed" | "blocked" | "skipped" | "error";
+  /** 기록의 낱말 그대로다. 비었으면 `null`이다. */
+  reason: string | null;
+  /** 시작한 때다. 시간대가 붙은 ISO 글자다. */
+  at: string;
+  /** 부른 행동이다. 때로 찾아 추정이고, 찾지 못했으면 `null`이다. 있으면 `actions`에 있다. */
+  call: string | null;
+};
 export type DayResponse = {
   project: string;
   /** `YYYY-MM-DD`이고 서버가 도는 컴퓨터의 시간대다. */
@@ -347,6 +360,8 @@ export type DayResponse = {
     at: string;
     rule: string;
   }[];
+  /** 시작한 때의 차례다. */
+  checks: Check[];
   measured: Measured;
 };
 

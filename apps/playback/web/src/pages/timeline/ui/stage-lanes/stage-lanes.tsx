@@ -2,8 +2,8 @@ import type { ReactNode, Ref } from "react";
 
 import { STAGE_WORDS } from "@/entities/day";
 import { cn } from "@/shared/lib/cn";
-import { formatCount } from "@/shared/lib/format-count";
 import { useRetryPlace } from "@/shared/model/retry-focus";
+import { useIsWideWindow } from "@/shared/model/wide-window";
 import { Skeleton } from "@/shared/ui/skeleton";
 import { SHELL_BLEED } from "@/widgets/app-shell";
 
@@ -14,9 +14,12 @@ import {
   type LaneStack,
   stackLanes,
 } from "../../lib/lane-stack";
+import { laneTexts } from "../../model/lane-lines";
 import type { LaneCounts } from "../../model/stage-lanes";
 
-const EMPTY_STACK = stackLanes(STAGE_LANES.map(() => 1));
+const EMPTY_STACK = stackLanes(
+  STAGE_LANES.map(() => ({ rowCount: 1, textY: 0 })),
+);
 
 interface StageLanesProps {
   stack?: LaneStack;
@@ -36,6 +39,7 @@ export const StageLanes = ({
   children,
 }: StageLanesProps) => {
   const retryPlace = useRetryPlace();
+  const isWide = useIsWideWindow();
 
   return (
     <section
@@ -60,6 +64,7 @@ export const StageLanes = ({
             instruction={stack.instruction}
             lanes={stack.lanes}
             counts={counts}
+            isWide={isWide}
             isLoading={isLoading}
           />
           <div
@@ -80,6 +85,7 @@ interface LaneColumnProps {
   lanes: LanePlace[];
   /** 셀 것이 없는 날이면 `null`이다. */
   counts: LaneCounts | null;
+  isWide: boolean;
   isLoading?: boolean;
 }
 
@@ -87,6 +93,7 @@ const LaneColumn = ({
   instruction,
   lanes,
   counts,
+  isWide,
   isLoading = false,
 }: LaneColumnProps) => (
   <ul className="w-28 shrink-0 border-r border-line wide:w-38">
@@ -100,6 +107,7 @@ const LaneColumn = ({
     </li>
     {STAGE_LANES.map((lane, index) => {
       const count = counts?.stages[lane];
+      const texts = count && laneTexts(count, isWide);
 
       return (
         <li
@@ -117,10 +125,14 @@ const LaneColumn = ({
               )}
             />
             <LaneName isMuted={count === null}>{STAGE_WORDS[lane]}</LaneName>
-            {count && (
-              <LaneCount>{`행동 ${formatCount(count.actions)}`}</LaneCount>
+            {texts?.beside && <LaneCount>{texts.beside}</LaneCount>}
+            {texts && texts.below.length > 0 && (
+              <span className="flex basis-full flex-col pl-4.5 text-label whitespace-nowrap text-ink-body">
+                {texts.below.map((line) => (
+                  <span key={line}>{line}</span>
+                ))}
+              </span>
             )}
-            {count && <DeviceLine {...count} />}
             {count === null && (
               <span className="basis-full pl-4.5 text-label whitespace-nowrap text-ink-mute">
                 단계 기록 없음
@@ -159,23 +171,6 @@ const LaneCount = ({ children }: { children: string }) => (
     {children}
   </span>
 );
-
-const DeviceLine = ({
-  blocks,
-  violations,
-}: {
-  blocks: number;
-  violations: number;
-}) =>
-  blocks + violations > 0 && (
-    <span className="flex basis-full flex-col pl-4.5 text-label whitespace-nowrap text-ink-body wide:block">
-      {blocks > 0 && <span>{`막힘 ${formatCount(blocks)}`}</span>}
-      {blocks > 0 && violations > 0 && (
-        <span className="hidden wide:inline"> · </span>
-      )}
-      {violations > 0 && <span>{`위반 ${formatCount(violations)}`}</span>}
-    </span>
-  );
 
 const FlagIcon = () => (
   <svg aria-hidden width={10} height={12} className="shrink-0 fill-ink">

@@ -3,6 +3,7 @@ import { type ReactNode, useState } from "react";
 import { formatClock } from "@/entities/day";
 import type { DayResponse } from "@/shared/api";
 import { useElementWidth } from "@/shared/model/element-width";
+import { useIsWideWindow } from "@/shared/model/wide-window";
 import { Tooltip } from "@/shared/ui/tooltip";
 
 import { STAGE_LANES } from "../../config/stage-lanes";
@@ -45,6 +46,7 @@ import { ActionLines } from "../action-lines";
 import { BlockMark } from "../block-mark";
 import { BlockTooltips } from "../block-tooltips";
 import { BoardLegend } from "../board-legend";
+import { CheckMark } from "../check-mark";
 import { DaySeam } from "../day-seam";
 import { DeviceCounts } from "../device-counts";
 import { MadeMark } from "../made-mark";
@@ -97,9 +99,10 @@ export const StageBoard = ({
 
   const { width, measure } = useElementWidth();
   const { width: mapWidth, measure: measureMap } = useElementWidth();
+  const isWide = useIsWideWindow();
   const { workKey } = opened;
   const counts = countLanes(day, workKey);
-  const board = layDay(day, counts);
+  const board = layDay(day, counts, isWide);
   const works = listWorks(day.works, board.actions);
   const nextDays = workDays?.nextDays ?? [];
   const itemOf = (call: string | null) =>
@@ -367,6 +370,9 @@ const SceneLayer = ({
     <MarkLines marks={scene.marks} links={scene.markLinks} />
     {scene.marks.map((mark) => (
       <BlockMark key={mark.id} mark={mark} onSelect={onSelect} />
+    ))}
+    {scene.checks.map((check) => (
+      <CheckMark key={check.id} check={check} onSelect={onSelect} />
     ))}
     {scene.seams.map((seam) => (
       <DaySeam key={seam.next.side} seam={seam} onOpen={onNextDayOpen} />

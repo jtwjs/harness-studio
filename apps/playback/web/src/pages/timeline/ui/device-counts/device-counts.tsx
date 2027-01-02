@@ -5,6 +5,8 @@ import type { DayResponse } from "@/shared/api";
 import { cn } from "@/shared/lib/cn";
 import { Tooltip } from "@/shared/ui/tooltip";
 
+import { unlinkedWords } from "../../model/check-words";
+import { countChecks, countUnlinked } from "../../model/count-checks";
 import {
   countDay,
   countUnknownWork,
@@ -18,15 +20,18 @@ interface DeviceCountsProps {
 }
 
 export const DeviceCounts = ({
-  day: { actions, violations },
+  day: { actions, violations, checks },
   workKey,
 }: DeviceCountsProps) => {
   const unknownWork = countUnknownWork(violations);
+  const countBlocked = (work: string | null) =>
+    countChecks({ checks, actions }, work).blocked;
 
   return (
     <div className="flex shrink-0 items-center gap-3">
       <DeviceCount
         name={DEVICE_WORDS.hook}
+        note={null}
         sign={
           <circle cx={8} cy={8} r={6} className="fill-device-hook stroke-ink" />
         }
@@ -34,10 +39,23 @@ export const DeviceCounts = ({
         inWork={workKey === null ? null : countDay(actions, workKey).blocks}
       />
       <DeviceCount
-        name={DEVICE_WORDS.rule}
-        note={
-          unknownWork > 0 ? `${UNKNOWN_WORK_WORD} ${unknownWork}` : undefined
+        name="게이트 막음"
+        note={unlinkedWords(countUnlinked(checks))}
+        sign={
+          <rect
+            x={2}
+            y={2}
+            width={12}
+            height={12}
+            className="fill-device-gate stroke-ink"
+          />
         }
+        inDay={countBlocked(null)}
+        inWork={workKey === null ? null : countBlocked(workKey)}
+      />
+      <DeviceCount
+        name={DEVICE_WORDS.rule}
+        note={unknownWork > 0 ? `${UNKNOWN_WORK_WORD} ${unknownWork}` : null}
         sign={
           <path
             d="M8 1.5L14.5 13H1.5Z"
@@ -54,7 +72,7 @@ export const DeviceCounts = ({
 
 interface DeviceCountProps {
   name: string;
-  note?: string;
+  note: string | null;
   /** 16px 칸에 그리는 장치의 표시다. */
   sign: ReactNode;
   inDay: number;
