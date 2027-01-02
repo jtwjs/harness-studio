@@ -16,6 +16,7 @@ import {
 import {
   addFacts,
   type FirstFacts,
+  findSubagentFiles,
   type FoundFacts,
   parseSessionLine,
   READER_VERSION,
@@ -26,8 +27,11 @@ import {
 export type SessionIndex = {
   /** 넘긴 파일만 지금 크기와 고친 때에 맞춘다. 같은 파일을 맞추는 일은 함께 기다린다. */
   refresh: (files: string[]) => Promise<void>;
-  /** 목록에 없는 파일을 색인에서 뺀 뒤 남은 파일을 모두 맞춘다. */
-  refreshAll: (files: string[]) => Promise<void>;
+  /**
+   * `kept`에도 `files`에도 없는 파일을 색인에서 뺀 뒤 `files`를 맞춘다.
+   * 둘 다 본 세션 파일이고, 맡긴 에이전트의 파일은 따라온다.
+   */
+  refreshAll: (files: string[], kept?: string[]) => Promise<void>;
   /** 맞춘 적이 없거나 읽지 못한 파일은 `null`이다. */
   eventsOf: (file: string) => SessionEvents | null;
   /** 맞춘 적이 없거나 읽지 못한 파일은 `null`이다. */
@@ -55,6 +59,7 @@ export type SessionIndex = {
   firstCallMs: () => number | null;
   /** 여러 파일에 있으면 가장 이른 때의 파일이다. */
   fileOf: (call: string) => string | null;
+  /** 읽을 파일이 있는 `refreshAll`이 도는 동안만 `building`이다. */
   state: () => Omit<StatusResponse["index"], "projects">;
   close: () => void;
 };
@@ -244,6 +249,15 @@ export const findStartFolder = async (
 ): Promise<string | null> =>
   index.factsOf(file)?.startFolder ?? (await readFirstFacts(file)).startFolder;
 
+const withSubagentFiles = async (sessionFiles: string[]) => {
+  const found = await mapInBatches([...new Set(sessionFiles)], async (file) => [
+    file,
+    ...(await findSubagentFiles(file)),
+  ]);
+
+  return [...new Set(found.flat())];
+};
+
 /** 세션 기록에서 추린 값을 자료 폴더에 두고, 바뀐 파일만 다시 읽는다. */
 export const openSessionIndex = async (
   settings: Parameters<typeof openIndexStore>[0],
@@ -254,25 +268,32 @@ export const openSessionIndex = async (
   const { db, problem } = openIndexStore(settings);
   const store = createIndexQueries(db);
   const match = createMatcher({ store, reader });
-  let isReady = false;
+  let building = 0;
   let shown: Progress = { totalFiles: 0, readFiles: 0 };
 
   return {
     refresh: async (files) => {
       await mapInBatches([...new Set(files)], match);
     },
-    refreshAll: async (files) => {
-      const wanted = [...new Set(files)];
-      const progress = { totalFiles: wanted.length, readFiles: 0 };
-      if (!isReady) shown = progress;
+    refreshAll: async (files, kept = files) => {
+      const remove = async () =>
+        store.keepOnly(await withSubagentFiles([...files, ...kept]));
+      if (files.length === 0) return remove();
 
-      await store.keepOnly(wanted);
-      await mapInBatches(wanted, async (file) => {
-        await match(file);
-        progress.readFiles += 1;
-      });
+      const progress = { totalFiles: new Set(files).size, readFiles: 0 };
       shown = progress;
-      isReady = true;
+      building += 1;
+      try {
+        await remove();
+        const wanted = await withSubagentFiles(files);
+        progress.totalFiles = wanted.length;
+        await mapInBatches(wanted, async (file) => {
+          await match(file);
+          progress.readFiles += 1;
+        });
+      } finally {
+        building -= 1;
+      }
     },
     eventsOf: store.eventsOf,
     factsOf: store.factsOf,
@@ -285,7 +306,7 @@ export const openSessionIndex = async (
     firstCallMs: store.firstCallMs,
     fileOf: store.fileOf,
     state: () => ({
-      state: isReady ? "ready" : "building",
+      state: building === 0 ? "ready" : "building",
       ...shown,
       problem,
     }),

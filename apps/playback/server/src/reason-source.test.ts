@@ -12,8 +12,12 @@ import {
   writeRecords,
 } from "../fixtures/records.ts";
 import type { RuleDetailResponse, RuleReasonsResponse } from "./contract.ts";
-import { createPlayback } from "./routes.ts";
 import { context } from "./test/bdd.ts";
+import {
+  addProjects,
+  createPlaybackWithAll,
+  settlePlaybacks,
+} from "./test/playback.ts";
 
 const NOW = new Date(2026, 11, 20, 12);
 const REPO = "sample-repo";
@@ -29,7 +33,8 @@ beforeEach(() => {
   log = spyOn(console, "log").mockImplementation(() => undefined);
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await settlePlaybacks();
   log.mockRestore();
   rmSync(dir, { recursive: true, force: true });
 });
@@ -91,21 +96,22 @@ const write = (
   });
 };
 
+const settings = () => ({
+  config: {
+    ruleLogDir: dirs.ruleLog,
+    hookLogDir: dirs.hookLog,
+    sessionLogDir: dirs.sessions,
+    workLogFile: dirs.workLog,
+    outsideHooksFile: join(dir, "outside-hooks.txt"),
+    harnessDir: null,
+    dataDir: join(dir, "data"),
+    tempRoots: [],
+  },
+  home: join(dir, "home"),
+  now: () => NOW,
+});
 const ask = async (path: string) => {
-  const { handle } = createPlayback({
-    config: {
-      ruleLogDir: dirs.ruleLog,
-      hookLogDir: dirs.hookLog,
-      sessionLogDir: dirs.sessions,
-      workLogFile: dirs.workLog,
-      outsideHooksFile: join(dir, "outside-hooks.txt"),
-      harnessDir: null,
-      dataDir: join(dir, "data"),
-      tempRoots: [],
-    },
-    home: join(dir, "home"),
-    now: () => NOW,
-  });
+  const { handle } = createPlaybackWithAll(settings());
   const response = await handle(new Request(`http://127.0.0.1:4310${path}`));
   if (response === null) throw new Error("앱이 맡지 않은 경로다");
 
@@ -182,6 +188,50 @@ describe("규칙을 위반한 까닭의 경로", () => {
       });
     },
   );
+
+  context("프로젝트 둘이 같은 규칙을 위반했고 하나만 추가한 경우", () => {
+    it("추가한 프로젝트의 까닭만 낸다", async () => {
+      const OTHER = "other-repo";
+      const partOf = (repo: string, session: string, call: string) => ({
+        project: repo,
+        session,
+        lines: [
+          userText({ sessionId: session, cwd: join(dir, "repos", repo) }),
+        ],
+        subagents: [
+          {
+            agent: call,
+            lines: [answered(`어김 | rule-a | a.ts:1 | ${repo}의 까닭`)],
+          },
+        ],
+      });
+      dirs = writeRecords(dir, {
+        ruleLog: [
+          violated(),
+          violated({ repo: OTHER, session: "sess-other", call: "judge-2" }),
+        ],
+        hookLog: [],
+        sessions: [
+          partOf(REPO, SESSION, "judge-1"),
+          partOf(OTHER, "sess-other", "judge-2"),
+        ],
+        repos: [REPO, OTHER].map((repo) => ({
+          repo,
+          ruleFiles: [
+            {
+              name: "sample.md",
+              text: ruleFile([{ id: "rule-a", strength: "must" }]),
+            },
+          ],
+        })),
+      });
+      await addProjects(settings(), [REPO]);
+
+      expect(await reasons()).toEqual([
+        { call: "judge-1", place: "a.ts:1", reason: `${REPO}의 까닭` },
+      ]);
+    });
+  });
 
   context("에이전트가 답을 고쳐 다시 쓴 경우", () => {
     it("마지막 답의 까닭을 낸다", async () => {

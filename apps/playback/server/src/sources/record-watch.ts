@@ -1,9 +1,11 @@
 import { open, stat } from "node:fs/promises";
 import { basename, join } from "node:path";
 import type { Config } from "../config.ts";
+import type { ChangeEvent } from "../contract.ts";
 import { mapInBatches } from "./file-memory.ts";
 import { HOOK_LOG_EXTENSION, hookSessionsIn } from "./hook-log.ts";
 import { findLogFiles, type LogLine, readLines } from "./log-lines.ts";
+import { projectListFileOf } from "./project-list.ts";
 import { RULE_LOG_EXTENSION, ruleSessionsIn } from "./rule-log.ts";
 import {
   findSessionFiles,
@@ -17,7 +19,7 @@ export type Change = { path: string; fromByte: number };
 /** `session`이 `null`이면 어느 세션인지 모른다. */
 export type Touched = { session: string | null; hasFile: boolean };
 
-type Send = (projects: string[]) => void;
+type Send = (event: ChangeEvent) => void;
 type Settings = { config: Config; now: () => Date };
 
 const DAY_MS = 24 * 60 * 60_000;
@@ -45,20 +47,20 @@ export const findChanges = (before: Marks, after: Marks): Change[] => {
 /** 듣는 쪽이 있는 동안만 `look`을 되풀이하고, 한 번에 하나만 본다. */
 export const createRecordWatch = ({
   look,
-  projectsOf,
+  eventOf,
   wait,
 }: {
   look: () => Promise<Marks>;
-  /** 빈 목록이면 알리지 않는다. */
-  projectsOf: (changes: Change[]) => Promise<string[]>;
+  /** 프로젝트가 없고 목록도 그대로면 알리지 않는다. */
+  eventOf: (changes: Change[]) => Promise<ChangeEvent>;
   wait: () => Promise<void>;
 }) => {
   const listeners = new Set<{ send: Send }>();
   let isWatching = false;
 
-  const announce: Send = (projects) => {
-    if (projects.length === 0) return;
-    for (const { send } of listeners) send(projects);
+  const announce: Send = (event) => {
+    if (event.projects.length === 0 && !event.listChanged) return;
+    for (const { send } of listeners) send(event);
   };
 
   /** 다음에 견줄 값을 낸다. 실패하면 앞의 값을 그대로 내서 그 사이의 변화가 다음 번에 든다. */
@@ -66,7 +68,7 @@ export const createRecordWatch = ({
     try {
       const after = await look();
       const changes = before === null ? [] : findChanges(before, after);
-      if (changes.length > 0) announce(await projectsOf(changes));
+      if (changes.length > 0) announce(await eventOf(changes));
 
       return after;
     } catch {
@@ -131,6 +133,7 @@ export const lookAtRecords = async ({
     ...helpers.flat(),
     ...hookFiles,
     ...ruleFiles,
+    projectListFileOf(config.dataDir),
     ...(config.workLogFile === null ? [] : [config.workLogFile]),
   ]);
 
