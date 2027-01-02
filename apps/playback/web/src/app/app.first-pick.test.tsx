@@ -99,7 +99,7 @@ describe("추가한 프로젝트가 없는 화면", () => {
       expect(
         within(screen.getByRole("main"))
           .getAllByRole("button")
-          .map(({ textContent }) => textContent),
+          .flatMap(({ textContent }) => textContent || []),
       ).toEqual(["1개에서 고르기"]);
     });
   });
