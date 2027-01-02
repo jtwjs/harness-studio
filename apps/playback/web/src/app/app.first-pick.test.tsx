@@ -204,6 +204,25 @@ describe("추가한 프로젝트가 없는 화면", () => {
     });
   });
 
+  context("저장은 됐고 목록을 다시 받다 실패한 경우", () => {
+    it("화면 위 띠로 알리고, 다시 시도하면 그 화면을 연다", async () => {
+      serve({ projects: [SHOP_PICK] });
+      await openFirst();
+      server.use(dayHandlers.failedProjects());
+      await press("sample-shop 추가");
+
+      expect(
+        await screen.findByText(
+          "프로젝트 목록을 다시 받지 못했어요. 앞의 목록이에요.",
+        ),
+      ).toBeDefined();
+
+      serve({ projects: [{ ...SHOP_PICK, isAdded: true }] });
+      await press("다시 시도");
+      expect(await findScreen("sample-shop")).toBeDefined();
+    });
+  });
+
   context("다른 탭에서 추가한 경우", () => {
     it("그 화면으로 바뀐다", async () => {
       const state = serve({ projects: [SHOP_PICK] });

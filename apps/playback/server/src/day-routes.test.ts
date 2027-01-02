@@ -807,6 +807,28 @@ describe("날마다의 수 경로", () => {
   ) => (await ask<ActivityResponse>(activityPath(project), handler)).body;
   const actionsOn = ({ days }: ActivityResponse, day: string) =>
     days.find((counted) => counted.day === day)?.actions;
+  /** 다른 세션보다 이른 2026-12-10에 `sample-notes`의 세션 하나를 더한다. */
+  const writeEarlyNotes = () => {
+    const records = dayRecords(NOW, join(dir, "repos"));
+    write({
+      ...records,
+      sessions: [
+        ...records.sessions,
+        {
+          project: "sample-notes",
+          session: "early-0001",
+          lines: [
+            toolUse({
+              sessionId: "early-0001",
+              cwd: join(dir, "repos", "sample-notes"),
+              timestamp: new Date(2026, 11, 10, 9).toISOString(),
+              call: "toolu_early",
+            }),
+          ],
+        },
+      ],
+    });
+  };
 
   it("그 프로젝트의 30일을 내고, 기록이 시작되기 전의 날과 0번인 날을 가른다", async () => {
     const { project, firstDay, days } = await activityOf(
@@ -874,25 +896,7 @@ describe("날마다의 수 경로", () => {
     "다른 프로젝트의 가장 이른 세션 파일을 지우고 서버를 다시 켠 경우",
     () => {
       it("그 구간이 0번에서 기록 없음으로 바뀐다", async () => {
-        const records = dayRecords(NOW, join(dir, "repos"));
-        write({
-          ...records,
-          sessions: [
-            ...records.sessions,
-            {
-              project: "sample-notes",
-              session: "early-0001",
-              lines: [
-                toolUse({
-                  sessionId: "early-0001",
-                  cwd: join(dir, "repos", "sample-notes"),
-                  timestamp: new Date(2026, 11, 10, 9).toISOString(),
-                  call: "toolu_early",
-                }),
-              ],
-            },
-          ],
-        });
+        writeEarlyNotes();
         const before = await indexed();
 
         expect(
@@ -910,6 +914,33 @@ describe("날마다의 수 경로", () => {
             actionsOn(await activityOf(project, after), "2026-12-10"),
           ).toEqual({ none: "no-record" });
         }
+      });
+    },
+  );
+
+  context(
+    "빼기 전에 시작한 요청이 뺀 프로젝트의 파일을 색인에 다시 넣은 경우",
+    () => {
+      it("남은 프로젝트의 기록이 시작되기 전의 날은 그대로 기록 없음이다", async () => {
+        writeEarlyNotes();
+        const { handle, readAhead } = playbackWith();
+        await readAhead();
+        await dropProject("sample-notes");
+        await readAhead();
+        const late = await openSessionIndex({
+          ...settingsWith(),
+          repoRoots: [],
+        });
+        await late.refresh([sessionFile("sample-notes", "early-0001")]);
+        late.close();
+
+        expect(await indexedProjects()).toEqual([
+          "sample-notes",
+          "sample-shop",
+        ]);
+        expect(
+          actionsOn(await activityOf("sample-shop", handle), "2026-12-10"),
+        ).toEqual({ none: "no-record" });
       });
     },
   );
