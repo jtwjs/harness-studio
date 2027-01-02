@@ -7,8 +7,9 @@
     {
       "step": 1,
       "name": "update-docs",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "시스템 문서 · 제품 글 · 용어집 · 디자인 글을 대시보드에 맞췄다. 7981bf0 · d907711 · 66d6884 · 규칙 한 줄 d22ce48"
     },
     {
       "step": 2,
@@ -16,6 +17,12 @@
       "status": "pending",
       "tdd": false,
       "kind": "measure"
+    },
+    {
+      "step": 3,
+      "name": "sort-in-memory",
+      "status": "pending",
+      "tdd": false
     }
   ]
 }
