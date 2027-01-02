@@ -3,7 +3,6 @@ import { X } from "lucide-react";
 import { Dialog as DialogPrimitive } from "radix-ui";
 import { type ReactNode, type RefObject, useRef } from "react";
 
-import { cn } from "@/shared/lib/cn";
 import { IconButton } from "@/shared/ui/icon-button";
 
 const dialogStyle = cva(
@@ -19,6 +18,16 @@ const dialogStyle = cva(
     defaultVariants: { size: "regular" },
   },
 );
+
+const titleStyle = cva("min-w-0 flex-1 text-ink", {
+  variants: {
+    size: {
+      regular: "text-heading",
+      wide: "text-title",
+    },
+  },
+  defaultVariants: { size: "regular" },
+});
 
 interface DialogProps extends VariantProps<typeof dialogStyle> {
   title: string;
@@ -75,12 +84,7 @@ export const Dialog = ({
             className={dialogStyle({ size })}
           >
             <div className="flex items-center gap-2">
-              <DialogPrimitive.Title
-                className={cn(
-                  "min-w-0 flex-1 text-ink",
-                  size === "wide" ? "text-title" : "text-heading",
-                )}
-              >
+              <DialogPrimitive.Title className={titleStyle({ size })}>
                 {title}
               </DialogPrimitive.Title>
               <DialogPrimitive.Close asChild>
