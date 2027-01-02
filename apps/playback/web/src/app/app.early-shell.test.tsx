@@ -27,6 +27,7 @@ const PROJECT_SCREENS = [
   { name: "장치", path: DEVICES, title: "sample-shop" },
 ];
 const SCREENS = [
+  { name: "첫 주소", path: "/", title: "sample-shop" },
   ...PROJECT_SCREENS,
   { name: "Harness", path: "/devices", title: "Harness" },
 ];
@@ -110,9 +111,12 @@ describe("프로젝트 목록이 오기 전에 연 화면", () => {
 
 describe("프로젝트 목록을 못 받은 화면", () => {
   context("「다시 시도」를 키로 눌러 받은 경우", () => {
-    it("초점이 본문으로 간다", async () => {
+    it.each([
+      { name: "첫 주소", path: "/" },
+      { name: "타임라인", path: SHOP },
+    ])("초점이 본문으로 간다: $name", async ({ path }) => {
       server.use(dayHandlers.failedProjects());
-      await openAt(SHOP);
+      await openAt(path);
       const retry = await screen.findByRole("button", { name: "다시 시도" });
       server.use(dayHandlers.projects(sampleProjects));
       await pressByKey(retry);
