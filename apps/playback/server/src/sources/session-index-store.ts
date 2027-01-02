@@ -72,7 +72,8 @@ export type MadePr = {
   call: string;
   /** 부른 행동의 브랜치다. 그 행동이 색인에 없어도 `null`이다. */
   branch: string | null;
-  pr: number;
+  /** 「레포#번호」다. */
+  pr: string;
 };
 type CallRange = { fromMs: number; toMs: number };
 
@@ -107,7 +108,7 @@ const SCHEMA = [
     tool TEXT,
     target_name TEXT,
     made TEXT,
-    made_pr INTEGER,
+    made_pr TEXT,
     failed INTEGER,
     user_decided INTEGER,
     blocked_by TEXT,
@@ -176,7 +177,7 @@ type EventRow =
       at_ms: number;
       call: string;
       made: string;
-      made_pr: number | null;
+      made_pr: string | null;
       failed: number;
       user_decided: number;
       blocked_by: string | null;

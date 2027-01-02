@@ -2,6 +2,7 @@ import { readdir, readFile } from "node:fs/promises";
 import { basename, dirname, join } from "node:path";
 import type { MadeKey } from "../contract.ts";
 import { type BlockedBy, readBlockedBy } from "./blocked-by.ts";
+import { gitHubRepoOf, pullRequestKey } from "./github-repo.ts";
 import {
   type Fields,
   fieldsOf,
@@ -41,8 +42,8 @@ export type SessionEvent =
       blockedBy: BlockedBy | null;
       /** 결과에 적힌 만든 것이다. 만들었어도 안 적힌 결과가 많다. */
       recorded: readonly MadeKey[];
-      /** 결과에 적힌, 새로 만든 PR의 번호다. 합친 PR이면 `null`이다. */
-      madePr: number | null;
+      /** 결과에 적힌, 새로 만든 PR의 「레포#번호」다. 합친 PR이거나 GitHub의 주소가 없으면 `null`이다. */
+      madePr: string | null;
       /** 참이면 이 결과의 때에도 셸이 돌고 있다. 끝은 `background-end`에 있다. */
       background: boolean;
       atMs: number;
@@ -178,15 +179,16 @@ const recordedOf = (line: Fields): MadeKey[] => {
   ];
 };
 
-const madePrOf = (line: Fields): number | null => {
-  const { action, number } = fieldsOf(gitOperationOf(line).pr);
+const madePrOf = (line: Fields): string | null => {
+  const { action, number, url } = fieldsOf(gitOperationOf(line).pr);
+  const repo = gitHubRepoOf(textOf(url) ?? "");
   const isMade =
     action === "created" &&
     typeof number === "number" &&
     Number.isSafeInteger(number) &&
     number >= 1;
 
-  return isMade ? number : null;
+  return isMade && repo !== null ? pullRequestKey(repo, number) : null;
 };
 
 const callEvent = (

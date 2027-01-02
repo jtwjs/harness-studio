@@ -18,7 +18,7 @@ type Change = {
 type Sources = {
   changed: ChangedFiles;
   patterns: string[];
-  madePrs: { pr: number; work: string | null }[];
+  madePrs: { pr: string; work: string | null }[];
   workOfBranch: (branch: string) => string | null;
 };
 

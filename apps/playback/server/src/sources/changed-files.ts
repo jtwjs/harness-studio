@@ -1,10 +1,11 @@
 import { stat } from "node:fs/promises";
 import { join } from "node:path";
 import { mapInBatches } from "./file-memory.ts";
+import { gitHubRepoOf, pullRequestKey } from "./github-repo.ts";
 
 export type ChangedFiles = {
-  /** PR 번호마다, 합친 커밋이 바꾼 파일이다. */
-  merged: Map<number, string[]>;
+  /** PR의 「레포#번호」마다, 합친 커밋이 바꾼 파일이다. 원격이 GitHub가 아니면 비어 있다. */
+  merged: Map<string, string[]>;
   /** 로컬에 남은 브랜치마다, 기준 브랜치와 갈라진 곳부터 커밋한 파일이다. */
   branches: Map<string, string[]>;
   /** 워크트리에 지금 열린 브랜치마다, 커밋하지 않은 파일이다. */
@@ -48,6 +49,7 @@ const BOTH_PLACES = "--no-renames";
 /** 앞의 빈칸은 제목이 비어도 커밋의 앞이 `\0\0`으로 남게 한다. */
 const COMMIT_FORMAT = "--format=%x00 %s";
 const COMMIT_START = "\0\0";
+const ORIGIN_URL = /^origin\t(.+?) \(fetch\)/m;
 const PR_AT_END = /\(#([1-9]\d*)\)$/;
 /** `git status --porcelain=v1`의 줄은 상태 두 글자와 빈칸으로 시작한다. */
 const STATUS_WIDTH = 3;
@@ -55,7 +57,7 @@ const STATUS_WIDTH = 3;
 const wordsIn = (text: string) =>
   text.split("\0").filter((word) => word !== "");
 
-const groupFiles = <Key>(found: (readonly [Key, string[]])[]) =>
+const groupFiles = (found: (readonly [string, string[]])[]) =>
   new Map(
     [...Map.groupBy(found, ([key]) => key)].map(([key, entries]) => [
       key,
@@ -63,7 +65,7 @@ const groupFiles = <Key>(found: (readonly [Key, string[]])[]) =>
     ]),
   );
 
-const mergedIn = (log: string): ChangedFiles["merged"] =>
+const mergedIn = (log: string, repo: string): ChangedFiles["merged"] =>
   groupFiles(
     log.split(COMMIT_START).flatMap((commit) => {
       const [subject = "", first, ...rest] = wordsIn(commit);
@@ -72,7 +74,7 @@ const mergedIn = (log: string): ChangedFiles["merged"] =>
       // git은 제목과 첫 파일 사이에 줄바꿈 하나를 넣는다.
       const files = first === undefined ? [] : [first.slice(1), ...rest];
 
-      return [[Number(pr), files] as const];
+      return [[pullRequestKey(repo, Number(pr)), files] as const];
     }),
   );
 
@@ -108,20 +110,29 @@ const readRefs = async (run: RunGit) => {
   return text.split("\n").filter((ref) => ref !== "");
 };
 
-const readMerged = async (run: RunGit, base: string) =>
-  mergedIn(
-    await run([
-      "log",
-      "--first-parent",
-      "-z",
-      "--name-only",
-      BOTH_PLACES,
-      "--no-show-signature",
-      COMMIT_FORMAT,
-      base,
-      "--",
-    ]),
-  );
+const readOriginRepo = async (run: RunGit) => {
+  const url = ORIGIN_URL.exec(await run(["remote", "-v"]))?.[1];
+
+  return url === undefined ? null : gitHubRepoOf(url);
+};
+
+const readMerged = async (run: RunGit, base: string) => {
+  const repo = await readOriginRepo(run);
+  if (repo === null) return new Map<string, string[]>();
+  const log = await run([
+    "log",
+    "--first-parent",
+    "-z",
+    "--name-only",
+    BOTH_PLACES,
+    "--no-show-signature",
+    COMMIT_FORMAT,
+    base,
+    "--",
+  ]);
+
+  return mergedIn(log, repo);
+};
 
 const hasCommonAncestor = async (run: RunGit, base: string, ref: string) => {
   try {
@@ -229,7 +240,7 @@ const readAll = async (
   const { remote, compared } = findBase(refs, baseBranches);
   const locals = refs.filter((ref) => ref.startsWith(LOCAL));
   const [merged, branches, uncommitted] = await Promise.all([
-    remote === null ? new Map<number, string[]>() : readMerged(run, remote),
+    remote === null ? new Map<string, string[]>() : readMerged(run, remote),
     compared === null
       ? new Map<string, string[]>()
       : readBranches(run, compared, locals),
