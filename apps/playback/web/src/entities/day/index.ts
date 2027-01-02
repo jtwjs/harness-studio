@@ -7,6 +7,7 @@ export {
   STAGE_WORDS,
   UNKNOWN_WORK_WORD,
 } from "./config/day-words.ts";
+export { projectFill } from "./config/project-colors.ts";
 export { type ActivityLevel, activityLevel } from "./model/activity-level.ts";
 export { activityWords } from "./model/activity-words.ts";
 export { shiftDay, shortDay } from "./model/calendar-day.ts";

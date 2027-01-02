@@ -14,6 +14,7 @@ export const useRetryNoteFocus = ({
   onReceivedFocus,
 }: RetryNoteFocusOptions) => {
   const isRetryingRef = useRef(false);
+  const pressedRef = useRef<Element | null>(null);
   const retryRef = useRef<HTMLButtonElement>(null);
 
   const focusReceived = useEffectEvent(onReceivedFocus);
@@ -28,7 +29,7 @@ export const useRetryNoteFocus = ({
 
       if (retry) retry.focus({ preventScroll: true });
       else focusReceived();
-    } else if (document.activeElement === retry) return;
+    } else if (document.activeElement === pressedRef.current) return;
 
     isRetryingRef.current = false;
   });
@@ -37,6 +38,7 @@ export const useRetryNoteFocus = ({
     retryRef,
     expectRetry: () => {
       isRetryingRef.current = true;
+      pressedRef.current = document.activeElement;
     },
   };
 };

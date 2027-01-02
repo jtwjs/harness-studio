@@ -3,6 +3,7 @@ import { queryOptions } from "@tanstack/react-query";
 import {
   actionSourceSchema,
   activitySchema,
+  dashboardSchema,
   daySchema,
   foundProjectsSchema,
   type PeriodDays,
@@ -16,6 +17,21 @@ import {
 export const dayQueries = {
   all: () => ["days"] as const,
   project: (project: string) => [...dayQueries.all(), project] as const,
+  /** 둘째 칸이 글자면 이름이 같은 프로젝트의 열쇠와 겹친다. */
+  dashboards: () => [...dayQueries.all(), { of: "dashboard" }] as const,
+  /** `day`는 기간의 마지막 날이다. 없으면 서버가 오늘로 정한다. */
+  dashboard: (days: PeriodDays, day: string | undefined) =>
+    queryOptions({
+      queryKey: [...dayQueries.dashboards(), days, day] as const,
+      queryFn: () =>
+        requestJson(
+          `/api/dashboard?${new URLSearchParams({
+            days: String(days),
+            ...(day !== undefined && { lastDay: day }),
+          }).toString()}`,
+          dashboardSchema,
+        ),
+    }),
   projects: () =>
     queryOptions({
       queryKey: ["projects"] as const,

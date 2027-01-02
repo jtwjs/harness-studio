@@ -1,0 +1,153 @@
+import type { DashboardResponse } from "@/shared/api";
+import { cn } from "@/shared/lib/cn";
+import { formatCount } from "@/shared/lib/format-count";
+
+import { UNREAD_RULES } from "../../config/none-words";
+import { rateWords } from "../../model/rate-words";
+import { shareOf } from "../../model/share-of";
+import { verdictNotes } from "../../model/verdict-notes";
+import { MissingTotal } from "../missing-total";
+import { ShareBar } from "../share-bar";
+import { TotalCell } from "../total-cell";
+
+const ROOMY = "hidden @named-counts:inline";
+
+type Totals = DashboardResponse["totals"];
+
+interface TotalsRowProps {
+  dashboard: Pick<
+    DashboardResponse,
+    "totals" | "days" | "firstDay" | "firstVerdictAt"
+  >;
+}
+
+export const TotalsRow = ({ dashboard }: TotalsRowProps) => {
+  const { worked, judged, verdicts } = dashboard.totals;
+
+  return (
+    <div
+      role="group"
+      aria-label="합계"
+      className="@container rounded-xl border border-line bg-surface"
+    >
+      <div className="grid grid-cols-3 divide-x divide-line">
+        <WorkedTotal worked={worked} />
+        <JudgedTotal judged={judged} />
+        <VerdictTotal verdicts={verdicts} recorded={dashboard} />
+      </div>
+    </div>
+  );
+};
+
+const WorkedTotal = ({ worked }: Pick<Totals, "worked">) => {
+  const name = "작업한 프로젝트";
+  const note = "이 기간에 기록이 있는 것";
+  if ("none" in worked) {
+    return (
+      <TotalCell name={name} note={note}>
+        <MissingTotal reason={worked.none} />
+      </TotalCell>
+    );
+  }
+
+  const { value, added, unread } = worked;
+
+  return (
+    <TotalCell name={name} note={unread > 0 ? `${unread}개 못 읽음` : note}>
+      <PartOfWhole part={value} whole={added} />
+      <span aria-hidden className="flex h-2 min-w-0 items-end gap-0.5">
+        {Array.from({ length: added }, (_, index) => (
+          <span
+            key={index}
+            className={cn(
+              "w-2.5 min-w-px bg-ink",
+              index < value ? "h-full" : "h-px",
+            )}
+          />
+        ))}
+      </span>
+    </TotalCell>
+  );
+};
+
+const JudgedTotal = ({ judged }: Pick<Totals, "judged">) => {
+  const name = "판정된 규칙";
+  if ("none" in judged) return <MissingRules name={name} {...judged} />;
+
+  return (
+    <TotalCell
+      name={name}
+      note={
+        <span>
+          한 번이라도 판정된 것
+          <span className={ROOMY}> · 같은 규칙은 한 번만</span>
+        </span>
+      }
+    >
+      <PartOfWhole part={judged.value} whole={judged.listed} />
+      <ShareBar
+        share={shareOf(judged.value, judged.listed)}
+        fillClassName="bg-ink"
+        className="min-w-0 flex-1"
+      />
+    </TotalCell>
+  );
+};
+
+interface VerdictTotalProps extends Pick<Totals, "verdicts"> {
+  recorded: Parameters<typeof verdictNotes>[1];
+}
+
+const VerdictTotal = ({ verdicts, recorded }: VerdictTotalProps) => {
+  const name = "규칙 준수율";
+  if ("none" in verdicts) return <MissingRules name={name} {...verdicts} />;
+
+  const { kept, violated } = verdicts;
+  const { rate, counts } = rateWords({ kept, violated });
+  const { roomy, tight } = verdictNotes(verdicts, recorded);
+
+  return (
+    <TotalCell
+      name={name}
+      note={
+        <>
+          {counts && (
+            <span className={cn("font-mono text-value-small", ROOMY)}>
+              {counts}
+            </span>
+          )}
+          <span className={ROOMY}>{roomy}</span>
+          <span className="@named-counts:hidden">{tight}</span>
+        </>
+      }
+    >
+      <span className="font-mono text-figure text-ink">{rate}</span>
+      <ShareBar
+        share={shareOf(kept, kept + violated)}
+        fillClassName="bg-device-rule"
+        className="min-w-0 flex-1"
+      />
+    </TotalCell>
+  );
+};
+
+interface MissingRulesProps {
+  name: string;
+  none: "no-record" | "unreadable";
+}
+
+const MissingRules = ({ name, none }: MissingRulesProps) => (
+  <TotalCell
+    name={name}
+    note={none === "unreadable" ? UNREAD_RULES : undefined}
+  >
+    <MissingTotal reason={none} />
+  </TotalCell>
+);
+
+const PartOfWhole = ({ part, whole }: { part: number; whole: number }) => (
+  <span className="font-mono text-value-small text-ink-mute">
+    <span className="text-figure text-ink">{formatCount(part)}</span>
+    {`/${formatCount(whole)}`}
+  </span>
+);

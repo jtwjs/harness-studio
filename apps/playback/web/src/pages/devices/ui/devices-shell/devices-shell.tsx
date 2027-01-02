@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 
 import {
+  dashboardLink,
   harnessLink,
   harnessTabs,
   ProjectShell,
@@ -18,7 +19,7 @@ interface DevicesShellProps
       ComponentProps<typeof ProjectShell>,
       | "projects"
       | "currentProject"
-      | "isHarness"
+      | "overview"
       | "unopened"
       | "headSlot"
       | "detail"
@@ -33,7 +34,7 @@ interface DevicesShellProps
 
 export const DevicesShell = ({
   currentProject,
-  isHarness,
+  overview,
   days,
   day,
   ...shell
@@ -58,14 +59,14 @@ export const DevicesShell = ({
     <ProjectShell
       {...shell}
       currentProject={currentProject}
+      dashboardHref={linkHrefOf(dashboardLink({ days }))}
       harnessHref={linkHrefOf(harnessLink({ days }))}
-      isHarness={isHarness}
-      tabs={
-        isHarness ? harnessTabs(linkHrefOf(linkOf("devices"))) : projectTabs
-      }
+      overview={overview}
+      tabs={overview ? harnessTabs(linkHrefOf(linkOf("devices"))) : projectTabs}
       missing={missing}
       keyGuide={KEY_GUIDE}
       hrefOf={(project) => linkHrefOf(projectLink(project))}
+      onDashboardOpen={() => openLink(dashboardLink({ days }))}
       onHarnessOpen={() => openLink(harnessLink({ days }))}
       onProjectOpen={(project) => openLink(projectLink(project))}
       onTabOpen={(screen) => openLink(linkOf(screen))}
