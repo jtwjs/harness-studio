@@ -8,7 +8,7 @@ import {
 import tailwindcss from "@tailwindcss/vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import react from "@vitejs/plugin-react";
-import type { Plugin } from "vite";
+import type { Plugin, ProxyOptions } from "vite";
 import { defineConfig } from "vitest/config";
 
 const FONT_LICENSES = {
@@ -34,6 +34,26 @@ const fontLicenses = (): Plugin => ({
   },
 });
 
+const webPort = readWebPort(process.env);
+const webOrigin = `http://localhost:${webPort}`;
+const serverUrl = `http://127.0.0.1:${readServerPort(process.env)}`;
+
+/**
+ * 서버는 제 주소가 적힌 요청만 받는데, 브라우저는 저장하는 요청에 화면의 주소를 적는다.
+ * 화면의 주소만 바꾼다. 다른 출처까지 바꾸면 남의 페이지가 보낸 저장이 서버의 출처 검사를 지난다.
+ */
+const apiProxy: ProxyOptions = {
+  target: serverUrl,
+  changeOrigin: true,
+  configure: (proxy) => {
+    proxy.on("proxyReq", (proxyRequest, { headers }) => {
+      if (headers.origin === webOrigin) {
+        proxyRequest.setHeader("origin", serverUrl);
+      }
+    });
+  },
+};
+
 export default defineConfig({
   // 라우터 플러그인이 react() 뒤에 있으면 오류 없이 라우트가 안 만들어진다.
   plugins: [
@@ -52,10 +72,9 @@ export default defineConfig({
     alias: { "@": fileURLToPath(new URL("./src", import.meta.url)) },
   },
   server: {
-    port: readWebPort(process.env),
+    port: webPort,
     strictPort: true,
-    // 글자로만 줘야 Host가 서버의 주소로 바뀌어 서버의 출처 검사를 지난다.
-    proxy: { "/api": `http://127.0.0.1:${readServerPort(process.env)}` },
+    proxy: { "/api": apiProxy },
   },
   test: {
     include: ["src/**/*.test.{ts,tsx}"],
