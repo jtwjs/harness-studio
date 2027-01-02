@@ -7,14 +7,16 @@
     {
       "step": 1,
       "name": "store-added-projects",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "테스트 2500413 · 추가한 프로젝트의 목록 파일을 읽고 쓴다"
     },
     {
       "step": 2,
       "name": "name-found-projects",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 2ecacf7"
     },
     {
       "step": 3,
