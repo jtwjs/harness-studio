@@ -7,9 +7,27 @@ export const SHELL_VIEWS = [
 export type ShellHash = (typeof SHELL_VIEWS)[number]["hash"];
 
 export const PROJECT_SAMPLES = [
-  { key: "sample-shop", name: "sample-shop", short: "SS", href: "/parts" },
-  { key: "sample-notes", name: "sample-notes", short: "SN", href: "/parts" },
-  { key: "sample-empty", name: "sample-empty", short: "SE", href: "/parts" },
+  {
+    key: "sample-shop",
+    name: "sample-shop",
+    short: "SS",
+    hasRecords: true,
+    href: "/parts",
+  },
+  {
+    key: "sample-notes",
+    name: "sample-notes",
+    short: "SN",
+    hasRecords: true,
+    href: "/parts",
+  },
+  {
+    key: "sample-empty",
+    name: "sample-empty",
+    short: "SE",
+    hasRecords: false,
+    href: "/parts",
+  },
 ];
 
 export const TAB_SAMPLES = [

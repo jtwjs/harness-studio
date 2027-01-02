@@ -11,7 +11,6 @@ import {
 
 import type { DevicesSearch } from "../../model/devices-search";
 import { useDevicesAddress } from "../../model/use-devices-address";
-import { LetterKeySwitch } from "../letter-key-switch";
 
 interface DevicesShellProps
   extends
@@ -85,5 +84,4 @@ const KEY_GUIDE = {
     { name: "앞뒤 막대로 옮기기", keys: ["←", "→"] },
     { name: "상세나 창 닫기", keys: ["Esc"] },
   ],
-  switchSlot: <LetterKeySwitch />,
 };

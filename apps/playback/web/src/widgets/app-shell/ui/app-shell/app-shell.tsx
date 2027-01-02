@@ -1,6 +1,7 @@
-import type { ReactNode, Ref } from "react";
+import { type ReactNode, type Ref, useState } from "react";
 
 import { cn } from "@/shared/lib/cn";
+import { useLetterKeys } from "@/shared/model/letter-keys";
 import { useRetryPlace } from "@/shared/model/retry-focus";
 import { useIsWideWindow } from "@/shared/model/wide-window";
 import { Skeleton } from "@/shared/ui/skeleton";
@@ -14,8 +15,13 @@ import type {
   ScreenTab,
   ShellProject,
 } from "../../model/shell-link";
+import { useMenuButtonFocus } from "../../model/use-menu-button-focus";
+import { useShellMenu } from "../../model/use-shell-menu";
+import { CoveringMenu } from "../covering-menu";
 import { DetailPanel } from "../detail-panel";
+import { FolderDialog } from "../folder-dialog";
 import { ProjectRail } from "../project-rail";
+import { SideMenuButton } from "../side-menu-button";
 import { ThemeButton } from "../theme-button";
 
 interface AppShellProps {
@@ -71,25 +77,72 @@ export const AppShell = ({
   onTabOpen,
   onKeyGuideOpen,
 }: AppShellProps) => {
+  const [isFolderOpen, setIsFolderOpen] = useState(false);
   const isWide = useIsWideWindow();
+  const menu = useShellMenu();
+  const menuButtonRef = useMenuButtonFocus();
   const isCovered = detail !== undefined && !isWide;
   const currentName = projects?.find(({ key }) => key === currentProject)?.name;
   const projectTitle = projects ? (currentName ?? title) : null;
 
+  const pressMenuByKey = ({ repeat }: KeyboardEvent) => {
+    if (!repeat) menu.press();
+  };
+
+  useLetterKeys({ KeyM: isCovered ? undefined : pressMenuByKey });
+
+  const openFolders = () => setIsFolderOpen(true);
+  const openHarnessFromMenu = () => {
+    menu.close();
+    onHarnessOpen();
+  };
+  const openProjectFromMenu = (key: string) => {
+    menu.close();
+    onProjectOpen(key);
+  };
+  const rail = {
+    projects,
+    currentProject,
+    harnessHref,
+    isHarness,
+    folders,
+    isFolderOpen,
+  };
+
   return (
     <div className="relative flex h-dvh overflow-hidden">
       <ProjectRail
-        projects={projects}
-        currentProject={currentProject}
-        harnessHref={harnessHref}
-        isHarness={isHarness}
-        folders={folders}
-        folderSlot={folderSlot}
+        {...rail}
+        isWidened={menu.isWidened}
         inert={isCovered}
         onHarnessOpen={onHarnessOpen}
         onProjectOpen={onProjectOpen}
+        onFolderOpen={openFolders}
         onKeyGuideOpen={onKeyGuideOpen}
       />
+      <CoveringMenu
+        open={menu.isCovering}
+        onClose={menu.close}
+        onClosed={menu.onClosed}
+      >
+        <ProjectRail
+          {...rail}
+          isWidened
+          onHarnessOpen={openHarnessFromMenu}
+          onProjectOpen={openProjectFromMenu}
+          onFolderOpen={() => menu.closeThen(openFolders)}
+          onKeyGuideOpen={() => menu.closeThen(onKeyGuideOpen)}
+        />
+      </CoveringMenu>
+      {folders && (
+        <FolderDialog
+          folders={folders}
+          open={isFolderOpen}
+          onOpenChange={setIsFolderOpen}
+        >
+          {folderSlot}
+        </FolderDialog>
+      )}
       <main
         ref={mainRef}
         tabIndex={-1}
@@ -98,6 +151,13 @@ export const AppShell = ({
       >
         <ScreenHead
           title={isHarness ? HARNESS_NAME : projectTitle}
+          menuButton={
+            <SideMenuButton
+              ref={menuButtonRef}
+              isWidened={menu.isWidened}
+              onPress={menu.press}
+            />
+          }
           tabs={tabs}
           onTabOpen={onTabOpen}
         >
@@ -130,12 +190,19 @@ export const AppShell = ({
 interface ScreenHeadProps {
   /** 아직 받지 못했으면 `null`이다. */
   title: string | null;
+  menuButton: ReactNode;
   tabs: ScreenTab[];
   children?: ReactNode;
   onTabOpen: (key: ScreenKey) => void;
 }
 
-const ScreenHead = ({ title, tabs, children, onTabOpen }: ScreenHeadProps) => {
+const ScreenHead = ({
+  title,
+  menuButton,
+  tabs,
+  children,
+  onTabOpen,
+}: ScreenHeadProps) => {
   const retryPlace = useRetryPlace();
 
   return (
@@ -145,6 +212,7 @@ const ScreenHead = ({ title, tabs, children, onTabOpen }: ScreenHeadProps) => {
         SHELL_EDGE,
       )}
     >
+      <div className="mr-2 -ml-1.5 h-10.75 shrink-0 pt-2.75">{menuButton}</div>
       <h1
         ref={title === null ? undefined : retryPlace}
         tabIndex={-1}
