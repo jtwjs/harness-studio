@@ -49,9 +49,9 @@
     {
       "step": 7,
       "name": "name-reading-projects",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 da0af14"
+      "summary": "테스트 da0af14 · 읽는 중인 프로젝트의 이름을 위 띠에 쓴다"
     }
   ]
 }
