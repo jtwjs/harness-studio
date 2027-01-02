@@ -162,6 +162,20 @@ describe("레포의 바뀐 파일", () => {
     });
   });
 
+  context("기준 브랜치와 공통 조상이 없는 브랜치가 섞인 경우", () => {
+    it("그 브랜치만 빈 목록으로 내고 나머지는 읽는다", async () => {
+      repo.markFetched();
+      branchWith("feature/store", ["apps/store/mine.ts"]);
+      repo.git(["switch", "--quiet", "--orphan", "sample-pages"]);
+      repo.commit("pages", ["index.html"]);
+
+      const { branches } = await read();
+
+      expect(branches.get("sample-pages")).toEqual([]);
+      expect(branches.get("feature/store")).toEqual(["apps/store/mine.ts"]);
+    });
+  });
+
   context("원격 기준 브랜치가 로컬보다 앞선 경우", () => {
     it("원격 기준 브랜치와 견준다", async () => {
       repo.git(["switch", "--quiet", "--create", "ahead"]);
