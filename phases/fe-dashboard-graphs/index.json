@@ -14,23 +14,24 @@
     {
       "step": 2,
       "name": "draw-card-graph",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 b0611274a4bbbf36c725b653a3e096a5f94143e0"
+      "summary": "카드마다 시간마다나 날마다의 작은 그래프를 그린다. 구현 26cefd4e3c8a33fe2354ec51c6b37055def6a097 · 테스트 b0611274a4bbbf36c725b653a3e096a5f94143e0"
     },
     {
       "step": 3,
       "name": "fix-rate",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 b0611274a4bbbf36c725b653a3e096a5f94143e0"
+      "summary": "위반이 있으면 준수율을 99%까지만 쓴다. 구현 8fb6a18dc0a2118158bd1a2a24903b8f0cf43610 · 테스트 b0611274a4bbbf36c725b653a3e096a5f94143e0"
     },
     {
       "step": 4,
       "name": "try-graphs",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "kind": "measure"
+      "kind": "measure",
+      "summary": "통과. 지어낸 기록으로 상태 열(7일 · 30일 · 하루 · 중간에 시작 · 못 읽음 · 집계 중 · 아홉 프로젝트 · 99% · 기록 없음 · 하나)을 Aside로 열었다. 앞의 셋은 1440과 720, 밝은 모드는 셋이다. 가로 넘침 0, 그래프가 든 카드의 높이 298px로 보드와 같다. 실제 기록 세 기간에서 활동의 막대 합 = 선의 합 = 이름표의 합 = 카드의 합. 여는 시간(빌드한 화면, 실제 기록, 프로젝트 다섯)은 처음 한 번 30일 6.1초 · 7일 2.4초 · 하루 1.4초. 30일이 커서 까닭을 가르려고 세 번씩 더 열었다: 30일 2.6 · 2.4 · 4.4초, 7일 2.9 · 2.4 · 2.7초, 하루 1.6 · 2.8 · 1.2초(1분 부하 10 ~ 16). 답이 온 뒤 그리는 데는 0.1 ~ 0.4초다. 나머지는 이 PR이 안 고친 서버의 답이다"
     }
   ]
 }
