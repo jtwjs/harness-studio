@@ -10,7 +10,7 @@
 - .claude/rules/typescript.md: contract-no-explicit-any, contract-validate-at-edge, contract-type-or-interface, contract-null-in-type. 첫 파일을 쓰기 전에 읽는다
 - .claude/rules/secrets.md: secret-no-log. 첫 파일을 쓰기 전에 읽는다
 - .claude/rules/code-smells.md. 첫 파일을 쓰기 전에 읽는다
-- apps/playback/server/src/sources/project-list.ts와 짝 테스트 · apps/playback/server/src/logs.ts(`readLogs`) · apps/playback/server/src/project-picks.ts(`changeAdded`)
+- apps/playback/server/src/sources/project-list.ts와 짝 테스트 · apps/playback/server/src/logs.ts(`createRecordReader`) · apps/playback/server/src/found-projects.ts(`withAdded`) · apps/playback/server/src/project-picks.ts(`changeAdded`)
 
 ## 의도
 
@@ -38,11 +38,11 @@ export const changeColors: (
 ```
 
 - 규칙은 PRD 「상황별 동작」의 색 여섯 줄 그대로다. 한 번에 더한 것은 기억한 색이 있는 것부터 준다. 회색인 것을 빼면 그 줄을 지운다. 넘겨준 프로젝트의 줄도 지운다
-- `ProjectList.read`의 답을 `{ clones: string[]; colors: ProjectColors } | "projects-unreadable"`로 바꾼다. 번호가 없는 것은 읽을 때 채워 내고 파일은 쓰지 않는다
+- `ProjectList.read`의 답을 `{ clones: string[]; colors: ProjectColors } | "projects-unreadable"`로 바꾼다. 번호가 없는 것은 읽을 때 채워 내고 파일은 쓰지 않는다. `change`도 성공하면 같은 꼴을 낸다. 저장한 뒤 목록을 다시 읽지 않고 색을 알아야 한다
 - `change`는 목록을 바꿀 때만 맨 위의 `colors`를 같이 쓴다. 한 번의 쓰기다. 목록이 그대로면 지금처럼 쓰지 않는다
 - `colors`가 객체가 아니거나 틀린 값이 들어도 목록은 읽는다. 「목록 파일이 깨졌다」로 답하지 않는다
-- 모르는 칸을 지우지 않는 지금 동작을 지킨다. `version`은 1 그대로다
-- 부르는 쪽(`logs.ts`)은 `clones`만 꺼내 지금처럼 돈다. 색을 답에 싣는 것은 다음 step이다
+- 모르는 칸을 지우지 않는 지금 동작을 지킨다. 맨 위의 칸과 줄 안의 칸이 모두 그렇다. 다음 작업이 프로젝트마다 `apps` 칸을 더한다. `version`은 1 그대로다
+- 부르는 쪽(`logs.ts` · `project-picks.ts`)은 `clones`만 꺼내 지금처럼 돈다. 색을 답에 싣는 것은 다음 step이다
 - 멈춤: 없음
 - 예상 냄새: `side_effects_in_calculation`: 번호를 정하는 계산은 `model`에, 읽고 쓰는 것은 `sources`에 둔다
 - 고정할 규칙(CLAUDE.md): 「**공개 레포다.** 사람 이름 · 회사 식별자 · 개인 기록 원문 · 비밀값 · 참고한 자료의 이름을 커밋(커밋되는 파일과 메시지)과 PR에 넣지 않는다」. 「**훅 끄기 금지** (`HUSKY=0` · `core.hooksPath` 바꾸기 등)」

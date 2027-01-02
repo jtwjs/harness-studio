@@ -39,6 +39,13 @@
       "name": "answer-dashboard",
       "status": "pending",
       "tdd": true
+    },
+    {
+      "step": 7,
+      "name": "time-real-answer",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
     }
   ]
 }

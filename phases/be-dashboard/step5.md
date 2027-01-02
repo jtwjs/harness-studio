@@ -10,7 +10,7 @@
 - .claude/rules/typescript.md: contract-no-explicit-any, contract-validate-at-edge, contract-type-or-interface, contract-null-in-type. 첫 파일을 쓰기 전에 읽는다
 - .claude/rules/secrets.md: secret-no-log. 첫 파일을 쓰기 전에 읽는다
 - .claude/rules/code-smells.md. 첫 파일을 쓰기 전에 읽는다
-- apps/playback/server/src/model/rule-rows.ts의 `onePerVerdict` · `isViolated` · `countJudgments` · apps/playback/server/src/sources/rule-log.ts · apps/playback/server/src/sources/log-lines.ts의 `readLogLines` · apps/playback/server/src/sources/rule-files.ts의 `readRuleFiles`
+- apps/playback/server/src/model/rule-rows.ts의 `onePerVerdict` · `isViolated` · `countJudgments` · apps/playback/server/src/sources/rule-log.ts · apps/playback/server/src/sources/log-lines.ts의 `createLogReader` · `findLogFiles` · apps/playback/server/src/sources/rule-files.ts의 `readRuleFiles`
 - 옛 테스트: `readLogLines`와 `readRuleLog`의 못 읽은 파일 수를 단언하는 것
 
 ## 의도
@@ -23,9 +23,9 @@
 - 같은 판정이 여러 줄이면 `onePerVerdict`로 한 번만 센다. 강도를 적지 않은 규칙도 든다
 - 판정된 규칙은 지킴이나 위반이 있고 지금도 있는 규칙의 이름이다. 프로젝트 둘의 이름이 같으면 하나다. `listed`도 이름으로 한 번만 센다
 - 지킴과 위반이 0이면 `no-record`다. 해당 없음과 모름만 있는 것도 같다
-- 가장 많이 위반한 규칙이 둘이면 이름의 차례로 앞의 것이다
+- 가장 많이 위반한 규칙이 둘이면 나중에 위반한 것이다. 때도 같으면 이름의 차례로 앞의 것이다
 - 하네스 설정이 없고 판정도 없는 프로젝트는 `no-harness`다. 판정이 있으면 그 수를 낸다
-- `RuleLog`에 `unreadable: { folder: boolean; files: string[] }`을 더한다. 값은 파일의 이름이고 경로가 아니다. 지금의 `unreadableFiles`는 그대로 둔다
+- `RuleLog`에 `unreadable: { folder: boolean; files: string[] }`을 더한다. 값은 파일의 이름이고 경로가 아니다. 파일을 따로 읽지 않고 `createLogReader`가 이미 아는 것을 낸다. `createLogReader`는 푼 줄을 들고 덧붙은 부분만 이어 읽는다. 지금의 `unreadableFiles`는 그 `files`의 수로 낸다. 폴더가 아예 없는 것(`isMissing`)은 못 읽은 것이 아니라 기록이 없는 것이다
 - 고른 기간에 걸리는 달은 파일 이름의 `YYYY-MM`으로 안다. 그 달의 파일을 못 읽었거나 폴더를 못 읽었으면 모든 프로젝트와 합계가 `unreadable`이다. 기간 밖의 달은 보지 않는다. 이름이 그 꼴이 아닌 파일을 못 읽었으면 어느 기간에나 걸린 것으로 본다
 - 멈춤: 없음
 - 예상 냄새: `duplicated_code`: 판정을 거르는 법을 새로 쓰지 않고 `rule-rows.ts`의 것을 부른다

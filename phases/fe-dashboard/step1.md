@@ -18,7 +18,7 @@
 - 캔버스 받기: `$(claude-harness root)/skills/sdd/references/design-brief.md` §4 · 계획 때 버전 1798869883-201c
 - 「작업: 대시보드」 탭의 보드: .claude/design/canvas/Dashboard-pick-pr1.dc.html · .claude/design/canvas/Dashboard-pick-pr1-720.dc.html. 점선 칸(질문함 · 끝낸 일 · 도는 작업)과 일의 종류의 비율은 만들지 않는다
 - apps/playback/web/src/routes/_timeline.tsx · _timeline.index.tsx · _timeline.p.$project.timeline.tsx · apps/playback/web/src/pages/works/model/works-search.ts · apps/playback/web/src/widgets/app-shell/ui/project-rail · apps/playback/web/src/widgets/app-shell/index.ts
-- 옛 테스트: 첫 주소에서 타임라인을 기대하는 것. 찾을 글자는 `openApp("/")`와 `_timeline`, 범위는 `apps/playback/web/src/`
+- 옛 테스트: 첫 주소에서 타임라인을 기대하는 것. 찾을 글자는 `openAt("/")`와 `_timeline`, 범위는 `apps/playback/web/src/`
 
 ## 의도
 
@@ -31,8 +31,10 @@
 - 새 폴더 `apps/playback/web/src/pages/dashboard`: `model/dashboard-search.ts`의 `parseDashboardSearch`가 `days`와 `day`를 읽는다. 없거나 틀리면 `undefined`이고 화면은 7일로 본다
 - 기간은 `PeriodPicker`를 그대로 쓴다. 누르면 지금 주소를 갈아 끼운다
 - `ProjectRail`의 맨 위에 「대시보드」를 둔다. 줄어든 메뉴에서는 `PlaybackLogo`이고 낭독기의 이름은 「대시보드」다. 위젯은 주소를 모르고 `onDashboardOpen`으로 알린다. 다른 세 화면도 이 콜백을 잇는다
+- `/devices`(Harness)가 이미 프로젝트를 고르지 않은 화면이다. 그 길을 같이 쓴다. `ProjectShell` · `AppShell` · `ProjectRail`의 `isHarness`를 `overview?: "dashboard" | "harness"`로, `useShellProjects`의 `isHarness`를 `isOverview`로 바꾼다. 참 · 거짓을 하나 더 두지 않는다. 대시보드의 제목은 「대시보드」이고 탭은 없다
+- 본문은 `ProjectListGate` 안에 둔다. 추가한 것이 없을 때 · 목록을 못 읽었을 때의 화면은 거기서 그대로 온다. 처음 고르는 화면에서 추가하면 대시보드가 열린다
 - 이 step의 본문은 빈 자리다. 다음 step이 채운다
-- 검증 세션이 넘기기 전에 커밋하는 것: 첫 주소를 바꾼 옛 테스트, `prepareApp`의 기본 답, 대시보드의 MSW 핸들러(`apps/playback/web/src/entities/day/api/dashboard.msw.ts`)
+- 검증 세션이 넘기기 전에 커밋하는 것: 첫 주소를 바꾼 옛 테스트(`app.first-pick.test.tsx` · `app.test.tsx`), 첫 주소에서 타임라인을 기대하는 E2E(`apps/playback/web/e2e/specs/project-pick.spec.ts`), `prepareApp`의 기본 답, 대시보드의 MSW 핸들러(`apps/playback/web/src/entities/day/api/dashboard.msw.ts`)
 - 멈춤: `.claude/rules/frontend.md`: 남이 쓴 글(사용자 입력 · 외부 응답 · 로그)을 거르지 않고 HTML로 넣는다
 - 예상 냄새: `leftover_code`: 프로젝트를 고르지 않은 타임라인의 코드와 테스트를 남기지 않는다
 - 고정할 규칙(CLAUDE.md): 「**공개 레포다.** 사람 이름 · 회사 식별자 · 개인 기록 원문 · 비밀값 · 참고한 자료의 이름을 커밋(커밋되는 파일과 메시지)과 PR에 넣지 않는다」. 「**훅 끄기 금지** (`HUSKY=0` · `core.hooksPath` 바꾸기 등)」

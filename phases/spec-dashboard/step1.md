@@ -48,7 +48,9 @@ export type DashboardProject = Pick<
         /** 고른 기간에 마지막으로 행동한 날이다. */
         lastDay: string;
       }
-    | { none: NoActionKey };
+    | { none: Exclude<NoActionKey, "unreadable"> }
+    /** `files`는 못 읽은 세션 기록의 수다. */
+    | { none: "unreadable"; files: number };
   verdicts:
     | {
         kept: number;
@@ -89,7 +91,7 @@ export type DashboardResponse = {
 ```
 
 - `ProjectRow["colorIndex"]`를 `number | null`로 바꾸고 설명을 「0 ~ 5이고, 여섯 색이 모두 쓰인 뒤에 추가했으면 `null`이다」로 고친다. 이 값을 쓰는 화면은 아직 없다. 부르기 전에 `colorIndex`를 apps 전체에서 한 번 더 찾는다
-- `ROUTES`에 `GET /api/dashboard`를 더한다. 아직 `refuse("not-found")`만 답한다. 받는 값은 `days`와 `day`다. 규칙 답이 기간을 읽는 이름과 같다
+- `ROUTES`에 `GET /api/dashboard`를 더한다. 아직 `refuse("not-found")`만 답한다. 받는 값은 `days`와 `lastDay`다. 규칙 답이 기간을 읽는 이름과 같다(`scopeOf`). 둘 다 없으면 서버가 오늘까지의 7일로 정한다
 - 화면의 답 검사(`dashboardSchema`)를 더하고 `colorIndex`의 검사에 `null`을 받는다. 타입과 검사가 어긋나면 타입 검사가 실패하게 지금 있는 꼴을 따른다
 - 멈춤: 없음
 - 예상 냄새: `speculative_generality`: 일의 종류 · 질문함 · 끝낸 일의 칸을 미리 넣지 않는다
