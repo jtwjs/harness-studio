@@ -4,9 +4,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { denyLine, hookLine, writeRecords } from "../../fixtures/records.ts";
 import { context } from "../test/bdd.ts";
-import { readHookLog } from "./hook-log.ts";
+import { createHookLogReader } from "./hook-log.ts";
 import { isRemovedBlock, withoutRemovedHooks } from "./removed-hooks.ts";
-import { readRuleLog } from "./rule-log.ts";
+import { createRuleLogReader } from "./rule-log.ts";
 
 describe("지운 훅의 줄이 든 기록", () => {
   let root: string;
@@ -31,8 +31,8 @@ describe("지운 훅의 줄이 든 기록", () => {
       ...records,
     });
     const [ruleLog, hookLog] = await Promise.all([
-      readRuleLog(dirs.ruleLog),
-      readHookLog(dirs.hookLog),
+      createRuleLogReader(dirs.ruleLog)(),
+      createHookLogReader(dirs.hookLog)(),
     ]);
 
     return withoutRemovedHooks({ ruleLog, hookLog });

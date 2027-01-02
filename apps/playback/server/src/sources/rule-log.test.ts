@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import {
+  appendFileSync,
   chmodSync,
   mkdirSync,
   mkdtempSync,
@@ -16,7 +17,7 @@ import {
   writeRecords,
 } from "../../fixtures/records.ts";
 import { context } from "../test/bdd.ts";
-import { readRuleLog } from "./rule-log.ts";
+import { createRuleLogReader } from "./rule-log.ts";
 
 const DENY_AT = "2026-12-01T10:00:00+09:00";
 const JUDGE_AT = "2026-12-01T11:00:00+09:00";
@@ -59,7 +60,7 @@ describe("규칙 기록 읽기", () => {
       repos: [],
     });
 
-    return readRuleLog(dirs.ruleLog);
+    return createRuleLogReader(dirs.ruleLog)();
   };
 
   const readText = (text: string) => {
@@ -67,7 +68,7 @@ describe("규칙 기록 읽기", () => {
     mkdirSync(dir, { recursive: true });
     writeFileSync(join(dir, "2026-12.jsonl"), text);
 
-    return readRuleLog(dir);
+    return createRuleLogReader(dir)();
   };
 
   describe("거절 줄", () => {
@@ -328,6 +329,32 @@ describe("규칙 기록 읽기", () => {
   });
 
   describe("파일", () => {
+    context(
+      "읽은 뒤에 이른 시각의 거절과 모르는 종류의 줄이 덧붙은 경우",
+      () => {
+        it("처음부터 읽은 것과 같은 값을 낸다", async () => {
+          const dir = join(root, "raw");
+          const file = join(dir, "2026-12.jsonl");
+          mkdirSync(dir, { recursive: true });
+          writeFileSync(file, `${denyLine()}\n`);
+          const read = createRuleLogReader(dir);
+          await read();
+          const early = "2026-11-30T23:00:00+09:00";
+          appendFileSync(
+            file,
+            `${denyLine({ t: early })}\n${withKeys(denyLine(), { at: "새 종류" })}\n`,
+          );
+          const log = await read();
+
+          expect(log).toEqual(await createRuleLogReader(dir)());
+          expect(log).toMatchObject({
+            first: early,
+            unreadKinds: [{ kind: "새 종류", lines: 1 }],
+          });
+        });
+      },
+    );
+
     context("마지막 줄이 줄바꿈 없이 끊겨 있는 경우", () => {
       it("쓰는 중인 줄로 보고 세지 않는다", async () => {
         const log = await readText(`${denyLine()}\n{"t":"2026-12-01T10:0`);
@@ -361,7 +388,7 @@ describe("규칙 기록 읽기", () => {
         });
         writeFileSync(join(dirs.ruleLog, "notes.txt"), "{not json\n");
 
-        const log = await readRuleLog(dirs.ruleLog);
+        const log = await createRuleLogReader(dirs.ruleLog)();
 
         expect(log.denies.map((deny) => deny.t)).toEqual([november, december]);
         expect(log.first).toBe(november);
@@ -379,7 +406,7 @@ describe("규칙 기록 읽기", () => {
         writeFileSync(join(dir, "2026-12.jsonl"), `${denyLine()}\n`);
         chmodSync(locked, 0o000);
 
-        const log = await readRuleLog(dir);
+        const log = await createRuleLogReader(dir)();
         chmodSync(locked, 0o600);
 
         expect(log.denies).toEqual([sampleDeny]);
@@ -389,7 +416,7 @@ describe("규칙 기록 읽기", () => {
 
     context("폴더가 없는 경우", () => {
       it("예외 없이 빈 기록을 낸다", async () => {
-        const log = await readRuleLog(join(root, "nowhere"));
+        const log = await createRuleLogReader(join(root, "nowhere"))();
 
         expect(log).toEqual({
           denies: [],

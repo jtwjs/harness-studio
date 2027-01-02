@@ -19,7 +19,7 @@ import type {
   StatusResponse,
 } from "./contract.ts";
 import { createPlayback } from "./routes.ts";
-import * as hookLog from "./sources/hook-log.ts";
+import * as sessionLog from "./sources/session-log.ts";
 import { projectListFileOf } from "./sources/project-list.ts";
 import { context } from "./test/bdd.ts";
 import { holdIndexing } from "./test/playback.ts";
@@ -246,7 +246,7 @@ describe("추가하고 빼는 요청", () => {
       );
       const handle = playbackWith();
       await opened.at(-1)?.readAhead();
-      const read = spyOn(hookLog, "readHookLog");
+      const read = spyOn(sessionLog, "findSessionFiles");
 
       try {
         const { status } = await change(handle, { add: [SHOP] });

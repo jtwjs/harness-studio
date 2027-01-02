@@ -1,5 +1,12 @@
-import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { afterEach, beforeEach, describe, expect, it, spyOn } from "bun:test";
+import {
+  appendFileSync,
+  mkdirSync,
+  mkdtempSync,
+  readdirSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
@@ -17,6 +24,7 @@ import {
   projectListFileOf,
 } from "./sources/project-list.ts";
 import { openSessionIndex } from "./sources/session-index.ts";
+import * as sessionLog from "./sources/session-log.ts";
 import { context } from "./test/bdd.ts";
 
 const NOW = new Date(2026, 11, 20, 12);
@@ -211,6 +219,113 @@ describe("추가한 프로젝트만 남긴 기록", () => {
       expect(sessionsIn(await logsFrom(readRecords)).denies.toSorted()).toEqual(
         ["notes-1", "shop-1"],
       );
+    });
+  });
+
+  context("기록을 읽는 동안 줄이 덧붙고 요청 셋이 더 온 경우", () => {
+    it("셋은 다음 읽기 하나를 같이 쓰고, 덧붙은 줄도 낸다", async () => {
+      const { dirs, projectList, readRecords } = await readerOfTwo();
+      await projectList.change({ add: [cloneOf(SHOP)], remove: [] });
+      const findFiles = sessionLog.findSessionFiles;
+      const entered = Promise.withResolvers<void>();
+      const held = Promise.withResolvers<void>();
+      const read = spyOn(sessionLog, "findSessionFiles").mockImplementationOnce(
+        async (folder) => {
+          entered.resolve();
+          await held.promise;
+
+          return findFiles(folder);
+        },
+      );
+
+      try {
+        const first = logsFrom(readRecords);
+        await entered.promise;
+        const [file = ""] = readdirSync(dirs.hookLog);
+        appendFileSync(
+          join(dirs.hookLog, file),
+          `${hookLine({ session: "shop-1", call: "toolu_late" })}\n`,
+        );
+        const asked = [1, 2, 3].map(() => logsFrom(readRecords));
+        held.resolve();
+        const later = await Promise.all(asked);
+        await first;
+
+        expect(read).toHaveBeenCalledTimes(2);
+        for (const { hookLog } of later) {
+          expect(hookLog.lines.map(({ call }) => call)).toContain("toolu_late");
+        }
+      } finally {
+        read.mockRestore();
+      }
+    });
+  });
+
+  context("기록을 읽는 동안 프로젝트를 추가하고 다시 요청한 경우", () => {
+    it("뒤의 요청은 추가한 프로젝트의 기록을 낸다", async () => {
+      const { projectList, readRecords } = await readerOfTwo();
+      const first = readRecords();
+      await projectList.change({ add: [cloneOf(SHOP)], remove: [] });
+      const second = await logsFrom(readRecords);
+      await first;
+
+      expect(sessionsIn(second)).toEqual(allOf(["shop-1"]));
+    });
+  });
+
+  /** 한 번 찾은 것을 틀린 채로 들고 있으면 다른 프로젝트의 수가 섞인다. */
+  describe("읽은 뒤 달라진 세션의 프로젝트", () => {
+    const placesOf = async (
+      readRecords: ReturnType<typeof createRecordReader>,
+      session: string,
+    ) => (await logsFrom(readRecords)).found.places.get(session)?.project;
+    const fileOf = (sessions: string, session: string) =>
+      join(sessions, session, `${session}.jsonl`);
+
+    context("비어 있던 세션 파일에 폴더가 적힌 경우", () => {
+      it("그 폴더의 프로젝트로 찾는다", async () => {
+        const { dirs, readRecords } = await readerOfTwo();
+        const file = fileOf(dirs.sessions, "shop-1");
+        const text = await Bun.file(file).text();
+        writeFileSync(file, "");
+        const before = await placesOf(readRecords, "shop-1");
+        writeFileSync(file, text);
+
+        expect(before).toBeUndefined();
+        expect(await placesOf(readRecords, "shop-1")).toBe(cloneOf(SHOP));
+      });
+    });
+
+    context("세션 파일이 다른 폴더의 것으로 짧게 다시 쓰인 경우", () => {
+      it("새 폴더의 프로젝트로 찾는다", async () => {
+        const { dirs, readRecords } = await readerOfTwo();
+        const file = fileOf(dirs.sessions, "shop-1");
+        const line = (name: string) =>
+          userText({ sessionId: "shop-1", cwd: cloneOf(name) });
+        writeFileSync(file, `${line(SHOP)}\n${line(SHOP)}\n`);
+        const before = await placesOf(readRecords, "shop-1");
+        writeFileSync(file, `${line(NOTES)}\n`);
+
+        expect(before).toBe(cloneOf(SHOP));
+        expect(await placesOf(readRecords, "shop-1")).toBe(cloneOf(NOTES));
+      });
+    });
+
+    context("폴더를 품던 본 클론이 사라진 경우", () => {
+      it("그 폴더를 프로젝트로 본다", async () => {
+        const { readRecords } = await readerWith({
+          sessions: [startedIn("shop-1", join(cloneOf(SHOP), "apps"))],
+        });
+        mkdirSync(join(cloneOf(SHOP), "apps"), { recursive: true });
+        mkdirSync(join(cloneOf(SHOP), ".git"));
+        const before = await placesOf(readRecords, "shop-1");
+        rmSync(join(cloneOf(SHOP), ".git"), { recursive: true });
+
+        expect(before).toBe(cloneOf(SHOP));
+        expect(await placesOf(readRecords, "shop-1")).toBe(
+          join(cloneOf(SHOP), "apps"),
+        );
+      });
     });
   });
 

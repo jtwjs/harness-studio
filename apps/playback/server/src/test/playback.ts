@@ -11,7 +11,7 @@ import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { findProjects } from "../found-projects.ts";
 import { createPlayback } from "../routes.ts";
-import { readHookLog } from "../sources/hook-log.ts";
+import { createHookLogReader } from "../sources/hook-log.ts";
 import {
   createProjectList,
   projectListFileOf,
@@ -34,7 +34,7 @@ const findClones = async ({
       repoRoots: [],
     });
     const [hookLog, sessionFiles] = await Promise.all([
-      readHookLog(config.hookLogDir),
+      createHookLogReader(config.hookLogDir)(),
       findSessionFiles(config.sessionLogDir),
     ]);
     const found = await findProjects(
