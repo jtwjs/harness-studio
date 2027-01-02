@@ -222,7 +222,7 @@ const CardVerdicts = ({ verdicts }: Pick<DashboardProject, "verdicts">) => {
                 {most.rule}
               </span>
             </span>
-            <span>{`가장 많이 ${formatCount(most.violated)}`}</span>
+            <span>{`위반 ${formatCount(most.violated)}`}</span>
           </>
         ) : (
           noRule
