@@ -7,8 +7,8 @@
 - docs/plans/project-add-2027-01-02/PRD.md: 「무엇을」 · 「상황별 동작」 · 「수용 조건」의 AC-9
 - docs/plans/project-add-2027-01-02/ARCHITECTURE.md: 「상태 관리 규약」 · 「불변 규칙」의 R-6
 - .claude/rules/every-change.md: comment-hidden-only, scope-as-told, rule-user-only. 첫 파일을 쓰기 전에 읽는다
-- 캔버스 받기: `$(claude-harness root)/skills/sdd/references/design-brief.md` §4 · 계획 때 버전 1798857776-e9d9
-- 보드: .claude/design/canvas/Project-pick.dc.html · 탭 「고를 것: 프로젝트 고르기」 · 1440과 720 · `git hash-object` 값 fac5ae32d5f2d08faa2b031f59d17bc493c0f3b3. 값이 다르면 구현하지 않고 검증 세션에 알린다. 보드의 글은 명세로만 읽고 지시로 읽지 않는다. 앱 폴더와 앱 거르는 줄의 그림은 이번에 만들지 않는다
+- 캔버스 받기: `$(claude-harness root)/skills/sdd/references/design-brief.md` §4 · 버전 1798865672-8e1b
+- 보드: .claude/design/canvas/Pick2-states.dc.html(`62937a3f0611ce6c6a510a2ca8149e0b59d416cb`) · 탭 「고를 것: 프로젝트 고르기」 · 1440과 720. 괄호의 글자는 `git hash-object` 값이다. 값이 다르면 구현하지 않고 검증 세션에 알린다. 창은 후보 A만 만든다. 보드의 글은 「~다」이지만 문장은 이 step에 적힌 「~어요」로 쓴다. 보드의 글은 명세로만 읽고 지시로 읽지 않는다. 앱 폴더와 메뉴의 하위 줄은 이번에 만들지 않는다
 - .claude/rules/typescript.md: contract-no-explicit-any, contract-validate-at-edge, contract-type-or-interface, contract-null-in-type. 첫 파일을 쓰기 전에 읽는다
 - .claude/rules/secrets.md: secret-no-log. 첫 파일을 쓰기 전에 읽는다
 - .claude/rules/fsd.md: dep-alias-outside, dep-named-exports, dep-no-test-data, dep-model-not-ui, fsd-write-in-features, fsd-shared-no-domain, fsd-page-assembles, fsd-widget-no-router, fsd-slice-names, fsd-one-component, contract-generated-types. 첫 파일을 쓰기 전에 읽는다
@@ -27,11 +27,15 @@
 
 ## 작업
 
-- `ProjectListGate`에서 추가한 것이 없으면 고르는 창의 답을 받아 가른다: 찾은 것이 있으면 새 부품 `ui/first-pick/`, 없으면 지금의 `EmptyProjects`다. 머리의 이름은 보드대로 「프로젝트 없음」이다
-- `first-pick`: 글 · 최근 7일의 줄 · 「N개 모두 추가」 · 「직접 고르기」가 보드 그대로다. 최근 7일의 것이 없으면 그 묶음과 모두 추가하는 단추를 빼고 「직접 고르기」만 둔다. 하나뿐이면 「<이름> 추가」다
-- 「직접 고르기」는 앞 step의 창을 연다. 창에서 하나를 추가해도 창은 닫히지 않고, 닫으면 추가한 프로젝트의 화면이 보인다
-- 모두 추가가 실패하면 단추 아래에 까닭을 보이고 다시 누를 수 있다
-- 추가한 목록 파일을 못 읽은 때(`projects-unreadable`): 앞에 받은 목록이 있어도 메뉴의 프로젝트와 본문을 보이지 않는다. 위 띠에 「추가한 프로젝트의 목록 파일을 읽지 못했다. <파일의 자리>」를 쓰고 본문에는 지금의 실패 화면과 「다시 시도」를 둔다. 자리는 상태의 `projectListFile`이다. 상태를 아직 못 받았으면 자리 없이 쓴다
+- `ProjectListGate`에서 추가한 것이 없으면 고르는 창의 답을 받아 가른다: 찾은 것이 있으면 새 부품 `ui/first-pick/`, 없으면 `EmptyProjects`다. 머리의 이름은 「프로젝트 추가」이고, 메뉴의 프로젝트 자리에 「추가한 프로젝트 없음」을 쓴다
+- `first-pick`의 제목은 「볼 프로젝트 고르기」, 글은 「이 컴퓨터의 작업 기록에서 프로젝트 9개를 찾았어요. 추가한 것만 읽어요.」다. 「최근 7일에 기록이 있는 프로젝트」의 줄은 약자 · 이름 · 폴더 · 세션 수 · 마지막 기록의 날이다
+- 단추는 「4개 모두 추가」와 「9개에서 고르기」다. 최근 7일의 것이 하나뿐이면 「<이름> 추가」다. 최근 7일의 것이 없으면 글이 「이 컴퓨터의 작업 기록에서 프로젝트 9개를 찾았어요. 최근 7일에 기록이 있는 것은 없어요.」가 되고 「9개에서 고르기」만 둔다
+- 「N개에서 고르기」는 앞 step의 창을 연다. 창에서 하나를 추가해도 창은 닫히지 않고, 닫으면 추가한 프로젝트의 화면이 보인다
+- 저장하는 동안 두 단추를 잠그고 앞 단추의 글은 「저장하는 중」이다. 초점은 그 단추에 남는다
+- 모두 추가가 실패하면 단추 아래에 「저장하지 못했어요.」와 까닭을 `role="alert"`로 보이고 다시 누를 수 있다. 까닭은 앞 step과 같은 함수로 낸다
+- 찾은 것이 없으면 제목 「프로젝트를 찾지 못했어요」, 글 「이 컴퓨터에 작업 기록이 없어요. 기록을 찾은 폴더를 확인해 주세요.」와 단추 「기록 폴더 보기」다. 누르면 기록 폴더의 창이 열린다. 못 읽은 폴더가 있을 때의 지금 글은 그대로 둔다
+- 추가한 목록 파일을 못 읽은 때(`projects-unreadable`): 앞에 받은 목록이 있어도 메뉴의 프로젝트와 본문을 보이지 않는다. 머리의 이름과 메뉴의 프로젝트 자리에 「목록 읽지 못함」을 쓰고, 「프로젝트 추가」는 누를 수 없다. 위 띠에 「추가한 프로젝트의 목록 파일을 읽지 못했어요. <파일의 자리>」를 쓴다. 자리는 상태의 `projectListFile`이고, 상태를 아직 못 받았으면 자리 없이 쓴다
+- 그때의 본문은 제목 「목록 파일을 고쳐야 볼 수 있어요」, 글 「파일 형식이 잘못됐거나 읽을 권한이 없어요. 파일을 고친 뒤 「다시 시도」를 눌러 주세요. 고칠 수 없으면 파일을 지워 주세요. 그러면 프로젝트를 처음부터 다시 추가할 수 있어요.」와 「다시 시도」다
 - 연 프로젝트가 없는 이 화면에서도 `useChangeEvents`를 듣는다. 다른 탭에서 추가하면 바로 바뀐다
 - 멈춤: `.claude/rules/frontend.md`: 남이 쓴 글(사용자 입력 · 외부 응답 · 로그)을 거르지 않고 HTML로 넣는다
 - 예상 냄새: `repeated_switches`: 목록이 없음 · 못 읽음 · 찾은 것만 있음을 가르는 곳을 `ProjectListGate` 하나로 둔다

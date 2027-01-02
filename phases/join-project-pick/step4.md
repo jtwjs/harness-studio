@@ -29,7 +29,7 @@
 - `devices.md`: 「모든 프로젝트」가 추가한 프로젝트 모두라는 것, 「까닭의 답은 프로젝트로 거르지 않는다」 문장, 목록에 넣지 않은 훅을 「모든 기록에서 센다」는 문장을 지금 코드에 맞춘다
 - `timeline.md`: 세션마다 프로젝트를 정하는 1번에 거르는 일을 잇고, 색인이 담는 범위와 지우는 때, 바뀐 파일을 보는 대상, 「계약」 표에 추가한 목록 파일(쓰는 쪽 · 읽는 쪽), 「불변량」에 목록을 못 읽은 것을 빈 목록으로 보지 않는 것과 까닭, 「코드 자리」에 새 파일 셋을 더한다
 - `works.md`: 「기록과 색인」에서 틀려진 문장이 있으면 고친다. 없으면 두고 `summary`에 적는다
-- `design-system-map.md`: 새 부품 `ProjectPicker` · `FirstPick` · `NotAdded`를 「부품 이름」 표에 더한다. 보드는 `Project-pick`이다
+- `design-system-map.md`: 새 부품 `ProjectPicker` · `FirstPick` · `NotAdded`를 「부품 이름」 표에 더한다. 보드는 `Pick2-window` · `Pick2-states`다
 - `docs/product.md`는 화면의 목표가 그대로라 고치지 않는다
 - 멈춤: 없음
 - 고정할 규칙(CLAUDE.md): 「**공개 레포다.** 사람 이름 · 회사 식별자 · 개인 기록 원문 · 비밀값 · 참고한 자료의 이름을 커밋(커밋되는 파일과 메시지)과 PR에 넣지 않는다」. 「**훅 끄기 금지** (`HUSKY=0` · `core.hooksPath` 바꾸기 등)」
