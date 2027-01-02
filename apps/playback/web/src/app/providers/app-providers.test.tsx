@@ -29,8 +29,8 @@ describe("판을 바꾼 적이 없는 사용자", () => {
     vi.unstubAllGlobals();
   });
 
-  context("시스템이 어두운 판인 경우", () => {
-    it("화면을 열면 어두운 판으로 보인다", async () => {
+  context("시스템이 어두운 모드인 경우", () => {
+    it("화면을 열면 어두운 모드로 보인다", async () => {
       stubSystemTheme("dark");
 
       await openApp();
@@ -39,8 +39,8 @@ describe("판을 바꾼 적이 없는 사용자", () => {
     });
   });
 
-  context("시스템이 밝은 판인 경우", () => {
-    it("화면을 열면 밝은 판으로 보인다", async () => {
+  context("시스템이 밝은 모드인 경우", () => {
+    it("화면을 열면 밝은 모드로 보인다", async () => {
       stubSystemTheme("light");
 
       await openApp();

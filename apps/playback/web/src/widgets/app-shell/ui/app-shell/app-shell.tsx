@@ -1,4 +1,4 @@
-import { type ReactNode, type Ref, useState } from "react";
+import { type ReactNode, type RefObject, useState } from "react";
 
 import { cn } from "@/shared/lib/cn";
 import { useLetterKeys } from "@/shared/model/letter-keys";
@@ -14,11 +14,13 @@ import type {
   ScreenTab,
   ShellProject,
 } from "../../model/shell-link";
+import { ShellWindowsContext } from "../../model/shell-windows";
 import { useMenuButtonFocus } from "../../model/use-menu-button-focus";
 import { useShellMenu } from "../../model/use-shell-menu";
 import { CoveringMenu } from "../covering-menu";
 import { DetailPanel } from "../detail-panel";
 import { FolderDialog } from "../folder-dialog";
+import { ProjectPicker } from "../project-picker";
 import { ProjectRail } from "../project-rail";
 import { SideMenuButton } from "../side-menu-button";
 import { ThemeButton } from "../theme-button";
@@ -26,6 +28,10 @@ import { ThemeButton } from "../theme-button";
 interface AppShellProps {
   /** 아직 받지 못했으면 `null`이다. */
   projects: ShellProject[] | null;
+  /** 보일 프로젝트가 없을 때 메뉴의 그 자리에 쓰는 글이다. */
+  projectNote?: string;
+  /** 추가한 목록을 못 읽어 「프로젝트 추가」를 누를 수 없다. */
+  isPickerLocked?: boolean;
   currentProject: string | null;
   harnessHref: string;
   /** 프로젝트가 아니라 Harness를 열었다. */
@@ -37,11 +43,11 @@ interface AppShellProps {
   headSlot?: ReactNode;
   notice?: ReactNode;
   /** 초점을 본문으로 보낼 때 쓴다. */
-  mainRef?: Ref<HTMLElement>;
+  mainRef?: RefObject<HTMLElement | null>;
   children: ReactNode;
   /** 받는 중이면 `null`이고, 받지 못했으면 `undefined`다. */
   folders: ReadFolders | null | undefined;
-  /** 「읽은 폴더」 창의 목록 아래 자리다. 창을 열어야 그린다. */
+  /** 「기록 폴더」 창의 목록 아래 자리다. 창을 열어야 그린다. */
   folderSlot?: ReactNode;
   /** `id`는 고른 것을 가른다. 바뀌면 닫을 때 초점이 돌아갈 자리도 바뀐다. */
   detail?: {
@@ -59,6 +65,8 @@ interface AppShellProps {
 
 export const AppShell = ({
   projects,
+  projectNote,
+  isPickerLocked = false,
   currentProject,
   harnessHref,
   isHarness = false,
@@ -77,6 +85,7 @@ export const AppShell = ({
   onKeyGuideOpen,
 }: AppShellProps) => {
   const [isFolderOpen, setIsFolderOpen] = useState(false);
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
   const isWide = useIsWideWindow();
   const menu = useShellMenu();
   const menuButtonRef = useMenuButtonFocus();
@@ -91,6 +100,7 @@ export const AppShell = ({
   useLetterKeys({ KeyM: isCovered ? undefined : pressMenuByKey });
 
   const openFolders = () => setIsFolderOpen(true);
+  const openPicker = () => setIsPickerOpen(true);
   const openHarnessFromMenu = () => {
     menu.close();
     onHarnessOpen();
@@ -101,11 +111,14 @@ export const AppShell = ({
   };
   const rail = {
     projects,
+    projectNote,
     currentProject,
     harnessHref,
     isHarness,
     folders,
     isFolderOpen,
+    isPickerOpen,
+    isPickerLocked,
   };
 
   return (
@@ -116,6 +129,7 @@ export const AppShell = ({
         inert={isCovered}
         onHarnessOpen={onHarnessOpen}
         onProjectOpen={onProjectOpen}
+        onPickerOpen={openPicker}
         onFolderOpen={openFolders}
         onKeyGuideOpen={onKeyGuideOpen}
       />
@@ -129,13 +143,20 @@ export const AppShell = ({
           isWidened
           onHarnessOpen={openHarnessFromMenu}
           onProjectOpen={openProjectFromMenu}
+          onPickerOpen={() => menu.closeThen(openPicker)}
           onFolderOpen={() => menu.closeThen(openFolders)}
           onKeyGuideOpen={() => menu.closeThen(onKeyGuideOpen)}
         />
       </CoveringMenu>
+      <ProjectPicker
+        fallbackFocusRef={mainRef}
+        open={isPickerOpen}
+        onOpenChange={setIsPickerOpen}
+      />
       {folders && (
         <FolderDialog
           folders={folders}
+          fallbackFocusRef={mainRef}
           open={isFolderOpen}
           onOpenChange={setIsFolderOpen}
         >
@@ -169,7 +190,9 @@ export const AppShell = ({
           )}
         >
           {notice}
-          {children}
+          <ShellWindowsContext value={{ openPicker, openFolders }}>
+            {children}
+          </ShellWindowsContext>
         </div>
       </main>
       {detail && (

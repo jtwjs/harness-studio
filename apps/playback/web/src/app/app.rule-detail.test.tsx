@@ -440,7 +440,9 @@ describe("[장치]의 규칙 상세", () => {
         const [source] = FakeEventSource.live;
         act(() => {
           source?.connect();
-          source?.send(JSON.stringify({ projects: ["sample-shop"] }));
+          source?.send(
+            JSON.stringify({ projects: ["sample-shop"], listChanged: false }),
+          );
         });
       };
       const openReceived = async () => {

@@ -5,6 +5,7 @@ import { afterEach, beforeAll, beforeEach, vi } from "vitest";
 import {
   dayHandlers,
   sampleDay,
+  sampleFound,
   sampleProjects,
 } from "@/entities/day/api/day.msw.ts";
 import { periodHandlers, samplePeriod } from "@/entities/day/api/period.msw.ts";
@@ -51,7 +52,14 @@ export const status: StatusResponse = {
   reading: false,
   readAt: "2026-12-01T01:00:00.000Z",
   records: { known: 3, found: 3 },
-  index: { state: "ready", readFiles: 0, totalFiles: 0, problem: null },
+  projectListFile: "/sample/data/projects.json",
+  index: {
+    state: "ready",
+    readFiles: 0,
+    totalFiles: 0,
+    problem: null,
+    projects: [],
+  },
 };
 
 export const emptyDay = (project: string, day: string): DayResponse => ({
@@ -251,6 +259,7 @@ export const prepareApp = () => {
         ...sampleProjects,
         projects: sampleProjects.projects.toReversed(),
       }),
+      dayHandlers.found(sampleFound),
       dayHandlers.day("sample-shop", LAST_DAY, sampleDay),
       serveEmptyDay("sample-shop", DAY_BEFORE),
       serveEmptyDay("sample-notes", "2026-11-28"),

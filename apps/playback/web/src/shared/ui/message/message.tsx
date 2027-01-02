@@ -15,6 +15,12 @@ const LAYOUT = {
     box: "gap-1 text-body",
     title: "text-body font-semibold",
   },
+  dialog: {
+    Title: "p",
+    frame: "flex justify-center py-8",
+    box: "items-center gap-1 text-center text-body",
+    title: "text-body font-semibold",
+  },
 } as const;
 
 interface MessageProps {

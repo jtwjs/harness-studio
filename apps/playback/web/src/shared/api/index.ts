@@ -4,11 +4,14 @@ export type {
   ActivityResponse,
   AfterKey,
   BlockRun,
+  ChangeAddedRequest,
+  ChangeAddedResponse,
   ChangeEvent,
   Check,
   Count,
   DayAction,
   DayResponse,
+  FoundProjectsResponse,
   HookGroup,
   Measured,
   NextCounts,
@@ -18,6 +21,7 @@ export type {
   PeriodResponse,
   PeriodViolation,
   PeriodWork,
+  ProjectPick,
   ProjectsResponse,
   Ratio,
   ReasonKey,
@@ -36,12 +40,14 @@ export type {
   WorkStagesResponse,
 } from "./contract.ts";
 export { createQueryClient } from "./query-client.ts";
-export { parseJson, RequestError, requestJson } from "./request.ts";
+export { parseJson, RequestError, requestJson, sendJson } from "./request.ts";
 export {
   actionSourceSchema,
   activitySchema,
+  changeAddedSchema,
   changeEventSchema,
   daySchema,
+  foundProjectsSchema,
   periodSchema,
   projectsSchema,
   ruleDetailSchema,

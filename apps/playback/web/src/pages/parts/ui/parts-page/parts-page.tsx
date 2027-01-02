@@ -23,7 +23,7 @@ const PartsList = () => {
     <main className="flex flex-col gap-12 p-6">
       <div className="flex items-center justify-between">
         <h1 className="text-title text-ink">부품</h1>
-        <Button onClick={toggleTheme}>밝은 판과 어두운 판 바꾸기</Button>
+        <Button onClick={toggleTheme}>밝은 모드와 어두운 모드 바꾸기</Button>
       </div>
       <TokenSection />
       <ControlSection />

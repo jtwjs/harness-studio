@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 
 import { dayQueries, useChangeEvents } from "@/entities/day";
+import { useRefreshStatus } from "@/entities/rule";
 import { AsyncBoundary } from "@/shared/ui/async-boundary";
 import { Message } from "@/shared/ui/message";
 import { RetryButton } from "@/shared/ui/retry-button";
@@ -16,9 +17,11 @@ type OpenedWorksProps = Omit<
 
 export const OpenedWorks = (section: OpenedWorksProps) => {
   const { project, days, day } = section;
+  const refreshStatus = useRefreshStatus();
   const { isRefreshing } = useChangeEvents({
     project: project.key,
     queryKey: dayQueries.project(project.key),
+    onListChanged: refreshStatus,
   });
 
   return (

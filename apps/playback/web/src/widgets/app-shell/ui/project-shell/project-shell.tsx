@@ -1,5 +1,5 @@
 import { useIsFetching, useQuery } from "@tanstack/react-query";
-import { X } from "lucide-react";
+import { CircleAlert, X } from "lucide-react";
 import { type ComponentProps, type ReactNode, useState } from "react";
 
 import { dayQueries } from "@/entities/day";
@@ -13,12 +13,15 @@ import { LinkButton } from "@/shared/ui/link-button";
 import { NoticeBand } from "@/shared/ui/notice-band";
 
 import { useClosedNotice } from "../../model/closed-notice";
-import { failureReason } from "../../model/failure-reason";
+import { failureReason, unreadableListWords } from "../../model/failure-reason";
 import { buildingWords, problemWords } from "../../model/index-words";
 import type { Project } from "../../model/latest-project";
 import { readFolders, unreadRuleLogWords } from "../../model/read-folders";
 import type { ScreenKey, ScreenTab } from "../../model/shell-link";
+import type { Unopened } from "../../model/unopened";
 import { useNoticeFocus } from "../../model/use-notice-focus";
+import { useParentFolders } from "../../model/use-parent-folders";
+import { useUnopenedEndFocus } from "../../model/use-unopened-end-focus";
 import { AppShell } from "../app-shell";
 import { LetterKeySwitch } from "../letter-key-switch";
 import { SessionPlaces } from "../session-places";
@@ -42,8 +45,8 @@ interface ProjectShellProps {
   harnessHref: string;
   /** 프로젝트가 아니라 Harness를 열었다. */
   isHarness?: boolean;
-  /** 연 프로젝트가 없을 때의 화면 이름이다. */
-  title?: string;
+  /** 연 프로젝트가 없을 때만 준다. */
+  unopened?: Unopened;
   tabs: ScreenTab[];
   /** 머리 띠의 오른쪽 자리다. */
   headSlot?: ReactNode;
@@ -68,7 +71,7 @@ export const ProjectShell = ({
   currentProject,
   harnessHref,
   isHarness = false,
-  title,
+  unopened,
   tabs,
   headSlot,
   missing,
@@ -89,6 +92,7 @@ export const ProjectShell = ({
     refetchInterval: ({ state }) =>
       state.data?.index.state === "building" && INDEX_POLL_MS,
   });
+  const parentFolders = useParentFolders(projects);
   const { isProblemClosed, onProblemClose } = useClosedNotice();
   const problem =
     status.data && !isProblemClosed && problemWords(status.data.index);
@@ -96,7 +100,8 @@ export const ProjectShell = ({
     [...missing, ...(problem ? ["index-problem"] : [])].join(" "),
   );
   const isListFetching =
-    useIsFetching({ queryKey: dayQueries.projects().queryKey }) > 0;
+    useIsFetching({ queryKey: dayQueries.projects().queryKey, exact: true }) >
+    0;
   const { retryRef: listRetryRef, expectRetry: expectListRetry } =
     useRetryNoteFocus({
       isFetching: isListFetching,
@@ -107,11 +112,18 @@ export const ProjectShell = ({
       isFetching: status.isFetching,
       onReceivedFocus: focusLeft,
     });
+  useUnopenedEndFocus({
+    reason: unopened?.reason,
+    onFocusLost: () => mainRef.current?.focus(),
+  });
+  const isListUnreadable = unopened?.reason === "unreadable";
   const isOpened =
     currentProject !== null || (isHarness && Boolean(projects?.length));
   const unreadRuleLog =
     status.data && isOpened && unreadRuleLogWords(status.data);
-  const building = status.data && buildingWords(status.data.index);
+  const nameOf = (project: string) =>
+    projects?.find(({ key }) => key === project)?.name;
+  const building = status.data && buildingWords(status.data.index, nameOf);
 
   const failedFolders = status.isError ? undefined : null;
   const folders = status.data ? readFolders(status.data) : failedFolders;
@@ -133,6 +145,24 @@ export const ProjectShell = ({
     void status.refetch();
   };
   const notices = [
+    ...(isListUnreadable
+      ? [
+          {
+            id: "unreadable",
+            text: (
+              <span className="flex items-center gap-2">
+                <CircleAlert
+                  aria-hidden
+                  className="size-4 shrink-0 stroke-[1.5] text-state-blocked"
+                />
+                <span className="min-w-0">
+                  {unreadableListWords(status.data?.projectListFile)}
+                </span>
+              </span>
+            ),
+          },
+        ]
+      : []),
     ...missing.map((value) => ({
       id: value,
       text: `주소의 ${MISSING_WORDS[value]} 기록에서 찾지 못했다`,
@@ -159,7 +189,7 @@ export const ProjectShell = ({
       ? [
           {
             id: "folders",
-            text: `읽은 폴더를 받지 못했다. ${failureReason(status.error)}`,
+            text: `기록 폴더를 받지 못했다. ${failureReason(status.error)}`,
             action: (
               <LinkButton ref={folderRetryRef} onClick={retryFolders}>
                 다시 시도
@@ -204,14 +234,17 @@ export const ProjectShell = ({
             key,
             name,
             short,
+            parentFolder: parentFolders.get(key),
             hasRecords: lastDay !== null,
             href: hrefOf(key),
           })) ?? null
         }
+        projectNote={unopened?.menuNote}
+        isPickerLocked={isListUnreadable}
         currentProject={currentProject}
         harnessHref={harnessHref}
         isHarness={isHarness}
-        title={title}
+        title={unopened?.title}
         tabs={tabs}
         headSlot={headSlot}
         notice={

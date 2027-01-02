@@ -16,6 +16,7 @@ export {
   formatClockSeconds,
   formatLength,
   formatMoment,
+  formatMonthDay,
 } from "./model/format-time.ts";
 export {
   countInSlots,
@@ -26,6 +27,7 @@ export {
   periodWords,
   slotWords,
 } from "./model/period.ts";
+export { recentProjects } from "./model/recent-projects.ts";
 export {
   countStartedSlots,
   type SlotAxis,

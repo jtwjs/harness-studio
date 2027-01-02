@@ -678,7 +678,7 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
   });
 
   context("서버가 화면이 모르는 꼴로 답한 경우", () => {
-    it("판이 다르다는 까닭과 할 일을 보이고, 받은 값을 콘솔에 쓰지 않는다", async () => {
+    it("버전이 다르다는 까닭과 할 일을 보이고, 받은 값을 콘솔에 쓰지 않는다", async () => {
       const spies = (["log", "info", "warn", "error", "debug"] as const).map(
         (level) => vi.spyOn(console, level).mockImplementation(() => {}),
       );
@@ -686,7 +686,7 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
       await openAt(HARNESS);
 
       expect(
-        await screen.findByText(/서버와 화면의 판이 다르다/),
+        await screen.findByText(/서버와 화면의 버전이 다르다/),
       ).toBeDefined();
       expect(screen.getByText(/서버를 다시 켠/)).toBeDefined();
       const written = spies
@@ -707,7 +707,7 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
       if (!source) throw new Error("알림을 듣지 않는다");
       act(() => {
         source.connect();
-        source.send(JSON.stringify({ projects }));
+        source.send(JSON.stringify({ projects, listChanged: false }));
       });
     };
 

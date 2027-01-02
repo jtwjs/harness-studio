@@ -18,9 +18,9 @@ export class RequestError extends Error {
   }
 }
 
-const receive = async (path: string) => {
+const receive = async (path: string, init?: RequestInit) => {
   try {
-    const response = await fetch(path);
+    const response = await fetch(path, init);
 
     return { ok: response.ok, text: await response.text() };
   } catch {
@@ -56,11 +56,10 @@ const parseAnswer = <Answer>(
   throw new RequestError({ kind: "wrong-shape" });
 };
 
-export const requestJson = async <Answer>(
-  path: string,
+const readAnswer = <Answer>(
+  { ok, text }: Awaited<ReturnType<typeof receive>>,
   schema: z.ZodType<Answer>,
-): Promise<Answer> => {
-  const { ok, text } = await receive(path);
+): Answer => {
   const body = parseJson(text);
   if (ok) return parseAnswer(body, schema);
 
@@ -70,3 +69,22 @@ export const requestJson = async <Answer>(
   const { error } = parseAnswer(body, apiErrorSchema);
   throw new RequestError({ kind: "server-error", key: error });
 };
+
+export const requestJson = async <Answer>(
+  path: string,
+  schema: z.ZodType<Answer>,
+): Promise<Answer> => readAnswer(await receive(path), schema);
+
+export const sendJson = async <Answer>(
+  path: string,
+  body: unknown,
+  schema: z.ZodType<Answer>,
+): Promise<Answer> =>
+  readAnswer(
+    await receive(path, {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify(body),
+    }),
+    schema,
+  );

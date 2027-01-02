@@ -7,6 +7,8 @@ import { useEffect, useEffectEvent, useState } from "react";
 
 import { changeEventSchema, parseJson } from "@/shared/api";
 
+import { dayQueries } from "../api/day-queries.ts";
+
 const REOPEN_MS = 1000;
 
 const untilIdle = (queryClient: QueryClient, queryKey: QueryKey) =>
@@ -30,14 +32,21 @@ interface ChangeEventsOptions {
   project: string | null;
   /** 다시 받을 것의 열쇠다. */
   queryKey: QueryKey;
+  /** 놓친 알림이 있었을 수 있을 때도 부른다. */
+  onListChanged: () => void;
 }
 
-/** 기록이 바뀌면 `queryKey`의 것을 다시 받는다. 탭이 가려진 동안에는 듣지 않는다. `isRefreshing`은 그렇게 받는 중이다. */
-export const useChangeEvents = ({ project, queryKey }: ChangeEventsOptions) => {
+/** 기록이 바뀌면 `queryKey`의 것을, 추가한 목록이 바뀌면 프로젝트 목록을 다시 받는다. 탭이 가려진 동안에는 듣지 않는다. `isRefreshing`은 그렇게 받는 중이다. */
+export const useChangeEvents = ({
+  project,
+  queryKey,
+  onListChanged,
+}: ChangeEventsOptions) => {
   const [refreshes, setRefreshes] = useState(0);
   const queryClient = useQueryClient();
 
   const openedKey = useEffectEvent(() => queryKey);
+  const notifyListChanged = useEffectEvent(onListChanged);
 
   useEffect(() => {
     const refreshedKey = openedKey();
@@ -59,13 +68,24 @@ export const useChangeEvents = ({ project, queryKey }: ChangeEventsOptions) => {
       setRefreshes((count) => count - 1);
     };
 
+    const refreshList = () => {
+      void queryClient.invalidateQueries({
+        queryKey: dayQueries.projects().queryKey,
+      });
+      notifyListChanged();
+    };
+
     const onOpen = () => {
-      if (hasMissed) void refresh();
+      if (hasMissed) {
+        void refresh();
+        refreshList();
+      }
       hasMissed = false;
     };
     const onChange = ({ data }: MessageEvent<string>) => {
       const change = changeEventSchema.safeParse(parseJson(data));
       if (!change.success) return;
+      if (change.data.listChanged) refreshList();
       if (project === null || change.data.projects.includes(project)) {
         void refresh();
       }

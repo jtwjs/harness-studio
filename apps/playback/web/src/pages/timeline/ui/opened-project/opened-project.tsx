@@ -1,6 +1,7 @@
 import type { ComponentProps } from "react";
 
 import { dayQueries, useChangeEvents } from "@/entities/day";
+import { useRefreshStatus } from "@/entities/rule";
 
 import { useToday } from "../../model/use-today";
 import { ProjectDay } from "../project-day";
@@ -15,9 +16,11 @@ interface OpenedProjectProps extends Omit<
 
 export const OpenedProject = ({ listedDay, ...opened }: OpenedProjectProps) => {
   const { project, day } = opened;
+  const refreshStatus = useRefreshStatus();
   const { isRefreshing } = useChangeEvents({
     project: project.key,
     queryKey: dayQueries.project(project.key),
+    onListChanged: refreshStatus,
   });
   const today = useToday({ project: project.key, day, listedDay });
 

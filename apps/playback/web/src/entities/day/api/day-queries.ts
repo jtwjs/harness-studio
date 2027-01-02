@@ -4,6 +4,7 @@ import {
   actionSourceSchema,
   activitySchema,
   daySchema,
+  foundProjectsSchema,
   type PeriodDays,
   periodSchema,
   projectsSchema,
@@ -19,6 +20,11 @@ export const dayQueries = {
     queryOptions({
       queryKey: ["projects"] as const,
       queryFn: () => requestJson("/api/projects", projectsSchema),
+    }),
+  found: () =>
+    queryOptions({
+      queryKey: [...dayQueries.projects().queryKey, "found"] as const,
+      queryFn: () => requestJson("/api/projects/found", foundProjectsSchema),
     }),
   places: () =>
     queryOptions({
