@@ -13,15 +13,15 @@ import { LinkButton } from "@/shared/ui/link-button";
 import { NoticeBand } from "@/shared/ui/notice-band";
 
 import { useClosedNotice } from "../../model/closed-notice";
-import { EMPTY_WORDS, type EmptyReason } from "../../model/empty-reason";
 import { failureReason, unreadableListWords } from "../../model/failure-reason";
 import { buildingWords, problemWords } from "../../model/index-words";
 import type { Project } from "../../model/latest-project";
 import { readFolders, unreadRuleLogWords } from "../../model/read-folders";
 import type { ScreenKey, ScreenTab } from "../../model/shell-link";
-import { useEmptyEndFocus } from "../../model/use-empty-end-focus";
+import type { Unopened } from "../../model/unopened";
 import { useNoticeFocus } from "../../model/use-notice-focus";
 import { useParentFolders } from "../../model/use-parent-folders";
+import { useUnopenedEndFocus } from "../../model/use-unopened-end-focus";
 import { AppShell } from "../app-shell";
 import { LetterKeySwitch } from "../letter-key-switch";
 import { SessionPlaces } from "../session-places";
@@ -45,8 +45,8 @@ interface ProjectShellProps {
   harnessHref: string;
   /** 프로젝트가 아니라 Harness를 열었다. */
   isHarness?: boolean;
-  /** 보일 프로젝트가 없을 때만 준다. */
-  emptyReason?: EmptyReason;
+  /** 연 프로젝트가 없을 때만 준다. */
+  unopened?: Unopened;
   tabs: ScreenTab[];
   /** 머리 띠의 오른쪽 자리다. */
   headSlot?: ReactNode;
@@ -71,7 +71,7 @@ export const ProjectShell = ({
   currentProject,
   harnessHref,
   isHarness = false,
-  emptyReason,
+  unopened,
   tabs,
   headSlot,
   missing,
@@ -112,12 +112,11 @@ export const ProjectShell = ({
       isFetching: status.isFetching,
       onReceivedFocus: focusLeft,
     });
-  useEmptyEndFocus({
-    emptyReason,
+  useUnopenedEndFocus({
+    reason: unopened?.reason,
     onFocusLost: () => mainRef.current?.focus(),
   });
-  const emptyWords = emptyReason && EMPTY_WORDS[emptyReason];
-  const isListUnreadable = emptyReason === "unreadable";
+  const isListUnreadable = unopened?.reason === "unreadable";
   const isOpened =
     currentProject !== null || (isHarness && Boolean(projects?.length));
   const unreadRuleLog =
@@ -238,12 +237,12 @@ export const ProjectShell = ({
             href: hrefOf(key),
           })) ?? null
         }
-        projectNote={emptyWords?.menuNote}
+        projectNote={unopened?.menuNote}
         isPickerLocked={isListUnreadable}
         currentProject={currentProject}
         harnessHref={harnessHref}
         isHarness={isHarness}
-        title={emptyWords?.title}
+        title={unopened?.title}
         tabs={tabs}
         headSlot={headSlot}
         notice={

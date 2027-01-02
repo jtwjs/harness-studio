@@ -17,7 +17,7 @@ interface WorksShellProps
       ComponentProps<typeof ProjectShell>,
       | "projects"
       | "currentProject"
-      | "emptyReason"
+      | "unopened"
       | "headSlot"
       | "detail"
       | "children"

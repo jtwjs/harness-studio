@@ -19,7 +19,7 @@ interface DevicesShellProps
       | "projects"
       | "currentProject"
       | "isHarness"
-      | "emptyReason"
+      | "unopened"
       | "headSlot"
       | "detail"
       | "isListPending"

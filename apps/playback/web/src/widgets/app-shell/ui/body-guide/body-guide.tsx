@@ -17,13 +17,13 @@ interface BodyGuideProps {
   children: ReactNode;
 }
 
-/** 보일 프로젝트가 없을 때 본문에서 할 일을 알린다. */
+/** 연 프로젝트가 없을 때 본문에서 할 일을 알린다. */
 export const BodyGuide = ({ look, title, text, children }: BodyGuideProps) => (
   <div className="flex justify-center py-8">
     <div className={boxStyle({ look })}>
       <div className="flex flex-col gap-1">
         <h2 className="text-title text-ink">{title}</h2>
-        <p className="text-body">{text}</p>
+        <p className="text-body wrap-anywhere">{text}</p>
       </div>
       {children}
     </div>
