@@ -34,7 +34,7 @@ const TITLE = "볼 프로젝트 고르기";
 
 const openFirst = async () => {
   await openAt("/");
-  await screen.findByText(TITLE);
+  await screen.findByRole("heading", { name: TITLE });
 };
 
 prepareApp();
@@ -51,7 +51,11 @@ describe("추가한 프로젝트가 없는 화면", () => {
       ),
     ).toBeDefined();
     const main = within(screen.getByRole("main"));
-    expect(main.getByText("최근 7일에 기록이 있는 프로젝트")).toBeDefined();
+    expect(
+      main.getByRole("columnheader", {
+        name: "최근 7일에 기록이 있는 프로젝트",
+      }),
+    ).toBeDefined();
     for (const text of ["sample-notes", "~/work/sample-notes", "11월 28일"]) {
       expect(main.getByText(text)).toBeDefined();
     }
@@ -83,7 +87,7 @@ describe("추가한 프로젝트가 없는 화면", () => {
       expect(main.queryByText("단계 모름")).toBeNull();
 
       resolve();
-      expect(await screen.findByText(TITLE)).toBeDefined();
+      expect(await screen.findByRole("heading", { name: TITLE })).toBeDefined();
       expect(
         main.queryByRole("table", { name: "프로젝트를 찾는 중" }),
       ).toBeNull();
@@ -182,7 +186,7 @@ describe("추가한 프로젝트가 없는 화면", () => {
           .getByRole("button", { name: "저장하는 중" })
           .getAttribute("aria-disabled"),
       ).toBe("true");
-      expect(screen.getByText(TITLE)).toBeDefined();
+      expect(screen.getByRole("heading", { name: TITLE })).toBeDefined();
 
       await release();
       expect(await findScreen("sample-shop")).toBeDefined();
@@ -239,7 +243,11 @@ describe("추가한 프로젝트가 없는 화면", () => {
       serve({ projects: [], unknownSessions: 0 });
       await openAt("/");
 
-      expect(await screen.findByText("프로젝트를 찾지 못했어요")).toBeDefined();
+      expect(
+        await screen.findByRole("heading", {
+          name: "프로젝트를 찾지 못했어요",
+        }),
+      ).toBeDefined();
       expect(
         screen.getByText(
           "이 컴퓨터에 작업 기록이 없어요. 기록을 찾은 폴더를 확인해 주세요.",
@@ -278,7 +286,8 @@ describe("보던 화면에서 연 창", () => {
 
 describe("추가한 프로젝트의 목록 파일을 못 읽은 화면", () => {
   const BANNER = `추가한 프로젝트의 목록 파일을 읽지 못했어요. ${LIST_FILE}`;
-  const findBroken = () => screen.findByText("목록 파일을 고쳐야 볼 수 있어요");
+  const findBroken = () =>
+    screen.findByRole("heading", { name: "목록 파일을 고쳐야 볼 수 있어요" });
 
   it("파일의 자리와 할 일을 보이고 추가를 막으며, 고친 뒤에는 「다시 시도」로 화면을 연다", async () => {
     server.use(...dayHandlers.brokenLists());

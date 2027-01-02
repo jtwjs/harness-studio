@@ -280,7 +280,9 @@ describe("프로젝트를 추가하는 창", () => {
         expect(window.location.pathname).toBe("/p/sample-recipe/timeline");
       });
 
-      expect(screen.queryByText("추가하지 않은 프로젝트예요")).toBeNull();
+      expect(
+        screen.queryByRole("heading", { name: "추가하지 않은 프로젝트예요" }),
+      ).toBeNull();
       expect(menuNames()).toEqual(["sample-shop", "sample-recipe"]);
 
       await release();

@@ -72,6 +72,16 @@ describe("추가한 프로젝트의 목록 파일", () => {
     });
   });
 
+  context("목록에 없는 프로젝트를 뺀 경우", () => {
+    it("성공으로 답하고 목록을 그대로 둔다", async () => {
+      await add(SHOP);
+      const list = createProjectList(dataDir);
+
+      expect(await list.change({ add: [], remove: [NOTES] })).toEqual([SHOP]);
+      expect(await list.read()).toEqual([SHOP]);
+    });
+  });
+
   context("파일에 이 판이 모르는 칸이 있는 경우", () => {
     it("프로젝트를 더해도 모르는 칸을 그대로 남긴다", async () => {
       const known = { clone: SHOP, later: ["apps/*"] };

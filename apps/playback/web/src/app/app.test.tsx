@@ -391,7 +391,9 @@ describe("프로젝트 목록", () => {
       it("까닭을 보이고, 다시 시도하면 화면이 열린다", async () => {
         server.use(dayHandlers.silentProjects());
         await openAt("/");
-        expect(await screen.findByText("서버에 닿지 못했어요")).toBeDefined();
+        expect(
+          await screen.findByRole("heading", { name: "서버에 닿지 못했어요" }),
+        ).toBeDefined();
         await press("다시 시도");
 
         expect(await findScreen("sample-shop")).toBeDefined();
@@ -415,9 +417,13 @@ describe("프로젝트 목록", () => {
         );
         await openAt("/");
 
-        expect(await screen.findByText("아직 읽은 폴더가 없다")).toBeDefined();
+        expect(
+          await screen.findByRole("heading", { name: "아직 읽은 폴더가 없다" }),
+        ).toBeDefined();
         expect(screen.getByText(/SAMPLE_RULE-LOG/)).toBeDefined();
-        expect(screen.queryByText("프로젝트를 찾지 못했어요")).toBeNull();
+        expect(
+          screen.queryByRole("heading", { name: "프로젝트를 찾지 못했어요" }),
+        ).toBeNull();
       });
     });
   });

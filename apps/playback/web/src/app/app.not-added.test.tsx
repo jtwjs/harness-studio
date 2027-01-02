@@ -33,11 +33,11 @@ const RECIPE_PICK = pickOf("sample-recipe", { lastDay: LAST_DAY });
 
 const openRecipe = async () => {
   await openAt(RECIPE);
-  await screen.findByText(TITLE);
+  await screen.findByRole("heading", { name: TITLE });
 };
 const waitForOpened = async () => {
   await waitFor(() => {
-    expect(screen.queryByText(TITLE)).toBeNull();
+    expect(screen.queryByRole("heading", { name: TITLE })).toBeNull();
     expect(tabs()).toContain("타임라인");
   });
   expect(window.location.pathname).toBe(RECIPE);
@@ -60,7 +60,7 @@ describe("추가하지 않은 프로젝트의 주소", () => {
       serve({ projects: [SHOP_PICK, RECIPE_PICK] });
       await openAt(`/p/sample-recipe/${page}`);
 
-      expect(await screen.findByText(TITLE)).toBeDefined();
+      expect(await screen.findByRole("heading", { name: TITLE })).toBeDefined();
       expect(
         screen.getByText(
           "sample-recipe의 기록은 그대로 있어요. 추가하면 이 화면이 열려요.",
@@ -107,7 +107,9 @@ describe("추가하지 않은 프로젝트의 주소", () => {
       serve({ projects: [RECIPE_PICK] });
       await openRecipe();
 
-      expect(screen.queryByText("볼 프로젝트 고르기")).toBeNull();
+      expect(
+        screen.queryByRole("heading", { name: "볼 프로젝트 고르기" }),
+      ).toBeNull();
     });
   });
 
@@ -175,7 +177,9 @@ describe("프로젝트를 보던 화면의 창", () => {
         picker.getByRole("button", { name: "sample-shop 빼기" }),
       );
 
-      expect(await screen.findByText(TITLE)).toBeDefined();
+      expect(
+        await screen.findByRole("heading", { name: TITLE, hidden: true }),
+      ).toBeDefined();
       expect(
         within(screen.getByRole("dialog", { name: OPEN })).getByRole("button", {
           name: "sample-shop 빼기 되돌리기",
