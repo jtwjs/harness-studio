@@ -385,6 +385,110 @@ describe("세션 기록의 색인", () => {
     });
   });
 
+  context("행동이 브랜치 둘과 15분 묶음 여럿에 걸친 경우", () => {
+    it("범위 안의 것을 파일 · 브랜치 · 15분마다 세고, 묶음의 마지막 때를 낸다", async () => {
+      const callAt = (call: string, time: string, gitBranch?: string) =>
+        toolUse({
+          call,
+          timestamp: `2026-12-01T${time}Z`,
+          gitBranch: gitBranch ?? "feature/sample",
+        });
+      const own = writeLines("sess-0001", [
+        callAt("toolu_early", "00:59:59.000"),
+        callAt("toolu_1", "01:00:00.000"),
+        callAt("toolu_2", "01:14:59.000"),
+        callAt("toolu_3", "01:15:00.000"),
+        callAt("toolu_4", "01:16:00.000", "feature/other"),
+        callAt("toolu_late", "02:00:00.000"),
+      ]);
+      const helper = writeLines("sess-0001-agent", [
+        callAt("toolu_5", "01:20:00.000"),
+      ]);
+      const index = await openIn(dataDir);
+      await index.refresh([own, helper]);
+      const at = (time: string) => Date.parse(`2026-12-01T${time}Z`);
+
+      const counts = index.callCountsOf([own, helper], {
+        fromMs: at("01:00:00.000"),
+        toMs: at("02:00:00.000"),
+      });
+
+      expect(counts).toHaveLength(4);
+      expect(counts).toEqual(
+        expect.arrayContaining([
+          {
+            file: own,
+            branch: "feature/sample",
+            atMs: at("01:00:00.000"),
+            lastMs: at("01:14:59.000"),
+            calls: 2,
+          },
+          {
+            file: own,
+            branch: "feature/sample",
+            atMs: at("01:15:00.000"),
+            lastMs: at("01:15:00.000"),
+            calls: 1,
+          },
+          {
+            file: own,
+            branch: "feature/other",
+            atMs: at("01:15:00.000"),
+            lastMs: at("01:16:00.000"),
+            calls: 1,
+          },
+          {
+            file: helper,
+            branch: "feature/sample",
+            atMs: at("01:15:00.000"),
+            lastMs: at("01:20:00.000"),
+            calls: 1,
+          },
+        ]),
+      );
+    });
+  });
+
+  context("이어 연 세션이 앞 세션의 행동을 베껴 가진 경우", () => {
+    it("가장 이른 때의 것 하나만 세고, 그때가 범위 앞이면 세지 않는다", async () => {
+      const before = writeLines("sess-0001", [firstCall]);
+      const resumed = writeLines("sess-0002", [
+        toolUse({ call: "toolu_sample_0001", timestamp: SECOND_AT }),
+        secondCall,
+      ]);
+      const index = await openIn(dataDir);
+      await index.refresh([before, resumed]);
+      const countIn = (fromMs: number) =>
+        index
+          .callCountsOf([before, resumed], { fromMs, toMs: SECOND_MS + 1 })
+          .map(({ file, calls }) => ({ file, calls }));
+
+      expect(countIn(FIRST_MS)).toHaveLength(2);
+      expect(countIn(FIRST_MS)).toEqual(
+        expect.arrayContaining([
+          { file: before, calls: 1 },
+          { file: resumed, calls: 1 },
+        ]),
+      );
+      expect(countIn(SECOND_MS)).toEqual([{ file: resumed, calls: 1 }]);
+    });
+  });
+
+  context("행동이 없는 파일이 섞인 경우", () => {
+    it("행동이 있는 파일의 마지막 때만 낸다", async () => {
+      const worked = writeLines("sess-0001", [firstCall, secondCall]);
+      const silent = writeLines("sess-0002", [
+        userText({ timestamp: SECOND_AT }),
+      ]);
+      const index = await openIn(dataDir);
+      await index.refresh([worked, silent]);
+
+      expect(index.lastCallsOf([worked, silent])).toEqual([
+        { file: worked, atMs: SECOND_MS },
+      ]);
+    });
+  });
+
   context("같은 파일을 한꺼번에 여러 번 맞춘 경우", () => {
     it("행동은 한 번만 든다", async () => {
       const file = writeLines("sess-0001", [firstCall, secondCall]);
