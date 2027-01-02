@@ -2,7 +2,10 @@
   "project": "harness-studio",
   "phase": "join-project-pick",
   "docs": "docs/plans/project-add-2027-01-02",
-  "after": ["be-project-pick", "fe-project-pick"],
+  "after": [
+    "be-project-pick",
+    "fe-project-pick"
+  ],
   "steps": [
     {
       "step": 1,
@@ -102,6 +105,12 @@
       "status": "completed",
       "tdd": true,
       "summary": "테스트 99f82c3, 구현 e34a683 · 86a35bd. 판정: 테스트 무변경, 서버 823 · 화면 848 통과, 실패 0(재시도 없음). 재현 스크립트에서 뺀 파일이 색인에 남은 때에도 기록 전날이 모두 기록 없음이다. 시작된 날의 질의는 지어낸 파일 5000개에서 1.7ms → 6.1ms"
+    },
+    {
+      "step": 15,
+      "name": "message-variants",
+      "status": "pending",
+      "tdd": false
     }
   ],
   "reviews": [
