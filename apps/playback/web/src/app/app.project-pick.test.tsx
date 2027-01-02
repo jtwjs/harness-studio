@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from "@testing-library/react";
+import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
 import { dayHandlers, sampleFound } from "@/entities/day/api/day.msw.ts";
@@ -41,7 +41,7 @@ const openPicker = async () => {
   await findScreen("sample-shop");
   await press(OPEN);
   await screen.findByRole("dialog", { name: OPEN });
-  await inDialog().findByRole("table", { name: "찾은 프로젝트" });
+  await inDialog().findByRole("radio", { name: /^추가함 \d+$/ });
 };
 const button = (name: string) => inDialog().getByRole("button", { name });
 const findButton = (name: string) => inDialog().findByRole("button", { name });
@@ -341,7 +341,9 @@ describe("프로젝트를 추가하는 창", () => {
   context("키로 줄의 단추에 간 경우", () => {
     it("무엇을 하는지 풍선으로 말하고, 누르면 새 단추의 풍선으로 바뀐다", async () => {
       await openPicker();
-      act(() => button("sample-recipe 추가").focus());
+      await userEvent.tab();
+      await userEvent.tab();
+      expect(document.activeElement).toBe(button("sample-recipe 추가"));
       expect((await screen.findByRole("tooltip")).textContent).toBe(
         "메뉴에 추가",
       );
