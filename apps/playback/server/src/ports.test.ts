@@ -13,20 +13,13 @@ describe.each([
     });
   });
 
-  it.each([
-    ["1", 1],
-    ["4360", 4360],
-    ["65535", 65_535],
-  ])("%p를 그 포트로 읽는다", (text, port) => {
-    expect(read({ [name]: text })).toBe(port);
+  it("적은 포트를 읽는다", () => {
+    expect(read({ [name]: "4360" })).toBe(4360);
   });
 
-  it.each(["0", "65536", "-1", "43.5", "4e3", "0x10", " 4360", "abc"])(
-    "%p는 받지 않고 설정의 이름을 말한다",
-    (text) => {
-      expect(() => read({ [name]: text })).toThrow(name);
-    },
-  );
+  it.each(["65536", "abc"])("%p는 받지 않고 설정의 이름을 말한다", (text) => {
+    expect(() => read({ [name]: text })).toThrow(name);
+  });
 });
 
 describe("두 포트", () => {

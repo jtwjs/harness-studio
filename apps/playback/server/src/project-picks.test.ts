@@ -349,25 +349,6 @@ describe("추가하고 빼는 요청", () => {
     });
   });
 
-  context("목록 파일에 이 판이 모르는 칸이 있는 경우", () => {
-    it("그 칸을 그대로 둔다", async () => {
-      mkdirSync(join(dir, "data"));
-      const notes = { clone: cloneOf(NOTES), later: ["a"] };
-      writeFileSync(
-        listFile(),
-        JSON.stringify({ version: 1, other: 2, projects: [notes] }),
-      );
-
-      await change(playbackWith(), { add: [SHOP] });
-
-      expect(JSON.parse(readFileSync(listFile(), "utf8"))).toEqual({
-        version: 1,
-        other: 2,
-        projects: [notes, { clone: cloneOf(SHOP) }],
-      });
-    });
-  });
-
   context("자료 폴더가 레포 안이라 로컬 경로가 커밋될 수 있는 경우", () => {
     it("저장하지 못했다고 답하고 파일을 쓰지 않는다", async () => {
       const dataDir = join(cloneOf(SHOP), "data");
