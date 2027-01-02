@@ -12,7 +12,7 @@ export type AddedProject = Pick<Project, "key" | "name" | "short"> & {
 
 type Received<Data> = { data: Data; dataUpdatedAt: number };
 
-interface AddedProjectsOptions {
+export interface AddedProjectsOptions {
   list: Received<ProjectsResponse>;
   found: Received<FoundProjectsResponse | undefined>;
 }

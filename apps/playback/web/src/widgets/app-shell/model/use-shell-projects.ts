@@ -6,13 +6,13 @@ import { dayQueries } from "@/entities/day";
 import { type AddedProject, addedProjects } from "./added-projects";
 import { isListFileUnreadable } from "./failure-reason";
 import type { Project } from "./latest-project";
-import { type ListedProjects, listedProjects } from "./listed-projects";
+import type { ListedProjects } from "./listed-projects";
+import { projectOpening } from "./project-opening";
 import {
   LIST_FAILED,
   LIST_UNREADABLE,
-  NONE_ADDED,
-  OPENING,
   type Unopened,
+  unopenedOf,
 } from "./unopened";
 
 type ShellFrame = {
@@ -41,14 +41,14 @@ interface ShellProjects {
     (Pick<Project, "lastDay"> & Pick<ListedProjects, "listedDay">) | null;
 }
 
-const withoutOpened = (
-  unopened: Unopened,
-  projects: AddedProject[] = [],
-): ShellProjects => ({
-  frame: { projects, currentProject: null, unopened },
+const withoutOpened = (frame: ShellFrame): ShellProjects => ({
+  frame,
   listed: null,
   openedDays: null,
 });
+
+const withoutList = (unopened: Unopened): ShellProjects =>
+  withoutOpened({ projects: [], currentProject: null, unopened });
 
 /** 두 목록은 본문의 `ProjectListGate`가 받고, 여기서는 받은 것을 읽기만 한다. */
 export const useShellProjects = ({
@@ -67,71 +67,40 @@ export const useShellProjects = ({
   // 받은 것이 없으면 다시 받는 동안 `error`가 비지만, 본문은 실패한 까닭을 둔다.
   const shownError = error ?? (data ? null : lastError);
   if (shownError && isListFileUnreadable(shownError)) {
-    return withoutOpened(LIST_UNREADABLE);
+    return withoutList(LIST_UNREADABLE);
   }
 
   if (!data) {
     return errorUpdateCount > 0
-      ? withoutOpened(LIST_FAILED)
-      : {
-          frame: { projects: null, currentProject: project },
-          listed: null,
-          openedDays: null,
-        };
+      ? withoutList(LIST_FAILED)
+      : withoutOpened({ projects: null, currentProject: project });
   }
 
-  const listed = listedProjects(data, project);
-  const added = addedProjects({ list: { data, dataUpdatedAt }, found });
-  const isAdded = added.some(({ key }) => key === project);
+  const list = { data, dataUpdatedAt };
+  const projects = addedProjects({ list, found });
+  const opening = projectOpening({ project, list, found });
   const onListRetry = error ? () => void refetch() : undefined;
-  const opened = isAdded ? listed?.opened : null;
-  const shown = isHarness ? listed?.latest : opened;
-  if (!listed || !shown) {
-    if (isAdded) {
-      return {
-        frame: {
-          projects: added,
-          currentProject: project,
-          unopened: OPENING,
-          onListRetry,
-        },
-        listed: null,
-        openedDays: null,
-      };
-    }
-
-    const menuNote = added.length > 0 ? undefined : NONE_ADDED.menuNote;
-    const notAdded = found.data?.projects.find(({ key }) => key === project);
-    if (notAdded) {
-      return withoutOpened(
-        { reason: "not-added", title: notAdded.name, menuNote },
-        added,
-      );
-    }
-
-    const hasFoundFailed = !found.data && found.errorUpdateCount > 0;
-    const isFinding = project !== null && !found.data && !hasFoundFailed;
-    if (!listed && !isFinding) {
-      return withoutOpened({ ...NONE_ADDED, menuNote }, added);
-    }
-    if (listed && project !== null && hasFoundFailed) {
-      return withoutOpened(LIST_FAILED, added);
-    }
+  if (
+    opening.state === "opened" ||
+    (isHarness && opening.state === "no-match")
+  ) {
+    const { listed } = opening;
+    const { lastDay } = listed.opened ?? listed.latest;
 
     return {
-      frame: { projects: null, currentProject: null },
-      listed: null,
-      openedDays: null,
+      frame: { projects, currentProject: project, onListRetry },
+      listed,
+      openedDays: { lastDay, listedDay: listed.listedDay },
     };
   }
 
-  return {
-    frame: {
-      projects: added,
-      currentProject: project,
-      onListRetry,
-    },
-    listed,
-    openedDays: { lastDay: shown.lastDay, listedDay: listed.listedDay },
-  };
+  const unopened = unopenedOf(opening, projects.length > 0);
+  if (!unopened) return withoutOpened({ projects: null, currentProject: null });
+
+  return withoutOpened({
+    projects,
+    currentProject: opening.state === "opening" ? project : null,
+    unopened,
+    onListRetry,
+  });
 };

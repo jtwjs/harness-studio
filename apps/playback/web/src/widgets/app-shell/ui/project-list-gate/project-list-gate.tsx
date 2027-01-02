@@ -7,16 +7,16 @@ import { AsyncBoundary } from "@/shared/ui/async-boundary";
 import { Message } from "@/shared/ui/message";
 import { RetryButton } from "@/shared/ui/retry-button";
 
-import { addedProjects } from "../../model/added-projects";
 import {
   failureReason,
   isListFileUnreadable,
   isServerSilent,
 } from "../../model/failure-reason";
+import type { ListedProjects } from "../../model/listed-projects";
 import {
-  type ListedProjects,
-  listedProjects,
-} from "../../model/listed-projects";
+  type ProjectOpening,
+  projectOpening,
+} from "../../model/project-opening";
 import { EmptyProjects } from "../empty-projects";
 import { FirstPick, PendingFirstPick } from "../first-pick";
 import { NotAdded } from "../not-added";
@@ -69,17 +69,16 @@ const ReceivedList = ({
     );
   }
 
-  const listed = listedProjects(data, project);
-  const isAdded = addedProjects({
+  const opening = projectOpening({
+    project,
     list: { data, dataUpdatedAt },
     found,
-  }).some(({ key }) => key === project);
-
-  if (listed && (project === null || (isAdded && listed.opened))) {
-    return children(listed);
+  });
+  if (opening.state === "opened" || opening.state === "no-match") {
+    return children(opening.listed);
   }
 
-  const isFirstPickLikely = listed === null && project === null;
+  const isFirstPickLikely = opening.state === "none-added" && project === null;
 
   return (
     <AsyncBoundary
@@ -93,32 +92,16 @@ const ReceivedList = ({
         />
       )}
     >
-      <UnopenedBody
-        project={project}
-        isAdded={isAdded}
-        listed={listed}
-        pendingBody={pendingBody}
-      >
-        {children}
-      </UnopenedBody>
+      <UnopenedBody opening={opening} pendingBody={pendingBody} />
     </AsyncBoundary>
   );
 };
 
-interface UnopenedBodyProps extends ProjectListGateProps {
-  /** 방금 추가해 `listed`에는 아직 없을 수 있다. */
-  isAdded: boolean;
-  /** 추가한 것이 하나도 없으면 `null`이다. */
-  listed: ListedProjects | null;
+interface UnopenedBodyProps extends Pick<ProjectListGateProps, "pendingBody"> {
+  opening: ProjectOpening;
 }
 
-const UnopenedBody = ({
-  project,
-  isAdded,
-  listed,
-  pendingBody,
-  children,
-}: UnopenedBodyProps) => {
+const UnopenedBody = ({ opening, pendingBody }: UnopenedBodyProps) => {
   const { data } = useSuspenseQuery(dayQueries.found());
   const refreshStatus = useRefreshStatus();
   useChangeEvents({
@@ -127,11 +110,10 @@ const UnopenedBody = ({
     onListChanged: refreshStatus,
   });
 
-  if (isAdded) return pendingBody;
-
-  const notAdded = data.projects.find(({ key }) => key === project);
-  if (notAdded) return <NotAdded key={notAdded.key} project={notAdded} />;
-  if (listed) return children(listed);
+  if (opening.state === "not-added") {
+    return <NotAdded key={opening.project.key} project={opening.project} />;
+  }
+  if (opening.state !== "none-added") return pendingBody;
   if (data.projects.length > 0) return <FirstPick found={data} />;
 
   return (
