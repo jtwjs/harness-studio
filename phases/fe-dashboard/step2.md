@@ -42,6 +42,7 @@
 - `bun run --filter '@harness-studio/playback-web' typecheck` 통과(`verify.typecheck` 가운데 화면 몫)
 - `bun run lint` · `bun run format:check` 통과(`verify.lint` · `verify.format`)
 - `verify.$step.test` 통과. 검증 세션이 판정한다
+- 처음 받을 때의 뼈대는 위 칸과 카드에만 있다. 활동 그래프의 뼈대는 없다. 보드 `loading`에는 있지만 다음 PR의 것이다
 
 ## 검증 절차
 

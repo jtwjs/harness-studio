@@ -4,7 +4,7 @@
 
 - CLAUDE.md
 - 아래 설계문서는 적힌 칸만 읽는다. 제목을 grep으로 찾아 그 칸의 줄만 열고, 파일을 통째로 열지 않는다. 모자라면 필요한 칸 이름을 하나 더 찾아 연다
-- docs/plans/dashboard-2027-01-02/PRD.md: 「무엇을」 · 「상황별 동작」 · 「수용 조건」의 AC-1, AC-2, AC-3, AC-31, AC-38, AC-43
+- docs/plans/dashboard-2027-01-02/PRD.md: 「무엇을」 · 「상황별 동작」 · 「수용 조건」의 AC-1, AC-2, AC-3, AC-31, AC-38, AC-43, AC-45
 - docs/plans/dashboard-2027-01-02/ARCHITECTURE.md: 「요약의 답」 · 「불변 규칙」의 R-1, R-3, R-10
 - .claude/rules/every-change.md: comment-hidden-only, scope-as-told, rule-user-only. 첫 파일을 쓰기 전에 읽는다
 - .claude/rules/typescript.md: contract-no-explicit-any, contract-validate-at-edge, contract-type-or-interface, contract-null-in-type. 첫 파일을 쓰기 전에 읽는다
@@ -21,11 +21,11 @@
 
 ## 의도
 
-- 채우는 수용 조건: AC-1 · AC-2 · AC-3 · AC-31 · AC-38의 카드 몫 · AC-43의 카드 몫
+- 채우는 수용 조건: AC-1 · AC-2 · AC-3 · AC-31 · AC-38의 카드 몫 · AC-43의 카드 몫 · AC-45의 카드 몫
 
 ## 작업
 
-- 카드: 이름 앞의 프로젝트 색 선 · 이름 · 마지막 행동의 때 · 마지막 작업 · 활동한 날 · 작업 · 위반 · 행동의 수 · 규칙 준수율 · 가장 많이 위반한 규칙. 작은 그래프는 다음 PR이 넣는다
+- 카드: 이름 앞의 프로젝트 색 선 · 이름 · 마지막 행동의 때 · 마지막 작업 · 활동한 날 · 작업 · 위반 · 행동의 수 · 규칙 준수율 · 가장 많이 위반한 규칙. 활동 그래프와 카드의 작은 그래프는 다음 PR이 넣는다. 보드에는 있지만 만들지 않는다
 - 1440에서 한 줄에 넷, 720에서 둘이다
 - 색은 `colorIndex`로 토큰을 고르는 함수 하나(`entities/day/config/project-colors.ts`)에서 온다. `null`이면 회색이다. 새 토큰을 더하지 않는다
 - 하루에는 활동한 날을 쓰지 않는다. 기준 브랜치의 작업은 「기준 브랜치에서 한 일」, 브랜치가 없으면 「브랜치 없이 한 일」이다
@@ -42,6 +42,7 @@
 - `bun run --filter '@harness-studio/playback-web' typecheck` 통과(`verify.typecheck` 가운데 화면 몫)
 - `bun run lint` · `bun run format:check` 통과(`verify.lint` · `verify.format`)
 - `verify.$step.test` 통과. 검증 세션이 판정한다
+- 그래프의 자리가 없다. 위 칸 바로 아래에 카드가 온다. 「활동」 제목 · 빈 상자 · 「준비 중」 같은 안내 글 · 뼈대가 어느 상태에도 없고, 카드 안에도 그래프의 빈 칸이 없다. 검증 세션이 화면으로 본다
 
 ## 검증 절차
 
