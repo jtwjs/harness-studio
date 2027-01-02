@@ -42,15 +42,16 @@
     {
       "step": 6,
       "name": "guide-not-added",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 e4be60e"
+      "summary": "테스트 e4be60e · 추가하지 않은 프로젝트의 주소에서 추가할 길을 보인다"
     },
     {
       "step": 7,
       "name": "name-reading-projects",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 da0af14"
     }
   ]
 }
