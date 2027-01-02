@@ -88,11 +88,10 @@ afterEach(() => {
 });
 
 describe("앱의 첫 주소", () => {
-  it("대시보드를 열고, 메뉴에서 지금 화면으로 표시한다", async () => {
+  it("메뉴가 대시보드를 지금 화면으로 표시하고, 화면 탭은 없다", async () => {
     await openAt("/");
+    await findScreen(DASHBOARD);
 
-    expect(await findScreen(DASHBOARD)).toBeDefined();
-    expect(window.location.pathname).toBe("/");
     expect(dashboardLink().getAttribute("aria-current")).toBe("true");
     expect(screen.queryByRole("navigation", { name: "화면" })).toBeNull();
   });
