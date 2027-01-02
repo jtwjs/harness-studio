@@ -777,7 +777,7 @@ describe("주소에 담긴 값", () => {
       });
 
       expect(window.location.search).toBe(search);
-      expect(screen.queryByText(/기록에서 찾지 못했다/)).toBeNull();
+      expect(screen.queryByText(/기록에서 찾지 못했어요/)).toBeNull();
     });
   });
 
@@ -797,7 +797,7 @@ describe("주소에 담긴 값", () => {
       expect(await findScreen("sample-shop")).toBeDefined();
       expect(window.location.pathname).toBe(SHOP);
       expect(
-        await screen.findByText("주소의 프로젝트를 기록에서 찾지 못했다"),
+        await screen.findByText("주소의 프로젝트를 기록에서 찾지 못했어요."),
       ).toBeDefined();
     });
   });
@@ -817,20 +817,20 @@ describe("주소에 담긴 값", () => {
       );
       await openAt(`${SHOP}?work=nowhere&action=nothing`);
       await findScreen("sample-shop");
-      expect(screen.queryByText(/기록에서 찾지 못했다/)).toBeNull();
+      expect(screen.queryByText(/기록에서 찾지 못했어요/)).toBeNull();
       release();
 
       expect(
-        await screen.findByText("주소의 작업을 기록에서 찾지 못했다"),
+        await screen.findByText("주소의 작업을 기록에서 찾지 못했어요."),
       ).toBeDefined();
       expect(
-        screen.getByText("주소의 행동을 기록에서 찾지 못했다"),
+        screen.getByText("주소의 행동을 기록에서 찾지 못했어요."),
       ).toBeDefined();
       await waitFor(() => {
         expect(window.location.search).toBe("");
       });
       expect(
-        screen.getByText("주소의 작업을 기록에서 찾지 못했다"),
+        screen.getByText("주소의 작업을 기록에서 찾지 못했어요."),
       ).toBeDefined();
     });
   });

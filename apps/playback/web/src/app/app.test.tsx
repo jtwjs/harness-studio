@@ -348,7 +348,7 @@ describe("기록 폴더의 단추", () => {
       await openAt(SHOP);
       expect(
         await screen.findByText(
-          "기록 폴더를 받지 못했다. 서버가 기록을 읽지 못했다.",
+          "기록 폴더를 받지 못했어요. 서버가 기록을 읽지 못했어요.",
         ),
       ).toBeDefined();
       server.use(ruleHandlers.status(status));
@@ -357,7 +357,7 @@ describe("기록 폴더의 단추", () => {
       expect(
         await screen.findByRole("button", { name: "기록 폴더 3개" }),
       ).toBeDefined();
-      expect(screen.queryByText(/^기록 폴더를 받지 못했다/)).toBeNull();
+      expect(screen.queryByText(/^기록 폴더를 받지 못했어요/)).toBeNull();
     });
   });
 });
@@ -373,14 +373,14 @@ describe("프로젝트 목록", () => {
       });
       expect(
         await screen.findByText(
-          "프로젝트 목록을 다시 받지 못했다. 앞의 목록이다",
+          "프로젝트 목록을 다시 받지 못했어요. 앞의 목록이에요.",
         ),
       ).toBeDefined();
       server.use(dayHandlers.projects(sampleProjects));
       await press("다시 시도");
 
       await waitFor(() => {
-        expect(screen.queryByText(/앞의 목록이다$/)).toBeNull();
+        expect(screen.queryByText(/앞의 목록이에요\.$/)).toBeNull();
       });
       expect(screen.getByRole("link", { name: "sample-notes" })).toBeDefined();
     });
@@ -448,7 +448,7 @@ describe("알림에 있는 「다시 시도」를 키로 누른 뒤의 초점", 
       server.use(ruleHandlers.failedStatus());
       await openAt(SHOP);
       await findFloor();
-      await screen.findByText(/^기록 폴더를 받지 못했다/);
+      await screen.findByText(/^기록 폴더를 받지 못했어요/);
       server.use(ruleHandlers.status(status));
       await retryByKey();
       await screen.findByRole("button", { name: "기록 폴더 3개" });
@@ -464,11 +464,11 @@ describe("알림에 있는 「다시 시도」를 키로 누른 뒤의 초점", 
       server.use(ruleHandlers.failedStatus());
       await openAt(SHOP);
       await findFloor();
-      await screen.findByText(/^기록 폴더를 받지 못했다/);
+      await screen.findByText(/^기록 폴더를 받지 못했어요/);
       const release = holdFailure(ruleHandlers.heldFailedStatus);
       await retryByKey();
       await waitFor(() => {
-        expect(screen.queryByText(/^기록 폴더를 받지 못했다/)).toBeNull();
+        expect(screen.queryByText(/^기록 폴더를 받지 못했어요/)).toBeNull();
       });
       release();
 
@@ -486,11 +486,11 @@ describe("알림에 있는 「다시 시도」를 키로 누른 뒤의 초점", 
       await findFloor();
       server.use(dayHandlers.failedProjects());
       returnToWindow();
-      await screen.findByText(/앞의 목록이다$/);
+      await screen.findByText(/앞의 목록이에요\.$/);
       server.use(dayHandlers.projects(sampleProjects));
       await retryByKey();
       await waitFor(() => {
-        expect(screen.queryByText(/앞의 목록이다$/)).toBeNull();
+        expect(screen.queryByText(/앞의 목록이에요\.$/)).toBeNull();
       });
 
       await waitFor(() => {
@@ -555,7 +555,7 @@ describe("화면 위의 알림", () => {
         }),
       );
       await openAt(`${SHOP}?work=nowhere`);
-      await screen.findByText("주소의 작업을 기록에서 찾지 못했다");
+      await screen.findByText("주소의 작업을 기록에서 찾지 못했어요.");
       const [first, second] = await screen.findAllByRole("button", {
         name: "알림 닫기",
       });

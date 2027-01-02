@@ -25,6 +25,8 @@ import {
   serve,
 } from "./test/project-pick.ts";
 
+const GONE_NOTE = "뺐어요. 기록이 없어 다시 추가할 수 없어요.";
+
 const dialog = () => screen.getByRole("dialog", { name: OPEN });
 const inDialog = () => within(dialog());
 const openPicker = async () => {
@@ -44,7 +46,7 @@ const radioTexts = () =>
 const rows = () =>
   inDialog()
     .queryAllByRole("row")
-    .filter((row) => within(row).queryAllByRole("button").length > 0);
+    .filter((row) => within(row).queryByRole("status") !== null);
 const rowNames = () =>
   rows().map(
     (row) =>
@@ -346,7 +348,7 @@ describe("프로젝트를 추가하는 창", () => {
       expect(await findButton("sample-recipe 빼기")).toBeDefined();
       expect(
         await screen.findByText(
-          "프로젝트 목록을 다시 받지 못했다. 앞의 목록이다",
+          "프로젝트 목록을 다시 받지 못했어요. 앞의 목록이에요.",
         ),
       ).toBeDefined();
       expect(button("sample-recipe 빼기")).toBeDefined();
@@ -413,7 +415,35 @@ describe("프로젝트를 추가하는 창", () => {
       expect(rowNames()).toEqual(["sample-shop", "gone"]);
       expect(within(rowOf("gone")).getByText("기록 없음")).toBeDefined();
       await userEvent.click(button("gone 빼기"));
-      expect(await findButton("gone 빼기 되돌리기")).toBeDefined();
+      await waitFor(() => {
+        expect(within(rowOf("gone")).getByRole("status").textContent).toBe(
+          GONE_NOTE,
+        );
+      });
+      expect(within(rowOf("gone")).queryByRole("button")).toBeNull();
+      expect(dialog().contains(document.activeElement)).toBe(true);
+    });
+
+    it("빼는 사이에 기록이 없어졌으면 목록을 다시 받은 뒤 되돌리는 단추를 없앤다", async () => {
+      const state = serve();
+      await openPicker();
+      await userEvent.click(radio(/^추가함/));
+      const release = holdLists(state);
+      await userEvent.click(button("sample-notes 빼기"));
+      await findButton("sample-notes 빼기 되돌리기");
+      state.projects = state.projects.filter(
+        ({ key }) => key !== "sample-notes",
+      );
+      await release();
+      await notifyListChanged();
+
+      await waitFor(() => {
+        expect(
+          within(rowOf("sample-notes")).getByRole("status").textContent,
+        ).toBe(GONE_NOTE);
+      });
+      expect(within(rowOf("sample-notes")).queryByRole("button")).toBeNull();
+      expect(dialog().contains(document.activeElement)).toBe(true);
     });
   });
 

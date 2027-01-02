@@ -359,7 +359,7 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
       expect(await findScreen("sample-shop")).toBeDefined();
       expect(window.location.pathname).toBe(DEVICES);
       expect(
-        await screen.findByText("주소의 프로젝트를 기록에서 찾지 못했다"),
+        await screen.findByText("주소의 프로젝트를 기록에서 찾지 못했어요."),
       ).toBeDefined();
     });
   });
@@ -369,7 +369,7 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
       await openAt(`${DEVICES}?hook=no-such-hook`);
 
       expect(
-        await screen.findByText("주소의 훅을 기록에서 찾지 못했다"),
+        await screen.findByText("주소의 훅을 기록에서 찾지 못했어요."),
       ).toBeDefined();
       expect(searchValue("hook")).toBeNull();
       expect(await findDevices()).toBeDefined();
@@ -384,7 +384,7 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
         await findDevices();
 
         expect(searchValue("hook")).toBe(hook);
-        expect(screen.queryByText(/기록에서 찾지 못했다/)).toBeNull();
+        expect(screen.queryByText(/기록에서 찾지 못했어요/)).toBeNull();
       },
     );
   });
@@ -517,7 +517,7 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
         expect(
           screen.queryByRole("complementary", { name: "상세" }),
         ).toBeNull();
-        expect(screen.queryByText(/기록에서 찾지 못했다/)).toBeNull();
+        expect(screen.queryByText(/기록에서 찾지 못했어요/)).toBeNull();
       });
     });
 
@@ -669,7 +669,7 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
       expect(
         await screen.findByText("장치의 목록을 받지 못했다"),
       ).toBeDefined();
-      expect(screen.getByText("서버가 기록을 읽지 못했다.")).toBeDefined();
+      expect(screen.getByText("서버가 기록을 읽지 못했어요.")).toBeDefined();
       await press("다시 시도");
       expect(await findDevices()).toBeDefined();
     });
@@ -684,7 +684,7 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
       await openAt(HARNESS);
 
       expect(
-        await screen.findByText(/서버와 화면의 버전이 다르다/),
+        await screen.findByText(/서버와 화면의 버전이 달라요/),
       ).toBeDefined();
       expect(screen.getByText(/서버를 다시 켠/)).toBeDefined();
       const written = spies
@@ -2155,7 +2155,7 @@ describe("[장치]의 규칙 표", () => {
 
         expect((await rowOf(id)).getAttribute("aria-selected")).toBe("true");
         expect((await shownNames()).slice(0, 4)).toContain(id);
-        expect(screen.queryByText(/기록에서 찾지 못했다/)).toBeNull();
+        expect(screen.queryByText(/기록에서 찾지 못했어요/)).toBeNull();
       },
     );
   });
@@ -2165,7 +2165,7 @@ describe("[장치]의 규칙 표", () => {
       await openAt(`${PICKED}&rule=no-such-rule`);
 
       expect(
-        await screen.findByText("주소의 규칙을 기록에서 찾지 못했다"),
+        await screen.findByText("주소의 규칙을 기록에서 찾지 못했어요."),
       ).toBeDefined();
       expect(searchValue("rule")).toBeNull();
       expect(searchValue("kind")).toBe("rule");

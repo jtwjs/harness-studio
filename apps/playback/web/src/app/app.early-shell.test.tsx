@@ -163,7 +163,7 @@ describe("다른 프로젝트로 옮긴 화면", () => {
         expect(
           screen.queryByRole("complementary", { name: "상세" }),
         ).toBeNull();
-        expect(screen.queryByText(/기록에서 찾지 못했다$/)).toBeNull();
+        expect(screen.queryByText(/기록에서 찾지 못했어요\.$/)).toBeNull();
         const worksTab = within(
           screen.getByRole("navigation", { name: "화면" }),
         ).getByRole("link", { name: "작업" });
