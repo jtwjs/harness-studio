@@ -298,6 +298,35 @@ describe("GET /api/dashboard의 행동", () => {
     });
   });
 
+  context("두 프로젝트의 세션이 같은 행동을 가진 경우", () => {
+    it("두 프로젝트에서 저마다 센다", async () => {
+      const line = callIn(SHOP, "shop-0001", timeAt(19));
+      write({
+        sessions: [
+          { project: SHOP, session: "shop-0001", lines: [line] },
+          {
+            project: NOTES,
+            session: "notes-0001",
+            lines: [
+              line
+                .replaceAll("shop-0001", "notes-0001")
+                .replaceAll(join("repos", SHOP), join("repos", NOTES)),
+            ],
+          },
+        ],
+      });
+
+      const body = await askReady();
+
+      for (const project of [SHOP, NOTES]) {
+        expect(countedIn(projectIn(body, project))).toMatchObject({
+          activeDays: 1,
+          works: 1,
+        });
+      }
+    });
+  });
+
   context("고른 기간에 행동이 없는 프로젝트가 있는 경우", () => {
     it("기간 밖의 마지막 때를 내고, 늦게 행동한 프로젝트부터 놓는다", async () => {
       write({
@@ -491,6 +520,27 @@ describe("GET /api/dashboard의 판정", () => {
         judged: { none: "unreadable" },
         verdicts: { none: "unreadable" },
       });
+    });
+  });
+
+  context("한 프로젝트의 규칙 파일을 읽을 수 없는 경우", () => {
+    it("판정된 규칙만 못 읽음이고 준수율은 그대로 낸다", async () => {
+      writeJudged([judgedIn("shop-0001", "rule-both", "지킴")]);
+      chmodSync(join(dirs.repos, SHOP, ".claude", "rules", "sample.md"), 0o000);
+
+      expect((await askReady()).totals).toMatchObject({
+        judged: { none: "unreadable" },
+        verdicts: { kept: 1, violated: 0 },
+      });
+    });
+  });
+
+  context("규칙 폴더가 없는 프로젝트가 있는 경우", () => {
+    it("나머지 프로젝트의 규칙으로 센다", async () => {
+      writeJudged([judgedIn("shop-0001", "rule-both", "지킴")]);
+      rmSync(join(dirs.repos, NOTES, ".claude", "rules"), { recursive: true });
+
+      expect((await askReady()).totals.judged).toEqual({ value: 1, listed: 2 });
     });
   });
 });

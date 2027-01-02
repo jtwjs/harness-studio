@@ -2,6 +2,10 @@ import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import { dayHandlers } from "@/entities/day/api/day.msw.ts";
+import {
+  dashboardHandlers,
+  dashboardOf,
+} from "@/entities/day/api/dashboard.msw.ts";
 import { ruleHandlers } from "@/entities/rule/api/rule.msw.ts";
 import { projectPickHandlers } from "@/features/project-pick/api/project-pick.msw.ts";
 import { server } from "@/shared/msw/server.ts";
@@ -190,6 +194,51 @@ describe("추가한 프로젝트가 없는 화면", () => {
 
       await release();
       expect(await findScreen(DASHBOARD)).toBeDefined();
+    });
+  });
+
+  context("추가한 뒤의 대시보드가 아직 안 온 경우", () => {
+    it("추가하기 전의 답을 보이지 않고 뼈대를 보인다", async () => {
+      const { promise, resolve } = Promise.withResolvers<void>();
+      serve({ projects: [SHOP_PICK] });
+      server.use(
+        dashboardHandlers.every((days, lastDay) => ({
+          ...dashboardOf(days, lastDay),
+          projects: [],
+        })),
+      );
+      await openFirst();
+      server.use(dashboardHandlers.held(promise, 7));
+      await press("sample-shop 추가");
+      await findScreen(DASHBOARD);
+
+      const summary = await screen.findByRole("region", { name: "요약" });
+      expect(summary.getAttribute("aria-busy")).toBe("true");
+      expect(screen.queryByText("이 기간의 기록이 없어요")).toBeNull();
+
+      resolve();
+      expect(
+        await screen.findByRole("list", { name: "프로젝트별 요약" }),
+      ).toBeDefined();
+    });
+  });
+
+  context("추가한 뒤의 대시보드를 받지 못한 경우", () => {
+    it("못 불러왔다고 알린다", async () => {
+      serve({ projects: [SHOP_PICK] });
+      server.use(
+        dashboardHandlers.every((days, lastDay) => ({
+          ...dashboardOf(days, lastDay),
+          projects: [],
+        })),
+      );
+      await openFirst();
+      server.use(dashboardHandlers.silent());
+      await press("sample-shop 추가");
+
+      expect(
+        await screen.findByText("대시보드를 불러오지 못했어요"),
+      ).toBeDefined();
     });
   });
 

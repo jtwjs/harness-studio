@@ -1,4 +1,4 @@
-import { cleanup, screen, waitFor, within } from "@testing-library/react";
+import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it } from "vitest";
 import {
@@ -260,6 +260,31 @@ describe("행동의 수가 없는 카드", () => {
       );
       await waitFor(async () => {
         expect(await cardText(SHOP_NAME)).toContain("행동120");
+      });
+    });
+
+    it("「다시 시도」를 키로 누르면 받은 뒤에 초점이 요약으로 간다", async () => {
+      const { promise, resolve } = Promise.withResolvers<void>();
+      answerShop({
+        lastActionAt: { none: "unreadable" },
+        actions: { none: "unreadable", files: 2 },
+      });
+      await openAt("/");
+      const retry = within(await findCard(SHOP_NAME)).getByRole("button", {
+        name: "다시 시도",
+      });
+      server.use(dashboardHandlers.held(promise, 7));
+      act(() => retry.focus());
+      await userEvent.keyboard("{Enter}");
+      expect(
+        await screen.findByRole("button", { name: "받는 중" }),
+      ).toBeDefined();
+
+      resolve();
+      await waitFor(() => {
+        expect(document.activeElement).toBe(
+          screen.getByRole("region", { name: "요약" }),
+        );
       });
     });
   });
