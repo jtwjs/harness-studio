@@ -167,8 +167,18 @@ describe("색인의 알림", () => {
   context("색인을 만드는 중인 경우", () => {
     it("읽은 파일 수를 다시 받아 보이고, 끝나면 지우고 더 부르지 않는다", async () => {
       const answers: Partial<StatusResponse["index"]>[] = [
-        { state: "building", readFiles: 1204, totalFiles: 3310 },
-        { state: "building", readFiles: 2500, totalFiles: 3310 },
+        {
+          projects: ["sample-shop"],
+          state: "building",
+          readFiles: 1204,
+          totalFiles: 3310,
+        },
+        {
+          projects: ["sample-shop"],
+          state: "building",
+          readFiles: 2500,
+          totalFiles: 3310,
+        },
         { state: "ready", readFiles: 3310, totalFiles: 3310 },
       ];
       let asked = 0;
@@ -183,16 +193,22 @@ describe("색인의 알림", () => {
       await openAt(SHOP);
 
       expect(
-        await screen.findByText("색인 중 · 1,204/3,310 파일"),
+        await screen.findByText(
+          "sample-shop의 기록을 읽는 중 · 파일 1,204/3,310",
+        ),
       ).toBeDefined();
       expect(
-        await screen.findByText("색인 중 · 2,500/3,310 파일", undefined, {
-          timeout: 4000,
-        }),
+        await screen.findByText(
+          "sample-shop의 기록을 읽는 중 · 파일 2,500/3,310",
+          undefined,
+          {
+            timeout: 4000,
+          },
+        ),
       ).toBeDefined();
       await waitFor(
         () => {
-          expect(screen.queryByText(/^색인 중/)).toBeNull();
+          expect(screen.queryByText(/기록을 읽는 중/)).toBeNull();
         },
         { timeout: 4000 },
       );
@@ -203,10 +219,16 @@ describe("색인의 알림", () => {
     }, 20_000);
 
     it("파일 수를 아직 모르면 수를 쓰지 않는다", async () => {
-      server.use(ruleHandlers.status(withIndex({ state: "building" })));
+      server.use(
+        ruleHandlers.status(
+          withIndex({ state: "building", projects: ["sample-shop"] }),
+        ),
+      );
       await openAt(SHOP);
 
-      expect(await screen.findByText("색인 중")).toBeDefined();
+      expect(
+        await screen.findByText("sample-shop의 기록을 읽는 중"),
+      ).toBeDefined();
     });
   });
 
