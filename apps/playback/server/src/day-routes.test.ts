@@ -119,6 +119,30 @@ const statusOf = async (handler: ReturnType<typeof handlerWith>) =>
 const projectsOf = async (handler = handlerWith()) =>
   (await ask<ProjectsResponse>("/api/projects", handler)).body.projects;
 
+/** 세션 파일이 하나라도 색인에 든 프로젝트다. */
+const indexedProjects = async () => {
+  const index = await openSessionIndex({ ...settingsWith(), repoRoots: [] });
+
+  try {
+    return ["sample-notes", "sample-shop"].filter((project) =>
+      filesIn(join(dirs.sessions, project)).some(
+        (file) => index.eventsOf(file) !== null,
+      ),
+    );
+  } finally {
+    index.close();
+  }
+};
+const dropProject = async (name: string) => {
+  const list = createProjectList(join(dir, "data"));
+  const clones = await list.read();
+  if (typeof clones === "string") throw new Error(clones);
+  await list.change({
+    add: [],
+    remove: clones.filter((clone) => clone.endsWith(name)),
+  });
+};
+
 const filesIn = (folder: string) =>
   readdirSync(folder, { recursive: true, encoding: "utf8" })
     .map((name) => join(folder, name))
@@ -200,6 +224,17 @@ describe("프로젝트 목록 경로", () => {
         body: { error: "not-found" },
       });
     });
+
+    it("미리 읽은 뒤에도 어느 세션 파일도 색인에 없다", async () => {
+      const playback = createPlayback(settingsWith());
+      await playback.readAhead();
+
+      expect(await statusOf(playback.handle)).toMatchObject({
+        reading: false,
+        index: { state: "ready", readFiles: 0, totalFiles: 0 },
+      });
+      expect(await indexedProjects()).toEqual([]);
+    });
   });
 
   context("프로젝트 둘 가운데 하나만 추가한 경우", () => {
@@ -213,6 +248,77 @@ describe("프로젝트 목록 경로", () => {
         short: "SS",
         colorIndex: 1,
       });
+    });
+  });
+
+  context("둘 다 추가해 읽은 뒤 하나를 뺀 경우", () => {
+    it("남은 것의 이름과 약자가 그대로이고, 뺀 것의 세션 파일은 색인에 없다", async () => {
+      const { handle, readAhead } = playbackWith();
+      await readAhead();
+      const before = await projectsOf(handle);
+      await dropProject("sample-shop");
+
+      expect(await projectsOf(handle)).toEqual(
+        before.filter(({ key }) => key === "sample-notes"),
+      );
+      await readAhead();
+      expect(await indexedProjects()).toEqual(["sample-notes"]);
+    });
+  });
+
+  context("읽은 뒤 하나를 더 추가한 경우", () => {
+    it("다음 답부터 그 프로젝트를 내고, 미리 읽기는 그 세션 파일까지 읽은 뒤 끝난다", async () => {
+      await addProjects(settingsWith(), ["sample-notes"]);
+      const { handle, readAhead } = playbackWith();
+      await readAhead();
+      await addProjects(settingsWith(), ["sample-shop"]);
+
+      expect((await projectsOf(handle)).map(({ key }) => key)).toEqual([
+        "sample-notes",
+        "sample-shop",
+      ]);
+      await readAhead();
+      expect(await indexedProjects()).toEqual(["sample-notes", "sample-shop"]);
+      expect((await statusOf(handle)).index).toMatchObject({
+        state: "ready",
+        projects: [],
+      });
+    });
+  });
+
+  context(
+    "색인한 뒤 목록 파일이 깨진 채 켜서 색인을 모두 지울 수 있는 경우",
+    () => {
+      it("목록을 읽지 못했다고 답하고, 읽는 중이라고 하지 않고, 색인을 그대로 둔다", async () => {
+        await playbackWith().readAhead();
+        writeFileSync(projectListFileOf(join(dir, "data")), "{");
+        const { handle, readAhead } = playbackWith();
+        await readAhead();
+
+        expect(await ask<ApiError>("/api/projects", handle)).toEqual({
+          status: 500,
+          body: { error: "projects-unreadable" },
+        });
+        expect(await statusOf(handle)).toMatchObject({
+          reading: false,
+          index: { state: "ready", projects: [] },
+        });
+        expect(await indexedProjects()).toEqual([
+          "sample-notes",
+          "sample-shop",
+        ]);
+      });
+    },
+  );
+
+  context("세션 기록의 폴더를 못 읽은 채 다시 켠 경우", () => {
+    it("색인을 그대로 둔다", async () => {
+      await playbackWith().readAhead();
+      chmodSync(dirs.sessions, 0);
+      await playbackWith().readAhead();
+      chmodSync(dirs.sessions, 0o755);
+
+      expect(await indexedProjects()).toEqual(["sample-notes", "sample-shop"]);
     });
   });
 
@@ -1449,13 +1555,7 @@ describe("막히지 않은 행동의 원문 경로", () => {
   context("행동을 읽은 뒤에 그 프로젝트를 뺀 경우", () => {
     it("원문을 내지 않고 없다고 답한다", async () => {
       const handle = await opened();
-      const list = createProjectList(join(dir, "data"));
-      const clones = await list.read();
-      if (typeof clones === "string") throw new Error(clones);
-      await list.change({
-        add: [],
-        remove: clones.filter((clone) => clone.endsWith("sample-shop")),
-      });
+      await dropProject("sample-shop");
 
       expect(await ask<ApiError>(pathOf(CALL), handle)).toEqual({
         status: 404,
@@ -1625,7 +1725,11 @@ describe("저장한 색인", () => {
       expect(projects).toHaveLength(2);
       expect(status).toMatchObject({
         reading: true,
-        index: { state: "building", problem: null },
+        index: {
+          state: "building",
+          problem: null,
+          projects: ["sample-notes", "sample-shop"],
+        },
       });
       const files = filesIn(dirs.sessions).filter((path) =>
         path.endsWith(".jsonl"),
