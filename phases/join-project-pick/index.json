@@ -63,8 +63,15 @@
     {
       "step": 10,
       "name": "share-repeated-text",
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 b663f46(제목 셋), 구현 4b1104b · 9c6b77d · 72b9a7d. 판정: 서버 839 통과, 화면 844 통과, 실패 0(재시도 없음). 실제 기록, 번갈아 두 번(부하 4.4 ~ 5.9): 서버의 힙 345 → 161MB, 프로세스 493 ~ 514 → 261 ~ 307MB, 혼자 온 저장 171 ~ 192 → 143 ~ 171ms, 넷이 겹침 654 ~ 687 → 525 ~ 603ms. 4b1104b만으로는 출처 칸이 기록 전체의 글을 붙들어 덜 줄었다. 그 커밋 메시지의 85MB는 틀린 측정이고 72b9a7d에 바로잡았다"
+    },
+    {
+      "step": 11,
+      "name": "stop-render-ping-pong",
       "status": "pending",
-      "tdd": false
+      "tdd": true
     },
     {
       "step": 7,
