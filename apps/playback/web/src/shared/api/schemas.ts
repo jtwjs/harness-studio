@@ -4,8 +4,10 @@ import type {
   ActionSourceResponse,
   ActivityResponse,
   ApiError,
+  ChangeAddedResponse,
   ChangeEvent,
   DayResponse,
+  FoundProjectsResponse,
   PeriodResponse,
   ProjectsResponse,
   RuleDetailResponse,
@@ -89,7 +91,6 @@ const row = z.object({
   blockedRate: ratio.nullable(),
   judgments: judgments.nullable(),
   violationRate: ratio.nullable(),
-  noSession: z.number(),
   group: z
     .enum([
       "drifted",
@@ -110,7 +111,6 @@ const row = z.object({
   judgedAt: z.array(z.string()),
   judgedEver: count.nullable(),
   files: z.array(z.string()),
-  test: z.object({ blocked: z.number(), judged: z.number() }),
 });
 
 const next = z.enum([
@@ -220,8 +220,6 @@ export const rulesSchema = matching<RulesResponse>()(
     lastDay: z.string().nullable(),
     recordedFrom,
     nextCounts,
-    noProjectBlocks: z.number(),
-    noProjectViolations: z.number(),
     offListHooks: z.array(
       z.object({ name: z.string(), lines: z.number(), inTable: z.boolean() }),
     ),
@@ -310,11 +308,13 @@ export const statusSchema = matching<StatusResponse>()(
     reading: z.boolean(),
     readAt: z.string(),
     records: z.object({ known: z.number(), found: z.number().nullable() }),
+    projectListFile: z.string(),
     index: z.object({
       state: z.enum(["building", "ready"]),
       readFiles: z.number(),
       totalFiles: z.number(),
       problem: z.enum(["inside-repo", "inside-records", "denied"]).nullable(),
+      projects: z.array(z.string()),
     }),
   }),
 );
@@ -334,14 +334,32 @@ export const projectsSchema = matching<ProjectsResponse>()(
   }),
 );
 
+export const foundProjectsSchema = matching<FoundProjectsResponse>()(
+  z.object({
+    projects: z.array(
+      z.object({
+        key: z.string(),
+        name: z.string(),
+        short: z.string(),
+        folder: z.string(),
+        lastDay: z.string().nullable(),
+        sessions: z.number(),
+        isAdded: z.boolean(),
+      }),
+    ),
+    unknownSessions: z.number(),
+    measured,
+  }),
+);
+
+export const changeAddedSchema = matching<ChangeAddedResponse>()(
+  z.object({ added: z.array(z.string()) }),
+);
+
 export const sessionPlacesSchema = matching<SessionPlacesResponse>()(
   z.object({
     guessed: z.array(z.object({ project: z.string(), sessions: z.number() })),
-    unknown: z.object({
-      sessions: z.number(),
-      actions: z.number(),
-      lastDay: z.string().nullable(),
-    }),
+    unknown: z.object({ sessions: z.number() }),
     measured,
   }),
 );
@@ -493,7 +511,7 @@ export const actionSourceSchema = matching<ActionSourceResponse>()(
 );
 
 export const changeEventSchema = matching<ChangeEvent>()(
-  z.object({ projects: z.array(z.string()) }),
+  z.object({ projects: z.array(z.string()), listChanged: z.boolean() }),
 );
 
 export const apiErrorSchema = matching<ApiError>()(
@@ -503,6 +521,8 @@ export const apiErrorSchema = matching<ApiError>()(
       "bad-request",
       "forbidden-origin",
       "unreadable",
+      "projects-unreadable",
+      "projects-unsaved",
     ]),
   }),
 );

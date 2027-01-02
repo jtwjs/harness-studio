@@ -86,7 +86,6 @@ describe("글 규칙의 줄 만들기", () => {
           blockedRate: null,
           judgments: NO_RECORD,
           violationRate: NO_RECORD,
-          noSession: 0,
           group: "not-judged",
           drifted: NO_RECORD,
           blockedAt: [],
@@ -97,7 +96,6 @@ describe("글 규칙의 줄 만들기", () => {
           judgedAt: [],
           judgedEver: NO_RECORD,
           files: ["sample.md"],
-          test: { blocked: 0, judged: 0 },
         },
       ]);
       expect(totals).toEqual({ must: NO_RECORD, recommended: NO_RECORD });
@@ -266,7 +264,7 @@ describe("글 규칙의 줄 만들기", () => {
   });
 
   context("시험 세션의 판정과 세션을 가리지 못하는 판정이 섞인 경우", () => {
-    it("시험은 따로 세고 가리지 못한 줄은 기본 수에 넣는다", () => {
+    it("시험은 세지 않고 가리지 못한 줄은 센다", () => {
       const { rows } = buildRules({
         judgments: [
           judgment({ call: "a", session: "sess-test" }),
@@ -276,7 +274,6 @@ describe("글 규칙의 줄 만들기", () => {
         sessions: factsOf({ "sess-test": { test: true } }),
       });
 
-      expect(rows[0]?.test).toEqual({ blocked: 0, judged: 2 });
       expect(rows[0]?.judgments).toEqual({
         violated: 0,
         kept: 1,

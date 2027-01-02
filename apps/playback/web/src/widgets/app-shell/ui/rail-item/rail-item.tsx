@@ -17,6 +17,8 @@ interface RailItemProps {
   short?: string;
   /** 줄인 메뉴에서 읽는 이름이 `name`과 다를 때만 준다. */
   shrunkName?: string;
+  /** 이름이 같은 것을 가르는 윗폴더의 이름이다. */
+  parentFolder?: string;
   /** 넓힌 메뉴에서는 이름 옆에, 줄인 메뉴에서는 풍선에 보인다. */
   note?: string;
   badge?: { short: string; full: string };
@@ -34,6 +36,7 @@ export const RailItem = ({
   name,
   short,
   shrunkName = name,
+  parentFolder,
   note,
   badge,
   className,
@@ -57,13 +60,18 @@ export const RailItem = ({
     ? {
         size: "w-48 pr-3 text-label",
         label: undefined,
-        tip: <TipName>{name}</TipName>,
+        tip: <TipName parentFolder={parentFolder}>{name}</TipName>,
         content: (
           <>
             <span className="flex w-10 shrink-0 justify-center">{icon}</span>
             <span ref={nameRef} className="ml-1 min-w-0 truncate">
               {name}
             </span>
+            {parentFolder && (
+              <span className="ml-1.5 max-w-1/2 shrink-0 truncate font-normal opacity-70">
+                {parentFolder}
+              </span>
+            )}
             {note && <span className="ml-auto shrink-0 pl-2">{note}</span>}
             {badge && (
               <span className="ml-auto shrink-0 pl-2">
@@ -77,10 +85,10 @@ export const RailItem = ({
       }
     : {
         size: "w-10 justify-center font-mono text-value-small font-semibold",
-        label: shrunkName,
+        label: [shrunkName, parentFolder].filter(Boolean).join(" "),
         tip: (
           <>
-            <TipName>{shrunkName}</TipName>
+            <TipName parentFolder={parentFolder}>{shrunkName}</TipName>
             {note && <div>{note}</div>}
           </>
         ),
@@ -116,6 +124,15 @@ export const RailItem = ({
   );
 };
 
-const TipName = ({ children }: { children: string }) => (
-  <div className="font-semibold text-ink">{children}</div>
+interface TipNameProps extends Pick<RailItemProps, "parentFolder"> {
+  children: string;
+}
+
+const TipName = ({ parentFolder, children }: TipNameProps) => (
+  <div className="font-semibold text-ink">
+    {children}
+    {parentFolder && (
+      <span className="ml-1.5 font-normal text-ink-mute">{parentFolder}</span>
+    )}
+  </div>
 );

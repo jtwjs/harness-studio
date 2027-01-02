@@ -610,7 +610,7 @@ describe("고른 행동의 상세", () => {
       expect(
         await within(detail).findByText("원문을 받지 못했다"),
       ).toBeDefined();
-      expect(plainText(detail)).toContain("서버가기록을읽지못했다");
+      expect(plainText(detail)).toContain("서버가기록을읽지못했어요");
       expect(plainText(detail)).toContain("돈시간3초");
       await findTitle(detail, "명령");
       await userEvent.click(
@@ -1011,7 +1011,7 @@ describe("고른 행동의 상세", () => {
         });
         expect(receiving.getAttribute("aria-disabled")).toBe("true");
         expect(document.activeElement).toBe(receiving);
-        expect(plainText(detail)).toContain("서버가기록을읽지못했다");
+        expect(plainText(detail)).toContain("서버가기록을읽지못했어요");
 
         await userEvent.click(receiving);
         answer.resolve();
@@ -1110,7 +1110,7 @@ describe("고른 행동의 상세", () => {
       expect(
         await within(detail).findByText(/원문을 받지 못했다/),
       ).toBeDefined();
-      expect(plainText(detail)).toContain("서버가기록을읽지못했다");
+      expect(plainText(detail)).toContain("서버가기록을읽지못했어요");
       expect(plainText(detail)).toContain("돈시간1초");
       await userEvent.click(
         within(detail).getByRole("button", { name: "다시 시도" }),

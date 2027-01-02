@@ -14,21 +14,10 @@ import { Skeleton } from "@/shared/ui/skeleton";
 
 const DEVICES: Device[] = ["hook", "rule"];
 
-const LEFT_OUT_NOUNS: Record<Device, string> = {
-  hook: "막음",
-  rule: "위반",
-};
-
-type KindCount = {
-  total: Count;
-  /** 프로젝트를 몰라 `total`에서 뺀 수다. */
-  leftOut: number;
-};
-
 interface KindLineProps {
   picked: Device;
   /** 받는 중이면 `null`이다. */
-  counts: Record<Device, KindCount> | null;
+  counts: Record<Device, Count> | null;
   /** 그래프의 왼쪽에 설 때의 폭(px)이다. 그래프 위에 쌓으면 없다. */
   width?: number;
   onPick: (device: Device) => void;
@@ -93,7 +82,7 @@ interface KindOptionProps {
   name: string;
   device: Device;
   isPicked: boolean;
-  count: KindCount | null;
+  count: Count | null;
   onPick: (device: Device) => void;
 }
 
@@ -104,31 +93,24 @@ const KindOption = ({
   count,
   onPick,
 }: KindOptionProps) => (
-  <div>
-    <label className={cn(optionStyle({ isPicked }))}>
-      <input
-        type="radio"
-        name={name}
-        value={device}
-        checked={isPicked}
-        className="absolute inset-0 cursor-pointer appearance-none rounded-sm"
-        onChange={() => onPick(device)}
-      />
-      <RadioMark isPicked={isPicked} />
-      <DeviceMark device={device} />
-      <span>{DEVICE_WORDS[device]}</span>
-      {count ? (
-        <CountWords count={count.total} isPicked={isPicked} />
-      ) : (
-        <Skeleton width={28} />
-      )}
-    </label>
-    {count !== null && count.leftOut > 0 && (
-      <p className="pl-5.5 text-label break-keep text-ink-mute">
-        {`프로젝트를 모르는 ${LEFT_OUT_NOUNS[device]} ${formatCount(count.leftOut)}번은 빠져 있다`}
-      </p>
+  <label className={cn(optionStyle({ isPicked }))}>
+    <input
+      type="radio"
+      name={name}
+      value={device}
+      checked={isPicked}
+      className="absolute inset-0 cursor-pointer appearance-none rounded-sm"
+      onChange={() => onPick(device)}
+    />
+    <RadioMark isPicked={isPicked} />
+    <DeviceMark device={device} />
+    <span>{DEVICE_WORDS[device]}</span>
+    {count ? (
+      <CountWords count={count} isPicked={isPicked} />
+    ) : (
+      <Skeleton width={28} />
     )}
-  </div>
+  </label>
 );
 
 const RadioMark = ({ isPicked }: Pick<KindOptionProps, "isPicked">) => (

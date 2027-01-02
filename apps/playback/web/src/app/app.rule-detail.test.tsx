@@ -113,8 +113,6 @@ const LIST: RulesResponse = {
   lastDay: LAST_DAY,
   recordedFrom: { blocks: null, violations: at("11-05T00:00") },
   nextCounts: [],
-  noProjectBlocks: 0,
-  noProjectViolations: 0,
   offListHooks: [],
   rows: [ONE_PLACE, OTHER, UNJUDGED],
   judgments: {
@@ -440,7 +438,9 @@ describe("[장치]의 규칙 상세", () => {
         const [source] = FakeEventSource.live;
         act(() => {
           source?.connect();
-          source?.send(JSON.stringify({ projects: ["sample-shop"] }));
+          source?.send(
+            JSON.stringify({ projects: ["sample-shop"], listChanged: false }),
+          );
         });
       };
       const openReceived = async () => {

@@ -48,6 +48,9 @@
 | `FoldedBlock` | `Impl-rules-detail` | `shared/ui/folded-block/` |
 | `SceneItem` · `SessionHead` | `Impl-rules-detail` | `entities/rule/` |
 | `AppShell`(옆 메뉴 · 화면 머리 · 상세 칸의 자리) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `widgets/app-shell/` |
+| `ProjectPicker`(프로젝트를 추가하고 빼는 창) | `Pick2-window` · `Pick2-states` | `widgets/app-shell/ui/project-picker/` |
+| `FirstPick`(추가한 프로젝트가 없을 때의 본문) | `Pick2-window` · `Pick2-states` | `widgets/app-shell/ui/first-pick/` |
+| `NotAdded`(추가하지 않은 프로젝트를 열었을 때의 본문) | `Pick2-window` · `Pick2-states` | `widgets/app-shell/ui/not-added/` |
 | `Tooltip` | `Parts-light` · `Parts-dark` | `shared/ui/tooltip/` |
 | `AttachedTooltip`(이미 그린 것에 다는 풍선) · `BlockTooltips`(네모의 풍선) | `Parts-light` · `Parts-dark` | `shared/ui/attached-tooltip/` · `pages/timeline/ui/block-tooltips/` |
 | `ActionBlock`(타임라인의 네모) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/action-block/` |
@@ -102,4 +105,4 @@
 | --- | --- | --- |
 | `Button` · `LinkButton` · `IconButton` | 테두리 `line-control`, 초점 `accent-ink` | `Parts-light` · `Parts-dark` |
 | `Table` · `TableRow` · `GroupRow` | 줄 높이, 줄 안의 그래프의 바닥선(`base-row`), 여는 꺾쇠, 올린 줄의 밑줄, 초점과 고른 줄의 선 | `Parts-light` · `Parts-dark` |
-| `Dialog` | 도움말과 「읽은 폴더」의 머리 · 닫기 | `Parts-light` · `Parts-dark` |
+| `Dialog` | 도움말과 「기록 폴더」의 머리 · 닫기 | `Parts-light` · `Parts-dark` |

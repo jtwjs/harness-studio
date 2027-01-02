@@ -3,8 +3,7 @@ import {
   appendFileSync,
   chmodSync,
   closeSync,
-  constants,
-  existsSync,
+  copyFileSync,
   mkdirSync,
   mkdtempSync,
   openSync,
@@ -37,6 +36,7 @@ import type {
   ActivityResponse,
   ApiError,
   BlockRun,
+  ChangeEvent,
   DayResponse,
   PeriodResponse,
   ProjectsResponse,
@@ -49,9 +49,20 @@ import { createRecordReader } from "./logs.ts";
 import { gatherBlocks } from "./model/blocks.ts";
 import { gatherHookDrift } from "./model/hook-drift.ts";
 import { dayRangeOf } from "./model/range-records.ts";
+
 import { createPlayback } from "./routes.ts";
+import {
+  createProjectList,
+  projectListFileOf,
+} from "./sources/project-list.ts";
 import { openSessionIndex } from "./sources/session-index.ts";
 import { context } from "./test/bdd.ts";
+import {
+  addProjects,
+  createPlaybackWithAll,
+  holdIndexing,
+  settlePlaybacks,
+} from "./test/playback.ts";
 
 const NOW = new Date(2026, 11, 20, 12);
 const DAY = "2026-12-19";
@@ -97,7 +108,7 @@ const settingsWith = ({
   now: () => NOW,
 });
 const playbackWith = ({ wait, ...settings }: Settings = {}) =>
-  createPlayback({ ...settingsWith(settings), ...(wait && { wait }) });
+  createPlaybackWithAll({ ...settingsWith(settings), ...(wait && { wait }) });
 const handlerWith = (settings?: Settings) => playbackWith(settings).handle;
 
 const ask = async <Body>(path: string, handler = handlerWith()) => {
@@ -113,6 +124,30 @@ const statusOf = async (handler: ReturnType<typeof handlerWith>) =>
 const projectsOf = async (handler = handlerWith()) =>
   (await ask<ProjectsResponse>("/api/projects", handler)).body.projects;
 
+/** 세션 파일이 하나라도 색인에 든 프로젝트다. */
+const indexedProjects = async () => {
+  const index = await openSessionIndex({ ...settingsWith(), repoRoots: [] });
+
+  try {
+    return ["sample-notes", "sample-shop"].filter((project) =>
+      filesIn(join(dirs.sessions, project)).some(
+        (file) => index.eventsOf(file) !== null,
+      ),
+    );
+  } finally {
+    index.close();
+  }
+};
+const dropProject = async (name: string) => {
+  const list = createProjectList(join(dir, "data"));
+  const clones = await list.read();
+  if (typeof clones === "string") throw new Error(clones);
+  await list.change({
+    add: [],
+    remove: clones.filter((clone) => clone.endsWith(name)),
+  });
+};
+
 const filesIn = (folder: string) =>
   readdirSync(folder, { recursive: true, encoding: "utf8" })
     .map((name) => join(folder, name))
@@ -127,7 +162,8 @@ beforeEach(() => {
   log = spyOn(console, "log").mockImplementation(() => undefined);
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await settlePlaybacks();
   log.mockRestore();
   chmodSync(dirs.sessions, 0o755);
   rmSync(dir, { recursive: true, force: true });
@@ -181,6 +217,138 @@ describe("프로젝트 목록 경로", () => {
         ["sample-notes", DAY],
         ["sample-shop", DAY],
       ]);
+    });
+  });
+
+  context("추가한 프로젝트가 없는 경우", () => {
+    it("빈 목록을 내고, 기록이 있는 프로젝트의 하루는 없다고 답한다", async () => {
+      const { handle } = createPlayback(settingsWith());
+
+      expect(await projectsOf(handle)).toEqual([]);
+      expect(await ask<ApiError>(SHOP_DAY, handle)).toEqual({
+        status: 404,
+        body: { error: "not-found" },
+      });
+    });
+
+    it("미리 읽은 뒤에도 어느 세션 파일도 색인에 없다", async () => {
+      const playback = createPlayback(settingsWith());
+      await playback.readAhead();
+
+      expect(await statusOf(playback.handle)).toMatchObject({
+        reading: false,
+        index: { state: "ready", readFiles: 0, totalFiles: 0 },
+      });
+      expect(await indexedProjects()).toEqual([]);
+    });
+  });
+
+  context("프로젝트 둘 가운데 하나만 추가한 경우", () => {
+    it("추가한 것만 내고 약자와 색의 차례는 둘 다 추가했을 때와 같다", async () => {
+      await addProjects(settingsWith(), ["sample-shop"]);
+      const [only, ...rest] = await projectsOf();
+
+      expect(rest).toEqual([]);
+      expect(only).toMatchObject({
+        key: "sample-shop",
+        short: "SS",
+        colorIndex: 1,
+      });
+    });
+  });
+
+  context("둘 다 추가해 읽은 뒤 하나를 뺀 경우", () => {
+    it("남은 것의 이름과 약자가 그대로이고, 뺀 것의 세션 파일은 색인에 없다", async () => {
+      const { handle, readAhead } = playbackWith();
+      await readAhead();
+      const before = await projectsOf(handle);
+      await dropProject("sample-shop");
+
+      expect(await projectsOf(handle)).toEqual(
+        before.filter(({ key }) => key === "sample-notes"),
+      );
+      await readAhead();
+      expect(await indexedProjects()).toEqual(["sample-notes"]);
+    });
+  });
+
+  context("읽은 뒤 하나를 더 추가한 경우", () => {
+    it("다음 답부터 그 프로젝트를 내고, 미리 읽기는 그 세션 파일까지 읽은 뒤 끝난다", async () => {
+      await addProjects(settingsWith(), ["sample-notes"]);
+      const { handle, readAhead } = playbackWith();
+      await readAhead();
+      await addProjects(settingsWith(), ["sample-shop"]);
+
+      expect((await projectsOf(handle)).map(({ key }) => key)).toEqual([
+        "sample-notes",
+        "sample-shop",
+      ]);
+      await readAhead();
+      expect(await indexedProjects()).toEqual(["sample-notes", "sample-shop"]);
+      expect((await statusOf(handle)).index).toMatchObject({
+        state: "ready",
+        projects: [],
+      });
+    });
+  });
+
+  context(
+    "색인한 뒤 목록 파일이 깨진 채 켜서 색인을 모두 지울 수 있는 경우",
+    () => {
+      it("목록을 읽지 못했다고 답하고, 읽는 중이라고 하지 않고, 색인을 그대로 둔다", async () => {
+        await playbackWith().readAhead();
+        writeFileSync(projectListFileOf(join(dir, "data")), "{");
+        const { handle, readAhead } = playbackWith();
+        await readAhead();
+
+        expect(await ask<ApiError>("/api/projects", handle)).toEqual({
+          status: 500,
+          body: { error: "projects-unreadable" },
+        });
+        expect(await statusOf(handle)).toMatchObject({
+          reading: false,
+          index: { state: "ready", projects: [] },
+        });
+        expect(await indexedProjects()).toEqual([
+          "sample-notes",
+          "sample-shop",
+        ]);
+      });
+    },
+  );
+
+  context("세션 기록의 폴더를 못 읽은 채 다시 켠 경우", () => {
+    it("색인을 그대로 둔다", async () => {
+      await playbackWith().readAhead();
+      chmodSync(dirs.sessions, 0);
+      await playbackWith().readAhead();
+      chmodSync(dirs.sessions, 0o755);
+
+      expect(await indexedProjects()).toEqual(["sample-notes", "sample-shop"]);
+    });
+  });
+
+  context("추가한 목록 파일이 깨진 경우", () => {
+    it("기록을 묻는 답은 목록을 읽지 못했다고 하고, 상태는 그대로 답한다", async () => {
+      const { config } = settingsWith();
+      mkdirSync(config.dataDir, { recursive: true });
+      writeFileSync(projectListFileOf(config.dataDir), "{");
+      const handler = handlerWith();
+
+      for (const path of [
+        "/api/projects",
+        "/api/session-places",
+        SHOP_DAY,
+        "/api/rules",
+      ]) {
+        expect(await ask<ApiError>(path, handler)).toEqual({
+          status: 500,
+          body: { error: "projects-unreadable" },
+        });
+      }
+      expect((await ask<StatusResponse>("/api/status", handler)).status).toBe(
+        200,
+      );
     });
   });
 
@@ -254,15 +422,11 @@ describe("어느 프로젝트인지 적히지 않은 세션", () => {
       ]);
     });
 
-    it("짐작한 세션의 수를 프로젝트마다 내고, 모르는 세션의 수 · 행동의 수 · 마지막 날을 낸다", async () => {
+    it("짐작한 세션의 수를 프로젝트마다 내고, 모르는 세션의 수를 낸다", async () => {
       const { guessed, unknown } = await placesOf();
 
       expect(guessed).toEqual([{ project: "sample-shop", sessions: 1 }]);
-      expect(unknown).toEqual({
-        sessions: 2,
-        actions: 3,
-        lastDay: "2026-12-11",
-      });
+      expect(unknown).toEqual({ sessions: 2 });
     });
 
     it("폴더의 경로를 싣지 않는다", async () => {
@@ -270,15 +434,11 @@ describe("어느 프로젝트인지 적히지 않은 세션", () => {
     });
 
     context("시험 세션뿐인 경우", () => {
-      it("모르는 세션을 0으로 내고 마지막 날을 비운다", async () => {
+      it("모르는 세션을 0으로 낸다", async () => {
         const places = await placesOf(handlerWith({ tempRoots: [dir] }));
 
         expect(places.guessed).toEqual([]);
-        expect(places.unknown).toEqual({
-          sessions: 0,
-          actions: 0,
-          lastDay: null,
-        });
+        expect(places.unknown).toEqual({ sessions: 0 });
       });
     });
 
@@ -436,7 +596,7 @@ describe("하루 경로", () => {
       expect(actions.flatMap(({ blocks }) => blocks)).toHaveLength(3);
     });
 
-    it("적힌 레포 이름보다 세션의 프로젝트를 따르고, 세션이 없을 때만 이름을 본다", async () => {
+    it("적힌 레포 이름보다 세션의 프로젝트를 따르고, 세션이 없는 판정은 내지 않는다", async () => {
       const records = dayRecords(NOW, join(dir, "repos"));
       const judged = (rule: string, session: string | undefined) =>
         judgeLine({
@@ -461,7 +621,7 @@ describe("하루 경로", () => {
           ({ rule }) => rule,
         );
 
-      expect(await rulesOf("sample-shop")).toEqual(["in-shop", "no-session"]);
+      expect(await rulesOf("sample-shop")).toEqual(["in-shop"]);
       expect(await rulesOf("sample-notes")).toEqual(["in-notes"]);
     });
   });
@@ -647,6 +807,28 @@ describe("날마다의 수 경로", () => {
   ) => (await ask<ActivityResponse>(activityPath(project), handler)).body;
   const actionsOn = ({ days }: ActivityResponse, day: string) =>
     days.find((counted) => counted.day === day)?.actions;
+  /** 다른 세션보다 이른 2026-12-10에 `sample-notes`의 세션 하나를 더한다. */
+  const writeEarlyNotes = () => {
+    const records = dayRecords(NOW, join(dir, "repos"));
+    write({
+      ...records,
+      sessions: [
+        ...records.sessions,
+        {
+          project: "sample-notes",
+          session: "early-0001",
+          lines: [
+            toolUse({
+              sessionId: "early-0001",
+              cwd: join(dir, "repos", "sample-notes"),
+              timestamp: new Date(2026, 11, 10, 9).toISOString(),
+              call: "toolu_early",
+            }),
+          ],
+        },
+      ],
+    });
+  };
 
   it("그 프로젝트의 30일을 내고, 기록이 시작되기 전의 날과 0번인 날을 가른다", async () => {
     const { project, firstDay, days } = await activityOf(
@@ -714,25 +896,7 @@ describe("날마다의 수 경로", () => {
     "다른 프로젝트의 가장 이른 세션 파일을 지우고 서버를 다시 켠 경우",
     () => {
       it("그 구간이 0번에서 기록 없음으로 바뀐다", async () => {
-        const records = dayRecords(NOW, join(dir, "repos"));
-        write({
-          ...records,
-          sessions: [
-            ...records.sessions,
-            {
-              project: "sample-notes",
-              session: "early-0001",
-              lines: [
-                toolUse({
-                  sessionId: "early-0001",
-                  cwd: join(dir, "repos", "sample-notes"),
-                  timestamp: new Date(2026, 11, 10, 9).toISOString(),
-                  call: "toolu_early",
-                }),
-              ],
-            },
-          ],
-        });
+        writeEarlyNotes();
         const before = await indexed();
 
         expect(
@@ -750,6 +914,33 @@ describe("날마다의 수 경로", () => {
             actionsOn(await activityOf(project, after), "2026-12-10"),
           ).toEqual({ none: "no-record" });
         }
+      });
+    },
+  );
+
+  context(
+    "빼기 전에 시작한 요청이 뺀 프로젝트의 파일을 색인에 다시 넣은 경우",
+    () => {
+      it("남은 프로젝트의 기록이 시작되기 전의 날은 그대로 기록 없음이다", async () => {
+        writeEarlyNotes();
+        const { handle, readAhead } = playbackWith();
+        await readAhead();
+        await dropProject("sample-notes");
+        await readAhead();
+        const late = await openSessionIndex({
+          ...settingsWith(),
+          repoRoots: [],
+        });
+        await late.refresh([sessionFile("sample-notes", "early-0001")]);
+        late.close();
+
+        expect(await indexedProjects()).toEqual([
+          "sample-notes",
+          "sample-shop",
+        ]);
+        expect(
+          actionsOn(await activityOf("sample-shop", handle), "2026-12-10"),
+        ).toEqual({ none: "no-record" });
       });
     },
   );
@@ -792,21 +983,6 @@ describe("날마다의 수 경로", () => {
       const { days } = await activityOf("sample-shop", await indexed());
 
       expect(days.find(({ day }) => day === DAY)?.blocks).toEqual({ value: 4 });
-    });
-  });
-
-  context("전체 색인을 만들기 전인 경우", () => {
-    it("하루를 열어 일부만 읽었어도 0이 아니라 집계 중이라고 한다", async () => {
-      const handler = handlerWith();
-      await dayOf(SHOP_DAY, handler);
-      const { firstDay, days } = await activityOf("sample-shop", handler);
-
-      expect(firstDay).toBeNull();
-      expect(days.at(-2)).toEqual({
-        day: DAY,
-        actions: { none: "counting" },
-        blocks: { none: "counting" },
-      });
     });
   });
 
@@ -1383,17 +1559,29 @@ describe("막히지 않은 행동의 원문 경로", () => {
   });
 
   context("모르는 행동이거나 기록이 지워진 경우", () => {
-    it("모르면 없다고, 지워졌으면 읽지 못했다고 답한다", async () => {
+    it("둘 다 없다고 답한다", async () => {
       const handle = await opened();
-
-      expect(await ask<ApiError>(pathOf("toolu_nothing"), handle)).toEqual({
+      const notFound: { status: number; body: ApiError } = {
         status: 404,
         body: { error: "not-found" },
-      });
+      };
+
+      expect(await ask<ApiError>(pathOf("toolu_nothing"), handle)).toEqual(
+        notFound,
+      );
       rmSync(sessionFile("sample-shop", "own-text"));
+      expect(await ask<ApiError>(pathOf(CALL), handle)).toEqual(notFound);
+    });
+  });
+
+  context("행동을 읽은 뒤에 그 프로젝트를 뺀 경우", () => {
+    it("원문을 내지 않고 없다고 답한다", async () => {
+      const handle = await opened();
+      await dropProject("sample-shop");
+
       expect(await ask<ApiError>(pathOf(CALL), handle)).toEqual({
-        status: 500,
-        body: { error: "unreadable" },
+        status: 404,
+        body: { error: "not-found" },
       });
     });
   });
@@ -1517,13 +1705,13 @@ describe("저장한 색인", () => {
   });
 
   context("전체 색인을 만드는 중인 경우", () => {
-    it("하루와 목록은 기다리지 않고 답하고, 상태는 만드는 중이라고 낸다", async () => {
+    it("하루와 목록은 기다리지 않고 답하고, 날마다의 수는 0이 아니라 집계 중이고, 상태는 만드는 중이라고 낸다", async () => {
       const pipe = sessionFile("sample-notes", "slow").replace(
         "slow.jsonl",
         join("day-0009", "subagents", "agent-slow.jsonl"),
       );
       const owner = sessionFile("sample-notes", "day-0009");
-      mkdirSync(join(pipe, ".."), { recursive: true });
+      const release = holdIndexing(pipe);
       writeFileSync(
         owner,
         `${toolUse({
@@ -1535,7 +1723,6 @@ describe("저장한 색인", () => {
       );
       const old = new Date(2026, 11, 1, 10);
       utimesSync(owner, old, old);
-      Bun.spawnSync(["mkfifo", pipe]);
       utimesSync(pipe, old, old);
       const { handle, readAhead } = playbackWith();
       const ahead = readAhead();
@@ -1544,22 +1731,34 @@ describe("저장한 색인", () => {
         Promise.all([
           dayOf(SHOP_DAY, handle),
           projectsOf(handle),
-          statusOf(handle),
-        ]),
+          ask<ActivityResponse>(
+            `/api/projects/sample-shop/activity/${DAY}`,
+            handle,
+          ),
+        ]).then(
+          async (answers) => [...answers, await statusOf(handle)] as const,
+        ),
         Bun.sleep(3000).then(() => null),
       ]);
-      const writer = openSync(pipe, constants.O_RDWR | constants.O_NONBLOCK);
-      await Bun.sleep(50);
-      closeSync(writer);
-      rmSync(pipe);
+      await release();
       await ahead;
 
-      const [day, projects, status] = during ?? [];
+      const [day, projects, activity, status] = during ?? [];
       expect(day?.actions.length).toBeGreaterThan(0);
       expect(projects).toHaveLength(2);
+      expect(activity?.body.firstDay).toBeNull();
+      expect(activity?.body.days.at(-1)).toEqual({
+        day: DAY,
+        actions: { none: "counting" },
+        blocks: { none: "counting" },
+      });
       expect(status).toMatchObject({
         reading: true,
-        index: { state: "building", problem: null },
+        index: {
+          state: "building",
+          problem: null,
+          projects: ["sample-notes", "sample-shop"],
+        },
       });
       const files = filesIn(dirs.sessions).filter((path) =>
         path.endsWith(".jsonl"),
@@ -1588,6 +1787,11 @@ describe("저장한 색인", () => {
       const expected = await dayOf(SHOP_DAY);
       for (const root of [join(dir, "repos", "sample-shop"), worktree]) {
         const dataDir = join(root, "data");
+        mkdirSync(dataDir);
+        copyFileSync(
+          projectListFileOf(join(dir, "data")),
+          projectListFileOf(dataDir),
+        );
         const { handle, readAhead } = playbackWith({ dataDir });
         await readAhead();
         const { folders, index } = await statusOf(handle);
@@ -1597,7 +1801,7 @@ describe("저장한 색인", () => {
           "inside-repo",
         );
         expect(await dayOf(SHOP_DAY, handle)).toEqual(expected);
-        expect(existsSync(dataDir)).toBe(false);
+        expect(readdirSync(dataDir)).toEqual(["projects.json"]);
       }
     });
   });
@@ -1635,11 +1839,15 @@ describe("바뀐 알림 경로", () => {
 
     return { headers: response.headers, read, stop: () => reader.cancel() };
   };
-  /** 한 알림에 든 프로젝트다. */
-  const projectsIn = (text: string) => {
+  const eventIn = (text: string) => {
     const [, data] = /^event: change\ndata: (.+)\n\n$/.exec(text) ?? [];
     if (data === undefined) throw new Error("알림의 꼴이 아니다");
-    const { projects } = JSON.parse(data) as { projects: string[] };
+
+    return JSON.parse(data) as ChangeEvent;
+  };
+  const projectsIn = (text: string) => {
+    const { projects, listChanged } = eventIn(text);
+    expect(listChanged).toBe(false);
 
     return projects.toSorted();
   };
@@ -1741,6 +1949,111 @@ describe("바뀐 알림 경로", () => {
       await readAhead();
 
       expect(projectsIn(await read())).toEqual(BOTH);
+      await stop();
+    });
+  });
+
+  /** 색인을 다 맞춘 서버를 듣는다. 그 뒤의 알림은 바뀐 것 때문이다. */
+  const listenSettled = async (names: string[]) => {
+    await addProjects(settingsWith(), names);
+    const { wait, step, rest } = steppedClock();
+    const { handle, readAhead } = playbackWith({ wait });
+    await readAhead();
+    const { read, stop } = await listen(handle);
+    await rest();
+    /** 목록이 바뀐 뒤 색인을 맞춘 알림이 앞이나 뒤에 섞일 수 있다. */
+    const readListChange = async (): Promise<ChangeEvent> => {
+      const event = eventIn(await read());
+
+      return event.listChanged ? event : readListChange();
+    };
+
+    return { step, rest, read, stop, readAhead, readListChange };
+  };
+
+  context("추가한 프로젝트의 목록이 바뀐 경우", () => {
+    it("목록이 바뀌었다고, 바뀐 뒤에 추가되어 있는 것과 같이 알린다", async () => {
+      const { step, rest, stop, readListChange } = await listenSettled(BOTH);
+      await dropProject("sample-shop");
+      await step();
+      expect(await readListChange()).toEqual({
+        projects: ["sample-notes"],
+        listChanged: true,
+      });
+
+      await rest();
+      await dropProject("sample-notes");
+      await step();
+      expect(await readListChange()).toEqual({
+        projects: [],
+        listChanged: true,
+      });
+      await stop();
+    });
+
+    it("새로 추가한 프로젝트의 바뀜도 그 뒤로 알린다", async () => {
+      const { step, rest, read, stop, readAhead, readListChange } =
+        await listenSettled(["sample-notes"]);
+      await addProjects(settingsWith(), ["sample-shop"]);
+      await step();
+      const { projects } = await readListChange();
+      expect(projects.toSorted()).toEqual(BOTH);
+
+      await rest();
+      await readAhead();
+      appendFileSync(
+        sessionFile("sample-shop", "day-0004"),
+        newCall("day-0004", "sample-shop"),
+      );
+      await step();
+      const readUntilOne = async (): Promise<string[]> => {
+        const found = projectsIn(await read());
+
+        return found.length === 1 ? found : readUntilOne();
+      };
+      expect(await readUntilOne()).toEqual(["sample-shop"]);
+      await stop();
+    });
+  });
+
+  context("목록 파일이 깨진 경우", () => {
+    it("화면이 까닭을 다시 받도록 목록이 바뀌었다고 알린다", async () => {
+      const { step, stop, readListChange } = await listenSettled(BOTH);
+      writeFileSync(projectListFileOf(join(dir, "data")), "{");
+      await step();
+
+      expect(await readListChange()).toEqual({
+        projects: [],
+        listChanged: true,
+      });
+      await stop();
+    });
+  });
+
+  context("추가하지 않은 프로젝트의 세션만 바뀐 경우", () => {
+    it("알리지 않는다", async () => {
+      const { step, rest, read, stop } = await listenSettled(["sample-notes"]);
+      let heard = 0;
+      const next = read().then((text) => {
+        heard += 1;
+
+        return text;
+      });
+      appendFileSync(
+        sessionFile("sample-shop", "day-0004"),
+        newCall("day-0004", "sample-shop"),
+      );
+      await step();
+      await rest();
+      await Bun.sleep(0);
+      expect(heard).toBe(0);
+
+      appendFileSync(
+        sessionFile("sample-notes", "day-0005"),
+        newCall("day-0005", "sample-notes"),
+      );
+      await step();
+      expect(projectsIn(await next)).toEqual(["sample-notes"]);
       await stop();
     });
   });
@@ -1911,7 +2224,13 @@ describe("프로젝트마다의 기간 기록", () => {
     const deps = settingsWith(settings);
     const index = await openSessionIndex({ ...deps, repoRoots: [] });
 
-    const logs = await createRecordReader({ ...deps, index })();
+    await addProjects(deps, ["sample-shop", "sample-notes"]);
+    const logs = await createRecordReader({
+      ...deps,
+      index,
+      projectList: createProjectList(deps.config.dataDir),
+    })();
+    if (typeof logs === "string") return logs;
     const found = await createDayReader({ ...deps, index }).readRangesWith(
       logs,
       {

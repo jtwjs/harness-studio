@@ -1,4 +1,5 @@
 import { describe, expect, it } from "bun:test";
+import type { ChangeEvent } from "../contract.ts";
 import { context } from "../test/bdd.ts";
 import { createRecordWatch, findChanges, type Marks } from "./record-watch.ts";
 
@@ -29,6 +30,14 @@ describe("앞뒤로 본 파일을 견주기", () => {
 /** 가짜 보기에 타이머가 없어, 타이머 한 번이면 이어진 약속이 다 끝나 있다. */
 const settle = () => Bun.sleep(0);
 
+const LIST = "projects.json";
+const UNADDED = "unadded";
+/** 목록은 그대로라는 알림이다. */
+const changed = (...projects: string[]): ChangeEvent => ({
+  projects,
+  listChanged: false,
+});
+
 const watching = () => {
   const state = {
     seen: marks({ a: 1 }),
@@ -50,7 +59,13 @@ const watching = () => {
 
       return state.seen;
     },
-    projectsOf: (changes) => Promise.resolve(changes.map(({ path }) => path)),
+    eventOf: (changes) =>
+      Promise.resolve({
+        projects: changes
+          .map(({ path }) => path)
+          .filter((path) => path !== LIST && path !== UNADDED),
+        listChanged: changes.some(({ path }) => path === LIST),
+      }),
     wait: () =>
       new Promise<void>((done) => {
         state.waits += 1;
@@ -58,9 +73,9 @@ const watching = () => {
       }),
   });
   const hear = () => {
-    const heard: string[][] = [];
+    const heard: ChangeEvent[] = [];
 
-    return { heard, stop: watch.listen((projects) => heard.push(projects)) };
+    return { heard, stop: watch.listen((event) => heard.push(event)) };
   };
   const tick = async () => {
     await settle();
@@ -93,8 +108,8 @@ describe("기록을 되풀이해 보기", () => {
       await tick();
       await tick();
 
-      expect(first.heard).toEqual([["b"]]);
-      expect(second.heard).toEqual([["b"]]);
+      expect(first.heard).toEqual([changed("b")]);
+      expect(second.heard).toEqual([changed("b")]);
       expect(state).toMatchObject({ looks: 4, mostLooking: 1 });
     });
   });
@@ -109,7 +124,7 @@ describe("기록을 되풀이해 보기", () => {
       state.seen = marks({ a: 1, b: 1 });
       await tick();
       expect(first.heard).toEqual([]);
-      expect(second.heard).toEqual([["b"]]);
+      expect(second.heard).toEqual([changed("b")]);
 
       second.stop();
       await tick();
@@ -122,7 +137,7 @@ describe("기록을 되풀이해 보기", () => {
       await tick();
       state.seen = marks({ a: 1, b: 1, c: 1, d: 1 });
       await tick();
-      expect(again.heard).toEqual([["d"]]);
+      expect(again.heard).toEqual([changed("d")]);
       expect(state.mostLooking).toBe(1);
     });
   });
@@ -138,7 +153,7 @@ describe("기록을 되풀이해 보기", () => {
       const { looks } = state;
       await tick();
 
-      expect(heard).toEqual([["b"]]);
+      expect(heard).toEqual([changed("b")]);
       expect(state.looks).toBe(looks + 1);
       expect(state.mostLooking).toBe(1);
     });
@@ -156,15 +171,39 @@ describe("기록을 되풀이해 보기", () => {
 
       state.fails = false;
       await tick();
-      expect(heard).toEqual([["b"]]);
+      expect(heard).toEqual([changed("b")]);
     });
   });
 
   it("바로 알릴 것은 보기를 기다리지 않고 듣는 모두에게 보낸다", () => {
     const { watch, hear } = watching();
     const { heard } = hear();
-    watch.announce(["a", "b"]);
+    watch.announce(changed("a", "b"));
 
-    expect(heard).toEqual([["a", "b"]]);
+    expect(heard).toEqual([changed("a", "b")]);
+  });
+
+  context("목록이 바뀌었는데 알릴 프로젝트가 없는 경우", () => {
+    it("목록이 바뀌었다고 알린다", async () => {
+      const { state, hear, tick } = watching();
+      const { heard } = hear();
+      await tick();
+      state.seen = marks({ a: 1, [LIST]: 1 });
+      await tick();
+
+      expect(heard).toEqual([{ projects: [], listChanged: true }]);
+    });
+  });
+
+  context("바뀐 것이 있어도 알릴 프로젝트가 없고 목록도 그대로인 경우", () => {
+    it("알리지 않는다", async () => {
+      const { state, hear, tick } = watching();
+      const { heard } = hear();
+      await tick();
+      state.seen = marks({ a: 1, [UNADDED]: 1 });
+      await tick();
+
+      expect(heard).toEqual([]);
+    });
   });
 });

@@ -27,6 +27,13 @@ export const dayAt = (atMs: number): string => {
 export const formatMoment = (atMs: number): string =>
   `${dayAt(atMs).slice(5)} ${formatClock(atMs)}`;
 
+/** `day`는 `YYYY-MM-DD`다. */
+export const formatMonthDay = (day: string): string => {
+  const [, month, date] = day.split("-").map(Number);
+
+  return `${month}월 ${date}일`;
+};
+
 export const formatLength = (ms: number): string => {
   if (ms < SECOND_MS) return "1초 미만";
   if (ms < MINUTE_MS) return `${Math.floor(ms / SECOND_MS)}초`;

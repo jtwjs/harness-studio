@@ -22,10 +22,10 @@ import {
   NOT_JUDGED,
   type RowStatus,
   type SessionFacts,
-  splitTests,
   statusOf,
   sumDrifts,
   watching,
+  withoutTests,
 } from "./rows.ts";
 import { DAILY_DAYS, MIN_SESSIONS } from "./status-words.ts";
 
@@ -40,8 +40,7 @@ type RowContext = {
   sessions: SessionFacts;
   /** 막음 기록의 시작이다. 한 줄도 없으면 `null`이다. */
   firstBlockMs: number | null;
-  /** 세션 기록을 읽지 못해 가를 수 없으면 `null`이다. */
-  projectOf: ProjectOf | null;
+  projectOf: ProjectOf;
   /** `project`가 `null`이면 모든 프로젝트다. */
   scope: { project: string | null; range: Range };
 };
@@ -55,7 +54,6 @@ type HookRows = {
   rows: RuleRow[];
   /** 줄마다의 막은 횟수에 든 막힘이다. */
   counted: HookBlockRecord[];
-  noProjectBlocks: number;
   offListHooks: RulesResponse["offListHooks"];
 };
 
@@ -200,32 +198,25 @@ const countInScope = (
   startMs: number | null,
   { sessions, projectOf, scope: { range } }: RowContext,
 ) => {
-  const { real, test } = splitTests(records, sessions);
-  const isKnown = ({ session }: HookBlockRecord) =>
-    projectOf === null || projectOf(session) !== null;
+  const known = withoutTests(records, sessions).filter(
+    ({ session }) => projectOf(session) !== null,
+  );
   const isRecorded = startMs !== null && startMs < range.toMs;
-  const inRange = isRecorded ? real.filter((line) => isIn(range, line)) : [];
-  const counted = inRange.filter(isKnown);
+  const counted = isRecorded ? known.filter((line) => isIn(range, line)) : [];
   const blocks = blocksOf(counted, sessions);
-  const noProject = inRange.filter((line) => !isKnown(line));
 
   return {
     isRecorded,
     counted,
     blocks,
-    everBlocks: blocksOf(real.filter(isKnown), sessions),
-    noProjectBlocks: blocksOf(noProject, sessions).length,
+    everBlocks: blocksOf(known, sessions),
     cells: {
       blocked: isRecorded ? { value: blocks.length } : NO_RECORD,
       blockedAt: blockedAtOf(blocks),
       guessed: blocks.filter(({ lines }) =>
         lines.every(({ guessed }) => guessed),
       ).length,
-      byProject: projectOf === null ? [] : countByProject(blocks, projectOf),
-      test: {
-        blocked: test.filter((line) => isIn(range, line)).length,
-        judged: 0,
-      },
+      byProject: countByProject(blocks, projectOf),
     } satisfies Partial<RuleRow>,
   };
 };
@@ -250,10 +241,9 @@ const runCells = (
   };
 };
 
-type RowBlocks = Pick<
-  ReturnType<typeof countInScope>,
-  "counted" | "noProjectBlocks"
-> & { row: RuleRow };
+type RowBlocks = Pick<ReturnType<typeof countInScope>, "counted"> & {
+  row: RuleRow;
+};
 
 const hookRow = (
   id: string,
@@ -273,7 +263,7 @@ const hookRow = (
 ): RowBlocks => {
   const { firstBlockMs, scope } = context;
   const found = countInScope(records, firstBlockMs, context);
-  const { isRecorded, counted, blocks, everBlocks, noProjectBlocks } = found;
+  const { isRecorded, counted, blocks, everBlocks } = found;
   const counts = countBlocks(blocks);
   const ever = firstBlockMs === null ? null : countBlocks(everBlocks);
   const blockCount = (value: number): Count =>
@@ -283,7 +273,6 @@ const hookRow = (
 
   return {
     counted,
-    noProjectBlocks,
     row: {
       kind: "hook",
       id,
@@ -294,7 +283,6 @@ const hookRow = (
       sessions: blockCount(counts.sessions),
       ...runCells(lines, firstRunMs, scope.range),
       ...NOT_JUDGED,
-      noSession: counted.filter(({ session }) => session === null).length,
       group: hookGroupOf({
         blocked: blocks.length,
         drifted: "part" in drifted ? drifted.part : 0,
@@ -333,7 +321,6 @@ const unnamedHookRow = (
       unseen: NO_RECORD,
       blockedRate: NO_RECORD,
       ...NOT_JUDGED,
-      noSession: 0,
       group: null,
       drifted: null,
       blockedEver: null,
@@ -374,7 +361,7 @@ export const buildRowsOfBlocks = ({
 }): HookRows => {
   const { projectOf, scope } = context;
   const inProject = ({ session }: { session: string | null }) =>
-    scope.project === null || projectOf?.(session) === scope.project;
+    scope.project === null || projectOf(session) === scope.project;
   const realLines = hookLines.filter(({ test }) => !test);
   const blockingHooks = new Set(blocks.map(({ hook }) => hook));
   const isOffList = (name: string) =>
@@ -395,8 +382,7 @@ export const buildRowsOfBlocks = ({
   ]);
   const firstRunMs = firstMsOf(realLines);
   const driftsByHook = Map.groupBy(drifts, ({ hook }) => hook);
-  const hasSessions =
-    projectOf !== null && !("none" in results && results.none === "no-record");
+  const hasSessions = !("none" in results && results.none === "no-record");
 
   const found = [
     ...[...names]
@@ -419,7 +405,6 @@ export const buildRowsOfBlocks = ({
   return {
     rows: found.map(({ row }) => row),
     counted: found.flatMap(({ counted }) => counted),
-    noProjectBlocks: found.reduce((sum, row) => sum + row.noProjectBlocks, 0),
     offListHooks: [...Map.groupBy(realLines, ({ hook }) => hook)]
       .filter(([name]) => isOffList(name))
       .map(([name, lines]) => ({

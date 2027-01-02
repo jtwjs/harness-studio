@@ -3,7 +3,8 @@
   "private": true,
   "type": "module",
   "exports": {
-    "./contract": "./src/contract.ts"
+    "./contract": "./src/contract.ts",
+    "./ports": "./src/ports.ts"
   },
   "scripts": {
     "dev": "bun --watch src/main.ts",

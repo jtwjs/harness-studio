@@ -7,7 +7,7 @@ import { Tooltip } from "@/shared/ui/tooltip";
 export const ThemeButton = () => {
   const { theme, toggleTheme } = useTheme();
   const isDark = theme === "dark";
-  const label = isDark ? "밝은 판으로 바꾸기" : "어두운 판으로 바꾸기";
+  const label = isDark ? "밝은 모드로 바꾸기" : "어두운 모드로 바꾸기";
 
   return (
     <Tooltip

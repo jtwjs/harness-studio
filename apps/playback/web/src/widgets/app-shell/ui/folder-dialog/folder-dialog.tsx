@@ -1,4 +1,4 @@
-import type { ReactNode } from "react";
+import type { ReactNode, RefObject } from "react";
 
 import { Dialog } from "@/shared/ui/dialog";
 
@@ -7,6 +7,7 @@ import { UnreadFolderList } from "../unread-folder-list";
 
 interface FolderDialogProps {
   folders: ReadFolders;
+  fallbackFocusRef?: RefObject<HTMLElement | null>;
   open: boolean;
   children?: ReactNode;
   onOpenChange: (open: boolean) => void;
@@ -14,6 +15,7 @@ interface FolderDialogProps {
 
 export const FolderDialog = ({
   folders,
+  fallbackFocusRef,
   open,
   children,
   onOpenChange,
@@ -23,7 +25,8 @@ export const FolderDialog = ({
   return (
     <Dialog
       title={folderCountWords(folders)}
-      closeLabel="읽은 폴더 닫기"
+      closeLabel="기록 폴더 닫기"
+      fallbackFocusRef={fallbackFocusRef}
       open={open}
       onOpenChange={onOpenChange}
     >

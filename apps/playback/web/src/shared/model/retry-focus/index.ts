@@ -1,3 +1,4 @@
+export { hasLostFocus } from "./lost-focus.ts";
 export {
   RetryPlaceContext,
   useFocusRetryPlace,

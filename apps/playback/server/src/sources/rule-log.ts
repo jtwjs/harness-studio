@@ -1,11 +1,12 @@
 import {
+  createLogReader,
   type Fields,
   fieldsOf,
+  firstAndLastOf,
   isFields,
   type LogLine,
   numberOf,
   parseJson,
-  readLogLines,
   textOf,
 } from "./log-lines.ts";
 
@@ -201,15 +202,10 @@ export const ruleSessionsIn = ({ text }: LogLine): (string | null)[] => [
   textOf(fieldsOf(parseJson(text)?.value).session),
 ];
 
-export const readRuleLog = async (dir: string | null): Promise<RuleLog> => {
-  const { lines: logLines, unreadableFiles } = await readLogLines(
-    dir,
-    RULE_LOG_EXTENSION,
+const ruleLogOf = (lines: ParsedLine[], unreadableFiles: number): RuleLog => {
+  const { first, last } = firstAndLastOf(
+    lines.flatMap((line) => (line.kind === "broken" ? [] : line.stamp)),
   );
-  const lines = logLines.flatMap(parseLine);
-  const stamps = lines
-    .flatMap((line) => (line.kind === "broken" ? [] : line.stamp))
-    .sort((a, b) => a.atMs - b.atMs);
 
   return {
     denies: lines.flatMap((line) => (line.kind === "deny" ? line.deny : [])),
@@ -220,7 +216,20 @@ export const readRuleLog = async (dir: string | null): Promise<RuleLog> => {
     brokenLines: lines.filter((line) => line.kind === "broken").length,
     unreadKinds: countKinds(lines),
     unreadableFiles,
-    first: stamps[0]?.t ?? null,
-    last: stamps.at(-1)?.t ?? null,
+    first: first?.t ?? null,
+    last: last?.t ?? null,
+  };
+};
+
+/** 돌려준 함수는 부를 때마다 지금 기록을 낸다. */
+export const createRuleLogReader = (
+  dir: string | null,
+): (() => Promise<RuleLog>) => {
+  const read = createLogReader(dir, RULE_LOG_EXTENSION, parseLine);
+
+  return async () => {
+    const { parsed, unreadableFiles } = await read();
+
+    return ruleLogOf(parsed, unreadableFiles);
   };
 };

@@ -2,7 +2,7 @@ import { describe, expect, it } from "bun:test";
 import { mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { readHookLog } from "../src/sources/hook-log.ts";
+import { createHookLogReader } from "../src/sources/hook-log.ts";
 import {
   denyLine,
   hookLine,
@@ -121,7 +121,7 @@ describe.skipIf(definitions === null)(
             .map((word) => `${hookLine({ word })}\n`)
             .join(""),
         );
-        const { lines } = await readHookLog(dir);
+        const { lines } = await createHookLogReader(dir)();
 
         expect(
           Object.fromEntries(

@@ -1,9 +1,8 @@
-import { createHash } from "node:crypto";
 import { open, readFile, stat } from "node:fs/promises";
 import type { StatusResponse } from "../contract.ts";
 import type { BlockedBy } from "./blocked-by.ts";
 import { mapInBatches } from "./file-memory.ts";
-import { type PlacedLine, readLines } from "./log-lines.ts";
+import { fingerprintBefore, type PlacedLine, readLines } from "./log-lines.ts";
 import {
   createIndexQueries,
   type FileStamp,
@@ -16,6 +15,7 @@ import {
 import {
   addFacts,
   type FirstFacts,
+  findSubagentFiles,
   type FoundFacts,
   parseSessionLine,
   READER_VERSION,
@@ -26,12 +26,20 @@ import {
 export type SessionIndex = {
   /** 넘긴 파일만 지금 크기와 고친 때에 맞춘다. 같은 파일을 맞추는 일은 함께 기다린다. */
   refresh: (files: string[]) => Promise<void>;
-  /** 목록에 없는 파일을 색인에서 뺀 뒤 남은 파일을 모두 맞춘다. */
-  refreshAll: (files: string[]) => Promise<void>;
+  /**
+   * `kept`에도 `files`에도 없는 파일을 색인에서 뺀 뒤 `files`를 맞춘다.
+   * 둘 다 본 세션 파일이고, 맡긴 에이전트의 파일은 따라온다.
+   */
+  refreshAll: (files: string[], kept?: string[]) => Promise<void>;
   /** 맞춘 적이 없거나 읽지 못한 파일은 `null`이다. */
   eventsOf: (file: string) => SessionEvents | null;
   /** 맞춘 적이 없거나 읽지 못한 파일은 `null`이다. */
   factsOf: (file: string) => FirstFacts | null;
+  /**
+   * 본 세션 파일에서 시작 폴더로 간다. 못 찾은 파일은 없다.
+   * 찾은 것은 들고 있다가 다시 낸다. 넘기지 않은 파일의 것은 버리므로, 지금 있는 파일을 모두 넘긴다.
+   */
+  startFoldersOf: (files: string[]) => Promise<Map<string, string>>;
   /** 겹친 부른 번호는 가장 이른 때 하나다. */
   callTimesOf: (files: string[]) => { call: string; atMs: number }[];
   /** 파일마다 행동이 있던 브랜치다. 같은 짝은 한 번만 있다. */
@@ -51,11 +59,12 @@ export type SessionIndex = {
     atMs: number;
     blockedBy: BlockedBy;
   }[];
-  /** 색인에 든 모든 파일에서 가장 이른 행동의 때다. */
-  firstCallMs: () => number | null;
+  /** 가장 이른 행동의 때다. 색인에 없는 파일은 읽지 않고 뺀다. */
+  firstCallMs: (files: string[]) => number | null;
   /** 여러 파일에 있으면 가장 이른 때의 파일이다. */
   fileOf: (call: string) => string | null;
-  state: () => StatusResponse["index"];
+  /** 읽을 파일이 있는 `refreshAll`이 도는 동안만 `building`이다. */
+  state: () => Omit<StatusResponse["index"], "projects">;
   close: () => void;
 };
 
@@ -64,8 +73,6 @@ type Stats = Pick<FileStamp, "size" | "mtimeMs">;
 /** 줄에서 값을 추리는 법이다. `version`이 다르면 이미 읽은 파일도 다시 읽는다. */
 type Reader = { version: number; outsidePhrases: string[] };
 type Progress = { totalFiles: number; readFiles: number };
-
-const FINGERPRINT_BYTES = 4096;
 
 const readOutsidePhrases = async (file: string): Promise<string[]> => {
   const text = await readFile(file, "utf8").catch(() => "");
@@ -81,22 +88,11 @@ const readerOf = (outsidePhrases: string[]): Reader => ({
   outsidePhrases,
 });
 
-/** 자리 바로 앞의 바이트만 본다. 그보다 앞이 바뀐 것은 모른다. */
 const fingerprintAt = async (path: string, end: number): Promise<string> => {
-  const length = Math.min(FINGERPRINT_BYTES, end);
   const handle = await open(path);
 
   try {
-    const { buffer, bytesRead } = await handle.read(
-      Buffer.alloc(length),
-      0,
-      length,
-      end - length,
-    );
-
-    return createHash("sha256")
-      .update(buffer.subarray(0, bytesRead))
-      .digest("hex");
+    return await fingerprintBefore(handle, end);
   } finally {
     await handle.close();
   }
@@ -239,10 +235,53 @@ const createMatcher = (matching: Matching) => {
 
 /** 아직 맞추지 않은 파일은 앞부분만 읽는다. 끝까지 맞추지 않는다. */
 export const findStartFolder = async (
-  index: SessionIndex,
+  index: Pick<SessionIndex, "factsOf">,
   file: string,
 ): Promise<string | null> =>
   index.factsOf(file)?.startFolder ?? (await readFirstFacts(file)).startFolder;
+
+const sizeOf = (file: string): Promise<number | null> =>
+  stat(file).then(
+    ({ size }) => size,
+    () => null,
+  );
+
+const createStartFolderFinder = (
+  index: Pick<SessionIndex, "factsOf">,
+): SessionIndex["startFoldersOf"] => {
+  let held = new Map<string, { folder: string; size: number }>();
+
+  return async (files) => {
+    const results = await mapInBatches(files, async (file) => {
+      const size = await sizeOf(file);
+      const before = held.get(file);
+      const canReuse =
+        before !== undefined && size !== null && size >= before.size;
+      const folder = canReuse
+        ? before.folder
+        : await findStartFolder(index, file);
+
+      return folder === null ? [] : [{ file, folder, size }];
+    });
+    const found = results.flat();
+    held = new Map(
+      found.flatMap(({ file, folder, size }) =>
+        size === null ? [] : [[file, { folder, size }] as const],
+      ),
+    );
+
+    return new Map(found.map(({ file, folder }) => [file, folder]));
+  };
+};
+
+const withSubagentFiles = async (sessionFiles: string[]) => {
+  const found = await mapInBatches([...new Set(sessionFiles)], async (file) => [
+    file,
+    ...(await findSubagentFiles(file)),
+  ]);
+
+  return [...new Set(found.flat())];
+};
 
 /** 세션 기록에서 추린 값을 자료 폴더에 두고, 바뀐 파일만 다시 읽는다. */
 export const openSessionIndex = async (
@@ -254,28 +293,36 @@ export const openSessionIndex = async (
   const { db, problem } = openIndexStore(settings);
   const store = createIndexQueries(db);
   const match = createMatcher({ store, reader });
-  let isReady = false;
+  let building = 0;
   let shown: Progress = { totalFiles: 0, readFiles: 0 };
 
   return {
     refresh: async (files) => {
       await mapInBatches([...new Set(files)], match);
     },
-    refreshAll: async (files) => {
-      const wanted = [...new Set(files)];
-      const progress = { totalFiles: wanted.length, readFiles: 0 };
-      if (!isReady) shown = progress;
+    refreshAll: async (files, kept = files) => {
+      const remove = async () =>
+        store.keepOnly(await withSubagentFiles([...files, ...kept]));
+      if (files.length === 0) return remove();
 
-      await store.keepOnly(wanted);
-      await mapInBatches(wanted, async (file) => {
-        await match(file);
-        progress.readFiles += 1;
-      });
+      const progress = { totalFiles: new Set(files).size, readFiles: 0 };
       shown = progress;
-      isReady = true;
+      building += 1;
+      try {
+        await remove();
+        const wanted = await withSubagentFiles(files);
+        progress.totalFiles = wanted.length;
+        await mapInBatches(wanted, async (file) => {
+          await match(file);
+          progress.readFiles += 1;
+        });
+      } finally {
+        building -= 1;
+      }
     },
     eventsOf: store.eventsOf,
     factsOf: store.factsOf,
+    startFoldersOf: createStartFolderFinder(store),
     callTimesOf: store.callTimesOf,
     branchesOf: store.branchesOf,
     filesWith: store.filesWith,
@@ -285,7 +332,7 @@ export const openSessionIndex = async (
     firstCallMs: store.firstCallMs,
     fileOf: store.fileOf,
     state: () => ({
-      state: isReady ? "ready" : "building",
+      state: building === 0 ? "ready" : "building",
       ...shown,
       problem,
     }),

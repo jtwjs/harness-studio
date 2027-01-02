@@ -1,24 +1,42 @@
+import { cva } from "class-variance-authority";
 import type { ReactNode } from "react";
 
 import { cn } from "@/shared/lib/cn";
 
-const LAYOUT = {
-  page: {
-    Title: "h2",
-    frame: "flex justify-center px-6 py-8",
-    box: "w-full max-w-110 gap-2 text-body",
-    title: "text-heading",
+const TITLE_TAG = { page: "h2", panel: "p", dialog: "p" } as const;
+
+const frameStyle = cva("", {
+  variants: {
+    place: {
+      page: "flex justify-center px-6 py-8",
+      panel: "p-4",
+      dialog: "flex justify-center py-8",
+    },
   },
-  panel: {
-    Title: "p",
-    frame: "p-4",
-    box: "gap-1 text-body",
-    title: "text-body font-semibold",
+});
+
+const boxStyle = cva("flex flex-col text-body", {
+  variants: {
+    place: {
+      page: "w-full max-w-110 items-start gap-2",
+      panel: "items-start gap-1",
+      dialog: "items-center gap-1 text-center",
+    },
   },
-} as const;
+});
+
+const titleStyle = cva("text-ink", {
+  variants: {
+    place: {
+      page: "text-heading",
+      panel: "text-body font-semibold",
+      dialog: "text-body font-semibold",
+    },
+  },
+});
 
 interface MessageProps {
-  place: keyof typeof LAYOUT;
+  place: keyof typeof TITLE_TAG;
   title: string;
   lines: ReactNode[];
   action?: ReactNode;
@@ -32,14 +50,12 @@ export const Message = ({
   action,
   className,
 }: MessageProps) => {
-  const layout = LAYOUT[place];
+  const Title = TITLE_TAG[place];
 
   return (
-    <div role="status" className={cn(layout.frame, className)}>
-      <div className={cn("flex flex-col items-start", layout.box)}>
-        <layout.Title className={cn("text-ink", layout.title)}>
-          {title}
-        </layout.Title>
+    <div role="status" className={cn(frameStyle({ place }), className)}>
+      <div className={boxStyle({ place })}>
+        <Title className={titleStyle({ place })}>{title}</Title>
         {lines.map((line, index) => (
           <p key={index} className="wrap-anywhere">
             {line}

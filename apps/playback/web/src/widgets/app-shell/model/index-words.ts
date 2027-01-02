@@ -9,17 +9,29 @@ const PROBLEM_REASONS = {
   denied: "자료 폴더에 쓸 권한이 없다",
 };
 
-/** 색인을 만드는 중이 아니면 `null`이다. */
-export const buildingWords = ({
-  state,
-  readFiles,
-  totalFiles,
-}: RecordIndex): string | null => {
-  if (state !== "building") return null;
+const readingName = (
+  projects: string[],
+  nameOf: (key: string) => string | undefined,
+) => {
+  const [first, ...others] = projects;
+  const name =
+    first !== undefined && others.length === 0 ? nameOf(first) : undefined;
+
+  return name ?? `프로젝트 ${formatCount(projects.length)}개`;
+};
+
+/** 읽는 프로젝트가 없으면 `null`이다. */
+export const buildingWords = (
+  { state, projects, readFiles, totalFiles }: RecordIndex,
+  nameOf: (key: string) => string | undefined,
+): string | null => {
+  if (state !== "building" || projects.length === 0) return null;
+
+  const words = `${readingName(projects, nameOf)}의 기록을 읽는 중`;
 
   return totalFiles === 0
-    ? "색인 중"
-    : `색인 중 · ${formatCount(readFiles)}/${formatCount(totalFiles)} 파일`;
+    ? words
+    : `${words} · 파일 ${formatCount(readFiles)}/${formatCount(totalFiles)}`;
 };
 
 /** 색인을 저장했으면 `null`이다. */

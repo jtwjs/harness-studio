@@ -2,7 +2,10 @@ import { createHash } from "node:crypto";
 import { basename, dirname } from "node:path";
 import type { ProjectRow } from "../contract.ts";
 
-type ProjectName = Pick<ProjectRow, "key" | "name" | "short" | "colorIndex">;
+export type ProjectName = Pick<
+  ProjectRow,
+  "key" | "name" | "short" | "colorIndex"
+>;
 
 type StartedSession = {
   session: string;
@@ -59,29 +62,46 @@ const shortOf = (name: string, taken: string[]) => {
   );
 };
 
-export const nameProjects = (clones: string[]): Map<string, ProjectName> => {
-  const named = [...new Set(clones)]
+const inNameOrder = (clones: Iterable<string>) =>
+  [...clones]
     .map((clone) => ({ clone, name: basename(clone) }))
     .sort(
       (a, b) => compareText(a.name, b.name) || compareText(a.clone, b.clone),
     );
-  const sameName = Map.groupBy(named, ({ name }) => name);
+
+/** `withoutRecords`의 이름은 `clones`의 이름을 바꾸지 않고 비켜 간다. */
+export const nameProjects = (
+  clones: string[],
+  withoutRecords: string[] = [],
+): Map<string, ProjectName> => {
+  const recorded = inNameOrder(new Set(clones));
+  const named = [
+    ...recorded,
+    ...inNameOrder(new Set(withoutRecords).difference(new Set(clones))),
+  ];
+  const recordedNames = Map.groupBy(recorded, ({ name }) => name);
+  const allNames = Map.groupBy(named, ({ name }) => name);
   const shorts = named.reduce<string[]>(
     (taken, { name }) => [...taken, shortOf(name, taken)],
     [],
   );
 
   return new Map(
-    named.map(({ clone, name }, index) => [
-      clone,
-      {
-        key:
-          sameName.get(name)?.length === 1 ? name : `${name}~${hashOf(clone)}`,
+    named.map(({ clone, name }, index) => {
+      const rivals = (index < recorded.length ? recordedNames : allNames).get(
         name,
-        short: shorts[index] ?? "",
-        colorIndex: index,
-      },
-    ]),
+      );
+
+      return [
+        clone,
+        {
+          key: rivals?.length === 1 ? name : `${name}~${hashOf(clone)}`,
+          name,
+          short: shorts[index] ?? "",
+          colorIndex: index,
+        },
+      ];
+    }),
   );
 };
 

@@ -117,7 +117,13 @@ const local = {
 };
 
 export default defineConfig(
-  globalIgnores(["**/dist/", "**/*.gen.ts"]),
+  globalIgnores([
+    "**/dist/",
+    "**/*.gen.ts",
+    "**/e2e/.records/",
+    "**/playwright-report/",
+    "**/test-results/",
+  ]),
   js.configs.recommended,
   {
     files: ["**/*.{ts,tsx}"],

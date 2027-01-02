@@ -54,6 +54,23 @@ jobs:
       - name: build
         run: bun run build
 
+      - name: install chromium
+        run: bunx playwright install --with-deps chromium
+        working-directory: apps/playback/web
+
+      - name: e2e
+        id: e2e
+        run: bun run e2e
+
+      # 공개 레포라 누구나 받는다. 보고서에는 지어낸 기록의 화면과 공개된 코드만 든다.
+      - name: upload e2e report
+        if: failure() && steps.e2e.outcome == 'failure'
+        uses: actions/upload-artifact@v7
+        with:
+          name: playwright-report
+          path: apps/playback/web/playwright-report/
+          retention-days: 7
+
   # 비밀값 검사(PR 커밋 범위만). 걸리면 값은 이미 원격에 있다 — 커밋을 지우기보다 그 키 폐기가 먼저다.
   # 한계: merge 커밋에서 충돌을 풀며 넣은 값은 못 본다(gitleaks 가 merge diff 를 보지 않는다).
   # 한계: PR 안의 .gitleaks.toml · .gitleaksignore · gitleaks:allow 주석으로 검사를 끌 수 있다 — 리뷰에서 본다.

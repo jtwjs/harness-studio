@@ -493,7 +493,7 @@ describe("타임라인 바닥의 핀치", () => {
         answer = after;
         act(() =>
           FakeEventSource.live[0]?.send(
-            JSON.stringify({ projects: ["sample-shop"] }),
+            JSON.stringify({ projects: ["sample-shop"], listChanged: false }),
           ),
         );
       };

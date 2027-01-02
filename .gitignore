@@ -1,6 +1,9 @@
 node_modules/
 dist/
 *.tsbuildinfo
+**/e2e/.records/
+playwright-report/
+test-results/
 .DS_Store
 
 # ── 하네스 (harness-init 이 추가) ────────────────────────────────────────────

@@ -68,17 +68,10 @@ export const firstBlockMsOf = (
 export const factOf = ({ session }: SessionLine, sessions: SessionFacts) =>
   session === null ? undefined : sessions.get(session);
 
-export const splitTests = <Line extends SessionLine>(
+export const withoutTests = <Line extends SessionLine>(
   lines: Line[],
   sessions: SessionFacts,
-) => {
-  const isTest = (line: Line) => factOf(line, sessions)?.test === true;
-
-  return {
-    real: lines.filter((line) => !isTest(line)),
-    test: lines.filter(isTest),
-  };
-};
+): Line[] => lines.filter((line) => factOf(line, sessions)?.test !== true);
 
 /** 한 메시지에서 같이 막힌 줄은 같은 값이고, 메시지를 모르는 줄은 저마다 다른 값이다. */
 export const blockKeyOf = <Line extends SessionLine & { call: string | null }>(

@@ -142,9 +142,7 @@ const RULES: RulesResponse = {
   days: null,
   lastDay: null,
   recordedFrom: { blocks: null, violations: null },
-  noProjectViolations: 1,
   nextCounts: NEXTS.map((next) => ({ next, blocked: 1 })),
-  noProjectBlocks: 2,
   rows: [
     ...KINDS.map((kind) => ({ ...ROW, kind })),
     ...GROUPS.map((group) => ({ ...ROW, group })),
@@ -311,7 +309,14 @@ const STATUS: StatusResponse = {
   reading: true,
   readAt: AT,
   records: { known: 3, found: 2 },
-  index: { state: "building", readFiles: 6, totalFiles: 7, problem: null },
+  projectListFile: "/sample/data/projects.json",
+  index: {
+    state: "building",
+    readFiles: 6,
+    totalFiles: 7,
+    problem: null,
+    projects: ["sample-shop"],
+  },
 };
 
 const INDEXES: StatusResponse["index"][] = [

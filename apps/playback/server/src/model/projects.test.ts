@@ -67,6 +67,26 @@ describe("프로젝트의 이름 짓기", () => {
     });
   });
 
+  context("기록이 없는 본 클론이 같이 오는 경우", () => {
+    it("이름이 겹쳐도 기록이 있는 쪽은 그대로 두고 없는 쪽이 비켜 간다", () => {
+      const alone = nameProjects([SHOP, NOTES]);
+      const named = nameProjects([SHOP, NOTES], [OTHER_SHOP]);
+
+      expect(named.get(SHOP)).toEqual(alone.get(SHOP));
+      expect(named.get(NOTES)).toEqual(alone.get(NOTES));
+      expect(named.get(OTHER_SHOP)?.name).toBe("sample-shop");
+      expect(named.get(OTHER_SHOP)?.key).toMatch(/^sample-shop~[0-9a-f]{6}$/);
+      expect(named.get(OTHER_SHOP)?.short).not.toBe(named.get(SHOP)?.short);
+      expect(named.size).toBe(3);
+    });
+
+    it("기록이 없는 것끼리 이름이 같아도 주소에 쓸 값이 다르다", () => {
+      const named = nameProjects([NOTES], [SHOP, OTHER_SHOP]);
+
+      expect(new Set([...named.values()].map(({ key }) => key)).size).toBe(3);
+    });
+  });
+
   context("약자가 겹치는 경우", () => {
     it("이름의 차례로 뒤의 것에 그 이름의 다른 글자를 쓴다", () => {
       const named = nameProjects([

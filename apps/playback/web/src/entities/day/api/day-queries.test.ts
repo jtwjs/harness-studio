@@ -178,7 +178,7 @@ const SAMPLE_DAY: DayResponse = {
 
 const PLACES: SessionPlacesResponse = {
   guessed: [{ project: PROJECT, sessions: 12 }],
-  unknown: { sessions: 3, actions: 0, lastDay: null },
+  unknown: { sessions: 3 },
   measured: MEASURED,
 };
 

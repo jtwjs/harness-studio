@@ -18,6 +18,7 @@ import {
   status,
   WORKS,
 } from "./test/open-app.tsx";
+import { OPEN, pickOf, serve } from "./test/project-pick.ts";
 
 const HARNESS = "/devices";
 const WIDEN = "메뉴 넓히기";
@@ -29,8 +30,6 @@ const RULES: RulesResponse = {
   lastDay: LAST_DAY,
   recordedFrom: { blocks: "2026-11-05T00:00:00.000Z", violations: null },
   nextCounts: [{ next: "success", blocked: 6 }],
-  noProjectBlocks: 0,
-  noProjectViolations: 0,
   offListHooks: [],
   rows: [HOOK_ROW],
   judgments: { must: NO_JUDGMENTS, recommended: NO_JUDGMENTS },
@@ -230,15 +229,16 @@ describe("넓은 창의 옆 메뉴", () => {
       });
     });
 
-    context("프로젝트가 하나도 없는 경우", () => {
-      it("묶음의 이름 없이 Harness만 보인다", async () => {
-        server.use(dayHandlers.projects({ ...sampleProjects, projects: [] }));
-        await openAt(SHOP);
-        await findScreen("playback");
+    context("추가한 프로젝트가 하나도 없는 경우", () => {
+      it("묶음의 이름 아래에 없다고 쓴다", async () => {
+        serve({ projects: [pickOf("sample-old")] });
+        await openAt("/");
+        await findScreen(OPEN);
         await press(WIDEN);
 
         expect(menuTexts()).toEqual(["Harness"]);
-        expect(within(menu()).queryByText("프로젝트")).toBeNull();
+        expect(within(menu()).getByText("프로젝트")).toBeDefined();
+        expect(within(menu()).getByText("추가한 프로젝트 없음")).toBeDefined();
       });
     });
 
@@ -254,7 +254,7 @@ describe("넓은 창의 옆 메뉴", () => {
     });
 
     context("못 읽은 폴더가 있는 경우", () => {
-      it("「읽은 폴더」 옆에 그 수를 글로 보이고, 누르면 창이 열린다", async () => {
+      it("「기록 폴더」 옆에 그 수를 글로 보이고, 누르면 창이 열린다", async () => {
         server.use(
           ruleHandlers.status({
             ...status,
@@ -271,7 +271,7 @@ describe("넓은 창의 옆 메뉴", () => {
         const button = await screen.findByRole("button", {
           name: /못 읽은 폴더 1개/,
         });
-        expect(button.textContent).toMatch(/^읽은 폴더\s*못 읽음 1$/);
+        expect(button.textContent).toMatch(/^기록 폴더\s*못 읽음 1$/);
         expect(screen.getByRole("button", { name: "도움말" })).toBeDefined();
 
         await userEvent.click(button);

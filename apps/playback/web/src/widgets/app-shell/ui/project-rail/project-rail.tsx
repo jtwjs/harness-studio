@@ -1,4 +1,10 @@
-import { Cable, CircleQuestionMark, Folder, FolderGit2 } from "lucide-react";
+import {
+  Cable,
+  CircleQuestionMark,
+  Folder,
+  FolderGit2,
+  Plus,
+} from "lucide-react";
 import type { ComponentProps } from "react";
 
 import { cn } from "@/shared/lib/cn";
@@ -18,15 +24,20 @@ const FOLDER_BAR = 104;
 interface ProjectRailProps {
   isWidened: boolean;
   projects: ShellProject[] | null;
+  /** 보일 프로젝트가 없을 때 그 자리에 쓰는 글이다. */
+  projectNote: string | undefined;
   currentProject: string | null;
   harnessHref: string;
   isHarness: boolean;
   /** 받는 중이면 `null`이고, 받지 못했으면 `undefined`다. */
   folders: ReadFolders | null | undefined;
   isFolderOpen: boolean;
+  isPickerOpen: boolean;
+  isPickerLocked: boolean;
   inert?: boolean;
   onHarnessOpen: () => void;
   onProjectOpen: (key: string) => void;
+  onPickerOpen: () => void;
   onFolderOpen: () => void;
   onKeyGuideOpen: () => void;
 }
@@ -34,14 +45,18 @@ interface ProjectRailProps {
 export const ProjectRail = ({
   isWidened,
   projects,
+  projectNote,
   currentProject,
   harnessHref,
   isHarness,
   folders,
   isFolderOpen,
+  isPickerOpen,
+  isPickerLocked,
   inert,
   onHarnessOpen,
   onProjectOpen,
+  onPickerOpen,
   onFolderOpen,
   onKeyGuideOpen,
 }: ProjectRailProps) => (
@@ -64,7 +79,7 @@ export const ProjectRail = ({
           onOpen={onHarnessOpen}
         />
       </div>
-      {projects?.length !== 0 && (
+      {(projects?.length !== 0 || projectNote) && (
         <>
           <div className="mx-3 mt-2 h-px shrink-0 bg-rail-line" />
           {isWidened && (
@@ -95,12 +110,24 @@ export const ProjectRail = ({
           : PROJECT_BARS.map((bar) => (
               <RailSkeleton key={bar} isWidened={isWidened} bar={bar} />
             ))}
+        {isWidened && projectNote && (
+          <p className="px-3 text-label text-rail-mute">{projectNote}</p>
+        )}
       </div>
       <div className="flex flex-1 flex-col px-3">
         <OverflowLine />
       </div>
     </nav>
     <div className="flex shrink-0 flex-col gap-1 px-2 pt-2 pb-3">
+      <RailButton
+        isWidened={isWidened}
+        icon={<Plus />}
+        name="프로젝트 추가"
+        aria-haspopup="dialog"
+        aria-expanded={isPickerOpen}
+        aria-disabled={isPickerLocked}
+        onClick={isPickerLocked ? undefined : onPickerOpen}
+      />
       {folders === null && (
         <RailSkeleton isWidened={isWidened} bar={FOLDER_BAR} />
       )}
@@ -135,7 +162,7 @@ const OverflowLine = () => (
 
 interface RailLinkProps extends Pick<
   ComponentProps<typeof RailItem>,
-  "isWidened" | "icon" | "name" | "short" | "note"
+  "isWidened" | "icon" | "name" | "short" | "parentFolder" | "note"
 > {
   href: string;
   isCurrent: boolean;
@@ -182,7 +209,7 @@ const FolderButton = ({
     <RailButton
       isWidened={isWidened}
       icon={<Folder />}
-      name="읽은 폴더"
+      name="기록 폴더"
       shrunkName={label}
       badge={
         count > 0 ? { short: `${count}`, full: `못 읽음 ${count}` } : undefined

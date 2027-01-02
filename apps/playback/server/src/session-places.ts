@@ -4,7 +4,7 @@ import { placeSessions } from "./model/projects.ts";
 import { mapInBatches } from "./sources/file-memory.ts";
 import type { HookLine } from "./sources/hook-log.ts";
 import { findMainClone } from "./sources/main-clone.ts";
-import { findStartFolder, type SessionIndex } from "./sources/session-index.ts";
+import type { SessionIndex } from "./sources/session-index.ts";
 
 type SessionRecords = {
   hookLines: HookLine[];
@@ -37,15 +37,12 @@ const placeFiles = async (
   { hookLines, sessionFiles }: SessionRecords,
   { config, home, index }: Settings,
 ): Promise<SessionPlaces> => {
-  const found = await mapInBatches(
-    [...sessionFiles],
-    async ([session, path]) => {
-      const folder = await findStartFolder(index, path);
+  const startFolders = await index.startFoldersOf([...sessionFiles.values()]);
+  const started = [...sessionFiles].flatMap(([session, path]) => {
+    const folder = startFolders.get(path);
 
-      return folder === null ? [] : [{ session, folder }];
-    },
-  );
-  const started = found.flat();
+    return folder === undefined ? [] : [{ session, folder }];
+  });
   const folders = [...new Set(started.map(({ folder }) => folder))];
   const seenFolders = new Map(
     await mapInBatches(folders, async (folder) => {

@@ -25,8 +25,6 @@ const RULES: RulesResponse = {
   lastDay: LAST_DAY,
   recordedFrom: { blocks: "2026-11-05T00:00:00.000Z", violations: null },
   nextCounts: [{ next: "success", blocked: 6 }],
-  noProjectBlocks: 0,
-  noProjectViolations: 0,
   offListHooks: [],
   rows: [HOOK_ROW],
   judgments: { must: NO_JUDGMENTS, recommended: NO_JUDGMENTS },
@@ -181,13 +179,14 @@ describe("좁은 창의 옆 메뉴", () => {
     );
 
     it.each([
-      [/^읽은 폴더/, "읽은 폴더 3개", "읽은 폴더 닫기"],
+      [/^기록 폴더/, "기록 폴더 3개", "기록 폴더 닫기"],
+      ["프로젝트 추가", "프로젝트 추가", "프로젝트 추가 닫기"],
       ["도움말", "키 조작", "안내 닫기"],
     ])(
       "메뉴를 닫고 창을 열고, 창을 닫으면 초점을 넓히는 단추로 보낸다: %s",
       async (item, title, close) => {
         await openShop();
-        await screen.findByRole("button", { name: "읽은 폴더 3개" });
+        await screen.findByRole("button", { name: "기록 폴더 3개" });
         const menu = await openMenu();
         await userEvent.click(within(menu).getByRole("button", { name: item }));
 

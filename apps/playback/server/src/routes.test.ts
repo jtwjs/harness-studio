@@ -30,8 +30,10 @@ import type {
   SceneSourceResponse,
   StatusResponse,
 } from "./contract.ts";
+
 import { createPlayback } from "./routes.ts";
 import { context } from "./test/bdd.ts";
+import { createPlaybackWithAll, settlePlaybacks } from "./test/playback.ts";
 
 const NOW = new Date(2026, 11, 20, 12);
 
@@ -39,21 +41,25 @@ let dir: string;
 let dirs: RecordDirs;
 let log: ReturnType<typeof spyOn<Console, "log">>;
 
-const playbackWith = (tempRoots: string[] = [], ruleLogDir?: string | null) =>
-  createPlayback({
-    config: {
-      ruleLogDir: ruleLogDir === undefined ? dirs.ruleLog : ruleLogDir,
-      hookLogDir: dirs.hookLog,
-      sessionLogDir: dirs.sessions,
-      workLogFile: dirs.workLog,
-      outsideHooksFile: join(dir, "outside-hooks.txt"),
-      harnessDir: null,
-      dataDir: join(dir, "data"),
-      tempRoots,
-    },
-    home: join(dir, "home"),
-    now: () => NOW,
-  });
+const settingsWith = (
+  tempRoots: string[] = [],
+  ruleLogDir?: string | null,
+) => ({
+  config: {
+    ruleLogDir: ruleLogDir === undefined ? dirs.ruleLog : ruleLogDir,
+    hookLogDir: dirs.hookLog,
+    sessionLogDir: dirs.sessions,
+    workLogFile: dirs.workLog,
+    outsideHooksFile: join(dir, "outside-hooks.txt"),
+    harnessDir: null,
+    dataDir: join(dir, "data"),
+    tempRoots,
+  },
+  home: join(dir, "home"),
+  now: () => NOW,
+});
+const playbackWith = (...options: Parameters<typeof settingsWith>) =>
+  createPlaybackWithAll(settingsWith(...options));
 const handlerWith = (...options: Parameters<typeof playbackWith>) =>
   playbackWith(...options).handle;
 
@@ -82,13 +88,14 @@ beforeEach(() => {
   log = spyOn(console, "log").mockImplementation(() => undefined);
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await settlePlaybacks();
   log.mockRestore();
   rmSync(dir, { recursive: true, force: true });
 });
 
 describe("상태 경로", () => {
-  it("폴더와 읽기와 판과 색인의 상태만 낸다", async () => {
+  it("폴더와 읽기와 판과 색인의 상태와 추가한 목록 파일의 자리만 낸다", async () => {
     const { folders, ...rest } = await status();
 
     expect(folders.map(({ key, state }) => [key, state])).toEqual([
@@ -100,6 +107,7 @@ describe("상태 경로", () => {
     expect(rest).toMatchObject({ reading: false, readAt: NOW.toISOString() });
     expect(Object.keys(rest).sort()).toEqual([
       "index",
+      "projectListFile",
       "readAt",
       "reading",
       "records",
@@ -115,7 +123,7 @@ describe("상태 경로", () => {
       Bun.spawnSync(["mkfifo", ...pipes]);
 
       const answered = await Promise.race([
-        status(),
+        status(createPlayback(settingsWith()).handle),
         Bun.sleep(2000).then(() => null),
       ]);
       const writers = pipes.map((pipe) =>
@@ -137,7 +145,9 @@ describe("상태 경로", () => {
 
   context("출처가 없는 옛 줄과 출처가 적힌 줄이 섞인 경우", () => {
     it("출처가 적힌 줄은 훅의 줄과 수에서 뺀다", async () => {
-      const before = await rules();
+      const { handle, readAhead } = playbackWith();
+      await readAhead();
+      const before = await rules(handle);
       const lineFrom = (origin: string, over: Parameters<typeof hookLine>[0]) =>
         hookLine({ word: "blocked", extra: ["call-sample", origin], ...over });
       appendFileSync(
@@ -152,7 +162,7 @@ describe("상태 경로", () => {
         ].join("\n"),
       );
 
-      const after = await rules();
+      const after = await rules(handle);
       expect(after.rows).toEqual(before.rows);
       expect(after.offListHooks).toEqual(before.offListHooks);
     });
@@ -160,7 +170,9 @@ describe("상태 경로", () => {
 
   context("지운 훅의 막음 · 통과 · 거절 줄이 옛 기록에 있는 경우", () => {
     it("목록의 줄과 목록에 넣지 않은 훅에 나오지 않는다", async () => {
-      const before = await rules();
+      const { handle, readAhead } = playbackWith();
+      await readAhead();
+      const before = await rules(handle);
       appendFileSync(
         join(dirs.hookLog, "2026-12.tsv"),
         [
@@ -174,7 +186,7 @@ describe("상태 경로", () => {
         `${denyLine({ hook: "whole-read", rule: "whole-read", call: "toolu_removed" })}\n`,
       );
 
-      const after = await rules();
+      const after = await rules(handle);
       expect(after.rows).toEqual(before.rows);
       expect(after.offListHooks).toEqual(before.offListHooks);
     });
@@ -193,10 +205,16 @@ describe("상태 경로", () => {
   });
 
   context("세션이 일한 레포의 폴더가 지워진 경우", () => {
-    it("위반은 프로젝트를 모르는 것으로 센다", async () => {
+    it("그 세션의 위반을 세지 않는다", async () => {
       rmSync(join(dirs.repos, "sample-repo"), { recursive: true });
+      const { rows } = await rules();
 
-      expect((await rules()).noProjectViolations).toBe(1);
+      expect(
+        rows.filter(
+          ({ judgments }) =>
+            judgments && "violated" in judgments && judgments.violated > 0,
+        ),
+      ).toEqual([]);
     });
   });
 
