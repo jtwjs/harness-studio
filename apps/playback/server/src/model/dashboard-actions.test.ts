@@ -1,5 +1,5 @@
 import { describe, expect, it } from "bun:test";
-import type { DashboardWork, PeriodDays } from "../contract.ts";
+import type { PeriodDays } from "../contract.ts";
 import { context } from "../test/bdd.ts";
 import {
   buildProjectActions,
@@ -32,8 +32,14 @@ const projectOf = (
 ): ProjectCalls => ({
   key: "sample-shop",
   counts,
-  branches: counts.flatMap(({ branch }) => branch ?? []),
-  baseBranches: ["main"],
+  works:
+    counts.length === 0
+      ? null
+      : {
+          works: 1,
+          sessions: 0,
+          lastWork: { kind: "work", name: "feature/sample" },
+        },
   lastMs:
     counts.length === 0
       ? null
@@ -83,74 +89,6 @@ describe("한 프로젝트의 행동", () => {
 
     expect(activeDays).toBe(3);
     expect(lastDay).toBe("2026-12-17");
-  });
-
-  it("브랜치마다 작업 하나, 기준 브랜치의 세션마다 작업 하나로 센다", () => {
-    const { works } = countedOf(
-      projectOf([
-        countAt(timeAt(17), { branch: "feature/cart" }),
-        countAt(timeAt(17), { branch: "feature/cart", session: "sess-0002" }),
-        countAt(timeAt(18), { branch: "feature/search" }),
-        countAt(timeAt(18), { branch: "main", session: "sess-0003" }),
-        countAt(timeAt(19), { branch: "main", session: "sess-0004" }),
-      ]),
-    );
-
-    expect(works).toBe(4);
-  });
-
-  context("갈래 브랜치 둘의 앞 이름이 고른 기간 밖에만 있는 경우", () => {
-    it("작업 화면처럼 앞 이름의 작업 하나로 센다", () => {
-      const { works, lastWork } = countedOf(
-        projectOf(
-          [
-            countAt(timeAt(18), { branch: "feature/cart--api" }),
-            countAt(timeAt(19), { branch: "feature/cart--web" }),
-          ],
-          {
-            branches: [
-              "feature/cart",
-              "feature/cart--api",
-              "feature/cart--web",
-            ],
-          },
-        ),
-      );
-
-      expect(works).toBe(1);
-      expect(lastWork).toEqual({ kind: "branch", name: "feature/cart" });
-    });
-  });
-
-  context("마지막 행동에 브랜치가 없고 그런 세션이 둘인 경우", () => {
-    it("작업이 둘이고 마지막 작업은 브랜치 없이 한 일이다", () => {
-      const { works, lastWork } = countedOf(
-        projectOf([
-          countAt(timeAt(18), { branch: null, session: "sess-0001" }),
-          countAt(timeAt(19), { branch: null, session: "sess-0002" }),
-        ]),
-      );
-
-      expect(works).toBe(2);
-      expect(lastWork).toEqual({ kind: "no-branch" });
-    });
-  });
-
-  it.each<[string, string, DashboardWork]>([
-    ["기준 브랜치", "main", { kind: "base" }],
-    ["브랜치", "feature/search", { kind: "branch", name: "feature/search" }],
-    [
-      "갈래 브랜치",
-      "feature/cart--api",
-      { kind: "branch", name: "feature/cart" },
-    ],
-  ])("가장 늦게 한 작업을 낸다: %s", (_name, branch, lastWork) => {
-    const calls = projectOf([
-      countAt(timeAt(19, 10), { branch }),
-      countAt(timeAt(18, 10), { branch: "feature/cart" }),
-    ]);
-
-    expect(countedOf(calls).lastWork).toEqual(lastWork);
   });
 
   context("고른 기간에 행동이 없는 경우", () => {

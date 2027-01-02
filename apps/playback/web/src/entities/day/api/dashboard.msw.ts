@@ -48,7 +48,8 @@ const shopOf = (days: PeriodDays, lastDay: string): DashboardProject => ({
     slots: slotsOf(days, 120),
     activeDays: 1,
     works: 3,
-    lastWork: { kind: "branch", name: "feature/cart-total" },
+    sessions: 2,
+    lastWork: { kind: "work", name: "feature/cart-total" },
     lastDay,
   },
   verdicts: {
@@ -67,7 +68,8 @@ const notesOf = (days: PeriodDays, lastDay: string): DashboardProject => ({
   actions: {
     slots: slotsOf(days, 7),
     activeDays: 1,
-    works: 1,
+    works: 0,
+    sessions: 1,
     lastWork: { kind: "base" },
     lastDay,
   },

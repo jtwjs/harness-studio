@@ -11,19 +11,23 @@ import {
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  hookLine,
   judgeLine,
   type JudgeLine,
+  localSeconds,
   localSecondsWithOffset,
   type RecordDirs,
   type Records,
   ruleFile,
   toolUse,
+  trackLine,
   writeRecords,
 } from "../fixtures/records.ts";
 import type {
   ApiError,
   DashboardProject,
   DashboardResponse,
+  PeriodResponse,
 } from "./contract.ts";
 import { context } from "./test/bdd.ts";
 import {
@@ -230,7 +234,7 @@ describe("GET /api/dashboard의 행동", () => {
     }
   });
 
-  it("브랜치마다, 기준 브랜치와 브랜치가 없는 행동은 세션마다 작업 하나로 센다", async () => {
+  it("브랜치마다 작업 하나로 세고, 기준 브랜치와 브랜치가 없는 세션은 따로 센다", async () => {
     write({
       sessions: [
         {
@@ -264,12 +268,14 @@ describe("GET /api/dashboard의 행동", () => {
     const body = await askReady();
 
     expect(countedIn(projectIn(body, SHOP))).toMatchObject({
-      works: 4,
+      works: 2,
+      sessions: 2,
       lastWork: { kind: "base" },
       lastDay: "2026-12-19",
     });
     expect(countedIn(projectIn(body, NOTES))).toMatchObject({
-      works: 2,
+      works: 0,
+      sessions: 2,
       lastWork: { kind: "no-branch" },
     });
   });
@@ -292,7 +298,7 @@ describe("GET /api/dashboard의 행동", () => {
 
       expect(countedIn(projectIn(await askReady(), SHOP))).toMatchObject({
         works: 1,
-        lastWork: { kind: "branch", name: "feature/cart" },
+        lastWork: { kind: "work", name: "feature/cart" },
       });
     });
   });
@@ -325,6 +331,104 @@ describe("GET /api/dashboard의 행동", () => {
       expect(body.totals.worked).toEqual({ value: 1, added: 2, unread: 0 });
     });
   });
+});
+
+describe("카드의 작업과 [작업] 화면의 작업", () => {
+  const TRACK = "cart-total";
+  const TITLE = "장바구니 합계 고치기";
+  const TRACKED = "shop-0001";
+  const tracked = (day: number, branch: string) => {
+    const at = timeAt(day);
+    const line = callIn(SHOP, TRACKED, at, branch);
+
+    return {
+      line,
+      hook: hookLine({
+        at: localSeconds(at),
+        repo: SHOP,
+        session: TRACKED,
+        call: `toolu_${nth}`,
+        track: TRACK,
+      }),
+    };
+  };
+
+  beforeEach(() => {
+    const cart = tracked(17, "feature/cart");
+    const inBase = callIn(SHOP, "shop-0003", timeAt(15), "main");
+    const delegating = callIn(SHOP, "shop-0005", timeAt(18), "HEAD");
+    const delegatingCall = `toolu_${nth}`;
+    const screen = tracked(19, "feature/cart-screen");
+    write({
+      hookLog: [cart.hook, screen.hook],
+      workLog: [trackLine({ repo: SHOP, track: TRACK, title: TITLE })],
+      sessions: [
+        {
+          project: SHOP,
+          session: TRACKED,
+          lines: [
+            callIn(SHOP, TRACKED, timeAt(2), "feature/old"),
+            cart.line,
+            screen.line,
+          ],
+        },
+        {
+          project: SHOP,
+          session: "shop-0002",
+          lines: [callIn(SHOP, "shop-0002", timeAt(18), "feature/cart")],
+        },
+        { project: SHOP, session: "shop-0003", lines: [inBase] },
+        {
+          project: SHOP,
+          session: "shop-0004",
+          lines: [
+            inBase.replaceAll("shop-0003", "shop-0004"),
+            callIn(SHOP, "shop-0004", timeAt(18), "main"),
+          ],
+        },
+        {
+          project: SHOP,
+          session: "shop-0005",
+          lines: [delegating],
+          subagents: [
+            {
+              agent: "a",
+              toolUseId: delegatingCall,
+              lines: [callIn(SHOP, "shop-0005", timeAt(18), "feature/helper")],
+            },
+          ],
+        },
+      ],
+    });
+  });
+
+  it.each([
+    [1, 1, 0],
+    [7, 2, 2],
+    [30, 3, 2],
+  ])(
+    "같은 기간이면 작업과 세션의 수가 같다: %i일",
+    async (days, works, sessions) => {
+      const playback = createPlaybackWithAll(deps());
+      await playback.readAhead();
+      const { body } = await ask(`?days=${days}&lastDay=2026-12-19`, playback);
+      const response = await playback.handle(
+        new Request(
+          `http://127.0.0.1:4310/api/projects/${SHOP}/periods/${days}/2026-12-19`,
+        ),
+      );
+      const period = (await response?.json()) as PeriodResponse;
+
+      const card = countedIn(projectIn(body, SHOP));
+      expect(card).toMatchObject({ works, sessions });
+      expect({
+        works: period.works.length,
+        sessions: period.base.sessions,
+      }).toEqual({ works, sessions });
+      expect(card.lastWork).toEqual({ kind: "work", name: TITLE });
+      expect(period.works.map(({ name }) => name)).toContain(TITLE);
+    },
+  );
 });
 
 describe("GET /api/dashboard의 판정", () => {

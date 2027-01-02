@@ -450,9 +450,9 @@ export type ActivityResponse = {
 export type NoActionKey = "no-record" | "counting" | "unreadable";
 /** 규칙 기록으로 세는 수가 없는 까닭이다. `no-harness`는 프로젝트 하나에만 쓴다. */
 export type NoVerdictKey = "no-record" | "unreadable" | "no-harness";
-/** 기준 브랜치와 브랜치가 없는 행동의 작업에는 이름이 없다. */
+/** `work`의 이름은 `PeriodWork`의 이름과 같다. 기준 브랜치와 브랜치가 없는 행동에는 이름이 없다. */
 export type DashboardWork =
-  { kind: "branch"; name: string } | { kind: "base" } | { kind: "no-branch" };
+  { kind: "work"; name: string } | { kind: "base" } | { kind: "no-branch" };
 export type DashboardProject = Pick<
   ProjectRow,
   "key" | "name" | "colorIndex"
@@ -465,7 +465,10 @@ export type DashboardProject = Pick<
         /** `DashboardResponse`의 `slotStarts`와 차례와 수가 같다. */
         slots: number[];
         activeDays: number;
+        /** 같은 기간의 `PeriodResponse`에 있는 작업의 수와 같다. */
         works: number;
+        /** 기준 브랜치나 브랜치 없이 일한 세션의 수다. `works`에 들지 않는다. */
+        sessions: number;
         lastWork: DashboardWork;
         /** 고른 기간에 마지막으로 행동한 날이다. */
         lastDay: string;

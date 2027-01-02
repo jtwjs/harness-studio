@@ -125,6 +125,23 @@ describe("프로젝트의 카드", () => {
     });
   });
 
+  it.each([
+    ["작업과 세션", 4, 4, "1일활동4작업4세션1위반"],
+    ["세션만", 0, 10, "1일활동10세션1위반"],
+    ["작업만", 2, 0, "1일활동2작업1위반"],
+  ])("있는 것의 수만 쓴다: %s", async (_name, works, sessions, counts) => {
+    answerProjects((projects) =>
+      projects.map((project) =>
+        "none" in project.actions
+          ? project
+          : { ...project, actions: { ...project.actions, works, sessions } },
+      ),
+    );
+    await openAt("/");
+
+    expect(await cardText(SHOP_NAME)).toContain(counts);
+  });
+
   context("마지막 작업에 브랜치가 없는 경우", () => {
     it("「브랜치 없이 한 일」이라고 쓴다", async () => {
       answerProjects((projects) =>

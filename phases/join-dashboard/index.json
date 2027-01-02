@@ -21,8 +21,15 @@
     {
       "step": 3,
       "name": "sort-in-memory",
+      "status": "completed",
+      "tdd": false,
+      "summary": "SQLite의 임시 표를 메모리에 둔다. 93a1c71. 빌드한 화면의 30일이 전 1.71 ~ 4.12초, 후 1.15 ~ 2.27초(여덟 번씩, 부하 3 · 20). 전체 테스트 화면 706 · 서버 885 통과"
+    },
+    {
+      "step": 4,
+      "name": "count-works-alike",
       "status": "pending",
-      "tdd": false
+      "tdd": true
     }
   ]
 }
