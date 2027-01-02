@@ -53,7 +53,13 @@ const holdProjects = () => {
 };
 
 const findListed = async (title: string) => {
-  await screen.findByRole("link", { name: "sample-notes", hidden: true });
+  await waitFor(() => {
+    const menu = screen.getByRole("navigation", {
+      name: "프로젝트",
+      hidden: true,
+    });
+    within(menu).getByRole("link", { name: "sample-notes", hidden: true });
+  });
 
   return screen.findByRole("heading", { level: 1, name: title, hidden: true });
 };
