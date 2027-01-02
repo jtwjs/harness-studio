@@ -51,7 +51,14 @@ export const status: StatusResponse = {
   reading: false,
   readAt: "2026-12-01T01:00:00.000Z",
   records: { known: 3, found: 3 },
-  index: { state: "ready", readFiles: 0, totalFiles: 0, problem: null },
+  projectListFile: "/sample/data/projects.json",
+  index: {
+    state: "ready",
+    readFiles: 0,
+    totalFiles: 0,
+    problem: null,
+    projects: [],
+  },
 };
 
 export const emptyDay = (project: string, day: string): DayResponse => ({

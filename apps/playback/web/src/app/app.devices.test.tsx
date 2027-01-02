@@ -707,7 +707,7 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
       if (!source) throw new Error("알림을 듣지 않는다");
       act(() => {
         source.connect();
-        source.send(JSON.stringify({ projects }));
+        source.send(JSON.stringify({ projects, listChanged: false }));
       });
     };
 

@@ -395,7 +395,9 @@ describe("기록이 바뀌었다는 알림", () => {
     return live;
   };
   const notify = (projects: string[]) =>
-    act(() => listening().send(JSON.stringify({ projects })));
+    act(() =>
+      listening().send(JSON.stringify({ projects, listChanged: false })),
+    );
   /** 더 부르지 않는 것을 보려고 부를 틈을 준다. */
   const settle = () =>
     act(() => new Promise<void>((done) => setTimeout(done, 50)));

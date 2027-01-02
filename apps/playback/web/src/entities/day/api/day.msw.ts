@@ -286,7 +286,7 @@ export const sampleDay: DayResponse = {
 
 export const samplePlaces: SessionPlacesResponse = {
   guessed: [{ project: PROJECT, sessions: 12 }],
-  unknown: { sessions: 3, actions: 40, lastDay: "2026-11-20" },
+  unknown: { sessions: 3 },
   measured: sampleProjects.measured,
 };
 

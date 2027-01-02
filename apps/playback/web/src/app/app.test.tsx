@@ -274,9 +274,7 @@ describe("지워진 폴더에서 시작한 세션이 있는 기록", () => {
       expect(rows).toContainEqual(
         expect.stringMatching(/^sample-shop.*세션 12/),
       );
-      expect(
-        within(dialog).getByText(/세션 3 · 행동 40 · 마지막 2026-11-20/),
-      ).toBeDefined();
+      expect(within(dialog).getByText("세션 3")).toBeDefined();
     });
   });
 
@@ -287,7 +285,7 @@ describe("지워진 폴더에서 시작한 세션이 있는 기록", () => {
         dayHandlers.places({
           ...samplePlaces,
           guessed: [],
-          unknown: { sessions: 0, actions: 0, lastDay: null },
+          unknown: { sessions: 0 },
         }),
       );
       server.events.on("response:mocked", ({ request }) => {
@@ -315,7 +313,7 @@ describe("지워진 폴더에서 시작한 세션이 있는 기록", () => {
       expect(within(dialog).getByText("/sample/session-log")).toBeDefined();
       await userEvent.click(retry);
 
-      expect(await within(dialog).findByText(/세션 3 · 행동 40/)).toBeDefined();
+      expect(await within(dialog).findByText("세션 3")).toBeDefined();
     });
   });
 });
