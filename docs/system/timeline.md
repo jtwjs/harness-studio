@@ -89,7 +89,7 @@ flowchart LR
 | 훅 기록                | 하네스의 훅과 게이트 | 서버    | `sources/hook-log.ts`                                                                                                                                |
 | 규칙 기록              | 하네스               | 서버    | `sources/rule-log.ts`                                                                                                                                |
 | 작업 기록              | 하네스               | 서버    | `sources/work-log.ts`                                                                                                                                |
-| 색인                   | 서버                 | 서버    | 표의 꼴은 `sources/session-index-store.ts`                                                                                                           |
+| 색인                   | 서버                 | 서버    | 표의 꼴은 `sources/session-index-store.ts`. PR을 만든 결과에는 그 번호의 칸(`made_pr`)이 있다                                                        |
 | 추가한 목록 파일       | 서버                 | 서버    | 자리와 꼴은 `sources/project-list.ts`                                                                                                                |
 | 추가하고 빼는 요청     | 화면                 | 서버    | 타입은 `contract.ts`의 `ChangeAddedRequest`. 보내는 쪽은 `features/project-pick/`, 받는 쪽은 `project-picks.ts`                                      |
 | 하루의 답과 그 밖의 답 | 서버                 | 화면    | 타입은 `contract.ts`, 화면이 받을 때의 검사는 `shared/api/schemas.ts`                                                                                |
@@ -112,10 +112,12 @@ flowchart LR
 - 원본이 지워지면 색인에서도 뺀다. 남겨 두면 원본과 맞춰 볼 수 없는 행동이 하루에 섞인다 (사용자가 정함)
 - 색인에 명령 원문 · 도구 결과 · 지시 글 · 답 글을 담지 않는다. 세션 기록에는 비밀값이 섞일 수 있어, 담으면 비밀값의 사본이 하나 더 생긴다 (사용자가 정함)
 - 백그라운드의 끝 알림에서는 부른 번호와 때만 색인에 담는다. 지금 동작이다. 알림의 글에는 명령의 설명과 출력이 섞일 수 있다 (해석)
+- 만든 PR은 번호만 색인에 담는다. 지금 동작이다. 주소나 결과의 글까지 담으면 레포의 이름과 명령의 출력이 사본으로 남는다 (코드에서 확인)
 - 바뀌지 않은 파일은 `sources/session-log.ts`의 `READER_VERSION`이나 사용자가 따로 둔 훅의 안내 글이 달라졌을 때만 다시 읽는다. 지금 동작이다. 값을 추리는 코드를 고치고 `READER_VERSION`을 그대로 두면 옛 값이 남아, 한 화면에 두 가지 셈이 섞인다 (코드에서 확인)
 - 색인은 파일이 뒤에 덧붙기만 한다고 보고 이어 읽는다. 지금 동작이다. 다 읽은 자리 바로 앞만 견주므로, 그보다 앞을 고치고 뒤에 덧붙인 파일은 틀린 채로 남는다 (코드에서 확인)
 - 메모리에 둔 훅 기록과 규칙 기록의 줄도 같은 법으로 이어 읽는다. 지금 동작이다. 그렇게 고친 파일은 서버를 다시 켜야 바로잡힌다 (코드에서 확인)
 - 메모리에 둔 줄의 배열은 제자리에서 바꾸지 않는다. 바꾸면 같은 읽기를 나눠 쓰는 다른 요청의 수가 틀린다 (코드에서 확인)
+- git은 `sources/changed-files.ts`에서만 부르고, 읽기 명령만 쓰고, 원격에서 받지 않는다. 지금 동작이다. 부르는 곳이 흩어지면, 사용자가 일하는 레포를 잠그거나 바꾸지 않는지를 파일 하나만 보고 알 수 없다 (코드에서 확인)
 
 추가한 프로젝트:
 
@@ -197,33 +199,35 @@ flowchart LR
 
 서버:
 
-| 하는 일                                              | 자리                                          |
-| ---------------------------------------------------- | --------------------------------------------- |
-| 요청을 받고 켤 때 색인을 미리 만든다                 | `routes.ts`                                   |
-| 읽을 파일을 고른다                                   | `day-routes.ts`                               |
-| 세션마다 프로젝트를 찾는다                           | `session-places.ts`                           |
-| 기록을 읽고 추가한 프로젝트의 것만 남긴다            | `logs.ts`                                     |
-| 훅 기록과 규칙 기록의 덧붙은 줄만 푼다               | `sources/log-lines.ts`의 `createLogReader`    |
-| 찾은 시작 폴더를 들고 있는다                         | `sources/session-index.ts`의 `startFoldersOf` |
-| 찾은 프로젝트의 이름을 정하고 추가했는지 적는다      | `found-projects.ts`                           |
-| 추가한 목록 파일을 읽고 쓴다                         | `sources/project-list.ts`                     |
-| 고르는 창의 답을 만들고, 추가하고 빼는 요청을 받는다 | `project-picks.ts`                            |
-| 색인을 추가한 프로젝트에 맞춘다                      | `index-sync.ts`                               |
-| 하루와 기간의 기록을 추린다                          | `model/range-records.ts`의 `readRange`        |
-| 하루의 답을 만든다                                   | `model/day.ts`의 `buildDay`                   |
-| 세 기록의 막음을 막힘 하나로 잇는다                  | `model/blocks.ts`의 `gatherBlocks`            |
-| 작업을 정한다                                        | `model/works.ts`의 `groupWorks`               |
-| 단계를 정한다                                        | `model/action-stages.ts`의 `stageActions`     |
-| 게이트 줄을 읽는다                                   | `sources/hook-log.ts`의 `gateLines`           |
-| 백그라운드로 돌린 셸 행동의 끝을 읽는다              | `sources/session-log.ts`의 `background-end`   |
-| 게이트를 부른 행동을 찾아 확인으로 만든다            | `model/checks.ts`의 `linkChecks`              |
-| 작업 하나의 단계와 할 일을 모은다                    | `model/work-stages.ts`                        |
-| 커밋과 PR을 명령에서 알아낸다                        | `sources/made-by-command.ts`                  |
-| 색인을 원본에 맞춘다                                 | `sources/session-index.ts`                    |
-| 색인을 열고, 못 쓰면 다시 만든다                     | `sources/session-index-store.ts`              |
-| 바뀐 파일을 찾아 프로젝트에 잇는다                   | `sources/record-watch.ts`                     |
-| 행동 하나의 원문 · 에이전트의 말 · 설명을 읽는다     | `action-source.ts`                            |
-| 행동에 이을 에이전트의 말을 고른다                   | `sources/session-log.ts`의 `readAction`       |
+| 하는 일                                              | 자리                                            |
+| ---------------------------------------------------- | ----------------------------------------------- |
+| 요청을 받고 켤 때 색인을 미리 만든다                 | `routes.ts`                                     |
+| 읽을 파일을 고른다                                   | `day-routes.ts`                                 |
+| 세션마다 프로젝트를 찾는다                           | `session-places.ts`                             |
+| 기록을 읽고 추가한 프로젝트의 것만 남긴다            | `logs.ts`                                       |
+| 훅 기록과 규칙 기록의 덧붙은 줄만 푼다               | `sources/log-lines.ts`의 `createLogReader`      |
+| 찾은 시작 폴더를 들고 있는다                         | `sources/session-index.ts`의 `startFoldersOf`   |
+| 찾은 프로젝트의 이름을 정하고 추가했는지 적는다      | `found-projects.ts`                             |
+| 추가한 목록 파일을 읽고 쓴다                         | `sources/project-list.ts`                       |
+| 고르는 창의 답을 만들고, 추가하고 빼는 요청을 받는다 | `project-picks.ts`                              |
+| 색인을 추가한 프로젝트에 맞춘다                      | `index-sync.ts`                                 |
+| 하루와 기간의 기록을 추린다                          | `model/range-records.ts`의 `readRange`          |
+| 하루의 답을 만든다                                   | `model/day.ts`의 `buildDay`                     |
+| 세 기록의 막음을 막힘 하나로 잇는다                  | `model/blocks.ts`의 `gatherBlocks`              |
+| 작업을 정한다                                        | `model/works.ts`의 `groupWorks`                 |
+| 바뀐 파일로 작업의 앱을 정한다                       | `model/work-apps.ts`의 `placeWorksInApps`       |
+| 단계를 정한다                                        | `model/action-stages.ts`의 `stageActions`       |
+| 게이트 줄을 읽는다                                   | `sources/hook-log.ts`의 `gateLines`             |
+| 백그라운드로 돌린 셸 행동의 끝을 읽는다              | `sources/session-log.ts`의 `background-end`     |
+| 게이트를 부른 행동을 찾아 확인으로 만든다            | `model/checks.ts`의 `linkChecks`                |
+| 작업 하나의 단계와 할 일을 모은다                    | `model/work-stages.ts`                          |
+| 커밋과 PR을 명령에서 알아낸다                        | `sources/made-by-command.ts`                    |
+| 레포의 바뀐 파일을 git에서 읽는다                    | `sources/changed-files.ts`의 `readChangedFiles` |
+| 색인을 원본에 맞춘다                                 | `sources/session-index.ts`                      |
+| 색인을 열고, 못 쓰면 다시 만든다                     | `sources/session-index-store.ts`                |
+| 바뀐 파일을 찾아 프로젝트에 잇는다                   | `sources/record-watch.ts`                       |
+| 행동 하나의 원문 · 에이전트의 말 · 설명을 읽는다     | `action-source.ts`                              |
+| 행동에 이을 에이전트의 말을 고른다                   | `sources/session-log.ts`의 `readAction`         |
 
 화면:
 
