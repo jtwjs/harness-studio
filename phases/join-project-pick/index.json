@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "read-once-on-save",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 22acad7"
+      "summary": "테스트 22acad7 · 구현 700ec40. 판정: 서버 799 통과, 화면 687 통과 · 1 실패(app.timeline-detail, 부하 43). 그 파일만 다시 돌려 61 통과. 저장의 답(가장 큰 프로젝트 추가, 세션 459): 앞 1.6 · 2.3초, 뒤 0.8 · 1.6초(부하 9 ~ 16, 번갈아 두 번)"
     },
     {
       "step": 2,
       "name": "change-row-on-save",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 9534de7"
     },
     {
       "step": 3,
