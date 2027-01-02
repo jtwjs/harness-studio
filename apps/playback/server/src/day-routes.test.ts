@@ -266,15 +266,11 @@ describe("어느 프로젝트인지 적히지 않은 세션", () => {
     });
 
     context("시험 세션뿐인 경우", () => {
-      it("모르는 세션을 0으로 내고 마지막 날을 비운다", async () => {
+      it("모르는 세션을 0으로 낸다", async () => {
         const places = await placesOf(handlerWith({ tempRoots: [dir] }));
 
         expect(places.guessed).toEqual([]);
-        expect(places.unknown).toEqual({
-          sessions: 0,
-          actions: 0,
-          lastDay: null,
-        });
+        expect(places.unknown).toEqual({ sessions: 0 });
       });
     });
 
