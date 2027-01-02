@@ -1,0 +1,220 @@
+import { mapInBatches } from "./file-memory.ts";
+
+export type ChangedFiles = {
+  /** PR 번호마다, 합친 커밋이 바꾼 파일이다. */
+  merged: Map<number, string[]>;
+  /** 로컬에 남은 브랜치마다, 기준 브랜치와 갈라진 곳부터 커밋한 파일이다. */
+  branches: Map<string, string[]>;
+  /** 워크트리에 지금 열린 브랜치마다, 커밋하지 않은 파일이다. */
+  uncommitted: Map<string, string[]>;
+};
+
+type Worktree = { folder: string; branch: string };
+/** 정해진 인자로 git을 부르고 나온 글을 준다. 실패하면 던진다. */
+type RunGit = (args: string[], folder?: string) => Promise<string>;
+
+const TIMEOUT_MS = 3000;
+const LOCAL = "refs/heads/";
+const REMOTE = "refs/remotes/origin/";
+
+const GIT = [
+  "git",
+  "--no-optional-locks",
+  // 켜 둔 레포에서는 읽기만 해도 파일을 지켜보는 프로세스가 떠서 남는다.
+  "-c",
+  "core.fsmonitor=false",
+];
+const GIT_ENV = {
+  GIT_TERMINAL_PROMPT: "0",
+  // 일부만 받은 클론은 읽기 명령도 빠진 것을 원격에서 받아 온다.
+  GIT_NO_LAZY_FETCH: "1",
+};
+/** 이름을 바꾼 파일을 옛 자리와 새 자리 둘로 낸다. */
+const BOTH_PLACES = "--no-renames";
+
+/** 앞의 빈칸은 제목이 비어도 커밋의 앞이 `\0\0`으로 남게 한다. */
+const COMMIT_FORMAT = "--format=%x00 %s";
+const COMMIT_START = "\0\0";
+const PR_AT_END = /\(#([1-9]\d*)\)$/;
+/** `git status --porcelain=v1`의 줄은 상태 두 글자와 빈칸으로 시작한다. */
+const STATUS_WIDTH = 3;
+
+const wordsIn = (text: string) =>
+  text.split("\0").filter((word) => word !== "");
+
+const groupFiles = <Key>(found: (readonly [Key, string[]])[]) =>
+  new Map(
+    [...Map.groupBy(found, ([key]) => key)].map(([key, entries]) => [
+      key,
+      entries.flatMap(([, files]) => files),
+    ]),
+  );
+
+const mergedIn = (log: string): ChangedFiles["merged"] =>
+  groupFiles(
+    log.split(COMMIT_START).flatMap((commit) => {
+      const [subject = "", first, ...rest] = wordsIn(commit);
+      const pr = PR_AT_END.exec(subject)?.[1];
+      if (pr === undefined) return [];
+      // git은 제목과 첫 파일 사이에 줄바꿈 하나를 넣는다.
+      const files = first === undefined ? [] : [first.slice(1), ...rest];
+
+      return [[Number(pr), files] as const];
+    }),
+  );
+
+const worktreesIn = (list: string): Worktree[] =>
+  list.split("\0\0").flatMap((entry) => {
+    const lines = entry.split("\0");
+    const valueOf = (name: string) =>
+      lines.find((line) => line.startsWith(`${name} `))?.slice(name.length + 1);
+    const folder = valueOf("worktree");
+    const ref = valueOf("branch");
+    const isGone = lines.some((line) => line.startsWith("prunable"));
+
+    return folder === undefined || ref === undefined || isGone
+      ? []
+      : [{ folder, branch: ref.slice(LOCAL.length) }];
+  });
+
+const findBase = (refs: string[], baseBranches: string[]) => {
+  const firstIn = (place: string) =>
+    baseBranches.map((name) => place + name).find((ref) => refs.includes(ref));
+  const remote = firstIn(REMOTE) ?? null;
+
+  return { remote, compared: remote ?? firstIn(LOCAL) ?? null };
+};
+
+const readRefs = async (run: RunGit) => {
+  const text = await run([
+    "for-each-ref",
+    "--format=%(refname)",
+    LOCAL,
+    REMOTE,
+  ]);
+
+  return text.split("\n").filter((ref) => ref !== "");
+};
+
+const readMerged = async (run: RunGit, base: string) =>
+  mergedIn(
+    await run([
+      "log",
+      "--first-parent",
+      "-z",
+      "--name-only",
+      BOTH_PLACES,
+      "--no-show-signature",
+      COMMIT_FORMAT,
+      base,
+      "--",
+    ]),
+  );
+
+const readBranches = async (run: RunGit, base: string, refs: string[]) =>
+  new Map(
+    await mapInBatches(refs, async (ref) => {
+      const text = await run([
+        "diff",
+        "-z",
+        "--name-only",
+        BOTH_PLACES,
+        `${base}...${ref}`,
+        "--",
+      ]);
+
+      return [ref.slice(LOCAL.length), wordsIn(text)] as const;
+    }),
+  );
+
+const readUncommitted = async (run: RunGit) => {
+  const worktrees = worktreesIn(
+    await run(["worktree", "list", "--porcelain", "-z"]),
+  );
+
+  return groupFiles(
+    await mapInBatches(worktrees, async ({ folder, branch }) => {
+      const text = await run(
+        [
+          "status",
+          "--porcelain=v1",
+          "-z",
+          "--untracked-files=all",
+          BOTH_PLACES,
+        ],
+        folder,
+      );
+      const files = wordsIn(text).map((line) => line.slice(STATUS_WIDTH));
+
+      return [branch, files] as const;
+    }),
+  );
+};
+
+const gitIn =
+  (clone: string, signal: AbortSignal): RunGit =>
+  async (args, folder = clone) => {
+    signal.throwIfAborted();
+    const child = Bun.spawn([...GIT, ...args], {
+      cwd: folder,
+      env: { ...process.env, ...GIT_ENV },
+      stdin: "ignore",
+      stdout: "pipe",
+      stderr: "ignore",
+      signal,
+    });
+    const [text, exitCode] = await Promise.all([
+      child.stdout.text(),
+      child.exited,
+    ]);
+    if (exitCode !== 0) throw new Error("git 명령이 실패했다");
+
+    return text;
+  };
+
+const readAll = async (
+  run: RunGit,
+  baseBranches: string[],
+): Promise<ChangedFiles> => {
+  const refs = await readRefs(run);
+  const { remote, compared } = findBase(refs, baseBranches);
+  const locals = refs.filter((ref) => ref.startsWith(LOCAL));
+  const [merged, branches, uncommitted] = await Promise.all([
+    remote === null ? new Map<number, string[]>() : readMerged(run, remote),
+    compared === null
+      ? new Map<string, string[]>()
+      : readBranches(run, compared, locals),
+    readUncommitted(run),
+  ]);
+
+  return { merged, branches, uncommitted };
+};
+
+/**
+ * 본 클론과 그 워크트리의 git을 읽기만 하고, 원격에서 받지 않는다.
+ * 다른 작업 브랜치 위에 쌓은 브랜치에는 아래 브랜치의 파일도 든다.
+ */
+export const readChangedFiles = async ({
+  clone,
+  baseBranches,
+  timeoutMs = TIMEOUT_MS,
+}: {
+  clone: string;
+  baseBranches: string[];
+  /** 기다리는 시간(ms)이다. */
+  timeoutMs?: number;
+}): Promise<ChangedFiles | "git-unreadable"> => {
+  const stop = new AbortController();
+  const timer = setTimeout(() => {
+    stop.abort();
+  }, timeoutMs);
+
+  try {
+    return await readAll(gitIn(clone, stop.signal), baseBranches);
+  } catch {
+    return "git-unreadable";
+  } finally {
+    clearTimeout(timer);
+    stop.abort();
+  }
+};
