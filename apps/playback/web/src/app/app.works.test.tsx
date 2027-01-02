@@ -984,13 +984,17 @@ describe("[작업]의 키", () => {
     expect(words).toContain("앞뒤막대로옮기기←→");
   });
 
-  it("타임라인의 창에서도 게이트를 세지 않는다고 읽는다", async () => {
+  it("타임라인의 창에서는 게이트의 표시를 읽는 법을 읽는다", async () => {
     await openAt(SHOP);
     await findFloor();
     await press("키 조작 안내");
 
-    expect(
-      plainText(await screen.findByRole("dialog", { name: "키 조작" })),
-    ).toContain("게이트의막음은아직세지않는다");
+    const words = plainText(
+      await screen.findByRole("dialog", { name: "키 조작" }),
+    );
+    expect(words).toContain("게이트막힘");
+    expect(words).toContain("게이트통과");
+    expect(words).toContain("게이트건너뜀·오류");
+    expect(words).not.toContain("게이트의막음은아직세지않는다");
   });
 });

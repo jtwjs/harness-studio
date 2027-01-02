@@ -7,6 +7,7 @@ export type {
   ApiErrorKey,
   BlockRun,
   ChangeEvent,
+  Check,
   Count,
   DayAction,
   DayResponse,

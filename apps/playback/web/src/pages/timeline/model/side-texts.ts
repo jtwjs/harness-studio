@@ -1,48 +1,18 @@
-import {
-  MARK_PAIR_GAP_X,
-  SIDE_TEXT_RAISE_Y,
-  SIDE_TEXT_X,
-} from "../config/mark-sizes.ts";
+import { SIDE_TEXT_RAISE_Y, SIDE_TEXT_X } from "../config/mark-sizes.ts";
+import { type Area, isOver } from "../lib/area.ts";
 import { textX } from "../lib/block-label.ts";
 import { BLOCK_Y } from "../lib/lane-stack.ts";
 import type { BoardBlock } from "./board-blocks.ts";
 import type { BoardMade } from "./board-made.ts";
 import type { BoardMark } from "./board-marks.ts";
+import { madeArea, markArea } from "./mark-areas.ts";
 
 const TEXT_Y = 14;
 const TEXT_END_X = 2;
 const MARK_REACH = 8;
-const COUNT_X = 16;
-const MADE_REACH = 7;
 /** 네모의 글 앞에 두는 아이콘과 틈의 폭이다. */
 const ICON_X = 21;
 const LABEL_INSET_Y = 4;
-
-type Area = { x: number; endX: number; y: number; endY: number };
-
-const isOver = (one: Area, other: Area) =>
-  one.x < other.endX &&
-  other.x < one.endX &&
-  one.y < other.endY &&
-  other.y < one.endY;
-
-const markArea = ({ x, y, count, isPaired }: BoardMark): Area => ({
-  x: x - MARK_REACH,
-  endX:
-    x +
-    MARK_REACH +
-    (isPaired ? MARK_PAIR_GAP_X : 0) +
-    (count > 1 ? COUNT_X : 0),
-  y: y - MARK_REACH,
-  endY: y + MARK_REACH,
-});
-
-const madeArea = ({ x, y, name, count }: BoardMade): Area => ({
-  x: x - MADE_REACH - (name === null ? 0 : textX(name)),
-  endX: x + MADE_REACH + (count > 1 ? COUNT_X : 0),
-  y: y - MADE_REACH,
-  endY: y + MADE_REACH,
-});
 
 const labelAreas = ({
   label,
@@ -67,33 +37,79 @@ const labelAreas = ({
   ];
 };
 
-export const fitSideTexts = (
-  marks: BoardMark[],
-  { blocks, made }: { blocks: BoardBlock[]; made: BoardMade[] },
-): BoardMark[] => {
-  const taken = [...blocks.flatMap(labelAreas), ...made.map(madeArea)];
-  const markAreas = marks.map(markArea);
-  const placed: Area[] = [];
+const textArea = (text: string, x: number, middleY: number): Area => ({
+  x: x + SIDE_TEXT_X,
+  endX: x + SIDE_TEXT_X + textX(text) + TEXT_END_X,
+  y: middleY - TEXT_Y / 2,
+  endY: middleY + TEXT_Y / 2,
+});
 
-  return marks.map((mark, index) => {
+/** 옆의 글이 피할 네모의 글과 커밋 · PR의 표시다. */
+export const fixedAreas = (blocks: BoardBlock[], made: BoardMade[]): Area[] => [
+  ...blocks.flatMap(labelAreas),
+  ...made.map(madeArea),
+];
+
+type NamedCheck = { name: string | null; x: number; y: number; count: number };
+
+interface SideTextOptions<Check> {
+  marks: BoardMark[];
+  checks: Check[];
+  /** 글을 둘 수 없는 칸이다. */
+  taken: Area[];
+}
+
+interface FittedTexts<Check> {
+  marks: BoardMark[];
+  checks: Check[];
+  /** 남은 글의 칸이다. */
+  texts: Area[];
+  /** 받은 칸에 표시와 남은 글의 칸을 더한 것이다. */
+  taken: Area[];
+}
+
+export const fitSideTexts = <Check extends NamedCheck>({
+  marks,
+  checks,
+  taken,
+}: SideTextOptions<Check>): FittedTexts<Check> => {
+  const signs = [...marks, ...checks].map((sign) => ({
+    sign,
+    area: markArea(sign, MARK_REACH),
+  }));
+  const texts: Area[] = [];
+  const takeRoom = (area: Area, sign: BoardMark | Check) => {
+    const isCovered =
+      taken.some((other) => isOver(area, other)) ||
+      texts.some((other) => isOver(area, other)) ||
+      signs.some((other) => other.sign !== sign && isOver(area, other.area));
+    if (!isCovered) texts.push(area);
+
+    return !isCovered;
+  };
+  const fittedMarks = marks.map((mark) => {
     const { side, x, y } = mark;
     if (!side) return mark;
 
     const middleY = side.isRaised ? y - SIDE_TEXT_RAISE_Y : y;
-    const area = {
-      x: x + SIDE_TEXT_X,
-      endX: x + SIDE_TEXT_X + textX(side.text) + TEXT_END_X,
-      y: middleY - TEXT_Y / 2,
-      endY: middleY + TEXT_Y / 2,
-    };
-    const isCovered =
-      taken.some((other) => isOver(area, other)) ||
-      placed.some((other) => isOver(area, other)) ||
-      markAreas.some((other, at) => at !== index && isOver(area, other));
-    if (isCovered) return { ...mark, side: null };
 
-    placed.push(area);
-
-    return mark;
+    return takeRoom(textArea(side.text, x, middleY), mark)
+      ? mark
+      : { ...mark, side: null };
   });
+  const fittedChecks = checks.map((check) => {
+    const { name, x, y } = check;
+    if (name === null) return check;
+
+    return takeRoom(textArea(name, x, y), check)
+      ? check
+      : { ...check, name: null };
+  });
+
+  return {
+    marks: fittedMarks,
+    checks: fittedChecks,
+    texts,
+    taken: [...taken, ...signs.map(({ area }) => area), ...texts],
+  };
 };

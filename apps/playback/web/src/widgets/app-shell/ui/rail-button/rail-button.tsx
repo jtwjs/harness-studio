@@ -1,18 +1,41 @@
 import type { ComponentProps } from "react";
 
-import { IconButton } from "@/shared/ui/icon-button";
-import { Tooltip } from "@/shared/ui/tooltip";
+import { RailItem } from "../rail-item";
 
-export const RailButton = (
-  props: Omit<ComponentProps<typeof IconButton>, "className">,
-) => (
-  <Tooltip
-    side="right"
-    content={<span className="font-semibold text-ink">{props.label}</span>}
+interface RailButtonProps
+  extends
+    Pick<
+      ComponentProps<typeof RailItem>,
+      "isWidened" | "icon" | "name" | "shrunkName" | "badge"
+    >,
+    Pick<
+      ComponentProps<"button">,
+      "aria-label" | "aria-haspopup" | "aria-expanded" | "onClick"
+    > {}
+
+export const RailButton = ({
+  isWidened,
+  icon,
+  name,
+  shrunkName,
+  badge,
+  "aria-label": label,
+  ...props
+}: RailButtonProps) => (
+  <RailItem
+    isWidened={isWidened}
+    icon={icon}
+    name={name}
+    shrunkName={shrunkName}
+    badge={badge}
   >
-    <IconButton
-      {...props}
-      className="relative h-9 w-10 border-transparent text-rail-ink focus-visible:outline-rail-focus enabled:hover:bg-rail-open aria-expanded:bg-rail-open"
-    />
-  </Tooltip>
+    {(root) => (
+      <button
+        type="button"
+        {...props}
+        {...root}
+        aria-label={label ?? root["aria-label"]}
+      />
+    )}
+  </RailItem>
 );

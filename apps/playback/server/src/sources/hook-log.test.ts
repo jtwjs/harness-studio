@@ -180,6 +180,84 @@ describe("훅 기록 읽기", () => {
       });
     });
 
+    context("게이트의 줄이 통과 · 막힘 · 건너뜀 · 오류로 끝난 경우", () => {
+      it("걸린 시간을 뺀 시작한 때와 결과 · 까닭 · 세션을 파일의 차례로 낸다", async () => {
+        const gateLine = (word: string, ms: number, detail: string) =>
+          hookLine({
+            hook: "tests-pass",
+            word,
+            ms,
+            detail,
+            call: "",
+            origin: "gate",
+          });
+        const startedMs = new Date(AT).getTime();
+
+        const log = await readLines([
+          gateLine("pass", 4200, ""),
+          gateLine("blocked", 1000, "failed"),
+          gateLine("skip", 0, "prci"),
+          gateLine("error", 0, "later-word"),
+        ]);
+
+        expect(log.gateLines).toEqual([
+          {
+            name: "tests-pass",
+            outcome: "passed",
+            reason: null,
+            startedMs: startedMs - 4200,
+            session: "sess-0001",
+          },
+          {
+            name: "tests-pass",
+            outcome: "blocked",
+            reason: "failed",
+            startedMs: startedMs - 1000,
+            session: "sess-0001",
+          },
+          {
+            name: "tests-pass",
+            outcome: "skipped",
+            reason: "prci",
+            startedMs,
+            session: "sess-0001",
+          },
+          {
+            name: "tests-pass",
+            outcome: "unseen",
+            reason: "later-word",
+            startedMs,
+            session: "sess-0001",
+          },
+        ]);
+        expect(log.lines).toEqual([]);
+      });
+    });
+
+    context("게이트 줄의 걸린 시간이 비었거나 수가 아닌 경우", () => {
+      it("적힌 때를 시작한 때로 본다", async () => {
+        const gateText = (ms: string) =>
+          `${AT}\tsample-repo\ttests-pass\tpass\t${ms}\t\tsess-0001\t\tgate\n`;
+
+        const log = await readText(gateText("") + gateText("later"));
+
+        expect(log.gateLines.map(({ startedMs }) => startedMs)).toEqual([
+          new Date(AT).getTime(),
+          new Date(AT).getTime(),
+        ]);
+      });
+    });
+
+    context("게이트 줄의 세션 칸이 시험 표시인 경우", () => {
+      it("게이트 줄에서 뺀다", async () => {
+        const log = await readLines([
+          hookLine({ session: "test", call: "", origin: "gate" }),
+        ]);
+
+        expect(log.gateLines).toEqual([]);
+      });
+    });
+
     context("칸이 모자란 줄과 시각을 읽을 수 없는 줄이 섞인 경우", () => {
       it("나머지를 읽고 건너뛴 수 2를 낸다", async () => {
         const log = await readLines([
@@ -318,6 +396,7 @@ describe("훅 기록 읽기", () => {
           brokenLines: 0,
           widerLines: 0,
           outsideLines: { project: 0, gate: 0, other: 0 },
+          gateLines: [],
           unreadableFiles: 0,
           first: null,
           last: null,

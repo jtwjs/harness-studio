@@ -25,6 +25,16 @@ export type HookLine = {
   track: string | null;
 };
 
+export type GateLine = {
+  name: string;
+  outcome: HookOutcome;
+  /** 기록의 낱말 그대로다. */
+  reason: string | null;
+  startedMs: number;
+  /** 기록의 세션 칸이 비었으면 `null`이다. */
+  session: string | null;
+};
+
 type Outside = "project" | "gate" | "other";
 
 export type HookLog = {
@@ -32,6 +42,8 @@ export type HookLog = {
   lines: HookLine[];
   /** 출처가 적혀 `lines`에서 뺀 줄의 수다. 시험 줄은 세지 않는다. */
   outsideLines: Record<Outside, number>;
+  /** 파일의 차례다. 시험 줄은 뺀다. */
+  gateLines: GateLine[];
   brokenLines: number;
   /** 아는 칸보다 칸이 더 있는 줄의 수다. 그 줄을 빼지는 않는다. */
   widerLines: number;
@@ -42,14 +54,15 @@ export type HookLog = {
   last: string | null;
 };
 
-type ParsedLine =
-  | { kind: "broken" }
-  | {
-      kind: "read";
-      line: HookLine;
-      outside: Outside | null;
-      wider: boolean;
-    };
+type ReadLine = {
+  kind: "read";
+  line: HookLine;
+  reason: string | null;
+  tookMs: number;
+  outside: Outside | null;
+  wider: boolean;
+};
+type ParsedLine = { kind: "broken" } | ReadLine;
 
 const WORDS: Record<HookOutcome, string[]> = {
   passed: ["pass", "clean", "formatted", "paired", "scoring"],
@@ -109,6 +122,12 @@ const outsideOf = (origin: string): Outside | null => {
 const filledOf = (cell: string | undefined) =>
   cell === undefined || cell === "" ? null : cell;
 
+const tookMsOf = (cell: string | undefined) => {
+  const ms = Number(cell);
+
+  return Number.isFinite(ms) ? ms : 0;
+};
+
 const contextOf = (cells: string[]) => {
   const [call, , branch, stage, stageBy, mainRepo, track] = cells.slice(7);
 
@@ -124,7 +143,7 @@ const contextOf = (cells: string[]) => {
 
 const parseLine = ({ text, unterminated }: LogLine): ParsedLine[] => {
   const cells = text.split("\t");
-  const [at, repo, hook, word, , detail, session, , origin = ""] = cells;
+  const [at, repo, hook, word, took, detail, session, , origin = ""] = cells;
   if (
     at === undefined ||
     repo === undefined ||
@@ -154,11 +173,21 @@ const parseLine = ({ text, unterminated }: LogLine): ParsedLine[] => {
         test,
         ...contextOf(cells),
       },
+      reason: filledOf(detail),
+      tookMs: tookMsOf(took),
       outside: outsideOf(origin),
       wider: cells.length > KNOWN_CELLS,
     },
   ];
 };
+
+const gateLineOf = ({ line, reason, tookMs }: ReadLine): GateLine => ({
+  name: line.hook,
+  outcome: line.outcome,
+  reason,
+  startedMs: line.atMs - tookMs,
+  session: line.session,
+});
 
 /** 그 줄의 세션이다. 모르면 `null`이고, 시험 줄은 비어 있다. */
 export const hookSessionsIn = (logLine: LogLine): (string | null)[] =>
@@ -190,6 +219,9 @@ export const readHookLog = async (dir: string | null): Promise<HookLog> => {
       gate: countOutside("gate"),
       other: countOutside("other"),
     },
+    gateLines: read
+      .filter(({ line, outside }) => outside === "gate" && !line.test)
+      .map(gateLineOf),
     brokenLines: parsed.length - read.length,
     widerLines: read.filter(({ wider }) => wider).length,
     unreadableFiles,

@@ -44,6 +44,7 @@ export const resultEvent = (
   userDecided: false,
   blockedBy: null,
   recorded: [],
+  background: false,
   atMs,
   ...over,
 });
@@ -53,6 +54,11 @@ export const typedEvent = (atMs: number): SessionEvent => ({
   kind: "user",
   atMs,
 });
+
+export const backgroundEndEvent = (
+  call: string,
+  atMs: number,
+): SessionEvent => ({ kind: "background-end", call, atMs });
 
 /** 부르고 1분 뒤에 성공한다. */
 export const passed = (

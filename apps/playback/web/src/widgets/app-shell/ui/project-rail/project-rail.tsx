@@ -1,118 +1,212 @@
-import { CircleQuestionMark } from "lucide-react";
-import type { ReactNode } from "react";
+import { Cable, CircleQuestionMark, Folder, FolderGit2 } from "lucide-react";
+import type { ComponentProps } from "react";
 
 import { cn } from "@/shared/lib/cn";
 import { Skeleton } from "@/shared/ui/skeleton";
-import { Tooltip } from "@/shared/ui/tooltip";
 
 import { HARNESS_NAME } from "../../config/harness";
 import { openInApp } from "../../lib/open-in-app";
-import type { ReadFolders } from "../../model/read-folders";
+import { folderCountWords, type ReadFolders } from "../../model/read-folders";
 import type { ShellProject } from "../../model/shell-link";
-import { FolderDialog } from "../folder-dialog";
 import { RailButton } from "../rail-button";
+import { RailItem } from "../rail-item";
 
-const LOADING_ROWS = ["first", "second", "third"];
+/** 넓힌 메뉴에서 뼈대 막대의 폭(px)이다. */
+const PROJECT_BARS = [96, 120, 72];
+const FOLDER_BAR = 104;
 
 interface ProjectRailProps {
+  isWidened: boolean;
   projects: ShellProject[] | null;
   currentProject: string | null;
   harnessHref: string;
   isHarness: boolean;
   /** 받는 중이면 `null`이고, 받지 못했으면 `undefined`다. */
   folders: ReadFolders | null | undefined;
-  folderSlot?: ReactNode;
-  inert: boolean;
+  isFolderOpen: boolean;
+  inert?: boolean;
   onHarnessOpen: () => void;
   onProjectOpen: (key: string) => void;
+  onFolderOpen: () => void;
   onKeyGuideOpen: () => void;
 }
 
 export const ProjectRail = ({
+  isWidened,
   projects,
   currentProject,
   harnessHref,
   isHarness,
   folders,
-  folderSlot,
+  isFolderOpen,
   inert,
   onHarnessOpen,
   onProjectOpen,
+  onFolderOpen,
   onKeyGuideOpen,
 }: ProjectRailProps) => (
-  <div inert={inert} className="flex w-14 shrink-0 flex-col bg-rail">
-    <nav
-      aria-label="프로젝트"
-      className="flex min-h-0 flex-1 flex-col items-center pt-3"
-    >
-      <ProjectLink
-        name={HARNESS_NAME}
-        short="H"
-        href={harnessHref}
-        isCurrent={isHarness}
-        onOpen={onHarnessOpen}
-      />
+  <div
+    inert={inert}
+    className={cn(
+      "flex shrink-0 flex-col bg-rail",
+      isWidened ? "w-52" : "w-14",
+    )}
+  >
+    <nav aria-label="프로젝트" className="flex min-h-0 flex-1 flex-col pt-3">
+      <div className="flex px-2">
+        <RailLink
+          isWidened={isWidened}
+          icon={<Cable />}
+          name={HARNESS_NAME}
+          short="H"
+          href={harnessHref}
+          isCurrent={isHarness}
+          onOpen={onHarnessOpen}
+        />
+      </div>
       {projects?.length !== 0 && (
-        <div className="mt-2 h-px w-6 shrink-0 bg-rail-line" />
+        <>
+          <div className="mx-3 mt-2 h-px shrink-0 bg-rail-line" />
+          {isWidened && (
+            <div className="mt-2 flex h-6 shrink-0 items-center px-5 text-label text-rail-mute">
+              프로젝트
+            </div>
+          )}
+        </>
       )}
-      <div className="flex min-h-0 w-full flex-1 [scrollbar-width:none] flex-col items-center gap-1 overflow-y-auto pt-2 pb-3 *:shrink-0">
+      <div
+        className={cn(
+          "flex min-h-0 flex-col gap-1 overflow-y-auto pb-3 pl-2 [&::-webkit-scrollbar]:w-1 [&::-webkit-scrollbar-thumb]:rounded-xs [&::-webkit-scrollbar-thumb]:bg-rail-mute",
+          isWidened ? "pt-1" : "pt-2",
+        )}
+      >
         {projects
-          ? projects.map(({ key, ...project }) => (
-              <ProjectLink
+          ? projects.map(({ key, hasRecords, ...project }) => (
+              <RailLink
                 key={key}
                 {...project}
+                isWidened={isWidened}
+                icon={<FolderGit2 />}
+                note={hasRecords ? undefined : "기록 없음"}
                 isCurrent={key === currentProject}
                 onOpen={() => onProjectOpen(key)}
               />
             ))
-          : LOADING_ROWS.map((row) => <RailSkeleton key={row} />)}
+          : PROJECT_BARS.map((bar) => (
+              <RailSkeleton key={bar} isWidened={isWidened} bar={bar} />
+            ))}
+      </div>
+      <div className="flex flex-1 flex-col px-3">
+        <OverflowLine />
       </div>
     </nav>
-    <div className="flex shrink-0 flex-col items-center gap-1 pt-1 pb-3">
-      {folders === null && <RailSkeleton />}
-      {folders && <FolderDialog folders={folders}>{folderSlot}</FolderDialog>}
-      <RailButton label="키 조작 안내" onClick={onKeyGuideOpen}>
-        <CircleQuestionMark />
-      </RailButton>
+    <div className="flex shrink-0 flex-col gap-1 px-2 pt-2 pb-3">
+      {folders === null && (
+        <RailSkeleton isWidened={isWidened} bar={FOLDER_BAR} />
+      )}
+      {folders && (
+        <FolderButton
+          isWidened={isWidened}
+          folders={folders}
+          isOpen={isFolderOpen}
+          onOpen={onFolderOpen}
+        />
+      )}
+      <RailButton
+        isWidened={isWidened}
+        icon={<CircleQuestionMark />}
+        name="도움말"
+        shrunkName="키 조작 안내"
+        onClick={onKeyGuideOpen}
+      />
     </div>
   </div>
 );
 
-interface ProjectLinkProps extends Omit<ShellProject, "key"> {
+/** 위 목록이 넘칠 때만 선이 보인다. 남는 자리가 있으면 그 높이의 칸이 1px 내려와 선을 가린다. */
+const OverflowLine = () => (
+  <>
+    <div className="relative min-h-0 flex-1">
+      <div className="absolute inset-x-0 top-px h-full bg-rail" />
+    </div>
+    <div className="h-px shrink-0 bg-rail-line" />
+  </>
+);
+
+interface RailLinkProps extends Pick<
+  ComponentProps<typeof RailItem>,
+  "isWidened" | "icon" | "name" | "short" | "note"
+> {
+  href: string;
   isCurrent: boolean;
   onOpen: () => void;
 }
 
-const ProjectLink = ({
-  name,
-  short,
-  href,
-  isCurrent,
-  onOpen,
-}: ProjectLinkProps) => (
-  <Tooltip
-    side="right"
-    content={<span className="font-semibold text-ink">{name}</span>}
+const RailLink = ({ href, isCurrent, onOpen, ...item }: RailLinkProps) => (
+  <RailItem
+    {...item}
+    className={cn(
+      item.note && "text-rail-mute hover:text-rail-ink",
+      isCurrent &&
+        "bg-rail-on font-semibold text-on-rail-on hover:bg-rail-on hover:text-on-rail-on",
+    )}
   >
-    <a
-      href={href}
-      aria-label={name}
-      aria-current={isCurrent || undefined}
-      onClick={(event) => openInApp(event, onOpen)}
-      className={cn(
-        "flex h-9 w-10 shrink-0 items-center justify-center rounded-lg font-mono text-value-small font-semibold transition-colors focus-visible:outline-rail-focus",
-        isCurrent
-          ? "bg-rail-on text-on-rail-on"
-          : "text-rail-ink hover:bg-rail-open",
-      )}
-    >
-      {short}
-    </a>
-  </Tooltip>
+    {(root) => (
+      <a
+        href={href}
+        aria-current={isCurrent || undefined}
+        onClick={(event) => openInApp(event, onOpen)}
+        {...root}
+      />
+    )}
+  </RailItem>
 );
 
-const RailSkeleton = () => (
-  <div className="flex h-9 items-center">
-    <Skeleton width={20} className="bg-rail-open" />
+interface FolderButtonProps {
+  isWidened: boolean;
+  folders: ReadFolders;
+  isOpen: boolean;
+  onOpen: () => void;
+}
+
+const FolderButton = ({
+  isWidened,
+  folders,
+  isOpen,
+  onOpen,
+}: FolderButtonProps) => {
+  const label = folderCountWords(folders);
+  const count = folders.unread.length;
+
+  return (
+    <RailButton
+      isWidened={isWidened}
+      icon={<Folder />}
+      name="읽은 폴더"
+      shrunkName={label}
+      badge={
+        count > 0 ? { short: `${count}`, full: `못 읽음 ${count}` } : undefined
+      }
+      aria-label={label}
+      aria-haspopup="dialog"
+      aria-expanded={isOpen}
+      onClick={onOpen}
+    />
+  );
+};
+
+interface RailSkeletonProps {
+  isWidened: boolean;
+  bar: number;
+}
+
+const RailSkeleton = ({ isWidened, bar }: RailSkeletonProps) => (
+  <div
+    className={cn(
+      "flex h-9 shrink-0 items-center",
+      isWidened ? "pl-3" : "w-10 justify-center",
+    )}
+  >
+    <Skeleton width={isWidened ? bar : 20} className="bg-rail-open" />
   </div>
 );

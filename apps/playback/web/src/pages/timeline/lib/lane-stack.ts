@@ -12,11 +12,14 @@ export type LaneStack = {
   heightY: number;
 };
 
-/** 맨 위에 지시 칸을 두고 그 아래로 `rowCounts`의 차례로 쌓는다. */
-export const stackLanes = (rowCounts: number[]): LaneStack => {
+/** `textY`는 줄 머리의 글이 차지하는 높이다. */
+type LaneContent = { rowCount: number; textY: number };
+
+export const stackLanes = (contents: LaneContent[]): LaneStack => {
   let topY = INSTRUCTION_LANE_Y;
-  const lanes = rowCounts.map((rowCount): LanePlace => {
-    const lane = { topY, heightY: rowCount * ROW_Y + LANE_REST_Y };
+  const lanes = contents.map(({ rowCount, textY }): LanePlace => {
+    const heightY = Math.max(rowCount * ROW_Y + LANE_REST_Y, textY);
+    const lane = { topY, heightY };
     topY += lane.heightY;
 
     return lane;

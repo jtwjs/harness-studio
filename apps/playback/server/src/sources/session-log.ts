@@ -41,8 +41,11 @@ export type SessionEvent =
       blockedBy: BlockedBy | null;
       /** 결과에 적힌 만든 것이다. 만들었어도 안 적힌 결과가 많다. */
       recorded: readonly MadeKey[];
+      /** 참이면 이 결과의 때에도 셸이 돌고 있다. 끝은 `background-end`에 있다. */
+      background: boolean;
       atMs: number;
     }
+  | { kind: "background-end"; call: string; atMs: number }
   | ({ kind: "user"; atMs: number } & Place);
 
 export type SessionEvents = {
@@ -81,12 +84,12 @@ export type SessionTexts = {
 };
 
 /** 줄에서 값을 추리는 코드를 고쳐 나오는 값이 달라지면 올린다. 색인이 이 수로 다시 읽을 파일을 안다. */
-export const READER_VERSION = 3;
+export const READER_VERSION = 4;
 
 const SESSION_EXTENSION = ".jsonl";
 const HELPER_FOLDER = "subagents";
 const AGENT_INFO_EXTENSION = ".meta.json";
-const SHELL_TOOL = "Bash";
+export const SHELL_TOOL = "Bash";
 
 /** 결과의 `pr.action`에서 간다. */
 const MADE_BY_PR_ACTION = new Map<string, MadeKey>([
@@ -97,12 +100,15 @@ const MADE_BY_PR_ACTION = new Map<string, MadeKey>([
 /** 이름의 길이를 묶어, 빈칸 없는 긴 글에서 느려지지 않게 한다. */
 const BRIEF_NAME = /[^\s/\\"'`()<>[\]@:,]{1,255}?\.md(?![\w-]|\.\w)/;
 
+const TASK_NOTICE_PREFIX = "<task-notification";
+const NOTICE_CALL = /<tool-use-id>([^<]+)<\/tool-use-id>/;
+
 /** `origin`이 없는 줄 가운데 명령의 출력과 알림의 앞부분이다. */
 const NOT_TYPED_PREFIXES = [
   "<local-command-",
   "<bash-stdout",
   "<bash-stderr",
-  "<task-notification",
+  TASK_NOTICE_PREFIX,
 ];
 
 const contentOf = (line: Fields): Fields[] => {
@@ -201,6 +207,9 @@ const isUserDecided = (line: Fields) => {
   return source !== null && source.startsWith("user_");
 };
 
+const isInBackground = (line: Fields) =>
+  textOf(fieldsOf(line.toolUseResult).backgroundTaskId) !== null;
+
 const resultText = ({ content }: Fields): string => {
   if (!Array.isArray(content)) return textOf(content) ?? "";
 
@@ -227,8 +236,19 @@ const resultEvent = (
     userDecided: isUserDecided(line),
     blockedBy: failed ? readBlockedBy(resultText(block), outsidePhrases) : null,
     recorded: recordedOf(line),
+    background: isInBackground(line),
     atMs,
   };
+};
+
+const backgroundEndsIn = (line: Fields, atMs: number): SessionEvent[] => {
+  const notice = textOf(line.content) ?? "";
+  if (line.operation !== "enqueue" || !notice.startsWith(TASK_NOTICE_PREFIX)) {
+    return [];
+  }
+  const call = NOTICE_CALL.exec(notice)?.[1];
+
+  return call === undefined ? [] : [{ kind: "background-end", call, atMs }];
 };
 
 /** 꼭 있어야 할 값이 없는 행동은 `null`이다. */
@@ -254,6 +274,8 @@ const eventsOf = (
     }
     case "attachment":
       return isTypedWhileWorking(line) ? [userEvent(line, atMs)] : [];
+    case "queue-operation":
+      return backgroundEndsIn(line, atMs);
     default:
       return [];
   }
@@ -440,7 +462,7 @@ export const sessionOf = (
 ): SessionEvents => {
   const events = withoutRepeatedCalls(read);
   const lastMs = events
-    .filter((event) => event.kind !== "user")
+    .filter(({ kind }) => kind === "call" || kind === "result")
     .reduce((latest, { atMs }) => Math.max(latest, atMs), -Infinity);
 
   return {

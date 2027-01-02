@@ -362,6 +362,59 @@ describe("하루 경로", () => {
     },
   );
 
+  context("그날에 게이트가 돈 경우", () => {
+    it("이 프로젝트의 것만 때의 차례로 결과 · 까닭 · 부른 행동과 같이 낸다", async () => {
+      const { actions, checks } = await dayOf(SHOP_DAY);
+      expect(checks).toEqual([]);
+      const shell = actions.find(
+        ({ tool, agent }) => tool === "Bash" && agent === "day-0004",
+      );
+      if (!shell) throw new Error("견본에 셸 행동이 없다");
+
+      const records = dayRecords(NOW, join(dir, "repos"));
+      const gateLine = (
+        at: string,
+        word: string,
+        detail: string,
+        session = "day-0004",
+      ) =>
+        hookLine({
+          at,
+          hook: "tests-pass",
+          word,
+          detail,
+          session,
+          ms: 0,
+          call: "",
+          origin: "gate",
+        });
+      write({
+        ...records,
+        hookLog: [
+          ...records.hookLog,
+          gateLine(`${DAY}T23:59:03`, "error", ""),
+          gateLine(`${DAY}T23:59:01`, "skip", "prci"),
+          gateLine(`${DAY}T23:59:02`, "pass", ""),
+          gateLine(`${DAY}T23:59:02`, "blocked", "failed", "day-0005"),
+          gateLine(shell.startedAt, "blocked", "failed"),
+        ],
+      });
+
+      expect(
+        (await dayOf(SHOP_DAY)).checks.map(({ outcome, reason, call }) => [
+          outcome,
+          reason,
+          call,
+        ]),
+      ).toEqual([
+        ["blocked", "failed", shell.call],
+        ["skipped", "prci", null],
+        ["passed", null, null],
+        ["error", null, null],
+      ]);
+    });
+  });
+
   context("판정에서 위반이 난 경우", () => {
     it("그날의 위반을 작업과 같이 내고 훅 막음의 수는 그대로다", async () => {
       const { violations, actions } = await dayOf(SHOP_DAY);

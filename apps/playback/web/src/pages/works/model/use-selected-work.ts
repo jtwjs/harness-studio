@@ -6,8 +6,8 @@ import type { PeriodDays, PeriodResponse, PeriodWork } from "@/shared/api";
 interface SelectedWorkOptions {
   project: string;
   days: PeriodDays;
-  /** 기간의 마지막 날이다. */
-  day: string;
+  /** 기간의 마지막 날이다. 아직 모르면 `undefined`다. */
+  day: string | undefined;
   /** 주소에 고른 작업이 없으면 `undefined`다. */
   work: string | undefined;
 }
@@ -23,7 +23,7 @@ export const useSelectedWork = ({
   work: PeriodWork;
 } | null => {
   const { data } = useQuery({
-    ...dayQueries.period(project, days, day),
+    ...dayQueries.period(project, days, day ?? ""),
     enabled: false,
   });
   const work = data?.works.find((own) => own.key === key);

@@ -280,6 +280,7 @@ export const sampleDay: DayResponse = {
   ],
   unreadAgentFiles: 1,
   violations: [],
+  checks: [],
   measured: { from: at("0:00"), to: at("31:00"), readAt: at("31:30") },
 };
 

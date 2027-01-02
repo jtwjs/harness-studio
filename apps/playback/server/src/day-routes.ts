@@ -680,7 +680,12 @@ export const createDayReader = (settings: Settings) => {
 
       return typeof records === "string"
         ? records
-        : buildDay({ ...records, project: key, day });
+        : buildDay({
+            ...records,
+            project: key,
+            day,
+            gateLines: logs.hookLog.gateLines,
+          });
     },
     readRangesWith: async (
       logs: Logs,

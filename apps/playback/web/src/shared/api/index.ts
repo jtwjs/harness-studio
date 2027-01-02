@@ -5,6 +5,7 @@ export type {
   AfterKey,
   BlockRun,
   ChangeEvent,
+  Check,
   Count,
   DayAction,
   DayResponse,

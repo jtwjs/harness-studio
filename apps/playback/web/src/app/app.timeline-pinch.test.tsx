@@ -12,7 +12,7 @@ import {
   sampleDay,
   sampleStages,
 } from "@/entities/day/api/day.msw.ts";
-import type { DayResponse } from "@/shared/api";
+import type { Check, DayResponse } from "@/shared/api";
 import { server } from "@/shared/msw/server.ts";
 import { context } from "@/shared/test/bdd.ts";
 import { FakeEventSource } from "@/shared/test/event-source.ts";
@@ -284,6 +284,58 @@ describe("타임라인 바닥의 핀치", () => {
       });
     },
   );
+
+  context.each([
+    { way: "벌리는", deltaY: DOUBLE },
+    { way: "오므리는", deltaY: -DOUBLE },
+  ])("게이트의 표시가 있는 바닥을 $way 중인 경우", ({ deltaY }) => {
+    const gate = (
+      outcome: Check["outcome"],
+      name: string,
+      afterMs: number,
+    ): Check => ({
+      source: "gate",
+      name,
+      outcome,
+      reason: null,
+      at: new Date(at("list-07") + afterMs).toISOString(),
+      call: "list-07",
+    });
+
+    it.each<[string, Check[], string]>([
+      ["통과 통과", [gate("passed", "통과", 5000)], "통과"],
+      ["건너뜀 건너뜀", [gate("skipped", "건너뜀", 5000)], "건너뜀"],
+      ["막힘 막힘", [gate("blocked", "막힘", 5000)], "막힘"],
+      [
+        "묶음 막힘 2번",
+        [gate("blocked", "묶음", 5000), gate("blocked", "묶음", 5100)],
+        "2",
+      ],
+    ])("「%s」의 네모와 글은 제 폭이다", async (label, checks, text) => {
+      server.use(
+        dayHandlers.day("sample-shop", LAST_DAY, {
+          ...sampleDay,
+          // 윗줄의 네모가 이름의 자리를 가리지 않게 한다.
+          actions: sampleDay.actions.filter(({ work }) => work === "work-list"),
+          checks,
+        }),
+      );
+      await openWith("list-07", 2);
+      const floor = await findFloor();
+      const block = await findBlock("list-07");
+      pinchSlowly(floor, deltaY);
+      if (!block) throw new Error("네모가 없다");
+      expect(stretchOf(block, floor)).not.toBeCloseTo(1);
+
+      const mark = within(floor).getByRole("button", { name: label });
+      expect(mark.querySelector("svg")).not.toBeNull();
+      expect(mark.textContent).toBe(text);
+      for (const part of [mark, ...mark.querySelectorAll("*")]) {
+        expect(stretchOf(part, floor)).toBeCloseTo(1);
+      }
+      expect(stretchedNames(floor)).toEqual([]);
+    });
+  });
 
   context("가장 좁게 보고 있는 경우", () => {
     it("더 벌려도 브라우저는 확대하지 않는다", async () => {

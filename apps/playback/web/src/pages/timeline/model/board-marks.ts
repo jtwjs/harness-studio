@@ -1,7 +1,7 @@
 import { formatClock } from "@/entities/day";
 import { AGAIN_WORD, hookWord } from "@/entities/rule";
 
-import { MARK_PAIR_GAP_X } from "../config/mark-sizes.ts";
+import { MARK_ABOVE_Y, MARK_PAIR_GAP_X } from "../config/mark-sizes.ts";
 import { type MarkGroup, placeMarks } from "../lib/block-marks.ts";
 import { linkMarks } from "../lib/link-path.ts";
 import { markWords } from "./action-words";
@@ -11,7 +11,6 @@ import type { BoardWindow } from "./board-window.ts";
 const MARK_X = 13;
 /** 네모의 왼쪽 끝에서 띄워, 가장 좁은 네모에도 닿는다. */
 const MARK_INSET_X = 1;
-const MARK_ABOVE_Y = 7;
 const MARK_LEVEL_Y = 15;
 
 type SideText = {

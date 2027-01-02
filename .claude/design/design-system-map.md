@@ -52,9 +52,11 @@
 | `AttachedTooltip`(이미 그린 것에 다는 풍선) · `BlockTooltips`(네모의 풍선) | `Parts-light` · `Parts-dark` | `shared/ui/attached-tooltip/` · `pages/timeline/ui/block-tooltips/` |
 | `ActionBlock`(타임라인의 네모) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/action-block/` |
 | `BlockMark` · `MarkLines`(막힘 표시와 이어짐) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/block-mark/` · `pages/timeline/ui/mark-lines/` |
+| `CheckMark` · `CheckSign`(게이트의 표시와 그 그림) | 없음 | `pages/timeline/ui/check-mark/` · `pages/timeline/ui/check-sign/` |
 | `StageLanes`(단계 칸과 바닥의 자리) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/stage-lanes/` |
 | `WorkPicker` · `ZoomControl`(작업 고르기와 확대) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/work-picker/` · `pages/timeline/ui/zoom-control/` |
 | `ActionDetail` · `BlockChain`(상세 칸과 막힘의 이어짐) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/action-detail/` · `pages/timeline/ui/block-chain/` |
+| `ActionChecks`(상세 칸의 부른 게이트) | 없음 | `pages/timeline/ui/action-checks/` |
 | `ActionWork` · `StageEvidence`(한 일과 단계의 근거) | `Line-screen` | `pages/timeline/ui/action-work/` · `pages/timeline/ui/stage-evidence/` |
 | `FoldableText`(세 줄에서 접는 글) · `RetryNote`(못 받음과 다시 시도) | `Line-screen` | `pages/timeline/ui/foldable-text/` · `shared/ui/retry-note/` |
 | `DayStrip`(날짜 띠) | `Parts-light` · `Parts-dark` · `Parts-narrow` | `pages/timeline/ui/day-strip/` |

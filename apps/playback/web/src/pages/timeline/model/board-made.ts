@@ -1,6 +1,7 @@
 import { formatClock } from "@/entities/day";
 import type { DayAction } from "@/shared/api";
 
+import { MARK_COUNT_X } from "../config/mark-sizes.ts";
 import { STAGE_LANES } from "../config/stage-lanes.ts";
 import { textX } from "../lib/block-label.ts";
 import { gatherMarks, placeLevels } from "../lib/block-marks.ts";
@@ -22,7 +23,6 @@ const SIGN_LEVEL_Y = 14;
 /** 단계 칸의 아래 선에서 마름모의 가운데까지다. 둘 사이가 3px 뜬다. */
 const SIGN_ABOVE_Y = 8;
 const NAME_GAP_X = 4;
-const COUNT_X = 16;
 
 export type BoardMade = {
   id: string;
@@ -67,7 +67,7 @@ const hasNameRoom = (name: string, sign: LevelSign, signs: LevelSign[]) => {
       other === sign ||
       other.level !== sign.level ||
       other.x - SIGN_X / 2 >= endX ||
-      other.x + SIGN_X / 2 + (other.count > 1 ? COUNT_X : 0) <= startX,
+      other.x + SIGN_X / 2 + (other.count > 1 ? MARK_COUNT_X : 0) <= startX,
   );
 };
 

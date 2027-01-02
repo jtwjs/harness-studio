@@ -20,6 +20,7 @@ import { readFolders, unreadRuleLogWords } from "../../model/read-folders";
 import type { ScreenKey, ScreenTab } from "../../model/shell-link";
 import { useNoticeFocus } from "../../model/use-notice-focus";
 import { AppShell } from "../app-shell";
+import { LetterKeySwitch } from "../letter-key-switch";
 import { SessionPlaces } from "../session-places";
 
 const MISSING_WORDS = {
@@ -29,6 +30,8 @@ const MISSING_WORDS = {
   hook: "훅을",
   rule: "규칙을",
 };
+
+const MENU_KEY = { name: "메뉴 넓히고 줄이기", keys: ["m"] };
 
 const INDEX_POLL_MS = 2000;
 
@@ -197,10 +200,11 @@ export const ProjectShell = ({
     <>
       <AppShell
         projects={
-          projects?.map(({ key, name, short }) => ({
+          projects?.map(({ key, name, short, lastDay }) => ({
             key,
             name,
             short,
+            hasRecords: lastDay !== null,
             href: hrefOf(key),
           })) ?? null
         }
@@ -235,8 +239,6 @@ export const ProjectShell = ({
 
 interface KeyGuideContent {
   keys: { name: string; keys: string[] }[];
-  /** 키를 켜고 끄는 자리다. */
-  switchSlot?: ReactNode;
   /** 그 화면의 그림을 읽는 법이다. */
   legend?: ReactNode;
 }
@@ -246,13 +248,7 @@ interface KeyGuideProps extends KeyGuideContent {
   onOpenChange: (open: boolean) => void;
 }
 
-const KeyGuide = ({
-  keys,
-  switchSlot,
-  legend,
-  open,
-  onOpenChange,
-}: KeyGuideProps) => (
+const KeyGuide = ({ keys, legend, open, onOpenChange }: KeyGuideProps) => (
   <Dialog
     title="키 조작"
     closeLabel="안내 닫기"
@@ -260,7 +256,7 @@ const KeyGuide = ({
     onOpenChange={onOpenChange}
   >
     <ul className="flex flex-col gap-2 text-body">
-      {keys.map(({ name, keys: caps }) => (
+      {[...keys, MENU_KEY].map(({ name, keys: caps }) => (
         <li key={name} className="flex items-center justify-between">
           {name}
           <span className="flex gap-1">
@@ -271,7 +267,7 @@ const KeyGuide = ({
         </li>
       ))}
     </ul>
-    {switchSlot}
+    <LetterKeySwitch />
     {legend && (
       <section className="flex flex-col gap-2 border-t border-line pt-3">
         <h3 className="text-heading text-ink">그림을 읽는 법</h3>

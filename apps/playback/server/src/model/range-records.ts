@@ -24,7 +24,7 @@ import { createCountedBranchOf, groupWorks } from "./works.ts";
 type CallEvent = Extract<SessionEvent, { kind: "call" }>;
 type ResultEvent = Extract<SessionEvent, { kind: "result" }>;
 
-type AgentFile = {
+export type AgentFile = {
   session: string;
   /** 본 에이전트면 세션 번호다. */
   agent: string;
@@ -64,7 +64,7 @@ export const periodRangeOf = (lastDay: string, days: number): Range => {
 
 export const dayRangeOf = (day: string): Range => periodRangeOf(day, 1);
 
-const firstBy = <Item>(items: Item[], keyOf: (item: Item) => string) =>
+export const firstBy = <Item>(items: Item[], keyOf: (item: Item) => string) =>
   new Map(
     [...Map.groupBy(items, keyOf)].flatMap(([key, [first]]) =>
       first === undefined ? [] : [[key, first] as const],
@@ -75,7 +75,9 @@ const callsIn = ({ events }: ReadFile) =>
   events.filter((event) => event.kind === "call");
 
 const lastMsOf = (events: SessionEvent[]) =>
-  events.reduce((latest, { atMs }) => Math.max(latest, atMs), -Infinity);
+  events
+    .filter(({ kind }) => kind !== "background-end")
+    .reduce((latest, { atMs }) => Math.max(latest, atMs), -Infinity);
 
 /** 겹친 줄을 고를 차례다. 본 에이전트의 파일이 먼저고, 그다음은 더 늦게까지 이어진 파일이다. */
 const orderFiles = (files: AgentFile[]): ReadFile[] =>
@@ -129,7 +131,9 @@ export const gatherCalls = (files: AgentFile[], hookLines: HookLine[]) => {
   return { readFiles, calls, ownLines, trackOfCall };
 };
 
-const resultsByCall = (files: ReadFile[]): Map<string, ResultEvent> =>
+export const resultsByCall = (
+  files: Pick<ReadFile, "events">[],
+): Map<string, ResultEvent> =>
   firstBy(
     files.flatMap(({ events }) =>
       events.filter((event) => event.kind === "result"),
