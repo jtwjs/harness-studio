@@ -10,7 +10,6 @@ export type WorkApps = {
   isUnknown: boolean;
 };
 type AppOf = (file: string) => string | null;
-/** 한 곳에서 찾은 한 작업의 바뀐 파일이다. */
 type Change = {
   work: string | null;
   from: "merged" | "branch" | "worktree";
@@ -96,7 +95,6 @@ const workAppsOf = (changes: Change[], appOf: AppOf): WorkApps => {
   };
 };
 
-/** 작업마다 바뀐 파일로 앱을 정한다. 합친 커밋 · 브랜치 · 워크트리에서 찾은 것을 모두 더한다. */
 export const placeWorksInApps = (
   sources: Sources,
 ): ((work: string) => WorkApps) => {

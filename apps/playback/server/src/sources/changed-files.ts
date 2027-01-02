@@ -1,3 +1,5 @@
+import { stat } from "node:fs/promises";
+import { join } from "node:path";
 import { mapInBatches } from "./file-memory.ts";
 
 export type ChangedFiles = {
@@ -10,7 +12,7 @@ export type ChangedFiles = {
 };
 
 type Worktree = { folder: string; branch: string };
-/** 정해진 인자로 git을 부르고 나온 글을 준다. 0이 아닌 종료 코드면 `GitFailure`를 던진다. */
+/** 0이 아닌 종료 코드면 `GitFailure`를 던진다. */
 type RunGit = (args: string[], folder?: string) => Promise<string>;
 
 class GitFailure extends Error {
@@ -81,9 +83,8 @@ const worktreesIn = (list: string): Worktree[] =>
       lines.find((line) => line.startsWith(`${name} `))?.slice(name.length + 1);
     const folder = valueOf("worktree");
     const ref = valueOf("branch");
-    const isGone = lines.some((line) => line.startsWith("prunable"));
 
-    return folder === undefined || ref === undefined || isGone
+    return folder === undefined || ref === undefined
       ? []
       : [{ folder, branch: ref.slice(LOCAL.length) }];
   });
@@ -163,28 +164,40 @@ const readBranches = async (run: RunGit, base: string, refs: string[]) =>
     ),
   );
 
+/** git은 잠근 워크트리의 폴더가 없어진 것을 목록에서 알리지 않는다. */
+const isWorktreeThere = async (folder: string) => {
+  try {
+    await stat(join(folder, ".git"));
+
+    return true;
+  } catch (error) {
+    if (error instanceof Error && "code" in error && error.code === "ENOENT") {
+      return false;
+    }
+    throw error;
+  }
+};
+
+const readWorktree = async (run: RunGit, { folder, branch }: Worktree) => {
+  if (!(await isWorktreeThere(folder))) return [];
+  const text = await run(
+    ["status", "--porcelain=v1", "-z", "--untracked-files=all", BOTH_PLACES],
+    folder,
+  );
+  const files = wordsIn(text).map((line) => line.slice(STATUS_WIDTH));
+
+  return [[branch, files] as const];
+};
+
 const readUncommitted = async (run: RunGit) => {
   const worktrees = worktreesIn(
     await run(["worktree", "list", "--porcelain", "-z"]),
   );
-
-  return groupFiles(
-    await mapInBatches(worktrees, async ({ folder, branch }) => {
-      const text = await run(
-        [
-          "status",
-          "--porcelain=v1",
-          "-z",
-          "--untracked-files=all",
-          BOTH_PLACES,
-        ],
-        folder,
-      );
-      const files = wordsIn(text).map((line) => line.slice(STATUS_WIDTH));
-
-      return [branch, files] as const;
-    }),
+  const found = await mapInBatches(worktrees, (worktree) =>
+    readWorktree(run, worktree),
   );
+
+  return groupFiles(found.flat());
 };
 
 const gitIn =

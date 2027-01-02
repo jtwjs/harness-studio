@@ -68,7 +68,6 @@ export type LastEvent = {
   kind: SessionEvent["kind"];
   atMs: number;
 };
-/** 세션이 만든 PR 하나다. */
 export type MadePr = {
   call: string;
   /** 부른 행동의 브랜치다. 그 행동이 색인에 없어도 `null`이다. */
