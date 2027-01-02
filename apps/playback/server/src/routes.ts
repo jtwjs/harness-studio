@@ -379,10 +379,8 @@ const answerEvents = ({ watch }: Context) => {
   const body = new ReadableStream<Uint8Array>({
     start: (controller) => {
       controller.enqueue(encoder.encode(": open\n\n"));
-      stop = watch.listen((projects) => {
-        controller.enqueue(
-          encoder.encode(eventText({ projects, listChanged: false })),
-        );
+      stop = watch.listen((event) => {
+        controller.enqueue(encoder.encode(eventText(event)));
       });
     },
     cancel: () => {
@@ -606,7 +604,11 @@ export const createPlayback = (
     const opened = await openIndex(deps);
     const sync = createIndexSync({
       index: opened.index,
-      onSettled: async () => watch.announce(await projects.findAll()),
+      onSettled: async () =>
+        watch.announce({
+          projects: await projects.findAll(),
+          listChanged: false,
+        }),
     });
     const projectList = createProjectList(deps.config.dataDir);
     const readAdded = createRecordReader({
@@ -626,10 +628,19 @@ export const createPlayback = (
 
       return typeof logs === "string" ? null : days.readSessionProjects(logs);
     });
+    const listFile = projectListFileOf(deps.config.dataDir);
     const watch = createRecordWatch({
       look: () => lookAtRecords(deps),
-      projectsOf: async (changes) =>
-        projects.findProjectsOf(await findTouched(deps, changes)),
+      eventOf: async (changes) => {
+        const listChanged = changes.some(({ path }) => path === listFile);
+
+        return {
+          projects: listChanged
+            ? await projects.findAll()
+            : await projects.findProjectsOf(await findTouched(deps, changes)),
+          listChanged,
+        };
+      },
       wait: deps.wait ?? (() => Bun.sleep(LOOK_EVERY_MS)),
     });
 
