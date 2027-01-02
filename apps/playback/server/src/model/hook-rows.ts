@@ -40,8 +40,7 @@ type RowContext = {
   sessions: SessionFacts;
   /** 막음 기록의 시작이다. 한 줄도 없으면 `null`이다. */
   firstBlockMs: number | null;
-  /** 세션 기록을 읽지 못해 가를 수 없으면 `null`이다. */
-  projectOf: ProjectOf | null;
+  projectOf: ProjectOf;
   /** `project`가 `null`이면 모든 프로젝트다. */
   scope: { project: string | null; range: Range };
 };
@@ -201,8 +200,7 @@ const countInScope = (
   { sessions, projectOf, scope: { range } }: RowContext,
 ) => {
   const { real, test } = splitTests(records, sessions);
-  const isKnown = ({ session }: HookBlockRecord) =>
-    projectOf === null || projectOf(session) !== null;
+  const isKnown = ({ session }: HookBlockRecord) => projectOf(session) !== null;
   const isRecorded = startMs !== null && startMs < range.toMs;
   const inRange = isRecorded ? real.filter((line) => isIn(range, line)) : [];
   const counted = inRange.filter(isKnown);
@@ -221,7 +219,7 @@ const countInScope = (
       guessed: blocks.filter(({ lines }) =>
         lines.every(({ guessed }) => guessed),
       ).length,
-      byProject: projectOf === null ? [] : countByProject(blocks, projectOf),
+      byProject: countByProject(blocks, projectOf),
       test: {
         blocked: test.filter((line) => isIn(range, line)).length,
         judged: 0,
@@ -374,7 +372,7 @@ export const buildRowsOfBlocks = ({
 }): HookRows => {
   const { projectOf, scope } = context;
   const inProject = ({ session }: { session: string | null }) =>
-    scope.project === null || projectOf?.(session) === scope.project;
+    scope.project === null || projectOf(session) === scope.project;
   const realLines = hookLines.filter(({ test }) => !test);
   const blockingHooks = new Set(blocks.map(({ hook }) => hook));
   const isOffList = (name: string) =>
@@ -395,8 +393,7 @@ export const buildRowsOfBlocks = ({
   ]);
   const firstRunMs = firstMsOf(realLines);
   const driftsByHook = Map.groupBy(drifts, ({ hook }) => hook);
-  const hasSessions =
-    projectOf !== null && !("none" in results && results.none === "no-record");
+  const hasSessions = !("none" in results && results.none === "no-record");
 
   const found = [
     ...[...names]

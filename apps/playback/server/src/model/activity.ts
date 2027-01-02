@@ -3,7 +3,7 @@ import type { HookLine } from "../sources/hook-log.ts";
 import type { Deny } from "../sources/rule-log.ts";
 import { dayKey, daysUntil } from "./hook-rows.ts";
 import { createBlockersOf, dayRangeOf } from "./range-records.ts";
-import { firstBlockMsOf, firstMsOf, NO_RECORD } from "./rows.ts";
+import { firstMsOf, NO_RECORD } from "./rows.ts";
 
 type CallTime = { call: string; atMs: number };
 
@@ -17,6 +17,7 @@ export const buildActivity = ({
   lastDay,
   calls,
   firstCallMs,
+  firstBlockMs,
   denies,
   hookLines,
   isCounting,
@@ -26,8 +27,10 @@ export const buildActivity = ({
   lastDay: string;
   /** 이 프로젝트의 것이고 부른 번호가 겹치지 않는다. */
   calls: CallTime[];
-  /** 모든 프로젝트의 가장 이른 행동의 때다. */
+  /** 추가한 모든 프로젝트의 가장 이른 행동의 때다. */
   firstCallMs: number | null;
+  /** 모든 프로젝트의 막음 기록의 시작이다. 한 줄도 없으면 `null`이다. */
+  firstBlockMs: number | null;
   denies: Deny[];
   hookLines: HookLine[];
   /** 전체 색인이 끝나지 않았다. */
@@ -45,7 +48,7 @@ export const buildActivity = ({
   const blockersOf = createBlockersOf({ denies, hookLines, results: [] });
   const callsByDay = Map.groupBy(calls, ({ atMs }) => dayKey(new Date(atMs)));
   const firstRecorded = dayOfMs(firstCallMs);
-  const firstBlocked = dayOfMs(firstBlockMsOf(denies, hookLines));
+  const firstBlocked = dayOfMs(firstBlockMs);
   const countOf = (day: string, first: string | null, value: number): Count =>
     first === null || day < first ? NO_RECORD : { value };
 

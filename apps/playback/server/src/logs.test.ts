@@ -1,15 +1,21 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
-import { mkdirSync, mkdtempSync, rmSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   denyLine,
   hookLine,
+  judgeLine,
+  loadLine,
   type Records,
   userText,
   writeRecords,
 } from "../fixtures/records.ts";
-import { createRecordReader, measuredOf } from "./logs.ts";
+import { createRecordReader, type Logs, measuredOf } from "./logs.ts";
+import {
+  createProjectList,
+  projectListFileOf,
+} from "./sources/project-list.ts";
 import { openSessionIndex } from "./sources/session-index.ts";
 import { context } from "./test/bdd.ts";
 
@@ -40,12 +46,26 @@ const readerWith = async (records: Partial<Records>) => {
   };
   const index = await openSessionIndex({ ...settings, repoRoots: [] });
 
-  return { dirs, readRecords: createRecordReader({ ...settings, index }) };
+  const projectList = createProjectList(settings.config.dataDir);
+
+  return {
+    dirs,
+    projectList,
+    readRecords: createRecordReader({ ...settings, index, projectList }),
+  };
+};
+const logsFrom = async (
+  readRecords: ReturnType<typeof createRecordReader>,
+): Promise<Logs> => {
+  const logs = await readRecords();
+  if (typeof logs === "string") throw new Error(logs);
+
+  return logs;
 };
 const measuredWith = async (records: Pick<Records, "ruleLog" | "hookLog">) => {
   const { readRecords } = await readerWith(records);
 
-  return measuredOf(await readRecords(), NOW);
+  return measuredOf(await logsFrom(readRecords), NOW);
 };
 const timeOf = (text: string | null) =>
   text === null ? null : new Date(text).getTime();
@@ -86,49 +106,156 @@ describe("기록을 센 범위", () => {
   });
 });
 
-describe("한 번 읽은 기록", () => {
-  it("세션의 프로젝트를 한 번만 찾고, 다시 읽은 기록에서는 새로 찾는다", async () => {
-    const { dirs, readRecords } = await readerWith({
+describe("추가한 프로젝트만 남긴 기록", () => {
+  const SHOP = "sample-shop";
+  const NOTES = "sample-notes";
+  const cloneOf = (name: string) => join(dir, "home", "work", name);
+  const startedIn = (session: string, cwd: string) => ({
+    project: session,
+    session,
+    lines: [userText({ sessionId: session, cwd })],
+  });
+  /** 프로젝트 둘, 어느 프로젝트인지 모르는 세션, 세션 칸이 없는 줄이 있다. */
+  const readerOfTwo = () => {
+    for (const name of [SHOP, NOTES]) {
+      mkdirSync(join(cloneOf(name), ".git"), { recursive: true });
+    }
+    const sessions = ["shop-1", "notes-1", "lost-1", undefined];
+
+    return readerWith({
+      ruleLog: sessions.flatMap((session, at) => [
+        denyLine({ session, t: `2026-12-0${at + 2}T10:00:00+09:00` }),
+        judgeLine({ session, t: `2026-12-0${at + 3}T10:00:00+09:00` }),
+        loadLine({ session, t: `2026-12-0${at + 3}T09:00:00+09:00` }),
+      ]),
+      hookLog: [
+        ...sessions.flatMap((session) => [
+          hookLine({ session, call: "toolu_blocked" }),
+          hookLine({ session, origin: "gate" }),
+        ]),
+        "깨진 줄",
+      ],
       sessions: [
-        {
-          project: "sample-shop",
-          session: "sess-0001",
-          lines: [userText({ sessionId: "sess-0001", cwd: dir })],
-        },
+        startedIn("shop-1", cloneOf(SHOP)),
+        startedIn("notes-1", cloneOf(NOTES)),
+        startedIn("lost-1", join(dir, "gone", "cart")),
       ],
     });
-    const logs = await readRecords();
-    const found = await logs.findPlaces();
-    rmSync(dirs.sessions, { recursive: true });
+  };
+  const sessionsIn = ({ ruleLog, hookLog, sessionFiles }: Logs) => ({
+    denies: ruleLog.denies.map(({ session }) => session),
+    judgments: ruleLog.judgments.map(({ session }) => session),
+    loads: ruleLog.loads.map(({ session }) => session),
+    hookLines: hookLog.lines.map(({ session }) => session),
+    gateLines: hookLog.gateLines.map(({ session }) => session),
+    sessionFiles: [...sessionFiles.keys()],
+  });
+  const allOf = (sessions: string[]) => ({
+    denies: sessions,
+    judgments: sessions,
+    loads: sessions,
+    hookLines: sessions,
+    gateLines: sessions,
+    sessionFiles: sessions,
+  });
 
-    expect(found?.size).toBe(1);
-    expect(await logs.findPlaces()).toEqual(found);
-    expect(await (await readRecords()).findPlaces()).toBeNull();
+  context("프로젝트 둘 가운데 하나를 추가한 경우", () => {
+    it("그 프로젝트의 세션이 남긴 것만 낸다", async () => {
+      const { projectList, readRecords } = await readerOfTwo();
+      await projectList.change({ add: [cloneOf(SHOP)], remove: [] });
+
+      expect(sessionsIn(await logsFrom(readRecords))).toEqual(
+        allOf(["shop-1"]),
+      );
+    });
+
+    it("찾은 프로젝트는 거르지 않고 추가했는지를 붙여 낸다", async () => {
+      const { projectList, readRecords } = await readerOfTwo();
+      await projectList.change({ add: [cloneOf(SHOP)], remove: [] });
+      const { found } = await logsFrom(readRecords);
+
+      expect(
+        found.projects.map(({ row, isAdded }) => [row.key, isAdded]),
+      ).toEqual([
+        [NOTES, false],
+        [SHOP, true],
+      ]);
+      expect(found.unknownSessions).toBe(1);
+    });
+  });
+
+  context("추가한 프로젝트가 없는 경우", () => {
+    it("줄을 내지 않지만 기록의 범위와 시작한 때와 깨진 줄의 수는 그대로다", async () => {
+      const { readRecords } = await readerOfTwo();
+      const logs = await logsFrom(readRecords);
+      const { from, to } = measuredOf(logs, NOW);
+
+      expect(sessionsIn(logs)).toEqual(allOf([]));
+      expect(timeOf(from)).toBe(new Date("2026-12-01T10:00:00").getTime());
+      expect(timeOf(to)).toBe(Date.parse("2026-12-06T10:00:00+09:00"));
+      expect(logs.started).toEqual({
+        blockMs: new Date("2026-12-01T10:00:00").getTime(),
+        judgedMs: Date.parse("2026-12-03T10:00:00+09:00"),
+      });
+      expect(logs.hookLog.brokenLines).toBe(1);
+    });
+  });
+
+  context("읽은 뒤에 프로젝트를 추가한 경우", () => {
+    it("다음에 읽은 기록부터 든다", async () => {
+      const { projectList, readRecords } = await readerOfTwo();
+      await projectList.change({ add: [cloneOf(SHOP)], remove: [] });
+      await readRecords();
+      await projectList.change({ add: [cloneOf(NOTES)], remove: [] });
+
+      expect(sessionsIn(await logsFrom(readRecords)).denies.toSorted()).toEqual(
+        ["notes-1", "shop-1"],
+      );
+    });
+  });
+
+  context("세션 기록의 폴더를 읽지 못하는 경우", () => {
+    it("기록 대신 읽지 못했다고 낸다", async () => {
+      const { dirs, readRecords } = await readerOfTwo();
+      rmSync(dirs.sessions, { recursive: true });
+
+      expect(await readRecords()).toBe("unreadable");
+    });
+
+    context("추가한 목록 파일도 깨진 경우", () => {
+      it("목록을 읽지 못했다고 낸다", async () => {
+        const { dirs, readRecords } = await readerOfTwo();
+        rmSync(dirs.sessions, { recursive: true });
+        mkdirSync(join(dir, "data"), { recursive: true });
+        writeFileSync(projectListFileOf(join(dir, "data")), "{");
+
+        expect(await readRecords()).toBe("projects-unreadable");
+      });
+    });
   });
 
   context("세션이 시작한 폴더가 지워진 경우", () => {
     it("훅 기록에 적힌 본 클론의 프로젝트로 찾는다", async () => {
-      const shop = join(dir, "home", "work", "sample-shop");
+      const shop = cloneOf(SHOP);
       mkdirSync(join(shop, ".git"), { recursive: true });
-      const startedIn = (session: string, cwd: string) => ({
-        project: session,
-        session,
-        lines: [userText({ sessionId: session, cwd })],
-      });
-      const { readRecords } = await readerWith({
-        hookLog: [hookLine({ session: "sess-0002", mainRepo: "sample-shop" })],
+      const { projectList, readRecords } = await readerWith({
+        hookLog: [hookLine({ session: "shop-2", mainRepo: SHOP })],
         sessions: [
-          startedIn("sess-0001", shop),
-          startedIn("sess-0002", join(dir, "home", "work", "gone")),
+          startedIn("shop-1", shop),
+          startedIn("shop-2", join(dir, "home", "work", "gone")),
         ],
       });
+      await projectList.change({ add: [shop], remove: [] });
+      const logs = await logsFrom(readRecords);
 
-      const places = await (await readRecords()).findPlaces();
-
-      expect(places?.get("sess-0002")).toEqual({
+      expect(logs.found.places.get("shop-2")).toEqual({
         project: shop,
         guessed: false,
       });
+      expect([...logs.sessionFiles.keys()].toSorted()).toEqual([
+        "shop-1",
+        "shop-2",
+      ]);
     });
   });
 });

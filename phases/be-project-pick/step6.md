@@ -21,6 +21,7 @@
 
 - `lookAtRecords`가 목록 파일도 본다. 자리는 `projectListFileOf`에서 받는다
 - 알림의 꼴을 `ChangeEvent`로 맞춘다. 목록 파일이 바뀌었으면 `listChanged`가 `true`이고 `projects`는 바뀐 뒤에 추가되어 있는 것 모두다. 빈 배열이어도 `listChanged`가 `true`면 알린다. 둘 다 비었으면 지금처럼 알리지 않는다
+- `createRecordWatch`의 `projectsOf`는 `eventOf: (changes) => Promise<ChangeEvent>`가 되고, 듣는 함수와 `announce`는 `ChangeEvent`를 받는다. 목록 파일을 못 읽으면 `projects`는 빈 배열이다
 - 목록 파일이 바뀌면 `createProjectFinder`가 담아 둔 자리를 버리고 다시 읽는다. 안 그러면 새로 추가한 프로젝트의 바뀜을 알리지 못한다
 - 추가하지 않은 프로젝트의 세션만 바뀌었으면 알리지 않는다. 모르는 세션으로 보고 모두에게 알리지 않는다
 - 깨진 목록 파일도 바뀐 것이다. 화면이 다시 불러 까닭을 보게 `listChanged`를 알린다

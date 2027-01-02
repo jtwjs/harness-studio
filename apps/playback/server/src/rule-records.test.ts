@@ -4,6 +4,7 @@ import {
   mkdirSync,
   mkdtempSync,
   rmSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -27,30 +28,38 @@ import type {
   RulesResponse,
   RuleVerdict,
 } from "./contract.ts";
-import { createPlayback } from "./routes.ts";
+
 import { context } from "./test/bdd.ts";
+import {
+  addProjects,
+  createPlaybackWithAll,
+  holdIndexing,
+  settlePlaybacks,
+} from "./test/playback.ts";
 
 const NOW = new Date(2026, 11, 20, 12);
+const LAST_WEEK = "days=7&lastDay=2026-12-20";
 
 let dir: string;
 let dirs: RecordDirs;
 let log: ReturnType<typeof spyOn<Console, "log">>;
 
-const playbackWith = (tempRoots: string[] = []) =>
-  createPlayback({
-    config: {
-      ruleLogDir: dirs.ruleLog,
-      hookLogDir: dirs.hookLog,
-      sessionLogDir: dirs.sessions,
-      workLogFile: dirs.workLog,
-      outsideHooksFile: join(dir, "outside-hooks.txt"),
-      harnessDir: null,
-      dataDir: join(dir, "data"),
-      tempRoots,
-    },
-    home: join(dir, "home"),
-    now: () => NOW,
-  });
+const settingsWith = (tempRoots: string[] = []) => ({
+  config: {
+    ruleLogDir: dirs.ruleLog,
+    hookLogDir: dirs.hookLog,
+    sessionLogDir: dirs.sessions,
+    workLogFile: dirs.workLog,
+    outsideHooksFile: join(dir, "outside-hooks.txt"),
+    harnessDir: null,
+    dataDir: join(dir, "data"),
+    tempRoots,
+  },
+  home: join(dir, "home"),
+  now: () => NOW,
+});
+const playbackWith = (...options: Parameters<typeof settingsWith>) =>
+  createPlaybackWithAll(settingsWith(...options));
 const handlerWith = (...options: Parameters<typeof playbackWith>) =>
   playbackWith(...options).handle;
 
@@ -74,7 +83,8 @@ beforeEach(() => {
   log = spyOn(console, "log").mockImplementation(() => undefined);
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await settlePlaybacks();
   log.mockRestore();
   rmSync(dir, { recursive: true, force: true });
 });
@@ -140,8 +150,12 @@ describe("목록 경로", () => {
   });
 
   describe("하네스 밖의 훅의 줄", () => {
-    const blockedOf = async ({ handle }: ReturnType<typeof playbackWith>) => {
-      const { rows } = await rules(handle);
+    const blockedOf = async (
+      { handle }: ReturnType<typeof playbackWith>,
+      period = "",
+    ) => {
+      const { body } = await ask(`/api/rules?${period}`, handle);
+      const { rows } = body as RulesResponse;
 
       return rows.find(({ kind }) => kind === "hook-outside");
     };
@@ -180,70 +194,61 @@ describe("목록 경로", () => {
         });
       });
 
-      it("임시 폴더에서 시작한 세션의 막힘은 시험으로 센다", async () => {
+      it("임시 폴더에서 시작한 세션의 막힘은 어느 수에도 넣지 않는다", async () => {
         writeOwnBlocks();
         const playback = playbackWith([sampleRepo()]);
         await playback.readAhead();
 
         expect(await blockedOf(playback)).toMatchObject({
-          blocked: { value: 0 },
-          test: { blocked: 3 },
+          blocked: { none: "no-record" },
+          test: { blocked: 0 },
         });
       });
     });
 
     context("막힘이 하나도 없는 경우", () => {
       it("색인을 만드는 중이면 집계 중이고, 다 만들면 0이다", async () => {
+        const owner = join(dirs.sessions, "sample-repo", "sess-slow");
+        writeFileSync(
+          `${owner}.jsonl`,
+          `${toolUse({ sessionId: "sess-slow", cwd: sampleRepo(), call: "slow", gitBranch: "feature/slow" })}\n`,
+        );
+        const pipe = join(owner, "subagents", "agent-slow.jsonl");
+        const release = holdIndexing(pipe);
+        // 요청은 물은 기간에 고친 파일과 그 브랜치의 파일을 직접 읽어, 걸리면 붙잡은 파일을 기다린다.
+        const beforePeriod = new Date(2026, 11, 1);
+        for (const file of [`${owner}.jsonl`, pipe]) {
+          utimesSync(file, beforePeriod, beforePeriod);
+        }
         const playback = playbackWith();
+        const during = await blockedOf(playback, LAST_WEEK);
+        await release();
 
-        expect(await blockedOf(playback)).toMatchObject({
-          blocked: { none: "counting" },
-        });
+        expect(during).toMatchObject({ blocked: { none: "counting" } });
         await playback.readAhead();
         expect(await blockedOf(playback)).toMatchObject({
           blocked: { value: 0 },
         });
       });
     });
-
-    context("세션 기록의 폴더를 읽지 못한 경우", () => {
-      it("0이 아니라 기록 없음이다", async () => {
-        rmSync(dirs.sessions, { recursive: true });
-        const playback = playbackWith();
-        await playback.readAhead();
-
-        expect(await blockedOf(playback)).toMatchObject({
-          blocked: { none: "no-record" },
-        });
-      });
-    });
   });
 
   context("세션이 임시 폴더에서 시작한 경우", () => {
-    it("거절과 판정을 시험으로 세고 기본 수에 넣지 않는다", async () => {
-      const { rows, judgments, noProjectViolations } = await rules(
-        handlerWith([dir]),
-      );
-      const rowOf = (id: string) => rows.find((row) => row.id === id);
+    it("거절과 판정을 어느 수에도 넣지 않는다", async () => {
+      const { rows, noProjectViolations } = await rules(handlerWith([dir]));
 
-      expect(rowOf("detail-guard")).toMatchObject({
-        blocked: { value: 0 },
-        test: { blocked: 3, judged: 0 },
-      });
-      expect(rowOf("sample-mixed")).toMatchObject({
-        test: { blocked: 0, judged: 2 },
-      });
-      expect(judgments).toEqual({
-        must: { none: "no-record" },
-        recommended: { none: "no-record" },
-      });
+      expect(rows.filter(({ test }) => test.blocked + test.judged > 0)).toEqual(
+        [],
+      );
+      expect(
+        rows.filter(({ blocked }) => "value" in blocked && blocked.value > 0),
+      ).toEqual([]);
       expect(noProjectViolations).toBe(0);
     });
   });
 });
 
 describe("고른 기간과 프로젝트의 목록 경로", () => {
-  const LAST_WEEK = "days=7&lastDay=2026-12-20";
   const SHOP = "sample-shop";
   const NOTES = "sample-notes";
   type Turn = {
@@ -425,7 +430,7 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
           blocks: december(5, 0).toISOString(),
           violations: null,
         },
-        noProjectBlocks: 1,
+        noProjectBlocks: 0,
       });
     });
 
@@ -555,14 +560,43 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
   });
 
   context("세션 기록의 폴더를 읽지 못하는 경우", () => {
-    it("프로젝트를 가를 수 없으니 거절을 모두 세고, 어긋난 작업은 기록 없음이다", async () => {
+    it("수 대신 읽지 못했다고 답한다", async () => {
       rmSync(dirs.sessions, { recursive: true });
-      const list = await listOf(LAST_WEEK);
+      const { handle } = playbackWith();
 
-      expect(list.noProjectBlocks).toBe(0);
-      expect(rowIn(list, "name-guard")).toMatchObject({
-        blocked: { value: 4 },
-        drifted: { none: "no-record" },
+      for (const path of [
+        `/api/rules?${LAST_WEEK}`,
+        `/api/rules/rule/rule-both?${LAST_WEEK}`,
+        `/api/rules/rule/rule-both/reasons?${LAST_WEEK}`,
+        `/api/rules/hook/name-guard?${LAST_WEEK}`,
+      ]) {
+        expect(await ask(path, handle)).toEqual({
+          status: 500,
+          body: { error: "unreadable" },
+        });
+      }
+    });
+  });
+
+  context("프로젝트 하나만 추가한 경우", () => {
+    it("모든 프로젝트의 수가 그 프로젝트의 수와 같다", async () => {
+      await addProjects(settingsWith(), [SHOP]);
+      const all = await listOf(LAST_WEEK);
+      const shop = await listOf(`project=${SHOP}&${LAST_WEEK}`);
+
+      expect(blocksIn(all)).toBeGreaterThan(0);
+      expect(blocksIn(all)).toBe(blocksIn(shop));
+      expect(namesIn(all)).toEqual(namesIn(shop));
+      expect(all.nextCounts).toEqual(shop.nextCounts);
+      expect(all.recordedFrom).toEqual(shop.recordedFrom);
+    });
+
+    it("추가하지 않은 프로젝트는 없다고 답한다", async () => {
+      await addProjects(settingsWith(), [SHOP]);
+
+      expect(await ask(`/api/rules?project=${NOTES}&${LAST_WEEK}`)).toEqual({
+        status: 404,
+        body: { error: "not-found" },
       });
     });
   });
@@ -734,11 +768,11 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
         });
       });
 
-      it("프로젝트를 모르는 위반은 줄에 넣지 않고 따로 센다", async () => {
+      it("프로젝트를 모르는 위반은 세지 않는다", async () => {
         const list = await listOf(LAST_WEEK);
 
         expect(violationsIn(list)).toBe(2);
-        expect(list.noProjectViolations).toBe(2);
+        expect(list.noProjectViolations).toBe(0);
       });
 
       it("꼭 지킬 규칙과 권함의 합도 같은 범위로 센다", async () => {
@@ -873,17 +907,15 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
       });
     });
 
-    context("세션 기록의 폴더를 읽지 못하는 경우", () => {
-      it("기간 안의 판정을 모두 세고 어긋난 브랜치는 기록 없음이다", async () => {
-        rmSync(dirs.sessions, { recursive: true });
-        const list = await listOf(LAST_WEEK);
+    context("프로젝트 하나만 추가한 경우", () => {
+      it("규칙의 줄과 판정의 합이 그 프로젝트의 것과 같다", async () => {
+        await addProjects(settingsWith(), [SHOP]);
+        const all = await listOf(LAST_WEEK);
+        const shop = await listOf(`project=${SHOP}&${LAST_WEEK}`);
 
-        expect(list.noProjectViolations).toBe(0);
-        expect(rowIn(list, "rule-both")).toMatchObject({
-          judgments: { violated: 4, kept: 1, notApplicable: 0, unknown: 0 },
-          drifted: { none: "no-record" },
-          judgedEver: { value: 6 },
-        });
+        expect(violationsIn(all)).toBe(1);
+        expect(ruleIdsIn(all)).toEqual(ruleIdsIn(shop));
+        expect(all.judgments).toEqual(shop.judgments);
       });
     });
 
@@ -1021,7 +1053,7 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
             judgeLine({
               t: december(18, 0).toISOString(),
               repo: NOTES,
-              session: undefined,
+              session: "notes-a",
               branch: "feature/gone",
               call: "agent-gone",
               rule: "rule-notes",
@@ -1122,24 +1154,6 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
               await readDetail("rule-notes", `project=${SHOP}&${LAST_WEEK}`),
             ).toEqual({ status: 404, body: { error: "not-found" } });
           });
-        });
-      });
-
-      context("세션 기록의 폴더를 읽지 못하는 경우", () => {
-        it("판정은 내고 프로젝트와 작업은 비운다", async () => {
-          rmSync(dirs.sessions, { recursive: true });
-          const { row, verdicts, ruleProjects, leftOutOfDrift } =
-            await detailOf("rule-both");
-
-          expect(verdicts).toHaveLength(5);
-          expect(
-            verdicts?.every(
-              ({ project, work }) => project === null && work === null,
-            ),
-          ).toBe(true);
-          expect(ruleProjects).toEqual([]);
-          expect(leftOutOfDrift).toBeNull();
-          expect(row.judgments).toMatchObject({ violated: 4, kept: 1 });
         });
       });
     });
@@ -1529,7 +1543,7 @@ describe("상세 경로", () => {
   context(
     "같이 막힌 호출과 세션 번호가 없는 거절과 시험의 거절이 섞인 경우",
     () => {
-      it("프로젝트를 모르는 거절을 뺀 직후 결과마다의 수를 더하면 막은 횟수와 같다", async () => {
+      it("시험과 세션 없는 거절을 뺀 직후 결과마다의 수를 더하면 막은 횟수와 같다", async () => {
         const TEMP_ROOT = "/sample-temp";
         const writeSession = (sessionId: string, lines: string[]) => {
           writeFileSync(
@@ -1585,7 +1599,7 @@ describe("상세 경로", () => {
 
         expect(row).toMatchObject({
           blocked: { value: 2 },
-          test: { blocked: 1 },
+          test: { blocked: 0 },
         });
         expect(nextCounts).toEqual([
           { next: "success", blocked: 1 },

@@ -15,6 +15,7 @@ import {
 import type { HookLine } from "../sources/hook-log.ts";
 import { context } from "../test/bdd.ts";
 import { buildPeriod } from "./period-works.ts";
+import { firstBlockMsOf } from "./rows.ts";
 
 type Input = Parameters<typeof buildPeriod>[0];
 
@@ -26,6 +27,7 @@ const build = (over: Partial<Input>) =>
     files: [],
     denies: [],
     hookLines: [],
+    firstBlockMs: firstBlockMsOf(over.denies ?? [], over.hookLines ?? []),
     titles: new Map(),
     baseBranches: ["main"],
     judgments: [],
@@ -72,6 +74,18 @@ describe("막음 기록의 시작", () => {
       });
 
       expect(recordedFrom.blocks).toBe(isoOf(december(2, 0)));
+    });
+  });
+
+  context("막음의 기록이 이 프로젝트의 첫 막음보다 먼저 시작된 경우", () => {
+    it("기록이 시작된 때를 낸다", () => {
+      const { recordedFrom } = build({
+        files,
+        hookLines: [line],
+        firstBlockMs: december(1, 0),
+      });
+
+      expect(recordedFrom.blocks).toBe(isoOf(december(1, 0)));
     });
   });
 

@@ -29,7 +29,8 @@
       "step": 4,
       "name": "open-picker",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 fe34eb0"
     },
     {
       "step": 5,
