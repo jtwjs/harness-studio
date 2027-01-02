@@ -24,6 +24,7 @@
 - `@playwright/test`를 `apps/playback/web`의 개발 의존성에 더한다. 쓰는 법은 Context7의 `/microsoft/playwright`에서 본다
 - `apps/playback/web/playwright.config.ts`: `testDir`는 `e2e/specs`, `*.spec.ts`만, 크로미움 하나, 일꾼 하나다. `webServer` 둘(서버 4360 · 화면 5360)을 띄우고 `reuseExistingServer`는 `false`다. 다른 작업 폴더의 서버에 붙지 않게 하려는 것이다
 - 서버를 켜기 전에 `apps/playback/server/fixtures/write-e2e-records.ts`가 지어낸 프로젝트 셋의 기록을 쓴다. 본 클론은 `.git` 폴더가 있는 지어낸 폴더다. `HOME`과 `PLAYBACK_*`를 모두 지어낸 자리로 준다. 사용자의 기록을 읽지 않게 하려는 것이다
+- 지어낸 프로젝트 셋은 스펙이 읽는 이름과 날로 쓴다: `sample-shop`(오늘) · `sample-notes`(어제) · `sample-old`(30일 앞). 날은 켤 때의 시각에서 센다. `sample-shop`의 오늘에는 타임라인에 보일 행동이 하나 넘게 있다
 - 지어낸 레포는 `apps/playback/web/e2e/.records/`에 둔다. 임시 폴더에서 시작한 세션은 시험으로 빠져 프로젝트가 되지 않는다. 자료 폴더는 임시 폴더에 새로 만든다. 레포 안이면 색인을 저장하지 못한다
 - `.gitignore`에 `e2e/.records/` · `playwright-report/` · `test-results/`를 더한다. `bun run format:check`와 린트도 그 폴더를 보지 않게 한다
 - Vitest가 `*.spec.ts`를 집지 않게 `test.include`를 `src/**/*.test.{ts,tsx}`로 둔다. `tsconfig.json`의 `include`에 `e2e`와 `playwright.config.ts`를 더한다
