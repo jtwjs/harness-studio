@@ -8,7 +8,6 @@ import { findStartFolder, type SessionIndex } from "./sources/session-index.ts";
 
 type SessionRecords = {
   hookLines: HookLine[];
-  /** 세션 번호에서 본 세션 파일로 간다. */
   sessionFiles: Map<string, string>;
 };
 type Settings = {
