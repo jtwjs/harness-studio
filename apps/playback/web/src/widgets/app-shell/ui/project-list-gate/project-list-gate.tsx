@@ -18,7 +18,7 @@ import {
   listedProjects,
 } from "../../model/listed-projects";
 import { EmptyProjects } from "../empty-projects";
-import { FirstPick } from "../first-pick";
+import { FirstPick, PendingFirstPick } from "../first-pick";
 import { NotAdded } from "../not-added";
 import { UnreadableList } from "../unreadable-list";
 
@@ -79,9 +79,11 @@ const ReceivedList = ({
     return children(listed);
   }
 
+  const isFirstPickLikely = listed === null && project === null;
+
   return (
     <AsyncBoundary
-      pendingFallback={pendingBody}
+      pendingFallback={isFirstPickLikely ? <PendingFirstPick /> : pendingBody}
       rejectedFallback={({ error, reset, isRetrying }) => (
         <LoadFailure
           title="찾은 프로젝트를 받지 못했어요"

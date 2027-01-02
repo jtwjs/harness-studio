@@ -11,20 +11,12 @@ import { Chip } from "@/shared/ui/chip";
 import { Dialog } from "@/shared/ui/dialog";
 import { Message } from "@/shared/ui/message";
 import { RetryButton } from "@/shared/ui/retry-button";
-import { Skeleton } from "@/shared/ui/skeleton";
 
 import { failureReason } from "../../model/failure-reason";
 import { noPickWords, pickCounts, pickRows } from "../../model/project-picks";
 import { usePickView } from "../../model/use-pick-view";
+import { PendingPickRows } from "../pending-pick-rows";
 import { PickRow } from "../pick-row";
-
-/** 받는 동안 이름과 폴더의 막대 폭(px)이다. */
-const PENDING_BARS = [
-  { name: 90, folder: 140 },
-  { name: 110, folder: 160 },
-  { name: 80, folder: 130 },
-  { name: 120, folder: 170 },
-];
 
 interface ProjectPickerProps {
   fallbackFocusRef?: RefObject<HTMLElement | null>;
@@ -252,18 +244,6 @@ const PickTable = ({ label, children }: PickTableProps) => (
 
 const PendingTable = () => (
   <PickTable label="프로젝트를 찾는 중">
-    {PENDING_BARS.map(({ name, folder }) => (
-      <tr key={name}>
-        <td colSpan={4} className="h-12 border-b border-line">
-          <div className="flex items-center gap-3">
-            <span aria-hidden className="size-8 rounded-lg bg-line" />
-            <span className="flex flex-col gap-1.5">
-              <Skeleton width={name} />
-              <Skeleton width={folder} className="h-2" />
-            </span>
-          </div>
-        </td>
-      </tr>
-    ))}
+    <PendingPickRows columns={4} />
   </PickTable>
 );
