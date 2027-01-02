@@ -14,15 +14,16 @@
     {
       "step": 2,
       "name": "answer-kept-colors",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 40dabc7"
+      "summary": "목록의 답이 기억한 색을 낸다. 테스트 746a9f3 · 40dabc7 · 구현 5685bdf"
     },
     {
       "step": 3,
       "name": "count-calls-in-index",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 0741d87"
     },
     {
       "step": 4,
