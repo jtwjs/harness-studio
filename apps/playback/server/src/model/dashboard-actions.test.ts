@@ -21,10 +21,9 @@ const countAt = (
   {
     calls = 1,
     branch = "feature/sample",
-    session = "sess-0001",
-    file = `/records/${session}.jsonl`,
-  }: Partial<Pick<Count, "calls" | "branch" | "session" | "file">> = {},
-): Count => ({ file, session, branch, atMs, lastMs: atMs, calls });
+    file = "/records/sess-0001.jsonl",
+  }: Partial<Pick<Count, "calls" | "branch" | "file">> = {},
+): Count => ({ file, branch, atMs, lastMs: atMs, calls });
 
 const projectOf = (
   counts: Count[],
