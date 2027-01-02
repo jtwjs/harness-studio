@@ -14,15 +14,16 @@
     {
       "step": 2,
       "name": "read-found-projects",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 050f2f7"
+      "summary": "테스트 b73f73a · 찾은 프로젝트를 받고 목록이 바뀐 알림에 다시 받는다"
     },
     {
       "step": 3,
       "name": "change-added-projects",
       "status": "pending",
-      "tdd": false
+      "tdd": false,
+      "summary": "테스트 b73f73a"
     },
     {
       "step": 4,
