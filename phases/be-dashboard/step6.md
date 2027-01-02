@@ -21,7 +21,7 @@
 - 새 파일 `apps/playback/server/src/dashboard-source.ts`: `createDashboardReader(settings)`가 `readDashboard(logs, period)`를 낸다. 색인을 한 번 읽어 앞의 두 `model`에 넘긴다. 기록은 다른 답처럼 `answerMeasured`가 준 `logs`만 쓴다. 기록 파일을 따로 읽지 않는다
 - 추가한 프로젝트마다 세션 파일을 `stampSessions`로 찾고, 고른 기간의 처음 뒤에 고친 파일만 `index.refresh`로 맞춘다. 맡긴 에이전트의 파일도 든다. 가장 늦게 고친 세션은 기간 밖이어도 맞춘다. 안 그러면 마지막 행동의 때가 옛것이다
 - 맞춘 뒤 `factsOf`가 `null`인 파일이 하나라도 있으면 그 프로젝트는 `unreadable`이고 `files`에 그 수를 낸다. 색인이 `building`이면 모든 프로젝트가 `counting`이고 세지 않는다
-- 기준 브랜치는 `readBaseBranches`로 읽는다. 지금 있는 작업 묶기(`placeWorks`)는 부르지 않는다. 30일이 느려진다
+- 기준 브랜치는 `readBaseBranches`로 읽는다. 프로젝트의 모든 브랜치는 `index.branchesOf`로 읽는다. [작업] 화면과 같은 법으로 갈래를 합치려면 기간 밖의 앞 이름도 알아야 한다. 지금 있는 작업 묶기(`placeWorks`)는 부르지 않는다. 30일이 느려진다
 - 카드의 차례는 서버가 정한다: 마지막 행동이 늦은 것부터, 기록이 없는 것은 끝. 집계 중이면 추가한 차례다
 - `days`와 `lastDay`가 없으면 저마다 7일과 오늘이다. 꼴이 틀리면 `bad-request`, 끝 날이 오늘보다 뒤면 다른 답과 같은 법으로 다룬다
 - 하네스 설정은 본 클론의 `.claude/harness.json`이 있는지만 본다. 규칙의 이름은 본 클론의 `readRuleFiles`에서 온다

@@ -24,6 +24,8 @@
 export type ProjectCalls = {
   key: string;
   counts: (CallCount & { session: string })[];
+  /** 그 프로젝트의 모든 브랜치다. 고른 기간 밖의 것도 든다. 갈래 브랜치의 앞 이름이 있는지 여기서 본다. */
+  branches: string[];
   baseBranches: string[];
   lastMs: number | null;
   /** 세션 기록을 세지 못한 까닭이다. 셌으면 `null`이다. `files`는 못 읽은 세션 기록의 수다. */
