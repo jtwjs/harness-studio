@@ -1,4 +1,6 @@
-import { PeriodPicker } from "@/entities/day";
+import { usePrefetchQuery } from "@tanstack/react-query";
+
+import { dayQueries } from "@/entities/day";
 import { ProjectListGate, useShellProjects } from "@/widgets/app-shell";
 
 import {
@@ -6,19 +8,23 @@ import {
   DEFAULT_DAYS,
 } from "../../model/dashboard-search";
 import { useDashboardAddress } from "../../model/use-dashboard-address";
+import { DashboardFrame } from "../dashboard-frame";
+import { DashboardPeriod } from "../dashboard-period";
 import { DashboardShell } from "../dashboard-shell";
+import { OpenedDashboard } from "../opened-dashboard";
 
 interface DashboardPageProps {
   search: DashboardSearch;
 }
 
 export const DashboardPage = ({ search }: DashboardPageProps) => {
+  const { days = DEFAULT_DAYS, day } = search;
+  usePrefetchQuery(dayQueries.dashboard(days, day));
   const { openPeriod, replacePeriod } = useDashboardAddress();
   const { frame, listed } = useShellProjects({
     project: null,
     isOverview: true,
   });
-  const { days = DEFAULT_DAYS } = search;
 
   return (
     <DashboardShell
@@ -26,18 +32,21 @@ export const DashboardPage = ({ search }: DashboardPageProps) => {
       days={search.days}
       headSlot={
         listed && (
-          <PeriodPicker
+          <DashboardPeriod
             days={days}
-            day={search.day ?? listed.listedDay}
-            today={listed.listedDay}
+            searchedDay={day}
+            listedDay={listed.listedDay}
             onDaysPick={(picked) => replacePeriod({ ...search, days: picked })}
-            onDayOpen={(day) => openPeriod({ ...search, day })}
+            onDayOpen={(opened) => openPeriod({ ...search, day: opened })}
           />
         )
       }
     >
-      <ProjectListGate project={null} pendingBody={null}>
-        {() => null}
+      <ProjectListGate
+        project={null}
+        pendingBody={<DashboardFrame isLoading />}
+      >
+        {() => <OpenedDashboard days={days} searchedDay={day} />}
       </ProjectListGate>
     </DashboardShell>
   );

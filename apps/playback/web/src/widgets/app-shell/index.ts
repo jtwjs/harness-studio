@@ -1,5 +1,9 @@
 export { SHELL_BLEED, SHELL_EDGE } from "./config/shell-edge";
-export { failureReason, isServerSilent } from "./model/failure-reason";
+export {
+  failureReason,
+  isRecordUnreadable,
+  isServerSilent,
+} from "./model/failure-reason";
 export type { Project } from "./model/latest-project";
 export {
   dashboardLink,
@@ -9,6 +13,7 @@ export {
   screenTabs,
 } from "./model/screen-tabs";
 export type { ScreenKey } from "./model/shell-link";
+export { useShellWindows } from "./model/shell-windows";
 export { useRefetchNote } from "./model/use-refetch-note";
 export { useShellProjects } from "./model/use-shell-projects";
 export { AppShell } from "./ui/app-shell";

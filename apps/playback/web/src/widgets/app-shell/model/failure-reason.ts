@@ -23,6 +23,10 @@ export const isListFileUnsaved = (error: Error): boolean =>
 export const isListFileUnreadable = (error: Error): boolean =>
   isServerError(error, "projects-unreadable");
 
+/** 세션 기록의 폴더를 읽지 못했다. */
+export const isRecordUnreadable = (error: Error): boolean =>
+  isServerError(error, "unreadable");
+
 /** `listFile`은 추가한 프로젝트를 적는 파일의 자리다. 아직 모르면 `undefined`다. */
 export const unreadableListWords = (listFile: string | undefined): string =>
   [SERVER_REASONS["projects-unreadable"], listFile].filter(Boolean).join(" ");
