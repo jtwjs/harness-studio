@@ -35,15 +35,16 @@
     {
       "step": 5,
       "name": "show-first-pick",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 81b08d2"
+      "summary": "테스트 d321e18 · 추가한 프로젝트가 없을 때 볼 것을 고르는 화면과 깨진 목록 파일의 안내"
     },
     {
       "step": 6,
       "name": "guide-not-added",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 e4be60e"
     },
     {
       "step": 7,
