@@ -28,15 +28,16 @@
     {
       "step": 4,
       "name": "count-project-actions",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 d23c024"
+      "summary": "프로젝트마다 행동 · 활동한 날 · 작업을 세고 더한다. 테스트 d23c024 · 구현 9b66aa0"
     },
     {
       "step": 5,
       "name": "count-project-verdicts",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 6fe2cd1"
     },
     {
       "step": 6,
