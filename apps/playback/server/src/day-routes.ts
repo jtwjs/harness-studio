@@ -1,6 +1,6 @@
-import { readdir, stat } from "node:fs/promises";
+import { stat } from "node:fs/promises";
 import { basename } from "node:path";
-import { type Config, foldersInside, isMissing } from "./config.ts";
+import type { Config } from "./config.ts";
 import { readBlockedResults } from "./blocked-results.ts";
 import type {
   ActivityResponse,
@@ -18,7 +18,7 @@ import { type HookBlockRecord, withLinkedCalls } from "./model/blocks.ts";
 import { buildDay } from "./model/day.ts";
 import { dayKey } from "./model/hook-rows.ts";
 import { buildPeriod } from "./model/period-works.ts";
-import { nameProjects, placeSessions } from "./model/projects.ts";
+import { nameProjects } from "./model/projects.ts";
 import {
   blockersIn,
   dayRangeOf,
@@ -35,10 +35,10 @@ import {
   placeWorks,
   readWorkKey,
 } from "./model/works.ts";
+import { findSessionPlaces, type SessionPlaces } from "./session-places.ts";
 import { readBaseBranches } from "./sources/base-branch.ts";
 import { mapInBatches } from "./sources/file-memory.ts";
 import type { HookLine } from "./sources/hook-log.ts";
-import { findMainClone } from "./sources/main-clone.ts";
 import type { Touched } from "./sources/record-watch.ts";
 import type { Judgment } from "./sources/rule-log.ts";
 import { findStartFolder, type SessionIndex } from "./sources/session-index.ts";
@@ -113,21 +113,6 @@ const DAY_SHAPE = /^\d{4}-\d{2}-\d{2}$/;
 export const isDay = (text: string) =>
   DAY_SHAPE.test(text) && dayKey(new Date(dayRangeOf(text).fromMs)) === text;
 
-const canReadFolder = (dir: string | null) =>
-  dir === null
-    ? false
-    : readdir(dir).then(
-        () => true,
-        () => false,
-      );
-
-/** 볼 권한이 없는 폴더는 지워졌는지 알 수 없어 남아 있는 것으로 본다. */
-const folderRemains = (folder: string) =>
-  stat(folder).then(
-    () => true,
-    (error: unknown) => !isMissing(error),
-  );
-
 const lastDayOf = (calls: { atMs: number }[]) =>
   calls.length === 0
     ? null
@@ -172,47 +157,6 @@ const stampSessions = async (
   );
 
   return files.flat().sort((a, b) => b.changedMs - a.changedMs);
-};
-
-const placeFiles = async (
-  { hookLog, sessionFiles }: Logs,
-  { config, home, index }: Settings,
-): Promise<ReturnType<typeof placeSessions>> => {
-  const found = await mapInBatches(
-    [...sessionFiles],
-    async ([session, path]) => {
-      const folder = await findStartFolder(index, path);
-
-      return folder === null ? [] : [{ session, folder }];
-    },
-  );
-  const started = found.flat();
-  const folders = [...new Set(started.map(({ folder }) => folder))];
-  const seenFolders = new Map(
-    await mapInBatches(folders, async (folder) => {
-      const [clone, folderExists] = await Promise.all([
-        findMainClone(folder, home),
-        folderRemains(folder),
-      ]);
-
-      return [folder, { clone, folderExists }] as const;
-    }),
-  );
-  const testFolders = foldersInside(folders, config.tempRoots);
-  const linesBySession = Map.groupBy(hookLog.lines, ({ session }) => session);
-
-  return placeSessions(
-    started.map(({ session, folder }) => ({
-      session,
-      folder,
-      ...(seenFolders.get(folder) ?? { clone: null, folderExists: true }),
-      mainRepos: (linesBySession.get(session) ?? []).flatMap(
-        ({ mainRepo }) => mainRepo ?? [],
-      ),
-      test: testFolders.has(folder),
-    })),
-    home,
-  );
 };
 
 const agentsOf = async ({
@@ -265,11 +209,11 @@ const createProjectOf = (projects: Project[]): PlacedRanges["projectOf"] => {
   return (session) => keyOf.get(session ?? "") ?? null;
 };
 
-const projectsIn = (places: ReturnType<typeof placeSessions>) =>
+const projectsIn = (places: SessionPlaces) =>
   [...places.values()].flatMap((place) => place?.project ?? []);
 
 const countGuessed = (
-  places: ReturnType<typeof placeSessions>,
+  places: SessionPlaces,
 ): SessionPlacesResponse["guessed"] => {
   const guessed = Map.groupBy(
     [...places.values()].filter((place) => place?.guessed),
@@ -415,10 +359,8 @@ const sessionsDeciding = (
 export const createDayReader = (settings: Settings) => {
   const { config, now, index } = settings;
 
-  const findPlaces = async (logs: Logs) =>
-    (await canReadFolder(config.sessionLogDir))
-      ? placeFiles(logs, settings)
-      : null;
+  const findPlaces = ({ hookLog, sessionFiles }: Logs) =>
+    findSessionPlaces({ hookLines: hookLog.lines, sessionFiles }, settings);
 
   const findProjects = async (logs: Logs): Promise<Project[] | null> => {
     const [files, places] = await Promise.all([
