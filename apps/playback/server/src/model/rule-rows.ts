@@ -15,10 +15,10 @@ import {
   type RepoOf,
   type RowStatus,
   type SessionFacts,
-  splitTests,
   statusOf,
   sumDrifts,
   watching,
+  withoutTests,
 } from "./rows.ts";
 
 export type RuleCounts = {
@@ -73,11 +73,6 @@ const verdictsOf = (judgments: Judgment[], repoOf: RepoOf): Verdict[] =>
     atMs: line.atMs,
     repo: repoOf(line),
   }));
-
-export const countViolations = (judgments: Judgment[], range: Range) =>
-  onePerVerdict(judgments).filter(
-    (line) => isViolated(line) && isIn(range, line),
-  ).length;
 
 const timesOf = (verdicts: Verdict[]) =>
   verdicts
@@ -175,7 +170,6 @@ const ruleRow = ({
   drifts,
   isEverRecorded,
   loaded,
-  judgedInTest,
 }: {
   id: string;
   listed: ListedRule[];
@@ -186,7 +180,6 @@ const ruleRow = ({
   drifts: RuleDrift[] | typeof NO_RECORD;
   isEverRecorded: boolean;
   loaded: number;
-  judgedInTest: number;
 }): RuleRow => {
   const judgments = countJudgments(verdicts);
 
@@ -204,7 +197,6 @@ const ruleRow = ({
     blockedRate: null,
     judgments,
     violationRate: violationRateOf(judgments),
-    noSession: 0,
     ...NOT_COUNTED,
     group: ruleGroupOf(judgments),
     drifted: "none" in drifts ? drifts : sumDrifts(drifts),
@@ -212,7 +204,6 @@ const ruleRow = ({
     judgedAt: timesOf(verdicts),
     judgedEver: isEverRecorded ? { value: everVerdicts.length } : NO_RECORD,
     files: [...new Set(listed.map(({ file }) => file))].sort(),
-    test: { blocked: 0, judged: judgedInTest },
   };
 };
 
@@ -243,8 +234,7 @@ export const buildRuleRows = ({
   totals: RulesResponse["judgments"];
   details: Map<string, RuleCounts>;
 } => {
-  const { real, test } = splitTests(judgments, sessions);
-  const everVerdicts = verdictsOf(real, repoOf);
+  const everVerdicts = verdictsOf(withoutTests(judgments, sessions), repoOf);
   const everByRule = Map.groupBy(everVerdicts, ({ rule }) => rule);
   const verdicts = everVerdicts.filter((verdict) => isIn(range, verdict));
   const verdictsByRule = Map.groupBy(verdicts, ({ rule }) => rule);
@@ -258,14 +248,7 @@ export const buildRuleRows = ({
     ),
     ({ id }) => id,
   );
-  const testLinesByRule = Map.groupBy(
-    test.filter((line) => isIn(range, line)),
-    ({ rule }) => rule,
-  );
-  const loadsByFile = countLoadsByFile(
-    splitTests(loads, sessions).real,
-    repoOf,
-  );
+  const loadsByFile = countLoadsByFile(withoutTests(loads, sessions), repoOf);
 
   const isRecorded = firstJudgedMs !== null && firstJudgedMs < range.toMs;
   const driftsByRule =
@@ -293,11 +276,7 @@ export const buildRuleRows = ({
     );
 
   const ids = [
-    ...new Set([
-      ...listedByRule.keys(),
-      ...verdictsByRule.keys(),
-      ...testLinesByRule.keys(),
-    ]),
+    ...new Set([...listedByRule.keys(), ...verdictsByRule.keys()]),
   ].sort();
   const details = new Map(
     ids.map((id): [string, RuleCounts] => [
@@ -319,7 +298,6 @@ export const buildRuleRows = ({
           driftsByRule === null ? NO_RECORD : (driftsByRule.get(id) ?? []),
         isEverRecorded: firstJudgedMs !== null,
         loaded: countLoads(id),
-        judgedInTest: testLinesByRule.get(id)?.length ?? 0,
       }),
     ),
     totals: { must: totalOf("must"), recommended: totalOf("recommended") },

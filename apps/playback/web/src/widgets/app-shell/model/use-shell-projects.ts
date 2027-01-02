@@ -1,18 +1,26 @@
 import { useQuery } from "@tanstack/react-query";
+import { useState } from "react";
 
 import { dayQueries } from "@/entities/day";
 
+import { type AddedProject, addedProjects } from "./added-projects";
+import { isListFileUnreadable } from "./failure-reason";
 import type { Project } from "./latest-project";
-import { type ListedProjects, listedProjects } from "./listed-projects";
-
-const APP_NAME = "playback";
+import type { ListedProjects } from "./listed-projects";
+import { projectOpening } from "./project-opening";
+import {
+  LIST_FAILED,
+  LIST_UNREADABLE,
+  type Unopened,
+  unopenedOf,
+} from "./unopened";
 
 type ShellFrame = {
   /** 아직 받지 못했으면 `null`이다. */
-  projects: Project[] | null;
+  projects: AddedProject[] | null;
   currentProject: string | null;
-  /** 연 프로젝트가 없을 때의 화면 이름이다. */
-  title?: string;
+  /** 연 프로젝트가 없을 때만 준다. */
+  unopened?: Unopened;
   /** 목록을 다시 받다 실패해 앞의 목록을 보이는 중일 때만 준다. */
   onListRetry?: () => void;
 };
@@ -33,54 +41,66 @@ interface ShellProjects {
     (Pick<Project, "lastDay"> & Pick<ListedProjects, "listedDay">) | null;
 }
 
-const NO_PROJECTS: ShellFrame = {
-  projects: [],
-  currentProject: null,
-  title: APP_NAME,
-};
+const withoutOpened = (frame: ShellFrame): ShellProjects => ({
+  frame,
+  listed: null,
+  openedDays: null,
+});
 
-/** 목록은 본문의 `ProjectListGate`가 받고, 여기서는 받은 것을 읽기만 한다. */
+const withoutList = (unopened: Unopened): ShellProjects =>
+  withoutOpened({ projects: [], currentProject: null, unopened });
+
+/** 두 목록은 본문의 `ProjectListGate`가 받고, 여기서는 받은 것을 읽기만 한다. */
 export const useShellProjects = ({
   project,
   isHarness = false,
 }: ShellProjectsOptions): ShellProjects => {
-  const { data, isError, errorUpdateCount, refetch } = useQuery({
+  const [lastError, setLastError] = useState<Error | null>(null);
+  const { data, dataUpdatedAt, error, errorUpdateCount, refetch } = useQuery({
     ...dayQueries.projects(),
     enabled: false,
   });
+  const found = useQuery({ ...dayQueries.found(), enabled: false });
+
+  if (error && error !== lastError) setLastError(error);
+
+  // 받은 것이 없으면 다시 받는 동안 `error`가 비지만, 본문은 실패한 까닭을 둔다.
+  const shownError = error ?? (data ? null : lastError);
+  if (shownError && isListFileUnreadable(shownError)) {
+    return withoutList(LIST_UNREADABLE);
+  }
 
   if (!data) {
-    // 다시 받는 동안에도 본문은 실패한 까닭을 둔다.
-    const hasFailed = errorUpdateCount > 0;
+    return errorUpdateCount > 0
+      ? withoutList(LIST_FAILED)
+      : withoutOpened({ projects: null, currentProject: project });
+  }
+
+  const list = { data, dataUpdatedAt };
+  const projects = addedProjects({ list, found });
+  const opening = projectOpening({ project, list, found });
+  const onListRetry = error ? () => void refetch() : undefined;
+  if (
+    opening.state === "opened" ||
+    (isHarness && opening.state === "no-match")
+  ) {
+    const { listed } = opening;
+    const { lastDay } = listed.opened ?? listed.latest;
 
     return {
-      frame: hasFailed
-        ? NO_PROJECTS
-        : { projects: null, currentProject: project },
-      listed: null,
-      openedDays: null,
+      frame: { projects, currentProject: project, onListRetry },
+      listed,
+      openedDays: { lastDay, listedDay: listed.listedDay },
     };
   }
 
-  const listed = listedProjects(data, project);
-  if (!listed) return { frame: NO_PROJECTS, listed: null, openedDays: null };
+  const unopened = unopenedOf(opening, projects.length > 0);
+  if (!unopened) return withoutOpened({ projects: null, currentProject: null });
 
-  const shown = isHarness ? listed.latest : listed.opened;
-  if (!shown) {
-    return {
-      frame: { projects: null, currentProject: null },
-      listed: null,
-      openedDays: null,
-    };
-  }
-
-  return {
-    frame: {
-      projects: listed.projects,
-      currentProject: project,
-      onListRetry: isError ? () => void refetch() : undefined,
-    },
-    listed,
-    openedDays: { lastDay: shown.lastDay, listedDay: listed.listedDay },
-  };
+  return withoutOpened({
+    projects,
+    currentProject: opening.state === "opening" ? project : null,
+    unopened,
+    onListRetry,
+  });
 };

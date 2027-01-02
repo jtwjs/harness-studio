@@ -6,6 +6,7 @@ import type {
   Count,
   DayAction,
   DayResponse,
+  FoundProjectsResponse,
   ProjectsResponse,
   SessionPlacesResponse,
   WorkStagesResponse,
@@ -93,6 +94,50 @@ export const sampleProjects: ProjectsResponse = {
     to: at("31:00"),
     readAt: at("31:30"),
   },
+};
+
+/** 둘은 추가했고, 추가하지 않은 둘 가운데 하나만 최근 7일에 기록이 있다. */
+export const sampleFound: FoundProjectsResponse = {
+  projects: [
+    {
+      key: PROJECT,
+      name: "sample-shop",
+      short: "SS",
+      sessions: 61,
+      folder: "~/work/sample-shop",
+      lastDay: DAY,
+      isAdded: true,
+    },
+    {
+      key: "sample-notes",
+      name: "sample-notes",
+      short: "SN",
+      sessions: 20,
+      folder: "~/work/sample-notes",
+      lastDay: "2026-11-28",
+      isAdded: true,
+    },
+    {
+      key: "sample-recipe",
+      name: "sample-recipe",
+      short: "SR",
+      sessions: 9,
+      folder: "~/play/sample-recipe",
+      lastDay: "2026-11-25",
+      isAdded: false,
+    },
+    {
+      key: "sample-old",
+      name: "sample-old",
+      short: "SO",
+      sessions: 4,
+      folder: "~/work/sample-old",
+      lastDay: "2026-11-24",
+      isAdded: false,
+    },
+  ],
+  unknownSessions: 12,
+  measured: sampleProjects.measured,
 };
 
 // 어느 네모도 없는 6분 20초는 18:40부터 25:00까지다. 앞 네모는 5분에서 잘린다.
@@ -286,7 +331,7 @@ export const sampleDay: DayResponse = {
 
 export const samplePlaces: SessionPlacesResponse = {
   guessed: [{ project: PROJECT, sessions: 12 }],
-  unknown: { sessions: 3, actions: 40, lastDay: "2026-11-20" },
+  unknown: { sessions: 3 },
   measured: sampleProjects.measured,
 };
 
@@ -383,19 +428,14 @@ const daysBefore = (day: string, days: number) =>
 const unreadable = () =>
   HttpResponse.json({ error: "unreadable" }, { status: 500 });
 const ONCE = { once: true };
+const listUnreadable = () =>
+  HttpResponse.json({ error: "projects-unreadable" }, { status: 500 });
 
 export const dayHandlers = {
   failedProjects: () => http.get("/api/projects", unreadable),
   /** 한 번만 답하지 않는다. */
   silentProjects: () =>
     http.get("/api/projects", () => HttpResponse.error(), ONCE),
-  /** 한 번만 프로젝트가 없다고 답한다. */
-  noProjectsOnce: () =>
-    http.get(
-      "/api/projects",
-      () => HttpResponse.json({ ...sampleProjects, projects: [] }),
-      ONCE,
-    ),
   /** `released`가 끝날 때까지 답하지 않는다. */
   heldProjects: (released: Promise<void>, response: ProjectsResponse) =>
     http.get("/api/projects", async () => {
@@ -442,6 +482,43 @@ export const dayHandlers = {
 
       return HttpResponse.json(response);
     }),
+  found: (response: FoundProjectsResponse) =>
+    http.get("/api/projects/found", () => HttpResponse.json(response)),
+  /** 한 번만 실패한다. */
+  failedFound: () => http.get("/api/projects/found", unreadable, ONCE),
+  /** `released`가 끝나면 앞서 넣은 핸들러가 답한다. */
+  heldFound: (released: Promise<void>) =>
+    http.get("/api/projects/found", () => released),
+  /** 추가한 목록과 찾은 목록의 답을, 부를 때마다 `next`가 주는 것으로 만든다. */
+  changingLists: (next: () => Promise<FoundProjectsResponse>) => [
+    http.get("/api/projects", async () => {
+      const { projects, measured } = await next();
+      const added = projects.filter(({ isAdded }) => isAdded);
+
+      return HttpResponse.json({
+        projects: added.map(({ key, name, short, lastDay }, colorIndex) => ({
+          key,
+          name,
+          short,
+          colorIndex,
+          lastDay,
+        })),
+        measured,
+      });
+    }),
+    http.get("/api/projects/found", async () =>
+      HttpResponse.json(await next()),
+    ),
+  ],
+  failedLists: () => [
+    http.get("/api/projects", unreadable),
+    http.get("/api/projects/found", unreadable),
+  ],
+  /** 추가한 목록의 파일이 깨졌다. */
+  brokenLists: () => [
+    http.get("/api/projects", listUnreadable),
+    http.get("/api/projects/found", listUnreadable),
+  ],
   places: (response: SessionPlacesResponse) =>
     http.get("/api/session-places", () => HttpResponse.json(response)),
   day: (project: string, day: string, response: DayResponse) =>
@@ -473,6 +550,14 @@ export const dayHandlers = {
         return response ? HttpResponse.json(response) : unreadable();
       },
     ),
+  /** 하루와 날마다의 수를 `wait`가 끝날 때까지 늦춘다. 그 뒤에는 앞서 넣은 핸들러가 답한다. */
+  slowDays: (wait: () => Promise<void>) => [
+    http.get("/api/projects/:project/days/:day", wait),
+    http.get("/api/projects/:project/activity/:day", wait),
+  ],
+  /** 한 번만 붙잡는다. `released`가 끝나면 앞서 넣은 핸들러가 답한다. */
+  heldActivity: (released: Promise<void>) =>
+    http.get("/api/projects/:project/activity/:day", () => released, ONCE),
   /** 물은 날로 끝나는 수를 어느 프로젝트에나 준다. */
   everyActivity: (over: Partial<ActivityResponse> = {}) =>
     http.get<{ project: string; day: string }>(

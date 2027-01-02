@@ -34,8 +34,6 @@ const LIST: RulesResponse = {
   lastDay: LAST_DAY,
   recordedFrom: { blocks: "2026-11-05T00:00:00.000Z", violations: null },
   nextCounts: [{ next: "success", blocked: 3 }],
-  noProjectBlocks: 0,
-  noProjectViolations: 0,
   offListHooks: [],
   rows: [GUARD],
   judgments: { must: NO_JUDGMENTS, recommended: NO_JUDGMENTS },
@@ -619,13 +617,13 @@ describe("[장치]의 막힌 장면", () => {
         await toggle("pattern-a");
         const scene = within(await findScene("pattern-a"));
         expect(await scene.findByText("원문을 받지 못했다")).toBeDefined();
-        expect(await scene.findByText(/^서버가 답하지 않는다/)).toBeDefined();
+        expect(await scene.findByText(/^서버가 답하지 않아요/)).toBeDefined();
         expect(await sceneText("pattern-b")).toBe(other);
         expect(plainText(await findDetail())).toContain("막음3돈횟수40");
 
         await pressInDetail("다시 시도");
         expect(
-          await scene.findByText(/^서버와 화면의 판이 다르다/),
+          await scene.findByText(/^서버와 화면의 버전이 달라요/),
         ).toBeDefined();
         expect(await sceneText("pattern-b")).toBe(other);
 

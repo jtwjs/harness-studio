@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from "bun:test";
 import {
+  appendFileSync,
   chmodSync,
   mkdirSync,
   mkdtempSync,
@@ -13,7 +14,7 @@ import { context } from "../test/bdd.ts";
 import {
   type HookLine,
   type HookOutcome,
-  readHookLog,
+  createHookLogReader,
   sawTarget,
 } from "./hook-log.ts";
 
@@ -80,7 +81,7 @@ describe("훅 기록 읽기", () => {
       repos: [],
     });
 
-    return readHookLog(dirs.hookLog);
+    return createHookLogReader(dirs.hookLog)();
   };
 
   const rawDir = () => {
@@ -94,7 +95,7 @@ describe("훅 기록 읽기", () => {
     const dir = rawDir();
     writeFileSync(join(dir, "2026-12.tsv"), text);
 
-    return readHookLog(dir);
+    return createHookLogReader(dir)();
   };
 
   describe("줄의 칸", () => {
@@ -353,12 +354,35 @@ describe("훅 기록 읽기", () => {
         });
         writeFileSync(join(dirs.hookLog, "notes.txt"), "not a record\n");
 
-        const log = await readHookLog(dirs.hookLog);
+        const log = await createHookLogReader(dirs.hookLog)();
 
         expect(log.lines.map((line) => line.at)).toEqual([november, december]);
         expect(log.first).toBe(november);
         expect(log.last).toBe(december);
         expect(log.brokenLines).toBe(0);
+      });
+    });
+
+    context("읽은 뒤에 이른 시각의 줄과 깨진 줄이 덧붙은 경우", () => {
+      it("처음부터 읽은 것과 같은 값을 낸다", async () => {
+        const dir = rawDir();
+        const file = join(dir, "2026-12.tsv");
+        writeFileSync(file, `${hookLine()}\n`);
+        const read = createHookLogReader(dir);
+        await read();
+        const early = "2026-11-30T23:00:00";
+        appendFileSync(
+          file,
+          `${hookLine({ at: early })}\n${hookLine({ origin: "gate" })}\n깨진 줄\n`,
+        );
+        const log = await read();
+
+        expect(log).toEqual(await createHookLogReader(dir)());
+        expect(log).toMatchObject({
+          first: early,
+          brokenLines: 1,
+          outsideLines: { gate: 1 },
+        });
       });
     });
 
@@ -379,7 +403,7 @@ describe("훅 기록 읽기", () => {
         writeFileSync(join(dir, "2026-12.tsv"), `${hookLine()}\n`);
         chmodSync(locked, 0o000);
 
-        const log = await readHookLog(dir);
+        const log = await createHookLogReader(dir)();
         chmodSync(locked, 0o600);
 
         expect(log.lines).toEqual([sampleLine]);
@@ -389,7 +413,7 @@ describe("훅 기록 읽기", () => {
 
     context("폴더가 없는 경우", () => {
       it("예외 없이 빈 기록을 낸다", async () => {
-        const log = await readHookLog(join(root, "nowhere"));
+        const log = await createHookLogReader(join(root, "nowhere"))();
 
         expect(log).toEqual({
           lines: [],

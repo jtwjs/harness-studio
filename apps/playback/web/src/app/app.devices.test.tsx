@@ -47,8 +47,6 @@ const RULES: RulesResponse = {
   lastDay: LAST_DAY,
   recordedFrom: { blocks: "2026-11-05T00:00:00.000Z", violations: null },
   nextCounts: [{ next: "success", blocked: 5 }],
-  noProjectBlocks: 0,
-  noProjectViolations: 0,
   offListHooks: [],
   rows: [
     HOOK_ROW,
@@ -361,7 +359,7 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
       expect(await findScreen("sample-shop")).toBeDefined();
       expect(window.location.pathname).toBe(DEVICES);
       expect(
-        await screen.findByText("주소의 프로젝트를 기록에서 찾지 못했다"),
+        await screen.findByText("주소의 프로젝트를 기록에서 찾지 못했어요."),
       ).toBeDefined();
     });
   });
@@ -371,7 +369,7 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
       await openAt(`${DEVICES}?hook=no-such-hook`);
 
       expect(
-        await screen.findByText("주소의 훅을 기록에서 찾지 못했다"),
+        await screen.findByText("주소의 훅을 기록에서 찾지 못했어요."),
       ).toBeDefined();
       expect(searchValue("hook")).toBeNull();
       expect(await findDevices()).toBeDefined();
@@ -386,7 +384,7 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
         await findDevices();
 
         expect(searchValue("hook")).toBe(hook);
-        expect(screen.queryByText(/기록에서 찾지 못했다/)).toBeNull();
+        expect(screen.queryByText(/기록에서 찾지 못했어요/)).toBeNull();
       },
     );
   });
@@ -519,7 +517,7 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
         expect(
           screen.queryByRole("complementary", { name: "상세" }),
         ).toBeNull();
-        expect(screen.queryByText(/기록에서 찾지 못했다/)).toBeNull();
+        expect(screen.queryByText(/기록에서 찾지 못했어요/)).toBeNull();
       });
     });
 
@@ -671,14 +669,14 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
       expect(
         await screen.findByText("장치의 목록을 받지 못했다"),
       ).toBeDefined();
-      expect(screen.getByText("서버가 기록을 읽지 못했다.")).toBeDefined();
+      expect(screen.getByText("서버가 기록을 읽지 못했어요.")).toBeDefined();
       await press("다시 시도");
       expect(await findDevices()).toBeDefined();
     });
   });
 
   context("서버가 화면이 모르는 꼴로 답한 경우", () => {
-    it("판이 다르다는 까닭과 할 일을 보이고, 받은 값을 콘솔에 쓰지 않는다", async () => {
+    it("버전이 다르다는 까닭과 할 일을 보이고, 받은 값을 콘솔에 쓰지 않는다", async () => {
       const spies = (["log", "info", "warn", "error", "debug"] as const).map(
         (level) => vi.spyOn(console, level).mockImplementation(() => {}),
       );
@@ -686,7 +684,7 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
       await openAt(HARNESS);
 
       expect(
-        await screen.findByText(/서버와 화면의 판이 다르다/),
+        await screen.findByText(/서버와 화면의 버전이 달라요/),
       ).toBeDefined();
       expect(screen.getByText(/서버를 다시 켠/)).toBeDefined();
       const written = spies
@@ -707,7 +705,7 @@ describe("[장치]를 여는 주소와 화면의 틀", () => {
       if (!source) throw new Error("알림을 듣지 않는다");
       act(() => {
         source.connect();
-        source.send(JSON.stringify({ projects }));
+        source.send(JSON.stringify({ projects, listChanged: false }));
       });
     };
 
@@ -1255,79 +1253,6 @@ describe("[장치]의 바로 다음 차례", () => {
       "통과1,649",
       "기록없음4",
     ]);
-  });
-
-  describe("프로젝트를 몰라 빠진 수", () => {
-    const LEFT_OUT = {
-      blocks: "프로젝트를 모르는 막음 18번은 빠져 있다",
-      violations: "프로젝트를 모르는 위반 1,204번은 빠져 있다",
-    };
-    const findKinds = async () => {
-      const list = await screen.findByRole("region", {
-        name: "장치의 목록",
-        busy: false,
-      });
-
-      return within(list).getByRole("radiogroup", { name: "종류" });
-    };
-
-    context("막음과 위반이 다 빠진 경우", () => {
-      it.each(["", "?kind=rule"])(
-        "고른 종류와 상관없이 저마다의 수를 종류 아래에 적는다: %s",
-        async (search) => {
-          serve({ noProjectBlocks: 18, noProjectViolations: 1_204 });
-          await openAt(`${HARNESS}${search}`);
-          const kinds = await findKinds();
-
-          expect(within(kinds).getByText(LEFT_OUT.blocks)).toBeDefined();
-          expect(within(kinds).getByText(LEFT_OUT.violations)).toBeDefined();
-          expect(screen.getAllByText(/빠져 있다/)).toHaveLength(2);
-        },
-      );
-
-      it("라디오의 이름에는 섞이지 않는다", async () => {
-        serve({ noProjectBlocks: 18, noProjectViolations: 1_204 });
-        await openAt(HARNESS);
-        const kinds = within(await findKinds());
-
-        expect(kinds.getAllByRole("radio")).toHaveLength(2);
-        expect(kinds.queryByRole("radio", { name: /빠져/ })).toBeNull();
-      });
-    });
-
-    context("막음만 빠진 경우", () => {
-      it("위반의 글은 없다", async () => {
-        serve({ noProjectBlocks: 18, noProjectViolations: 0 });
-        await openAt(HARNESS);
-
-        expect(
-          within(await findKinds()).getByText(LEFT_OUT.blocks),
-        ).toBeDefined();
-        expect(screen.getAllByText(/빠져 있다/)).toHaveLength(1);
-      });
-    });
-
-    context("위반만 빠진 경우", () => {
-      it("막음의 글은 없다", async () => {
-        serve({ noProjectBlocks: 0, noProjectViolations: 1_204 });
-        await openAt(HARNESS);
-
-        expect(
-          within(await findKinds()).getByText(LEFT_OUT.violations),
-        ).toBeDefined();
-        expect(screen.getAllByText(/빠져 있다/)).toHaveLength(1);
-      });
-    });
-
-    context("빠진 것이 없는 경우", () => {
-      it("빠진 것이 있다고 적지 않는다", async () => {
-        serve({ noProjectBlocks: 0, noProjectViolations: 0 });
-        await openAt(HARNESS);
-        await findKinds();
-
-        expect(screen.queryByText(/빠져 있다/)).toBeNull();
-      });
-    });
   });
 
   context("보일 결과가 하나도 없는 경우", () => {
@@ -2230,7 +2155,7 @@ describe("[장치]의 규칙 표", () => {
 
         expect((await rowOf(id)).getAttribute("aria-selected")).toBe("true");
         expect((await shownNames()).slice(0, 4)).toContain(id);
-        expect(screen.queryByText(/기록에서 찾지 못했다/)).toBeNull();
+        expect(screen.queryByText(/기록에서 찾지 못했어요/)).toBeNull();
       },
     );
   });
@@ -2240,7 +2165,7 @@ describe("[장치]의 규칙 표", () => {
       await openAt(`${PICKED}&rule=no-such-rule`);
 
       expect(
-        await screen.findByText("주소의 규칙을 기록에서 찾지 못했다"),
+        await screen.findByText("주소의 규칙을 기록에서 찾지 못했어요."),
       ).toBeDefined();
       expect(searchValue("rule")).toBeNull();
       expect(searchValue("kind")).toBe("rule");

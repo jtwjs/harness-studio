@@ -124,8 +124,6 @@ describe("훅의 줄 만들기", () => {
             blockedRate: { part: 2, whole: 10 },
             judgments: null,
             violationRate: null,
-            noSession: 0,
-            test: { blocked: 0, judged: 0 },
           },
         ]);
       });
@@ -234,8 +232,6 @@ describe("훅의 줄 만들기", () => {
             blockedRate: NO_RECORD,
             judgments: null,
             violationRate: null,
-            noSession: 0,
-            test: { blocked: 0, judged: 0 },
           },
         ]);
       });
@@ -281,13 +277,11 @@ describe("훅의 줄 만들기", () => {
           blockedRate: NO_RECORD,
           judgments: null,
           violationRate: null,
-          noSession: 0,
-          test: { blocked: 0, judged: 0 },
         },
       ]);
     });
 
-    it("한 메시지에서 같이 막힌 것은 한 번으로 세고 시험은 따로 센다", () => {
+    it("한 메시지에서 같이 막힌 것은 한 번으로 세고 시험은 세지 않는다", () => {
       const { outside } = build({
         results: [
           outsideResult("a"),
@@ -305,9 +299,7 @@ describe("훅의 줄 만들기", () => {
         }),
       });
 
-      expect(outside).toMatchObject([
-        { blocked: { value: 1 }, test: { blocked: 1 } },
-      ]);
+      expect(outside).toMatchObject([{ blocked: { value: 1 } }]);
     });
 
     context("막힘이 없는 경우", () => {
@@ -402,7 +394,6 @@ describe("훅의 줄 만들기", () => {
           blocked: { value: 3 },
           againInSession: { value: 0 },
           sessions: { value: 1 },
-          noSession: 2,
         });
       });
     });
@@ -410,7 +401,7 @@ describe("훅의 줄 만들기", () => {
 
   describe("시험 가르기", () => {
     context("임시 폴더에서 시작한 세션의 거절 줄이 섞인 경우", () => {
-      it("시험으로 따로 세고 기본 수에 넣지 않는다", () => {
+      it("세지 않는다", () => {
         const { rows } = build({
           denies: [
             deny(),
@@ -424,7 +415,6 @@ describe("훅의 줄 만들기", () => {
           blocked: { value: 1 },
           againInSession: { value: 0 },
           sessions: { value: 1 },
-          test: { blocked: 2, judged: 0 },
         });
       });
     });
@@ -614,7 +604,7 @@ describe("고른 기간과 프로젝트의 훅의 줄", () => {
   const iso = (day: number) => new Date(dayMs(day)).toISOString();
 
   context("모든 프로젝트의 4일부터 7일까지를 고른 경우", () => {
-    const { rows, noProjectBlocks } = build({
+    const { rows } = build({
       ...records,
       scope: { project: null, range: rangeOf(4, 8) },
       drifts: [
@@ -642,10 +632,6 @@ describe("고른 기간과 프로젝트의 훅의 줄", () => {
       });
     });
 
-    it("프로젝트를 모르는 막음은 따로 센다", () => {
-      expect(noProjectBlocks).toBe(1);
-    });
-
     it("어긋난 작업과 살핀 작업은 프로젝트마다의 수를 더한다", () => {
       expect(rowOf(rows, "sample-guard")).toMatchObject({
         group: "drifted",
@@ -667,7 +653,7 @@ describe("고른 기간과 프로젝트의 훅의 줄", () => {
   });
 
   context("프로젝트 하나를 고른 경우", () => {
-    const { rows, noProjectBlocks } = build({
+    const { rows } = build({
       ...records,
       scope: { project: "shop", range: EVERY_TIME },
     });
@@ -681,10 +667,6 @@ describe("고른 기간과 프로젝트의 훅의 줄", () => {
         byProject: [{ project: "shop", blocked: 3 }],
         blockedEver: { value: 3 },
       });
-    });
-
-    it("프로젝트를 모르는 막음을 알리지 않는다", () => {
-      expect(noProjectBlocks).toBe(0);
     });
   });
 

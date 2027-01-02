@@ -146,7 +146,7 @@ describe("[작업]에서 기간을 고르는 화면", () => {
       await findWorks();
       expect(await pickedPeriod()).toEqual(["7일"]);
       expect(searchValue("work")).toBe("work-list");
-      expect(screen.queryByText(/찾지 못했다/)).toBeNull();
+      expect(screen.queryByText(/찾지 못했어요/)).toBeNull();
 
       await pickPeriod("하루");
       await waitFor(async () => {
@@ -174,7 +174,7 @@ describe("[작업]에서 기간을 고르는 화면", () => {
       });
       expect(await findWorks()).toBeDefined();
       expect(await pickedPeriod()).toEqual(["하루"]);
-      expect(screen.queryByText(/기록에서 찾지 못했다/)).toBeNull();
+      expect(screen.queryByText(/기록에서 찾지 못했어요/)).toBeNull();
     });
   });
 
@@ -183,7 +183,7 @@ describe("[작업]에서 기간을 고르는 화면", () => {
       await openAt(`${WORKS}?days=3&day=${LAST_DAY}&work=no-such`);
 
       expect(
-        await screen.findByText("주소의 작업을 기록에서 찾지 못했다"),
+        await screen.findByText("주소의 작업을 기록에서 찾지 못했어요."),
       ).toBeDefined();
       expect(searchValue("work")).toBeNull();
       expect(await pickedPeriod()).toEqual(["하루"]);
@@ -222,7 +222,7 @@ describe("[작업]에서 기간을 고르는 화면", () => {
       expect(
         await screen.findByText("작업의 목록을 받지 못했다"),
       ).toBeDefined();
-      expect(screen.getByText("서버가 기록을 읽지 못했다.")).toBeDefined();
+      expect(screen.getByText("서버가 기록을 읽지 못했어요.")).toBeDefined();
       server.use(periodHandlers.period(samplePeriod));
       await press("다시 시도");
 

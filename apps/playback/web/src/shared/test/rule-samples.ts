@@ -18,7 +18,6 @@ export const HOOK_ROW: Row = {
   blockedRate: { part: 3, whole: 40 },
   judgments: null,
   violationRate: null,
-  noSession: 1,
   group: "not-drifted",
   drifted: { part: 0, whole: 12 },
   blockedAt: [
@@ -33,7 +32,6 @@ export const HOOK_ROW: Row = {
   judgedAt: [],
   judgedEver: null,
   files: [],
-  test: { blocked: 1, judged: 0 },
 };
 
 export const RULE_ROW: Row = {
@@ -50,7 +48,6 @@ export const RULE_ROW: Row = {
   blockedRate: null,
   judgments: { violated: 0, kept: 5, notApplicable: 0, unknown: 0 },
   violationRate: { part: 0, whole: 5 },
-  noSession: 0,
   group: "kept",
   drifted: { part: 0, whole: 4 },
   blockedAt: [],
@@ -67,7 +64,6 @@ export const RULE_ROW: Row = {
   ],
   judgedEver: { value: 5 },
   files: ["sample.md"],
-  test: { blocked: 0, judged: 0 },
 };
 
 export const UNKNOWN_HOOK_ROW: Row = {
@@ -82,7 +78,6 @@ export const UNKNOWN_HOOK_ROW: Row = {
   skipped: { none: "no-record" },
   unseen: { none: "no-record" },
   blockedRate: { none: "no-record" },
-  noSession: 0,
   group: null,
   drifted: null,
   blockedEver: null,

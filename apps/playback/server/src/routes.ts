@@ -7,8 +7,10 @@ import type {
   ActionSourceResponse,
   ActivityResponse,
   ApiError,
+  ChangeAddedResponse,
   ChangeEvent,
   DayResponse,
+  FoundProjectsResponse,
   PeriodDays,
   PeriodResponse,
   ProjectsResponse,
@@ -21,7 +23,13 @@ import type {
   WorkStagesResponse,
 } from "./contract.ts";
 import { createDayReader, createProjectFinder, isDay } from "./day-routes.ts";
-import { type Logs, measuredOf, readLogs } from "./logs.ts";
+import {
+  createIndexSync,
+  type IndexSync,
+  withoutThrowing,
+} from "./index-sync.ts";
+import { createRecordReader, type Logs, measuredOf } from "./logs.ts";
+import { changeAdded, readChange, readPicks } from "./project-picks.ts";
 import { readRuleReasons } from "./reason-source.ts";
 import {
   createRuleReader,
@@ -30,9 +38,13 @@ import {
   type RuleScope,
 } from "./rule-records.ts";
 import { readSceneSource } from "./scene-source.ts";
-import { mapInBatches } from "./sources/file-memory.ts";
 import { fieldsOf, numberOf, parseJson } from "./sources/log-lines.ts";
 import { findCheckout } from "./sources/main-clone.ts";
+import {
+  createProjectList,
+  type ProjectList,
+  projectListFileOf,
+} from "./sources/project-list.ts";
 import {
   createRecordWatch,
   findTouched,
@@ -43,7 +55,7 @@ import {
   openSessionIndex,
   type SessionIndex,
 } from "./sources/session-index.ts";
-import { findSessionFiles, findSubagentFiles } from "./sources/session-log.ts";
+import { sessionOfFile } from "./sources/session-log.ts";
 
 const KNOWN_RECORDS_VERSION = 3;
 const LOOK_EVERY_MS = 1000;
@@ -62,11 +74,13 @@ type OpenedIndex = {
 };
 type Context = Deps &
   OpenedIndex & {
+    readRecords: ReturnType<typeof createRecordReader>;
+    projectList: ProjectList;
     days: ReturnType<typeof createDayReader>;
     rules: ReturnType<typeof createRuleReader>;
-    projects: ReturnType<typeof createProjectFinder>;
     watch: ReturnType<typeof createRecordWatch>;
-    isReadingAhead: () => boolean;
+    sync: IndexSync;
+    isReading: () => boolean;
   };
 
 type Body =
@@ -77,6 +91,8 @@ type Body =
   | SceneSourceResponse
   | ActionSourceResponse
   | ProjectsResponse
+  | FoundProjectsResponse
+  | ChangeAddedResponse
   | SessionPlacesResponse
   | DayResponse
   | PeriodResponse
@@ -88,15 +104,17 @@ type Unmeasured =
   | Omit<RulesResponse, "measured">
   | Omit<RuleDetailResponse, "measured">
   | Omit<ProjectsResponse, "measured">
+  | Omit<FoundProjectsResponse, "measured">
   | Omit<SessionPlacesResponse, "measured">
   | Omit<DayResponse, "measured">
   | Omit<PeriodResponse, "measured">
   | Omit<ActivityResponse, "measured">
   | Omit<WorkStagesResponse, "measured">;
 
-type Asked = Context & { query: URLSearchParams };
+type Asked = Context & { query: URLSearchParams; request: Request };
 
 type Route = {
+  method: "GET" | "POST";
   /** 서버 로그에 쓰는 경로의 꼴이다. */
   shape: string;
   path: RegExp;
@@ -108,6 +126,8 @@ const ERROR_STATUS = {
   "bad-request": 400,
   "not-found": 404,
   unreadable: 500,
+  "projects-unreadable": 500,
+  "projects-unsaved": 500,
 } as const satisfies Partial<Record<ApiError["error"], number>>;
 
 const json = (body: Body, status = 200) => Response.json(body, { status });
@@ -144,13 +164,14 @@ const readFolders = async ({
 const answerStatus = async (context: Context) =>
   json({
     folders: await readFolders(context),
-    reading: context.isReadingAhead(),
+    reading: context.isReading(),
     readAt: context.now().toISOString(),
+    projectListFile: projectListFileOf(context.config.dataDir),
     records: {
       known: KNOWN_RECORDS_VERSION,
       found: await readRecordsVersion(context.config.harnessDir),
     },
-    index: context.index.state(),
+    index: { ...context.index.state(), projects: context.sync.reading() },
   });
 
 const answerText = (
@@ -168,21 +189,38 @@ const answerText = (
   return response;
 };
 
-const answerSceneSource = async (
-  { config, now, index }: Context,
+/** 추가한 프로젝트의 행동이 아니면 `null`이다. */
+const fileOfCall = (
+  { sessionFiles }: Logs,
+  index: SessionIndex,
   call: string,
 ) => {
   const file = index.fileOf(call);
+
+  return file !== null && sessionFiles.has(sessionOfFile(file)) ? file : null;
+};
+
+const answerSceneSource = async (
+  { now, index, readRecords }: Context,
+  call: string,
+) => {
+  const logs = await readRecords();
+  if (typeof logs === "string") return refuse(logs);
+  const file = fileOfCall(logs, index, call);
   if (file !== null) await index.refresh([file]);
-  const logs = await readLogs(config);
 
   return answerText(
     await readSceneSource(logs, call, now, readBlockedResults(logs, index)),
   );
 };
 
-const answerActionSource = async ({ index }: Context, call: string) => {
-  const file = index.fileOf(call);
+const answerActionSource = async (
+  { index, readRecords }: Context,
+  call: string,
+) => {
+  const logs = await readRecords();
+  if (typeof logs === "string") return refuse(logs);
+  const file = fileOfCall(logs, index, call);
 
   return answerText(
     file === null ? "not-found" : await readActionSource(file, call),
@@ -191,10 +229,13 @@ const answerActionSource = async ({ index }: Context, call: string) => {
 
 /** 기록을 세는 답은 모두 같은 기록에서 읽고 같은 잰 때를 붙인다. */
 const answerMeasured = async (
-  { config, now }: Context,
-  read: (logs: Logs) => Promise<Unmeasured | keyof typeof ERROR_STATUS>,
+  { now, readRecords }: Context,
+  read: (
+    logs: Logs,
+  ) => Unmeasured | Promise<Unmeasured | keyof typeof ERROR_STATUS>,
 ) => {
-  const logs = await readLogs(config);
+  const logs = await readRecords();
+  if (typeof logs === "string") return refuse(logs);
   const found = await read(logs);
   if (typeof found === "string") return refuse(found);
 
@@ -246,16 +287,16 @@ const answerRules = (asked: Asked) =>
 const answerRule = (asked: Asked, id: string) =>
   answerScoped(asked, (logs, scope) => asked.rules.readRule(logs, scope, id));
 
-const answerReasons = async ({ config, query }: Asked, id: string) => {
+const answerReasons = async ({ query, readRecords }: Asked, id: string) => {
   const scope = scopeOf(query);
   if (scope === null) return refuse("bad-request");
 
+  const logs = await readRecords();
+
   return answerText(
-    await readRuleReasons(
-      await readLogs(config),
-      id,
-      rangeOfPeriod(scope.period),
-    ),
+    typeof logs === "string"
+      ? logs
+      : await readRuleReasons(logs, id, rangeOfPeriod(scope.period)),
   );
 };
 
@@ -273,11 +314,20 @@ const answerOutsideHook = (asked: Asked) =>
   );
 
 const answerProjects = (context: Context) =>
-  answerMeasured(context, async (logs) => {
-    const projects = await context.days.readProjects(logs);
+  answerMeasured(context, async (logs) => ({
+    projects: await context.days.readProjects(logs),
+  }));
 
-    return typeof projects === "string" ? projects : { projects };
-  });
+const answerFound = (context: Context) =>
+  answerMeasured(context, (logs) => readPicks(logs, context.home));
+
+const answerChangeAdded = async (asked: Asked) => {
+  const change = await readChange(asked.request);
+  if (change === null) return refuse("bad-request");
+  const changed = await changeAdded(change, asked);
+
+  return typeof changed === "string" ? refuse(changed) : json(changed);
+};
 
 const answerPlaces = (context: Context) =>
   answerMeasured(context, context.days.readPlaces);
@@ -329,8 +379,8 @@ const answerEvents = ({ watch }: Context) => {
   const body = new ReadableStream<Uint8Array>({
     start: (controller) => {
       controller.enqueue(encoder.encode(": open\n\n"));
-      stop = watch.listen((projects) => {
-        controller.enqueue(encoder.encode(eventText({ projects })));
+      stop = watch.listen((event) => {
+        controller.enqueue(encoder.encode(eventText(event)));
       });
     },
     cancel: () => {
@@ -349,74 +399,114 @@ const answerEvents = ({ watch }: Context) => {
 };
 
 const ROUTES: Route[] = [
-  { shape: "/api/status", path: /^\/api\/status$/, answer: answerStatus },
-  { shape: "/api/rules", path: /^\/api\/rules$/, answer: answerRules },
   {
+    method: "GET",
+    shape: "/api/status",
+    path: /^\/api\/status$/,
+    answer: answerStatus,
+  },
+  {
+    method: "GET",
+    shape: "/api/rules",
+    path: /^\/api\/rules$/,
+    answer: answerRules,
+  },
+  {
+    method: "GET",
     shape: "/api/rules/rule/:id",
     path: /^\/api\/rules\/rule\/([^/]+)$/,
     answer: answerRule,
   },
   {
+    method: "GET",
     shape: "/api/rules/rule/:id/reasons",
     path: /^\/api\/rules\/rule\/([^/]+)\/reasons$/,
     answer: answerReasons,
   },
   {
+    method: "GET",
     shape: "/api/rules/hook/:name",
     path: /^\/api\/rules\/hook\/([^/]+)$/,
     answer: answerHook,
   },
   {
+    method: "GET",
     shape: "/api/rules/hook-unknown",
     path: /^\/api\/rules\/hook-unknown$/,
     answer: answerUnknownHook,
   },
   {
+    method: "GET",
     shape: "/api/rules/hook-outside",
     path: /^\/api\/rules\/hook-outside$/,
     answer: answerOutsideHook,
   },
   {
+    method: "GET",
     shape: "/api/scenes/:call/source",
     path: /^\/api\/scenes\/([^/]+)\/source$/,
     answer: answerSceneSource,
   },
   {
+    method: "GET",
     shape: "/api/actions/:call/source",
     path: /^\/api\/actions\/([^/]+)\/source$/,
     answer: answerActionSource,
   },
   {
+    method: "GET",
     shape: "/api/projects",
     path: /^\/api\/projects$/,
     answer: answerProjects,
   },
   {
+    method: "GET",
+    shape: "/api/projects/found",
+    path: /^\/api\/projects\/found$/,
+    answer: answerFound,
+  },
+  {
+    method: "POST",
+    shape: "/api/projects/added",
+    path: /^\/api\/projects\/added$/,
+    answer: answerChangeAdded,
+  },
+  {
+    method: "GET",
     shape: "/api/session-places",
     path: /^\/api\/session-places$/,
     answer: answerPlaces,
   },
   {
+    method: "GET",
     shape: "/api/projects/:project/days/:day",
     path: /^\/api\/projects\/([^/]+)\/days\/([^/]+)$/,
     answer: answerDay,
   },
   {
+    method: "GET",
     shape: "/api/projects/:project/activity/:day",
     path: /^\/api\/projects\/([^/]+)\/activity\/([^/]+)$/,
     answer: answerActivity,
   },
   {
+    method: "GET",
     shape: "/api/projects/:project/periods/:days/:lastDay",
     path: /^\/api\/projects\/([^/]+)\/periods\/([^/]+)\/([^/]+)$/,
     answer: answerPeriod,
   },
   {
+    method: "GET",
     shape: "/api/projects/:project/works/:work/stages",
     path: /^\/api\/projects\/([^/]+)\/works\/([^/]+)\/stages$/,
     answer: answerWorkStages,
   },
-  { shape: "/api/events", path: /^\/api\/events$/, answer: answerEvents },
+  {
+    method: "GET",
+    shape: "/api/events",
+    path: /^\/api\/events$/,
+    answer: answerEvents,
+  },
 ];
 
 const decode = (text: string) => {
@@ -428,38 +518,46 @@ const decode = (text: string) => {
 };
 
 const answerApi = async (
-  method: string,
+  request: Request,
   { pathname, searchParams }: URL,
-  route: Route | undefined,
+  matched: Route[],
   prepare: () => Promise<Context>,
 ): Promise<Response> => {
-  if (method !== "GET") return refuse("bad-request");
-  if (route === undefined) return refuse("not-found");
+  const { method } = request;
+  const route = matched.find((candidate) => candidate.method === method);
+  if (route === undefined) {
+    return refuse(
+      method === "GET" && matched.length === 0 ? "not-found" : "bad-request",
+    );
+  }
 
   const encoded = route.path.exec(pathname)?.slice(1) ?? [];
   const params = encoded.flatMap((text) => decode(text) ?? []);
 
   return params.length < encoded.length
     ? refuse("bad-request")
-    : route.answer({ ...(await prepare()), query: searchParams }, ...params);
+    : route.answer(
+        { ...(await prepare()), query: searchParams, request },
+        ...params,
+      );
 };
 
 const handle = async (
-  { url, method }: Request,
+  request: Request,
   prepare: () => Promise<Context>,
 ): Promise<Response | null> => {
-  const address = new URL(url);
+  const address = new URL(request.url);
   const { pathname } = address;
   if (!pathname.startsWith("/api/")) return null;
 
   const startedAt = performance.now();
-  const route = ROUTES.find(({ path }) => path.test(pathname));
+  const matched = ROUTES.filter(({ path }) => path.test(pathname));
 
   try {
-    return await answerApi(method, address, route, prepare);
+    return await answerApi(request, address, matched, prepare);
   } finally {
     const took = Math.round(performance.now() - startedAt);
-    console.log(`${route?.shape ?? "/api/*"} ${took}ms`);
+    console.log(`${matched[0]?.shape ?? "/api/*"} ${took}ms`);
   }
 };
 
@@ -494,24 +592,6 @@ const shareOnce = <Value>(make: () => Promise<Value>) => {
   };
 };
 
-const withoutThrowing = async (run: () => Promise<void>) => {
-  try {
-    await run();
-  } catch (error) {
-    // 예외의 메시지에는 경로가 들 수 있다.
-    console.error(error instanceof Error ? error.name : typeof error);
-  }
-};
-
-const indexAll = async ({ config, index }: Context) => {
-  const sessionFiles = await findSessionFiles(config.sessionLogDir);
-  const files = await mapInBatches([...sessionFiles.values()], async (file) => [
-    file,
-    ...(await findSubagentFiles(file)),
-  ]);
-  await index.refreshAll(files.flat());
-};
-
 export const createPlayback = (
   deps: Deps,
 ): {
@@ -519,27 +599,61 @@ export const createPlayback = (
   /** 던지지 않는다. */
   readAhead: () => Promise<void>;
 } => {
-  let isReadingAhead = false;
+  let isStarting = false;
   const prepare = shareOnce(async (): Promise<Context> => {
     const opened = await openIndex(deps);
+    const sync = createIndexSync({
+      index: opened.index,
+      onSettled: async () =>
+        watch.announce({
+          projects: await projects.findAll(),
+          listChanged: false,
+        }),
+    });
+    const projectList = createProjectList(deps.config.dataDir);
+    const readAdded = createRecordReader({
+      ...deps,
+      index: opened.index,
+      projectList,
+    });
+    const readRecords = async () => {
+      const logs = await readAdded();
+      if (typeof logs !== "string") sync.follow(logs.found.projects);
+
+      return logs;
+    };
     const days = createDayReader({ ...deps, index: opened.index });
-    const projects = createProjectFinder(async () =>
-      days.readSessionProjects(await readLogs(deps.config)),
-    );
+    const projects = createProjectFinder(async () => {
+      const logs = await readRecords();
+
+      return typeof logs === "string" ? null : days.readSessionProjects(logs);
+    });
+    const listFile = projectListFileOf(deps.config.dataDir);
+    const watch = createRecordWatch({
+      look: () => lookAtRecords(deps),
+      eventOf: async (changes) => {
+        const listChanged = changes.some(({ path }) => path === listFile);
+
+        return {
+          projects: listChanged
+            ? await projects.findAll()
+            : await projects.findProjectsOf(await findTouched(deps, changes)),
+          listChanged,
+        };
+      },
+      wait: deps.wait ?? (() => Bun.sleep(LOOK_EVERY_MS)),
+    });
 
     return {
       ...deps,
       ...opened,
+      readRecords,
+      projectList,
       days,
       rules: createRuleReader({ ...deps, index: opened.index, days }),
-      projects,
-      watch: createRecordWatch({
-        look: () => lookAtRecords(deps),
-        projectsOf: async (changes) =>
-          projects.findProjectsOf(await findTouched(deps, changes)),
-        wait: deps.wait ?? (() => Bun.sleep(LOOK_EVERY_MS)),
-      }),
-      isReadingAhead: () => isReadingAhead,
+      watch,
+      sync,
+      isReading: () => isStarting || opened.index.state().state === "building",
     };
   });
 
@@ -547,14 +661,15 @@ export const createPlayback = (
     handle: (request) => handle(request, prepare),
     readAhead: () =>
       withoutThrowing(async () => {
-        isReadingAhead = true;
+        isStarting = true;
         try {
-          await indexAll(await prepare());
+          const { readRecords } = await prepare();
+          await readRecords();
         } finally {
-          isReadingAhead = false;
+          isStarting = false;
         }
-        const { watch, projects } = await prepare();
-        watch.announce(await projects.findAll());
+        const { sync } = await prepare();
+        await sync.settled();
       }),
   };
 };

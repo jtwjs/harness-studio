@@ -95,10 +95,10 @@ export const ControlSection = () => {
         </PartSample>
         <PartSample name="Disclosure" className="w-60">
           <Disclosure aria-expanded={isOpen} onClick={() => setIsOpen(!isOpen)}>
-            읽은 폴더 3개
+            기록 폴더 3개
           </Disclosure>
           <Disclosure aria-expanded={false} disabled>
-            읽은 폴더 3개
+            기록 폴더 3개
           </Disclosure>
         </PartSample>
       </div>

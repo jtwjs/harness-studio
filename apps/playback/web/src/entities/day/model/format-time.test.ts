@@ -3,6 +3,7 @@ import {
   formatClock,
   formatClockSeconds,
   formatLength,
+  formatMonthDay,
 } from "./format-time.ts";
 import { context } from "@/shared/test/bdd.ts";
 
@@ -54,5 +55,12 @@ describe("행동의 길이", () => {
       expect(formatLength(HOUR_MS + 5 * MINUTE_MS)).toBe("1시간 5분");
       expect(formatLength(2 * HOUR_MS)).toBe("2시간");
     });
+  });
+});
+
+describe("해를 뺀 날", () => {
+  it("앞의 0을 떼고 1월 2일로 쓴다", () => {
+    expect(formatMonthDay("2027-01-02")).toBe("1월 2일");
+    expect(formatMonthDay("2026-12-29")).toBe("12월 29일");
   });
 });

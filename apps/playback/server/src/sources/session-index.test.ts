@@ -403,7 +403,7 @@ describe("세션 기록의 색인", () => {
   });
 
   context("전체를 맞추기 앞과 뒤인 경우", () => {
-    it("앞에는 만드는 중이고, 끝나면 읽은 파일의 수와 함께 다 된 것이다", async () => {
+    it("맞추는 동안만 만드는 중이고, 끝나면 읽은 파일의 수와 함께 다 된 것이다", async () => {
       const files = [
         writeLines("sess-0001", [firstCall]),
         writeLines("sess-0002", [secondCall]),
@@ -411,7 +411,12 @@ describe("세션 기록의 색인", () => {
       ];
       const index = await openIn(dataDir);
       await index.refresh(files.slice(0, 1));
-      expect(index.state()).toMatchObject({ state: "building", problem: null });
+      expect(index.state()).toEqual({
+        state: "ready",
+        readFiles: 0,
+        totalFiles: 0,
+        problem: null,
+      });
 
       const building = index.refreshAll(files);
       expect(index.state()).toMatchObject({
@@ -425,6 +430,79 @@ describe("세션 기록의 색인", () => {
         totalFiles: files.length,
         problem: null,
       });
+    });
+  });
+
+  context("다 맞춘 뒤 파일 하나를 더 읽는 경우", () => {
+    it("남길 파일은 다시 읽지 않고 두고, 남기지 않을 파일은 빼고, 진행은 새로 읽는 것만 센다", async () => {
+      const kept = writeLines("sess-0001", [firstCall]);
+      const gone = writeLines("sess-0002", [secondCall]);
+      const added = writeLines("sess-0003", [secondCall]);
+      const index = await openIn(dataDir);
+      await index.refreshAll([kept, gone]);
+      appendFileSync(kept, `${secondCall}\n`);
+
+      const building = index.refreshAll([added], [kept, added]);
+      expect(index.state()).toMatchObject({
+        state: "building",
+        readFiles: 0,
+        totalFiles: 1,
+      });
+      await building;
+
+      expect(index.state()).toMatchObject({
+        state: "ready",
+        readFiles: 1,
+        totalFiles: 1,
+      });
+      expect(callsOf(index, kept)).toEqual(["toolu_sample_0001"]);
+      expect(callsOf(index, added)).toEqual(["toolu_sample_0002"]);
+      expect(index.eventsOf(gone)).toBeNull();
+    });
+  });
+
+  context("읽을 것 없이 빼기만 하는 경우", () => {
+    it("만드는 중이라고 하지 않고 뺀다", async () => {
+      const kept = writeLines("sess-0001", [firstCall]);
+      const gone = writeLines("sess-0002", [secondCall]);
+      const index = await openIn(dataDir);
+      await index.refreshAll([kept, gone]);
+
+      const removing = index.refreshAll([], [kept]);
+      expect(index.state().state).toBe("ready");
+      await removing;
+
+      expect(callsOf(index, kept)).toEqual(["toolu_sample_0001"]);
+      expect(index.eventsOf(gone)).toBeNull();
+    });
+  });
+
+  context("맡긴 에이전트의 파일이 있는 세션의 파일만 넘긴 경우", () => {
+    it("맡긴 에이전트의 파일도 읽고, 남길 세션의 것은 남긴다", async () => {
+      const agentOf = (session: string) => {
+        const file = join(
+          recordsDir,
+          "sample-project",
+          session,
+          "subagents",
+          "agent-a.jsonl",
+        );
+        mkdirSync(dirname(file), { recursive: true });
+        writeFileSync(file, `${firstCall}\n`);
+
+        return file;
+      };
+      const first = writeLines("sess-0001", [firstCall]);
+      const second = writeLines("sess-0002", [secondCall]);
+      const agents = ["sess-0001", "sess-0002"].map(agentOf);
+      const index = await openIn(dataDir);
+      await index.refreshAll([first]);
+      await index.refreshAll([second], [first, second]);
+
+      expect(agents.map((file) => callsOf(index, file))).toEqual([
+        ["toolu_sample_0001"],
+        ["toolu_sample_0001"],
+      ]);
     });
   });
 

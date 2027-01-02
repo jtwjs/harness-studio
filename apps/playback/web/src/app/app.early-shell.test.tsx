@@ -39,8 +39,6 @@ const RULES: RulesResponse = {
   lastDay: LAST_DAY,
   recordedFrom: { blocks: "2026-11-05T00:00:00.000Z", violations: null },
   nextCounts: [],
-  noProjectBlocks: 0,
-  noProjectViolations: 0,
   offListHooks: [],
   rows: [HOOK_ROW],
   judgments: { must: NO_JUDGMENTS, recommended: NO_JUDGMENTS },
@@ -132,14 +130,18 @@ describe("프로젝트 목록을 못 받은 화면", () => {
     it("까닭과 화면의 이름을 그대로 둔다", async () => {
       server.use(dayHandlers.failedProjects());
       await openAt(SHOP);
-      await screen.findByText("프로젝트 목록을 받지 못했다");
+      await screen.findByRole("heading", {
+        name: "프로젝트 목록을 받지 못했어요",
+      });
       server.use(dayHandlers.projects(sampleProjects));
       act(() => {
         window.dispatchEvent(new Event("focus"));
       });
       await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
 
-      expect(screen.getByText("프로젝트 목록을 받지 못했다")).toBeDefined();
+      expect(
+        screen.getByRole("heading", { name: "프로젝트 목록을 받지 못했어요" }),
+      ).toBeDefined();
       expect(await findScreen("playback")).toBeDefined();
     });
   });
@@ -165,7 +167,7 @@ describe("다른 프로젝트로 옮긴 화면", () => {
         expect(
           screen.queryByRole("complementary", { name: "상세" }),
         ).toBeNull();
-        expect(screen.queryByText(/기록에서 찾지 못했다$/)).toBeNull();
+        expect(screen.queryByText(/기록에서 찾지 못했어요\.$/)).toBeNull();
         const worksTab = within(
           screen.getByRole("navigation", { name: "화면" }),
         ).getByRole("link", { name: "작업" });

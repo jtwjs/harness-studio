@@ -62,8 +62,6 @@ export type RuleRow = {
   judgments: Judgments | null;
   /** `part`는 어김, `whole`은 어김과 지킴의 합이다. 판정이 모두 해당 없음이나 모름이면 둘 다 0이다. */
   violationRate: Ratio | null;
-  /** 세션을 몰라 `againInSession`과 `sessions`에 못 넣은 거절 줄의 수다. */
-  noSession: number;
   group: HookGroup | RuleGroup | null;
   /** 훅이면 `part`는 이 훅에 또 막힌 작업, `whole`은 고른 기간에 이 훅이 돈 작업이다. 글 규칙이면 작업이 아니라 브랜치로 센다. `part`는 위반한 브랜치, `whole`은 위반이나 지킴 판정이 있는 브랜치다. */
   drifted: Ratio | null;
@@ -83,8 +81,6 @@ export type RuleRow = {
   judgedEver: Count | null;
   /** 글 규칙만 채운다. 규칙이 있는 파일의 이름이고 겹치지 않는다. */
   files: string[];
-  /** 시험으로 가른 줄의 수다. 다른 칸의 수에는 들지 않는다. */
-  test: { blocked: number; judged: number };
 };
 /** `NextKey`를 적은 차례이고 0인 결과는 없다. */
 export type NextCounts = { next: NextKey; blocked: number }[];
@@ -96,11 +92,7 @@ export type RulesResponse = {
   recordedFrom: PeriodResponse["recordedFrom"];
   /** 모든 훅 줄의 합이다. */
   nextCounts: NextCounts;
-  /** 프로젝트를 몰라 뺀 막음의 수다. 프로젝트를 골랐으면 0이다. */
-  noProjectBlocks: number;
-  /** 프로젝트를 몰라 뺀 위반의 수다. 프로젝트를 골랐으면 0이다. */
-  noProjectViolations: number;
-  /** `inTable`은 서버의 이름 표에 있는 훅이면 `true`, `rule-log-`로 시작하는 이름이라 뺐으면 `false`다. 고른 프로젝트와 기간을 따르지 않고 모든 기록에서 센다. */
+  /** `inTable`은 서버의 이름 표에 있는 훅이면 `true`, `rule-log-`로 시작하는 이름이라 뺐으면 `false`다. 고른 프로젝트와 기간을 따르지 않고, 추가한 프로젝트의 모든 기록에서 센다. */
   offListHooks: { name: string; lines: number; inTable: boolean }[];
   rows: RuleRow[];
   judgments: { must: Judgments; recommended: Judgments };
@@ -253,6 +245,8 @@ export type StatusResponse = {
   }[];
   reading: boolean;
   readAt: string;
+  /** 추가한 목록 파일의 자리다. */
+  projectListFile: string;
   /** 기록 칸의 정본의 판이다. `known`은 도구가 아는 판이고, `found`는 설치된 하네스의 판이며 읽지 못하면 `null`이다. */
   records: { known: number; found: number | null };
   /** `problem`이 `null`이 아니면 파일에 두지 못해 메모리에 둔 것이다. */
@@ -261,11 +255,19 @@ export type StatusResponse = {
     readFiles: number;
     totalFiles: number;
     problem: "inside-repo" | "inside-records" | "denied" | null;
+    /** 지금 읽는 프로젝트의 `key`다. */
+    projects: string[];
   };
 };
 
+/** `projects-unreadable`은 추가한 목록 파일을 읽지 못한 것, `projects-unsaved`는 쓰지 못한 것이다. */
 export type ApiErrorKey =
-  "not-found" | "bad-request" | "forbidden-origin" | "unreadable";
+  | "not-found"
+  | "bad-request"
+  | "forbidden-origin"
+  | "unreadable"
+  | "projects-unreadable"
+  | "projects-unsaved";
 export type ApiError = { error: ApiErrorKey };
 
 export type StageKey =
@@ -282,11 +284,30 @@ export type ProjectRow = {
   lastDay: string | null;
 };
 export type ProjectsResponse = { projects: ProjectRow[]; measured: Measured };
+export type ProjectPick = Pick<ProjectRow, "key" | "name" | "short"> & {
+  /** 홈은 `~`로 줄였다. */
+  folder: string;
+  /** 세션 파일을 마지막으로 고친 날이다. 기록이 없으면 `null`이다. */
+  lastDay: string | null;
+  /** 지금 있는 세션 파일의 수다. 맡긴 에이전트의 파일은 세지 않는다. */
+  sessions: number;
+  isAdded: boolean;
+};
+export type FoundProjectsResponse = {
+  projects: ProjectPick[];
+  /** 어느 프로젝트인지 찾지 못한 세션의 수다. */
+  unknownSessions: number;
+  measured: Measured;
+};
+/** 값은 `ProjectRow`의 `key`다. 두 번 보내도 결과가 같다. */
+export type ChangeAddedRequest = { add: string[]; remove: string[] };
+/** 바꾼 뒤에 추가되어 있는 프로젝트의 `key`다. */
+export type ChangeAddedResponse = { added: string[] };
 export type SessionPlacesResponse = {
   /** 지워진 폴더의 이름으로 짐작해 놓은 세션이다. `project`는 `ProjectRow`의 `key`다. */
   guessed: { project: string; sessions: number }[];
   /** 어느 프로젝트인지 찾지 못해 목록과 하루에서 뺀 세션이다. */
-  unknown: { sessions: number; actions: number; lastDay: string | null };
+  unknown: { sessions: number };
   measured: Measured;
 };
 export type DayWork = {
@@ -438,4 +459,8 @@ export type ActionSourceResponse = {
   call: string;
   action: ActionSource;
 } & ActionWords;
-export type ChangeEvent = { projects: string[] };
+export type ChangeEvent = {
+  projects: string[];
+  /** 추가한 목록이 바뀌었다. */
+  listChanged: boolean;
+};

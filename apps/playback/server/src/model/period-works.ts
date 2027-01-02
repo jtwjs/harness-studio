@@ -11,7 +11,7 @@ import {
   type RangeRecords,
   readRange,
 } from "./range-records.ts";
-import { firstBlockMsOf, firstMsOf } from "./rows.ts";
+import { firstMsOf } from "./rows.ts";
 import { trackOf } from "./works.ts";
 
 type RangeRead = ReturnType<typeof readRange>;
@@ -110,12 +110,15 @@ export const buildPeriod = ({
   project,
   days,
   lastDay,
+  firstBlockMs,
   ...records
 }: Omit<RangeRecords, "range"> & {
   project: string;
   days: PeriodDays;
   /** `YYYY-MM-DD`이고 서버가 도는 컴퓨터의 시간대다. 이 날도 든다. */
   lastDay: string;
+  /** 모든 프로젝트의 막음 기록의 시작이다. 한 줄도 없으면 `null`이다. */
+  firstBlockMs: number | null;
 }): Omit<PeriodResponse, "measured"> => {
   const range = readRange({ ...records, range: periodRangeOf(lastDay, days) });
   const read = { ...range, runs: runBlocks(range) };
@@ -125,7 +128,7 @@ export const buildPeriod = ({
     days,
     lastDay,
     recordedFrom: {
-      blocks: isoOf(firstBlockMsOf(records.denies, records.hookLines)),
+      blocks: isoOf(firstBlockMs),
       violations: isoOf(firstMsOf(records.judgments)),
     },
     works: read.works

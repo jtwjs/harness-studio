@@ -10,8 +10,8 @@ import {
 } from "../fixtures/records.ts";
 import type { SceneSourceResponse } from "./contract.ts";
 import { readSceneSource } from "./scene-source.ts";
-import { readHookLog } from "./sources/hook-log.ts";
-import { readRuleLog } from "./sources/rule-log.ts";
+import { createHookLogReader } from "./sources/hook-log.ts";
+import { createRuleLogReader } from "./sources/rule-log.ts";
 import { context } from "./test/bdd.ts";
 
 const SESSION = "sess-text";
@@ -53,8 +53,8 @@ const sourceOf = async (lines: string[]) => {
   writeFileSync(file, lines.map((line) => `${line}\n`).join(""));
   const source = await readSceneSource(
     {
-      ruleLog: await readRuleLog(join(dir, "rule-log")),
-      hookLog: await readHookLog(null),
+      ruleLog: await createRuleLogReader(join(dir, "rule-log"))(),
+      hookLog: await createHookLogReader(null)(),
       sessionFiles: new Map([[SESSION, file]]),
     },
     BLOCKED,

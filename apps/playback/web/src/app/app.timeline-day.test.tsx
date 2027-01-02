@@ -1,5 +1,6 @@
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { delay } from "msw";
 import { describe, expect, it, vi } from "vitest";
 import {
   dayHandlers,
@@ -209,6 +210,57 @@ describe("타임라인의 날", () => {
     });
   });
 
+  // React는 따로 붙은 경계 둘이 같이 기다리면 서로를 끝없이 깨운다. 이벤트 루프가 돌지 않아 제한 시간이 걸리지 않으니 수로 끊는다.
+  context("하루와 날마다의 수가 둘 다 늦는 경우", () => {
+    it("기다리는 동안 그리기를 되풀이하지 않는다", async () => {
+      server.use(...dayHandlers.slowDays(() => delay(300)));
+      let commits = 0;
+      await openAt(SHOP, () => {
+        commits += 1;
+        if (commits === 100) throw new Error("100번 그렸다");
+      });
+      await act(() => delay(50));
+      await findBoard();
+
+      expect(commits).toBeLessThan(100);
+      expect(await stripText()).toContain("행동");
+    });
+  });
+
+  context("날마다의 수를 다시 받는 경우", () => {
+    it("답이 올 때까지 알림과 초점을 두고, 또 실패하면 「다시 시도」에, 받으면 본문에 초점을 둔다", async () => {
+      server.use(dayHandlers.failedActivity());
+      await openAt(SHOP);
+      await screen.findByText("날마다의 수를 받지 못했다");
+      await findFloor();
+      const retryAfter = async () => {
+        const { promise, resolve } = Promise.withResolvers<void>();
+        server.use(dayHandlers.heldActivity(promise));
+        await press("다시 시도");
+        const waiting = await screen.findByRole("button", { name: "받는 중" });
+        expect(screen.getByText("날마다의 수를 받지 못했다")).toBeDefined();
+        expect(document.activeElement).toBe(waiting);
+
+        return resolve;
+      };
+
+      const failAgain = await retryAfter();
+      failAgain();
+      const retry = await screen.findByRole("button", { name: "다시 시도" });
+      await waitFor(() => {
+        expect(document.activeElement).toBe(retry);
+      });
+
+      server.use(dayHandlers.everyActivity());
+      const receive = await retryAfter();
+      receive();
+      await waitFor(() => {
+        expect(screen.queryByText("날마다의 수를 받지 못했다")).toBeNull();
+      });
+      expect(document.activeElement).toBe(screen.getByRole("main"));
+    });
+  });
+
   context("일한 적이 없는 프로젝트를 연 경우", () => {
     it("작업이 없다고만 말하고 갈 날의 단추를 두지 않는다", async () => {
       await openAt("/p/sample-empty/timeline");
@@ -395,7 +447,9 @@ describe("기록이 바뀌었다는 알림", () => {
     return live;
   };
   const notify = (projects: string[]) =>
-    act(() => listening().send(JSON.stringify({ projects })));
+    act(() =>
+      listening().send(JSON.stringify({ projects, listChanged: false })),
+    );
   /** 더 부르지 않는 것을 보려고 부를 틈을 준다. */
   const settle = () =>
     act(() => new Promise<void>((done) => setTimeout(done, 50)));
@@ -775,7 +829,7 @@ describe("주소에 담긴 값", () => {
       });
 
       expect(window.location.search).toBe(search);
-      expect(screen.queryByText(/기록에서 찾지 못했다/)).toBeNull();
+      expect(screen.queryByText(/기록에서 찾지 못했어요/)).toBeNull();
     });
   });
 
@@ -795,7 +849,7 @@ describe("주소에 담긴 값", () => {
       expect(await findScreen("sample-shop")).toBeDefined();
       expect(window.location.pathname).toBe(SHOP);
       expect(
-        await screen.findByText("주소의 프로젝트를 기록에서 찾지 못했다"),
+        await screen.findByText("주소의 프로젝트를 기록에서 찾지 못했어요."),
       ).toBeDefined();
     });
   });
@@ -815,20 +869,20 @@ describe("주소에 담긴 값", () => {
       );
       await openAt(`${SHOP}?work=nowhere&action=nothing`);
       await findScreen("sample-shop");
-      expect(screen.queryByText(/기록에서 찾지 못했다/)).toBeNull();
+      expect(screen.queryByText(/기록에서 찾지 못했어요/)).toBeNull();
       release();
 
       expect(
-        await screen.findByText("주소의 작업을 기록에서 찾지 못했다"),
+        await screen.findByText("주소의 작업을 기록에서 찾지 못했어요."),
       ).toBeDefined();
       expect(
-        screen.getByText("주소의 행동을 기록에서 찾지 못했다"),
+        screen.getByText("주소의 행동을 기록에서 찾지 못했어요."),
       ).toBeDefined();
       await waitFor(() => {
         expect(window.location.search).toBe("");
       });
       expect(
-        screen.getByText("주소의 작업을 기록에서 찾지 못했다"),
+        screen.getByText("주소의 작업을 기록에서 찾지 못했어요."),
       ).toBeDefined();
     });
   });
