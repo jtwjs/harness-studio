@@ -275,6 +275,29 @@ describe("행동의 수가 없는 카드", () => {
   });
 });
 
+describe("마지막 행동을 다 알지 못하는 카드", () => {
+  it.each([
+    ["집계 중", { none: "counting" }, { none: "counting" }],
+    ["못 읽음", { none: "unreadable" }, { none: "unreadable", files: 2 }],
+  ] as const)(
+    "%s이면 마지막 때와 작업을 쓰지 않고, 누르면 날 없이 연다",
+    async (_name, lastActionAt, actions) => {
+      answerShop({ lastActionAt, actions });
+      await openAt("/");
+
+      const shop = await cardText(SHOP_NAME);
+      expect(shop).not.toMatch(/\d\d:\d\d/);
+      expect(shop).not.toContain("feature/cart-total");
+      expect(
+        within(await findCard(SHOP_NAME))
+          .getByRole("link")
+          .getAttribute("href"),
+      ).toBe(SHOP);
+      expect(await cardText(NOTES_NAME)).toMatch(/\d\d:\d\d/);
+    },
+  );
+});
+
 describe("카드의 링크", () => {
   const hrefOf = async (name: string) =>
     within(await findCard(name))
