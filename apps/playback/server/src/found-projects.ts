@@ -1,13 +1,15 @@
 import type { Config } from "./config.ts";
+import type { ProjectRow } from "./contract.ts";
 import { nameProjects, type ProjectName } from "./model/projects.ts";
 import { findSessionPlaces, type SessionPlaces } from "./session-places.ts";
 import type { HookLine } from "./sources/hook-log.ts";
+import type { AddedProjects } from "./sources/project-list.ts";
 import type { SessionIndex } from "./sources/session-index.ts";
 
 export type FoundProject = {
   /** 본 클론의 경로다. */
   clone: string;
-  row: ProjectName;
+  row: ProjectName & Pick<ProjectRow, "colorIndex">;
   isAdded: boolean;
   /** 세션 번호에서 본 세션 파일로 간다. 기록이 없으면 비어 있다. */
   sessionFiles: Map<string, string>;
@@ -23,13 +25,13 @@ export type FoundProjects = {
 const foundIn = (
   places: SessionPlaces,
   files: Map<string, string>,
-  added: string[],
+  added: AddedProjects,
 ): FoundProjects => {
   const placed = [...places].flatMap(([session, place]) =>
     place === null ? [] : [{ session, clone: place.project }],
   );
   const sessionsByClone = Map.groupBy(placed, ({ clone }) => clone);
-  const addedClones = new Set(added);
+  const addedClones = new Set(added.clones);
   const sessionFilesOf = (clone: string) =>
     new Map(
       (sessionsByClone.get(clone) ?? []).flatMap(({ session }) => {
@@ -40,13 +42,20 @@ const foundIn = (
     );
 
   return {
-    projects: [...nameProjects([...sessionsByClone.keys()], added)].map(
-      ([clone, row]) => ({
-        clone,
-        row,
-        isAdded: addedClones.has(clone),
-        sessionFiles: sessionFilesOf(clone),
-      }),
+    projects: [...nameProjects([...sessionsByClone.keys()], added.clones)].map(
+      ([clone, name]) => {
+        const isAdded = addedClones.has(clone);
+
+        return {
+          clone,
+          row: {
+            ...name,
+            colorIndex: isAdded ? (added.colors.get(clone) ?? null) : null,
+          },
+          isAdded,
+          sessionFiles: sessionFilesOf(clone),
+        };
+      },
     ),
     places,
     unknownSessions: places.size - placed.length,
@@ -56,7 +65,7 @@ const foundIn = (
 /** 추가한 것만 남기지 않고 찾은 것을 모두 낸다. 세션 기록의 폴더를 못 읽으면 `null`이다. */
 export const findProjects = async (
   records: { hookLines: HookLine[]; sessionFiles: Map<string, string> },
-  added: string[],
+  added: AddedProjects,
   settings: { config: Config; home: string; index: SessionIndex },
 ): Promise<FoundProjects | null> => {
   const places = await findSessionPlaces(records, settings);
@@ -67,7 +76,7 @@ export const findProjects = async (
 /** 기록을 다시 읽지 않고 추가한 목록만 바꾼다. */
 export const withAdded = (
   { projects, places }: FoundProjects,
-  added: string[],
+  added: AddedProjects,
 ): FoundProjects =>
   foundIn(
     places,

@@ -2,10 +2,7 @@ import { createHash } from "node:crypto";
 import { basename, dirname } from "node:path";
 import type { ProjectRow } from "../contract.ts";
 
-export type ProjectName = Pick<
-  ProjectRow,
-  "key" | "name" | "short" | "colorIndex"
->;
+export type ProjectName = Pick<ProjectRow, "key" | "name" | "short">;
 
 type StartedSession = {
   session: string;
@@ -98,7 +95,6 @@ export const nameProjects = (
           key: rivals?.length === 1 ? name : `${name}~${hashOf(clone)}`,
           name,
           short: shorts[index] ?? "",
-          colorIndex: index,
         },
       ];
     }),

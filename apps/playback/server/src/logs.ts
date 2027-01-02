@@ -3,7 +3,7 @@ import type { Measured } from "./contract.ts";
 import { findProjects, type FoundProjects } from "./found-projects.ts";
 import { firstBlockMsOf, firstMsOf } from "./model/rows.ts";
 import { createHookLogReader, type HookLog } from "./sources/hook-log.ts";
-import type { ProjectList } from "./sources/project-list.ts";
+import type { AddedProjects, ProjectList } from "./sources/project-list.ts";
 import { withoutRemovedHooks } from "./sources/removed-hooks.ts";
 import { createRuleLogReader, type RuleLog } from "./sources/rule-log.ts";
 import type { SessionIndex } from "./sources/session-index.ts";
@@ -103,7 +103,7 @@ const createAllRecordsReader = ({
 
 const logsOfAdded = async (
   { ruleLog, hookLog, sessionFiles: allSessionFiles }: AllRecords,
-  added: string[],
+  added: AddedProjects,
   settings: Settings,
 ): Promise<Logs | Unread> => {
   const all = withoutRemovedHooks({ ruleLog, hookLog });
@@ -143,7 +143,7 @@ export const createRecordReader = (
 
     return typeof added === "string"
       ? added
-      : logsOfAdded(records, added.clones, settings);
+      : logsOfAdded(records, added, settings);
   };
 };
 
