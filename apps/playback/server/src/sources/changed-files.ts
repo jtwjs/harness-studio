@@ -10,10 +10,21 @@ export type ChangedFiles = {
 };
 
 type Worktree = { folder: string; branch: string };
-/** 정해진 인자로 git을 부르고 나온 글을 준다. 실패하면 던진다. */
+/** 정해진 인자로 git을 부르고 나온 글을 준다. 0이 아닌 종료 코드면 `GitFailure`를 던진다. */
 type RunGit = (args: string[], folder?: string) => Promise<string>;
 
+class GitFailure extends Error {
+  readonly exitCode: number;
+
+  constructor(exitCode: number) {
+    super("git 명령이 실패했다");
+    this.exitCode = exitCode;
+  }
+}
+
 const TIMEOUT_MS = 3000;
+/** `git merge-base`가 공통 조상이 없을 때 내는 종료 코드다. 다른 실패는 다른 수다. */
+const NO_COMMON_ANCESTOR = 1;
 const LOCAL = "refs/heads/";
 const REMOTE = "refs/remotes/origin/";
 
@@ -111,20 +122,45 @@ const readMerged = async (run: RunGit, base: string) =>
     ]),
   );
 
-const readBranches = async (run: RunGit, base: string, refs: string[]) =>
-  new Map(
-    await mapInBatches(refs, async (ref) => {
-      const text = await run([
+const hasCommonAncestor = async (run: RunGit, base: string, ref: string) => {
+  try {
+    await run(["merge-base", base, ref]);
+
+    return true;
+  } catch (error) {
+    if (error instanceof GitFailure && error.exitCode === NO_COMMON_ANCESTOR) {
+      return false;
+    }
+    throw error;
+  }
+};
+
+const readBranch = async (run: RunGit, base: string, ref: string) => {
+  try {
+    return wordsIn(
+      await run([
         "diff",
         "-z",
         "--name-only",
         BOTH_PLACES,
         `${base}...${ref}`,
         "--",
-      ]);
+      ]),
+    );
+  } catch (error) {
+    if (await hasCommonAncestor(run, base, ref)) throw error;
 
-      return [ref.slice(LOCAL.length), wordsIn(text)] as const;
-    }),
+    return [];
+  }
+};
+
+const readBranches = async (run: RunGit, base: string, refs: string[]) =>
+  new Map(
+    await mapInBatches(
+      refs,
+      async (ref) =>
+        [ref.slice(LOCAL.length), await readBranch(run, base, ref)] as const,
+    ),
   );
 
 const readUncommitted = async (run: RunGit) => {
@@ -167,7 +203,7 @@ const gitIn =
       child.stdout.text(),
       child.exited,
     ]);
-    if (exitCode !== 0) throw new Error("git 명령이 실패했다");
+    if (exitCode !== 0) throw new GitFailure(exitCode);
 
     return text;
   };
