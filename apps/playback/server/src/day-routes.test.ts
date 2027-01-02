@@ -254,15 +254,11 @@ describe("어느 프로젝트인지 적히지 않은 세션", () => {
       ]);
     });
 
-    it("짐작한 세션의 수를 프로젝트마다 내고, 모르는 세션의 수 · 행동의 수 · 마지막 날을 낸다", async () => {
+    it("짐작한 세션의 수를 프로젝트마다 내고, 모르는 세션의 수를 낸다", async () => {
       const { guessed, unknown } = await placesOf();
 
       expect(guessed).toEqual([{ project: "sample-shop", sessions: 1 }]);
-      expect(unknown).toEqual({
-        sessions: 2,
-        actions: 3,
-        lastDay: "2026-12-11",
-      });
+      expect(unknown).toEqual({ sessions: 2 });
     });
 
     it("폴더의 경로를 싣지 않는다", async () => {

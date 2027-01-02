@@ -88,7 +88,7 @@ afterEach(() => {
 });
 
 describe("상태 경로", () => {
-  it("폴더와 읽기와 판과 색인의 상태만 낸다", async () => {
+  it("폴더와 읽기와 판과 색인의 상태와 추가한 목록 파일의 자리만 낸다", async () => {
     const { folders, ...rest } = await status();
 
     expect(folders.map(({ key, state }) => [key, state])).toEqual([
@@ -100,6 +100,7 @@ describe("상태 경로", () => {
     expect(rest).toMatchObject({ reading: false, readAt: NOW.toISOString() });
     expect(Object.keys(rest).sort()).toEqual([
       "index",
+      "projectListFile",
       "readAt",
       "reading",
       "records",
