@@ -20,7 +20,6 @@ export type Logs = {
   removedCalls: Set<string>;
   /** 세션 번호에서 본 세션 파일로 간다. */
   sessionFiles: Map<string, string>;
-  /** 처음 부를 때 찾고, 그 뒤에는 그 답을 다시 쓴다. */
   findPlaces: () => Promise<SessionPlaces | null>;
 };
 
