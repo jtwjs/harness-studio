@@ -21,9 +21,9 @@
     {
       "step": 3,
       "name": "keep-added-at-gate",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 a3b2e07"
+      "summary": "테스트 89efe82 · 기록을 읽는 입구가 추가한 프로젝트의 줄만 낸다"
     },
     {
       "step": 4,
