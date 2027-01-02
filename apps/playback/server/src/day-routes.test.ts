@@ -140,11 +140,11 @@ const indexedProjects = async () => {
 };
 const dropProject = async (name: string) => {
   const list = createProjectList(join(dir, "data"));
-  const clones = await list.read();
-  if (typeof clones === "string") throw new Error(clones);
+  const added = await list.read();
+  if (typeof added === "string") throw new Error(added);
   await list.change({
     add: [],
-    remove: clones.filter((clone) => clone.endsWith(name)),
+    remove: added.clones.filter((clone) => clone.endsWith(name)),
   });
 };
 
