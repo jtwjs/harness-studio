@@ -1,0 +1,33 @@
+{
+  "project": "harness-studio",
+  "phase": "fe-dashboard-graphs",
+  "docs": "docs/plans/dashboard-2027-01-02",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "draw-activity",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 2,
+      "name": "draw-card-graph",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "fix-rate",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 4,
+      "name": "try-graphs",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
