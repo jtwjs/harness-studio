@@ -2,7 +2,10 @@
   "project": "harness-studio",
   "phase": "join-dashboard",
   "docs": "docs/plans/dashboard-2027-01-02",
-  "after": ["be-dashboard", "fe-dashboard"],
+  "after": [
+    "be-dashboard",
+    "fe-dashboard"
+  ],
   "steps": [
     {
       "step": 1,
@@ -46,6 +49,12 @@
       "status": "completed",
       "tdd": false,
       "summary": "규칙 판정의 어김을 고쳤다. 한 파일만 쓰는 보조 컴포넌트 셋을 쓰는 파일로 옮김 · type · 주석. 6b613b3, 테스트 48ba77b. 색을 클래스 이름으로 보는 시험 하나는 두었다: 색은 글로 나오지 않는다"
+    },
+    {
+      "step": 7,
+      "name": "fix-reviewed",
+      "status": "pending",
+      "tdd": true
     }
   ]
 }
