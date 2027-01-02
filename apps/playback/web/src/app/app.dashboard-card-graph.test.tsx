@@ -108,7 +108,7 @@ describe("카드의 작은 그래프", () => {
     });
   });
 
-  describe.each<{ when: string; actions: Project["actions"] }>([
+  context.each<{ when: string; actions: Project["actions"] }>([
     { when: "세션 기록을 못 읽은", actions: { none: "unreadable", files: 2 } },
     { when: "세션 기록을 집계하는 중인", actions: { none: "counting" } },
     { when: "기간에 기록이 없는", actions: { none: "no-record" } },
