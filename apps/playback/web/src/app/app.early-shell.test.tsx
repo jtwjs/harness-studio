@@ -130,14 +130,14 @@ describe("프로젝트 목록을 못 받은 화면", () => {
     it("까닭과 화면의 이름을 그대로 둔다", async () => {
       server.use(dayHandlers.failedProjects());
       await openAt(SHOP);
-      await screen.findByText("프로젝트 목록을 받지 못했다");
+      await screen.findByText("프로젝트 목록을 받지 못했어요");
       server.use(dayHandlers.projects(sampleProjects));
       act(() => {
         window.dispatchEvent(new Event("focus"));
       });
       await act(() => new Promise((resolve) => setTimeout(resolve, 100)));
 
-      expect(screen.getByText("프로젝트 목록을 받지 못했다")).toBeDefined();
+      expect(screen.getByText("프로젝트 목록을 받지 못했어요")).toBeDefined();
       expect(await findScreen("playback")).toBeDefined();
     });
   });

@@ -391,7 +391,7 @@ describe("프로젝트 목록", () => {
       it("까닭을 보이고, 다시 시도하면 화면이 열린다", async () => {
         server.use(dayHandlers.silentProjects());
         await openAt("/");
-        expect(await screen.findByText("서버에 닿지 못했다")).toBeDefined();
+        expect(await screen.findByText("서버에 닿지 못했어요")).toBeDefined();
         await press("다시 시도");
 
         expect(await findScreen("sample-shop")).toBeDefined();
