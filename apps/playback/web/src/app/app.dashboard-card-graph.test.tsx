@@ -43,8 +43,7 @@ const answerActions = (
       };
     }),
   );
-/** 마지막 날의 10시와 11시에, 30일이면 마지막 두 날에 행동이 30개와 90개 있다. */
-const answerTwoSlots = () =>
+const answerThirtyThenNinety = () =>
   answerActions((actions) =>
     "none" in actions
       ? actions
@@ -62,7 +61,7 @@ prepareApp();
 describe("카드의 작은 그래프", () => {
   context("7일을 고른 경우", () => {
     it("시간마다의 행동과 가장 많은 때의 수, 요일을 보인다", async () => {
-      answerTwoSlots();
+      answerThirtyThenNinety();
       await openAt("/");
 
       const shop = plainText(await findShop());
@@ -71,7 +70,7 @@ describe("카드의 작은 그래프", () => {
     });
 
     it("낭독기에 합과 가장 많은 때의 수를 준다", async () => {
-      answerTwoSlots();
+      answerThirtyThenNinety();
       await openAt("/");
 
       expect(
@@ -84,7 +83,7 @@ describe("카드의 작은 그래프", () => {
 
   context("30일을 고른 경우", () => {
     it("날마다의 행동과 가장 많은 날의 수를 보인다", async () => {
-      answerTwoSlots();
+      answerThirtyThenNinety();
       await openAt("/?days=30");
 
       const shop = await findShop();
@@ -99,7 +98,7 @@ describe("카드의 작은 그래프", () => {
 
   context("하루를 고른 경우", () => {
     it("시간마다의 행동을 보이고 요일은 쓰지 않는다", async () => {
-      answerTwoSlots();
+      answerThirtyThenNinety();
       await openAt("/?days=1");
 
       const shop = plainText(await findShop());

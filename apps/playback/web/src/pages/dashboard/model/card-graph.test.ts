@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { context } from "@/shared/test/bdd.ts";
 
 import type { ActivityBar } from "./activity-plot";
 import { graphPlot, graphTicks } from "./card-graph";
@@ -28,19 +29,21 @@ describe("카드의 작은 그래프", () => {
     expect(new Set(heights).size).toBe(3);
   });
 
-  it("7일의 요일마다 행동한 날인지를 가른다", () => {
-    const totals = Array.from({ length: 48 }, (_, hour) =>
-      hour === 30 ? 5 : 0,
-    );
+  context("7일을 고른 경우", () => {
+    it("요일마다 행동한 날인지를 가른다", () => {
+      const totals = Array.from({ length: 48 }, (_, hour) =>
+        hour === 30 ? 5 : 0,
+      );
 
-    expect(
-      graphTicks(hoursOf(totals), 7).map(({ words, isActiveDay }) => ({
-        words,
-        isActiveDay,
-      })),
-    ).toEqual([
-      { words: "월", isActiveDay: false },
-      { words: "화", isActiveDay: true },
-    ]);
+      expect(
+        graphTicks(hoursOf(totals), 7).map(({ words, isActiveDay }) => ({
+          words,
+          isActiveDay,
+        })),
+      ).toEqual([
+        { words: "월", isActiveDay: false },
+        { words: "화", isActiveDay: true },
+      ]);
+    });
   });
 });

@@ -22,8 +22,7 @@ const legendTexts = async () =>
   within((await findActivity()).getByRole("list", { name: "프로젝트별 행동" }))
     .getAllByRole("listitem")
     .map(plainText);
-/** 낭독기에 주는 표의 줄이다. 첫 줄은 칸의 이름이다. */
-const tableRows = async () =>
+const screenReaderRows = async () =>
   within((await findActivity()).getByRole("table", { name: "칸마다의 행동" }))
     .getAllByRole("row")
     .map((row) =>
@@ -50,7 +49,7 @@ describe("대시보드의 활동", () => {
     await openAt("/");
 
     expect(await legendTexts()).toEqual(["sample-shop120", "sample-notes7"]);
-    const rows = await tableRows();
+    const rows = await screenReaderRows();
     expect(rows).toHaveLength(8);
     expect(rows[0]).toEqual(["날", "합계", "sample-shop", "sample-notes"]);
     expect(rows[1]).toEqual(["11-26", "0", "0", "0"]);
@@ -91,7 +90,7 @@ describe("대시보드의 활동", () => {
       await openAt("/?days=30");
 
       expect(await activityText()).toContain("11-18부터");
-      const rows = await tableRows();
+      const rows = await screenReaderRows();
       expect(rows).toHaveLength(31);
       expect(rows.find(([day]) => day === "11-17")?.[1]).toBe(NO_RECORD);
       expect(rows.find(([day]) => day === "11-18")?.[1]).toBe("0");
@@ -107,7 +106,7 @@ describe("대시보드의 활동", () => {
       await openAt("/?days=1");
 
       expect(await activityText()).toContain("10:20부터");
-      const totals = (await tableRows())
+      const totals = (await screenReaderRows())
         .slice(1)
         .map(([hour, total]) => [hour, total]);
       expect(totals).toHaveLength(24);
@@ -153,7 +152,7 @@ describe("대시보드의 활동", () => {
     it("15시부터는 아직 오지 않은 칸이다", async () => {
       await openAt("/?days=1");
 
-      const hours = (await tableRows())
+      const hours = (await screenReaderRows())
         .filter(([, total]) => total === "아직 오지 않음")
         .map(([hour]) => hour);
       expect(hours.at(0)).toBe("15시");
