@@ -7,15 +7,16 @@
     {
       "step": 1,
       "name": "remember-project-colors",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 65b697e"
+      "summary": "추가한 목록에 프로젝트마다 색을 기억한다. 테스트 65b697e · 구현 1c6d230"
     },
     {
       "step": 2,
       "name": "answer-kept-colors",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 746a9f3"
     },
     {
       "step": 3,
