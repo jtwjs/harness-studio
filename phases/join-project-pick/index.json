@@ -28,9 +28,9 @@
     {
       "step": 4,
       "name": "open-e2e",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 7f12136"
+      "summary": "테스트 7f12136 · 766eba6, 구현 deac060 · b0073cf. bun run e2e: 저장 403을 고치기 전의 설정에서는 실패 1, 고친 뒤 두 번 돌려 두 번 통과(2.6초). 끝난 뒤 4360 · 5360이 비었다. 판정: 서버 822 통과, 화면 843 통과, 실패 0(재시도 없음, 부하 7 → 22). 청크 크기는 이 step의 앞뒤가 같다"
     },
     {
       "step": 5,

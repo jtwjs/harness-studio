@@ -19,6 +19,7 @@
 
 - `verify` 잡의 `build` 뒤에 크로미움만 까는 단계와 `bun run e2e` 단계를 더한다. 까는 명령의 꼴은 Context7의 `/microsoft/playwright`에서 본다
 - 실패했을 때만 `playwright-report/`를 결과물로 올린다. 지어낸 기록뿐이라 밖에 보여도 된다
+- `playwright.config.ts`에 CI에서만 HTML 보고서를 만들고 열지 않는 설정과, 실패한 것의 trace를 남기는 설정을 더한다. 지금 설정은 `playwright-report/`를 만들지 않아 올릴 것이 없다
 - 새 비밀값과 권한을 더하지 않는다
 - 멈춤: 없음
 - 고정할 규칙(CLAUDE.md): 「**공개 레포다.** 사람 이름 · 회사 식별자 · 개인 기록 원문 · 비밀값 · 참고한 자료의 이름을 커밋(커밋되는 파일과 메시지)과 PR에 넣지 않는다」. 「**훅 끄기 금지** (`HUSKY=0` · `core.hooksPath` 바꾸기 등)」
