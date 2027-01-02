@@ -1,4 +1,4 @@
-import { stat } from "node:fs/promises";
+import { realpath, stat } from "node:fs/promises";
 import { join } from "node:path";
 import { mapInBatches } from "./file-memory.ts";
 import { gitHubRepoOf, pullRequestKey } from "./github-repo.ts";
@@ -12,7 +12,7 @@ export type ChangedFiles = {
   uncommitted: Map<string, string[]>;
 };
 
-type Worktree = { folder: string; branch: string };
+type Worktree = { folder: string; branch: string | null };
 /** 0이 아닌 종료 코드면 `GitFailure`를 던진다. */
 type RunGit = (args: string[], folder?: string) => Promise<string>;
 
@@ -86,9 +86,9 @@ const worktreesIn = (list: string): Worktree[] =>
     const folder = valueOf("worktree");
     const ref = valueOf("branch");
 
-    return folder === undefined || ref === undefined
+    return folder === undefined
       ? []
-      : [{ folder, branch: ref.slice(LOCAL.length) }];
+      : [{ folder, branch: ref?.slice(LOCAL.length) ?? null }];
   });
 
 const findBase = (refs: string[], baseBranches: string[]) => {
@@ -175,22 +175,24 @@ const readBranches = async (run: RunGit, base: string, refs: string[]) =>
     ),
   );
 
+/** 폴더가 지워졌으면 `ENOENT`, 그 자리에 파일이 있으면 `ENOTDIR`이다. */
+const MISSING_CODES = ["ENOENT", "ENOTDIR"];
+
 /** git은 잠근 워크트리의 폴더가 없어진 것을 목록에서 알리지 않는다. */
-const isWorktreeThere = async (folder: string) => {
+const isWorktreeThere = async ({ folder }: Worktree) => {
   try {
     await stat(join(folder, ".git"));
 
     return true;
   } catch (error) {
-    if (error instanceof Error && "code" in error && error.code === "ENOENT") {
-      return false;
-    }
+    const code = error instanceof Error && "code" in error ? error.code : null;
+    if (MISSING_CODES.some((missing) => missing === code)) return false;
     throw error;
   }
 };
 
 const readWorktree = async (run: RunGit, { folder, branch }: Worktree) => {
-  if (!(await isWorktreeThere(folder))) return [];
+  if (branch === null) return [];
   const text = await run(
     ["status", "--porcelain=v1", "-z", "--untracked-files=all", BOTH_PLACES],
     folder,
@@ -200,15 +202,24 @@ const readWorktree = async (run: RunGit, { folder, branch }: Worktree) => {
   return [[branch, files] as const];
 };
 
-const readUncommitted = async (run: RunGit) => {
-  const worktrees = worktreesIn(
+const readUncommitted = async (run: RunGit, clone: string) => {
+  const [main, ...linked] = worktreesIn(
     await run(["worktree", "list", "--porcelain", "-z"]),
   );
-  const found = await mapInBatches(worktrees, (worktree) =>
-    readWorktree(run, worktree),
-  );
+  const cloneFolder = await realpath(clone);
+  // `.git/worktrees/`가 아닌 곳에 기록이 있는 워크트리는 `findMainClone`이 본 클론으로 낸다.
+  const isLinked = linked.some(({ folder }) => folder === cloneFolder);
+  const [fromMain, fromLinked] = await Promise.all([
+    // 서브모듈이면 git은 본 클론의 자리로 작업 폴더가 아니라 git 폴더를 낸다.
+    main === undefined || isLinked
+      ? []
+      : readWorktree(run, { ...main, folder: clone }),
+    mapInBatches(linked, async (worktree) =>
+      (await isWorktreeThere(worktree)) ? readWorktree(run, worktree) : [],
+    ),
+  ]);
 
-  return groupFiles(found.flat());
+  return groupFiles([...fromMain, ...fromLinked.flat()]);
 };
 
 const gitIn =
@@ -234,6 +245,7 @@ const gitIn =
 
 const readAll = async (
   run: RunGit,
+  clone: string,
   baseBranches: string[],
 ): Promise<ChangedFiles> => {
   const refs = await readRefs(run);
@@ -244,7 +256,7 @@ const readAll = async (
     compared === null
       ? new Map<string, string[]>()
       : readBranches(run, compared, locals),
-    readUncommitted(run),
+    readUncommitted(run, clone),
   ]);
 
   return { merged, branches, uncommitted };
@@ -270,7 +282,7 @@ export const readChangedFiles = async ({
   }, timeoutMs);
 
   try {
-    return await readAll(gitIn(clone, stop.signal), baseBranches);
+    return await readAll(gitIn(clone, stop.signal), clone, baseBranches);
   } catch {
     return "git-unreadable";
   } finally {
