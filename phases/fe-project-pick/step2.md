@@ -25,6 +25,8 @@
 - 새 파일 `entities/day/model/recent-projects.ts`: `recentProjects(found: FoundProjectsResponse): ProjectPick[]`. `measured.readAt`의 날을 넣어 이레 안에 `lastDay`가 든 것이다. 차례는 마지막 날이 늦은 것부터, 같으면 받은 차례다
 - 「1월 2일」 꼴의 날은 `format-time.ts`에 `formatMonthDay(day: string)`로 더한다. 같은 일을 하는 함수가 이미 있으면 그것을 쓴다
 - `use-change-events.ts`: `listChanged`가 `true`면 `dayQueries.projects()`의 키를 무효화하고, 인자로 받은 `onListChanged`를 부른다. 상태(`ruleQueries.status()`)는 형제 슬라이스의 것이라 여기서 알지 않는다. 부르는 화면 쪽이 `onListChanged`에서 무효화한다. 목록을 못 읽게 된 것도 이렇게 안다. 듣는 연결은 탭마다 하나를 넘지 않게 한다. 지금 연 프로젝트가 없는 화면도 들을 수 있게 `project`에 `null`을 받는다
+- 끊기거나 탭이 가려져 알림을 놓쳤으면, 다시 이어질 때 기록과 함께 프로젝트 목록도 무효화하고 `onListChanged`도 부른다. 안 그러면 가려 둔 탭이 옛 목록에 머문다
+- `onListChanged`는 필수 인자다. 타임라인 · 작업 · 장치 세 화면이 상태의 무효화를 잇는다
 - 목록을 무효화해도 초점과 열어 둔 도움말이 사라지지 않아야 한다(`app.early-shell.test.tsx`가 본다)
 - 검증 세션이 넘기기 전에 커밋하는 것: `day.msw.ts`의 `sampleFound`와 `dayHandlers.found`, `prepareApp`의 기본 응답
 - 멈춤: `.claude/rules/frontend.md`: 남이 쓴 글(사용자 입력 · 외부 응답 · 로그)을 거르지 않고 HTML로 넣는다

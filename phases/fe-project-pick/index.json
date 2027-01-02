@@ -7,8 +7,9 @@
     {
       "step": 1,
       "name": "match-contract",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "테스트 e458422 · 화면을 새 계약에 맞추고 보내는 요청을 더한다"
     },
     {
       "step": 2,
