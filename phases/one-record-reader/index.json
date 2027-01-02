@@ -15,7 +15,8 @@
       "step": 2,
       "name": "split-session-places",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 1175cf2"
     },
     {
       "step": 3,
