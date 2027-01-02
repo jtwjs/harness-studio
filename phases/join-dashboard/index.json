@@ -54,5 +54,119 @@
       "tdd": true,
       "summary": "첫 리뷰의 지적을 고쳤다. 0e8eb27, 테스트 69b4cf6과 문구 시험. 실제 기록에서 옛 코드와 답이 같고 시간도 같다(기간마다 여섯 번: 30일 1.16 ~ 1.50초, 7일 0.95 ~ 1.31초, 하루 0.87 ~ 1.04초)"
     }
+  ],
+  "reviews": [
+    {
+      "at": "2027-01-02T23:26:49+09:00",
+      "head": "95c6017",
+      "issues": [
+        {
+          "grade": "확인 필요",
+          "text": "체크-1-1 comment-hidden-only",
+          "fixed": true
+        },
+        {
+          "grade": "확인 필요",
+          "text": "체크-1-2 react-folder-outside",
+          "fixed": true
+        },
+        {
+          "grade": "확인 필요",
+          "text": "체크-1-3 sysdoc-point-not-copy",
+          "fixed": true
+        },
+        {
+          "grade": "확인 필요",
+          "text": "체크-1-4 test-per-criterion",
+          "fixed": true
+        },
+        {
+          "grade": "확인 필요",
+          "text": "체크-1-5 test-one-place",
+          "fixed": true
+        },
+        {
+          "grade": "확인 필요",
+          "text": "체크-1-6 contract-type-or-interface",
+          "fixed": true
+        },
+        {
+          "grade": "확인 필요",
+          "text": "체크-1-7 test-query-by-role",
+          "fixed": "카드의 색은 글로 나오지 않아 클래스 이름으로만 볼 수 있다"
+        },
+        {
+          "grade": "🟡",
+          "text": "95c6017-1 코드: 추가하기 전에 받은 답이 추가한 뒤에 보인다",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "95c6017-2 코드: 규칙 파일을 못 읽은 것이 0으로 세어진다",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "95c6017-3 코드: 겹친 행동을 프로젝트를 넘어 하나로 줄인다",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "95c6017-4 코드: 다시 시도 뒤의 초점에 시험이 없다",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "95c6017-5 코드: 생길 수 없는 값을 막는 코드",
+          "fixed": true
+        },
+        {
+          "grade": "🟢",
+          "text": "95c6017-6 코드: 지킴 300 · 위반 1의 준수율이 100%로 보인다",
+          "fixed": "거의 생기지 않고 옆에 수가 같이 보인다"
+        },
+        {
+          "grade": "🟡",
+          "text": "95c6017-1 글: 막대의 색이 코드와 다르다",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "95c6017-2 글: 막대의 끝이 코드와 다르다",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "95c6017-3 글: 거미줄의 축이 승인된 그림과 다르다",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "95c6017-4 글: 부품의 자리가 다르다",
+          "fixed": true
+        },
+        {
+          "grade": "🟡",
+          "text": "95c6017-5 글: 받는 중의 글이 다르다",
+          "fixed": true
+        }
+      ]
+    },
+    {
+      "at": "2027-01-02T23:41:29+09:00",
+      "head": "de61497",
+      "issues": [
+        {
+          "grade": "🟡",
+          "text": "de61497-1 글: 장치의 색을 쓰는 곳이 두 절에서 다르다",
+          "fixed": true
+        }
+      ]
+    },
+    {
+      "at": "2027-01-02T23:42:30+09:00",
+      "head": "988f301",
+      "issues": []
+    }
   ]
 }
