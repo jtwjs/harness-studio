@@ -30,8 +30,10 @@ import type {
   SceneSourceResponse,
   StatusResponse,
 } from "./contract.ts";
+
 import { createPlayback } from "./routes.ts";
 import { context } from "./test/bdd.ts";
+import { createPlaybackWithAll } from "./test/playback.ts";
 
 const NOW = new Date(2026, 11, 20, 12);
 
@@ -39,21 +41,25 @@ let dir: string;
 let dirs: RecordDirs;
 let log: ReturnType<typeof spyOn<Console, "log">>;
 
-const playbackWith = (tempRoots: string[] = [], ruleLogDir?: string | null) =>
-  createPlayback({
-    config: {
-      ruleLogDir: ruleLogDir === undefined ? dirs.ruleLog : ruleLogDir,
-      hookLogDir: dirs.hookLog,
-      sessionLogDir: dirs.sessions,
-      workLogFile: dirs.workLog,
-      outsideHooksFile: join(dir, "outside-hooks.txt"),
-      harnessDir: null,
-      dataDir: join(dir, "data"),
-      tempRoots,
-    },
-    home: join(dir, "home"),
-    now: () => NOW,
-  });
+const settingsWith = (
+  tempRoots: string[] = [],
+  ruleLogDir?: string | null,
+) => ({
+  config: {
+    ruleLogDir: ruleLogDir === undefined ? dirs.ruleLog : ruleLogDir,
+    hookLogDir: dirs.hookLog,
+    sessionLogDir: dirs.sessions,
+    workLogFile: dirs.workLog,
+    outsideHooksFile: join(dir, "outside-hooks.txt"),
+    harnessDir: null,
+    dataDir: join(dir, "data"),
+    tempRoots,
+  },
+  home: join(dir, "home"),
+  now: () => NOW,
+});
+const playbackWith = (...options: Parameters<typeof settingsWith>) =>
+  createPlaybackWithAll(settingsWith(...options));
 const handlerWith = (...options: Parameters<typeof playbackWith>) =>
   playbackWith(...options).handle;
 
@@ -116,7 +122,7 @@ describe("상태 경로", () => {
       Bun.spawnSync(["mkfifo", ...pipes]);
 
       const answered = await Promise.race([
-        status(),
+        status(createPlayback(settingsWith()).handle),
         Bun.sleep(2000).then(() => null),
       ]);
       const writers = pipes.map((pipe) =>
@@ -194,10 +200,17 @@ describe("상태 경로", () => {
   });
 
   context("세션이 일한 레포의 폴더가 지워진 경우", () => {
-    it("위반은 프로젝트를 모르는 것으로 센다", async () => {
+    it("그 세션의 위반을 세지 않는다", async () => {
       rmSync(join(dirs.repos, "sample-repo"), { recursive: true });
+      const { rows, noProjectViolations } = await rules();
 
-      expect((await rules()).noProjectViolations).toBe(1);
+      expect(noProjectViolations).toBe(0);
+      expect(
+        rows.filter(
+          ({ judgments }) =>
+            judgments && "violated" in judgments && judgments.violated > 0,
+        ),
+      ).toEqual([]);
     });
   });
 

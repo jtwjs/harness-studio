@@ -4,7 +4,7 @@ import {
   chmodSync,
   closeSync,
   constants,
-  existsSync,
+  copyFileSync,
   mkdirSync,
   mkdtempSync,
   openSync,
@@ -49,9 +49,15 @@ import { createRecordReader } from "./logs.ts";
 import { gatherBlocks } from "./model/blocks.ts";
 import { gatherHookDrift } from "./model/hook-drift.ts";
 import { dayRangeOf } from "./model/range-records.ts";
+
 import { createPlayback } from "./routes.ts";
+import {
+  createProjectList,
+  projectListFileOf,
+} from "./sources/project-list.ts";
 import { openSessionIndex } from "./sources/session-index.ts";
 import { context } from "./test/bdd.ts";
+import { addProjects, createPlaybackWithAll } from "./test/playback.ts";
 
 const NOW = new Date(2026, 11, 20, 12);
 const DAY = "2026-12-19";
@@ -97,7 +103,7 @@ const settingsWith = ({
   now: () => NOW,
 });
 const playbackWith = ({ wait, ...settings }: Settings = {}) =>
-  createPlayback({ ...settingsWith(settings), ...(wait && { wait }) });
+  createPlaybackWithAll({ ...settingsWith(settings), ...(wait && { wait }) });
 const handlerWith = (settings?: Settings) => playbackWith(settings).handle;
 
 const ask = async <Body>(path: string, handler = handlerWith()) => {
@@ -181,6 +187,56 @@ describe("프로젝트 목록 경로", () => {
         ["sample-notes", DAY],
         ["sample-shop", DAY],
       ]);
+    });
+  });
+
+  context("추가한 프로젝트가 없는 경우", () => {
+    it("빈 목록을 내고, 기록이 있는 프로젝트의 하루는 없다고 답한다", async () => {
+      const { handle } = createPlayback(settingsWith());
+
+      expect(await projectsOf(handle)).toEqual([]);
+      expect(await ask<ApiError>(SHOP_DAY, handle)).toEqual({
+        status: 404,
+        body: { error: "not-found" },
+      });
+    });
+  });
+
+  context("프로젝트 둘 가운데 하나만 추가한 경우", () => {
+    it("추가한 것만 내고 약자와 색의 차례는 둘 다 추가했을 때와 같다", async () => {
+      await addProjects(settingsWith(), ["sample-shop"]);
+      const [only, ...rest] = await projectsOf();
+
+      expect(rest).toEqual([]);
+      expect(only).toMatchObject({
+        key: "sample-shop",
+        short: "SS",
+        colorIndex: 1,
+      });
+    });
+  });
+
+  context("추가한 목록 파일이 깨진 경우", () => {
+    it("기록을 묻는 답은 목록을 읽지 못했다고 하고, 상태는 그대로 답한다", async () => {
+      const { config } = settingsWith();
+      mkdirSync(config.dataDir, { recursive: true });
+      writeFileSync(projectListFileOf(config.dataDir), "{");
+      const handler = handlerWith();
+
+      for (const path of [
+        "/api/projects",
+        "/api/session-places",
+        SHOP_DAY,
+        "/api/rules",
+      ]) {
+        expect(await ask<ApiError>(path, handler)).toEqual({
+          status: 500,
+          body: { error: "projects-unreadable" },
+        });
+      }
+      expect((await ask<StatusResponse>("/api/status", handler)).status).toBe(
+        200,
+      );
     });
   });
 
@@ -1375,17 +1431,35 @@ describe("막히지 않은 행동의 원문 경로", () => {
   });
 
   context("모르는 행동이거나 기록이 지워진 경우", () => {
-    it("모르면 없다고, 지워졌으면 읽지 못했다고 답한다", async () => {
+    it("둘 다 없다고 답한다", async () => {
       const handle = await opened();
-
-      expect(await ask<ApiError>(pathOf("toolu_nothing"), handle)).toEqual({
+      const notFound: { status: number; body: ApiError } = {
         status: 404,
         body: { error: "not-found" },
-      });
+      };
+
+      expect(await ask<ApiError>(pathOf("toolu_nothing"), handle)).toEqual(
+        notFound,
+      );
       rmSync(sessionFile("sample-shop", "own-text"));
+      expect(await ask<ApiError>(pathOf(CALL), handle)).toEqual(notFound);
+    });
+  });
+
+  context("행동을 읽은 뒤에 그 프로젝트를 뺀 경우", () => {
+    it("원문을 내지 않고 없다고 답한다", async () => {
+      const handle = await opened();
+      const list = createProjectList(join(dir, "data"));
+      const clones = await list.read();
+      if (typeof clones === "string") throw new Error(clones);
+      await list.change({
+        add: [],
+        remove: clones.filter((clone) => clone.endsWith("sample-shop")),
+      });
+
       expect(await ask<ApiError>(pathOf(CALL), handle)).toEqual({
-        status: 500,
-        body: { error: "unreadable" },
+        status: 404,
+        body: { error: "not-found" },
       });
     });
   });
@@ -1580,6 +1654,11 @@ describe("저장한 색인", () => {
       const expected = await dayOf(SHOP_DAY);
       for (const root of [join(dir, "repos", "sample-shop"), worktree]) {
         const dataDir = join(root, "data");
+        mkdirSync(dataDir);
+        copyFileSync(
+          projectListFileOf(join(dir, "data")),
+          projectListFileOf(dataDir),
+        );
         const { handle, readAhead } = playbackWith({ dataDir });
         await readAhead();
         const { folders, index } = await statusOf(handle);
@@ -1589,7 +1668,7 @@ describe("저장한 색인", () => {
           "inside-repo",
         );
         expect(await dayOf(SHOP_DAY, handle)).toEqual(expected);
-        expect(existsSync(dataDir)).toBe(false);
+        expect(readdirSync(dataDir)).toEqual(["projects.json"]);
       }
     });
   });
@@ -1903,7 +1982,13 @@ describe("프로젝트마다의 기간 기록", () => {
     const deps = settingsWith(settings);
     const index = await openSessionIndex({ ...deps, repoRoots: [] });
 
-    const logs = await createRecordReader({ ...deps, index })();
+    await addProjects(deps, ["sample-shop", "sample-notes"]);
+    const logs = await createRecordReader({
+      ...deps,
+      index,
+      projectList: createProjectList(deps.config.dataDir),
+    })();
+    if (typeof logs === "string") return logs;
     const found = await createDayReader({ ...deps, index }).readRangesWith(
       logs,
       {

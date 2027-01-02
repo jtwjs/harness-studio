@@ -27,8 +27,9 @@ import type {
   RulesResponse,
   RuleVerdict,
 } from "./contract.ts";
-import { createPlayback } from "./routes.ts";
+
 import { context } from "./test/bdd.ts";
+import { addProjects, createPlaybackWithAll } from "./test/playback.ts";
 
 const NOW = new Date(2026, 11, 20, 12);
 
@@ -36,21 +37,22 @@ let dir: string;
 let dirs: RecordDirs;
 let log: ReturnType<typeof spyOn<Console, "log">>;
 
-const playbackWith = (tempRoots: string[] = []) =>
-  createPlayback({
-    config: {
-      ruleLogDir: dirs.ruleLog,
-      hookLogDir: dirs.hookLog,
-      sessionLogDir: dirs.sessions,
-      workLogFile: dirs.workLog,
-      outsideHooksFile: join(dir, "outside-hooks.txt"),
-      harnessDir: null,
-      dataDir: join(dir, "data"),
-      tempRoots,
-    },
-    home: join(dir, "home"),
-    now: () => NOW,
-  });
+const settingsWith = (tempRoots: string[] = []) => ({
+  config: {
+    ruleLogDir: dirs.ruleLog,
+    hookLogDir: dirs.hookLog,
+    sessionLogDir: dirs.sessions,
+    workLogFile: dirs.workLog,
+    outsideHooksFile: join(dir, "outside-hooks.txt"),
+    harnessDir: null,
+    dataDir: join(dir, "data"),
+    tempRoots,
+  },
+  home: join(dir, "home"),
+  now: () => NOW,
+});
+const playbackWith = (...options: Parameters<typeof settingsWith>) =>
+  createPlaybackWithAll(settingsWith(...options));
 const handlerWith = (...options: Parameters<typeof playbackWith>) =>
   playbackWith(...options).handle;
 
@@ -205,38 +207,18 @@ describe("목록 경로", () => {
         });
       });
     });
-
-    context("세션 기록의 폴더를 읽지 못한 경우", () => {
-      it("0이 아니라 기록 없음이다", async () => {
-        rmSync(dirs.sessions, { recursive: true });
-        const playback = playbackWith();
-        await playback.readAhead();
-
-        expect(await blockedOf(playback)).toMatchObject({
-          blocked: { none: "no-record" },
-        });
-      });
-    });
   });
 
   context("세션이 임시 폴더에서 시작한 경우", () => {
-    it("거절과 판정을 시험으로 세고 기본 수에 넣지 않는다", async () => {
-      const { rows, judgments, noProjectViolations } = await rules(
-        handlerWith([dir]),
-      );
-      const rowOf = (id: string) => rows.find((row) => row.id === id);
+    it("거절과 판정을 어느 수에도 넣지 않는다", async () => {
+      const { rows, noProjectViolations } = await rules(handlerWith([dir]));
 
-      expect(rowOf("detail-guard")).toMatchObject({
-        blocked: { value: 0 },
-        test: { blocked: 3, judged: 0 },
-      });
-      expect(rowOf("sample-mixed")).toMatchObject({
-        test: { blocked: 0, judged: 2 },
-      });
-      expect(judgments).toEqual({
-        must: { none: "no-record" },
-        recommended: { none: "no-record" },
-      });
+      expect(rows.filter(({ test }) => test.blocked + test.judged > 0)).toEqual(
+        [],
+      );
+      expect(
+        rows.filter(({ blocked }) => "value" in blocked && blocked.value > 0),
+      ).toEqual([]);
       expect(noProjectViolations).toBe(0);
     });
   });
@@ -425,7 +407,7 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
           blocks: december(5, 0).toISOString(),
           violations: null,
         },
-        noProjectBlocks: 1,
+        noProjectBlocks: 0,
       });
     });
 
@@ -555,14 +537,43 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
   });
 
   context("세션 기록의 폴더를 읽지 못하는 경우", () => {
-    it("프로젝트를 가를 수 없으니 거절을 모두 세고, 어긋난 작업은 기록 없음이다", async () => {
+    it("수 대신 읽지 못했다고 답한다", async () => {
       rmSync(dirs.sessions, { recursive: true });
-      const list = await listOf(LAST_WEEK);
+      const { handle } = playbackWith();
 
-      expect(list.noProjectBlocks).toBe(0);
-      expect(rowIn(list, "name-guard")).toMatchObject({
-        blocked: { value: 4 },
-        drifted: { none: "no-record" },
+      for (const path of [
+        `/api/rules?${LAST_WEEK}`,
+        `/api/rules/rule/rule-both?${LAST_WEEK}`,
+        `/api/rules/rule/rule-both/reasons?${LAST_WEEK}`,
+        `/api/rules/hook/name-guard?${LAST_WEEK}`,
+      ]) {
+        expect(await ask(path, handle)).toEqual({
+          status: 500,
+          body: { error: "unreadable" },
+        });
+      }
+    });
+  });
+
+  context("프로젝트 하나만 추가한 경우", () => {
+    it("모든 프로젝트의 수가 그 프로젝트의 수와 같다", async () => {
+      await addProjects(settingsWith(), [SHOP]);
+      const all = await listOf(LAST_WEEK);
+      const shop = await listOf(`project=${SHOP}&${LAST_WEEK}`);
+
+      expect(blocksIn(all)).toBeGreaterThan(0);
+      expect(blocksIn(all)).toBe(blocksIn(shop));
+      expect(namesIn(all)).toEqual(namesIn(shop));
+      expect(all.nextCounts).toEqual(shop.nextCounts);
+      expect(all.recordedFrom).toEqual(shop.recordedFrom);
+    });
+
+    it("추가하지 않은 프로젝트는 없다고 답한다", async () => {
+      await addProjects(settingsWith(), [SHOP]);
+
+      expect(await ask(`/api/rules?project=${NOTES}&${LAST_WEEK}`)).toEqual({
+        status: 404,
+        body: { error: "not-found" },
       });
     });
   });
@@ -734,11 +745,11 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
         });
       });
 
-      it("프로젝트를 모르는 위반은 줄에 넣지 않고 따로 센다", async () => {
+      it("프로젝트를 모르는 위반은 세지 않는다", async () => {
         const list = await listOf(LAST_WEEK);
 
         expect(violationsIn(list)).toBe(2);
-        expect(list.noProjectViolations).toBe(2);
+        expect(list.noProjectViolations).toBe(0);
       });
 
       it("꼭 지킬 규칙과 권함의 합도 같은 범위로 센다", async () => {
@@ -873,17 +884,15 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
       });
     });
 
-    context("세션 기록의 폴더를 읽지 못하는 경우", () => {
-      it("기간 안의 판정을 모두 세고 어긋난 브랜치는 기록 없음이다", async () => {
-        rmSync(dirs.sessions, { recursive: true });
-        const list = await listOf(LAST_WEEK);
+    context("프로젝트 하나만 추가한 경우", () => {
+      it("규칙의 줄과 판정의 합이 그 프로젝트의 것과 같다", async () => {
+        await addProjects(settingsWith(), [SHOP]);
+        const all = await listOf(LAST_WEEK);
+        const shop = await listOf(`project=${SHOP}&${LAST_WEEK}`);
 
-        expect(list.noProjectViolations).toBe(0);
-        expect(rowIn(list, "rule-both")).toMatchObject({
-          judgments: { violated: 4, kept: 1, notApplicable: 0, unknown: 0 },
-          drifted: { none: "no-record" },
-          judgedEver: { value: 6 },
-        });
+        expect(violationsIn(all)).toBe(1);
+        expect(ruleIdsIn(all)).toEqual(ruleIdsIn(shop));
+        expect(all.judgments).toEqual(shop.judgments);
       });
     });
 
@@ -1122,24 +1131,6 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
               await readDetail("rule-notes", `project=${SHOP}&${LAST_WEEK}`),
             ).toEqual({ status: 404, body: { error: "not-found" } });
           });
-        });
-      });
-
-      context("세션 기록의 폴더를 읽지 못하는 경우", () => {
-        it("판정은 내고 프로젝트와 작업은 비운다", async () => {
-          rmSync(dirs.sessions, { recursive: true });
-          const { row, verdicts, ruleProjects, leftOutOfDrift } =
-            await detailOf("rule-both");
-
-          expect(verdicts).toHaveLength(5);
-          expect(
-            verdicts?.every(
-              ({ project, work }) => project === null && work === null,
-            ),
-          ).toBe(true);
-          expect(ruleProjects).toEqual([]);
-          expect(leftOutOfDrift).toBeNull();
-          expect(row.judgments).toMatchObject({ violated: 4, kept: 1 });
         });
       });
     });
