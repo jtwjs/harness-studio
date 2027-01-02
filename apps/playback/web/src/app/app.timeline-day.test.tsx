@@ -1,5 +1,6 @@
 import { act, cleanup, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { delay, http } from "msw";
 import { describe, expect, it, vi } from "vitest";
 import {
   dayHandlers,
@@ -206,6 +207,64 @@ describe("타임라인의 날", () => {
         expect(await stripText()).toBe("11-30 · 행동 203 · 훅 막음 3");
       });
       expect(screen.queryByText("날마다의 수를 받지 못했다")).toBeNull();
+    });
+  });
+
+  // React는 따로 붙은 경계 둘이 같이 기다리면 서로를 끝없이 깨운다. 이벤트 루프가 돌지 않아 제한 시간이 걸리지 않으니 수로 끊는다.
+  context("하루와 날마다의 수가 둘 다 늦는 경우", () => {
+    it("기다리는 동안 그리기를 되풀이하지 않는다", async () => {
+      server.use(
+        http.get("/api/projects/:project/days/:day", () => delay(300)),
+        http.get("/api/projects/:project/activity/:day", () => delay(300)),
+      );
+      let commits = 0;
+      await openAt(SHOP, () => {
+        commits += 1;
+        if (commits === 100) throw new Error("100번 그렸다");
+      });
+      await act(() => delay(50));
+      await findBoard();
+
+      expect(commits).toBeLessThan(100);
+      expect(await stripText()).toContain("행동");
+    });
+  });
+
+  context("날마다의 수를 다시 받는 경우", () => {
+    it("답이 올 때까지 알림과 초점을 두고, 또 실패하면 「다시 시도」에, 받으면 본문에 초점을 둔다", async () => {
+      server.use(dayHandlers.failedActivity());
+      await openAt(SHOP);
+      await screen.findByText("날마다의 수를 받지 못했다");
+      await findFloor();
+      const retryAfter = async () => {
+        const { promise, resolve } = Promise.withResolvers<void>();
+        server.use(
+          http.get("/api/projects/:project/activity/:day", () => promise, {
+            once: true,
+          }),
+        );
+        await press("다시 시도");
+        const waiting = await screen.findByRole("button", { name: "받는 중" });
+        expect(screen.getByText("날마다의 수를 받지 못했다")).toBeDefined();
+        expect(document.activeElement).toBe(waiting);
+
+        return resolve;
+      };
+
+      const failAgain = await retryAfter();
+      failAgain();
+      const retry = await screen.findByRole("button", { name: "다시 시도" });
+      await waitFor(() => {
+        expect(document.activeElement).toBe(retry);
+      });
+
+      server.use(dayHandlers.everyActivity());
+      const receive = await retryAfter();
+      receive();
+      await waitFor(() => {
+        expect(screen.queryByText("날마다의 수를 받지 못했다")).toBeNull();
+      });
+      expect(document.activeElement).toBe(screen.getByRole("main"));
     });
   });
 
