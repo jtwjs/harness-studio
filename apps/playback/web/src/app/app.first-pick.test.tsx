@@ -1,5 +1,6 @@
 import { act, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http } from "msw";
 import { describe, expect, it } from "vitest";
 import { server } from "@/shared/msw/server.ts";
 import { ruleHandlers } from "@/entities/rule/api/rule.msw.ts";
@@ -64,6 +65,28 @@ describe("추가한 프로젝트가 없는 화면", () => {
       { add: ["sample-shop", "sample-notes"], remove: [] },
     ]);
     expect(menuNames().toSorted()).toEqual(["sample-notes", "sample-shop"]);
+  });
+
+  context("찾은 프로젝트의 답이 아직 안 온 경우", () => {
+    it("타임라인이 아니라 고르는 자리의 뼈대를 보인다", async () => {
+      const { promise, resolve } = Promise.withResolvers<void>();
+      serve({ projects: [SHOP_PICK] });
+      server.use(http.get("/api/projects/found", () => promise));
+      await openAt("/");
+      await findScreen(OPEN);
+
+      const main = within(screen.getByRole("main"));
+      expect(
+        await main.findByRole("table", { name: "프로젝트를 찾는 중" }),
+      ).toBeDefined();
+      expect(main.queryByText("단계 모름")).toBeNull();
+
+      resolve();
+      expect(await screen.findByText(TITLE)).toBeDefined();
+      expect(
+        main.queryByRole("table", { name: "프로젝트를 찾는 중" }),
+      ).toBeNull();
+    });
   });
 
   context("최근 7일의 것이 하나뿐인 경우", () => {
