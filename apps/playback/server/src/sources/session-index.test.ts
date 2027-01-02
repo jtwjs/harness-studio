@@ -408,44 +408,43 @@ describe("세션 기록의 색인", () => {
       await index.refresh([own, helper]);
       const at = (time: string) => Date.parse(`2026-12-01T${time}Z`);
 
-      const counts = index.callCountsOf([own, helper], {
-        fromMs: at("01:00:00.000"),
-        toMs: at("02:00:00.000"),
-      });
+      const counts = index
+        .callCountsOf([own, helper], {
+          fromMs: at("01:00:00.000"),
+          toMs: at("02:00:00.000"),
+        })
+        .sort((a, b) => a.lastMs - b.lastMs);
 
-      expect(counts).toHaveLength(4);
-      expect(counts).toEqual(
-        expect.arrayContaining([
-          {
-            file: own,
-            branch: "feature/sample",
-            atMs: at("01:00:00.000"),
-            lastMs: at("01:14:59.000"),
-            calls: 2,
-          },
-          {
-            file: own,
-            branch: "feature/sample",
-            atMs: at("01:15:00.000"),
-            lastMs: at("01:15:00.000"),
-            calls: 1,
-          },
-          {
-            file: own,
-            branch: "feature/other",
-            atMs: at("01:15:00.000"),
-            lastMs: at("01:16:00.000"),
-            calls: 1,
-          },
-          {
-            file: helper,
-            branch: "feature/sample",
-            atMs: at("01:15:00.000"),
-            lastMs: at("01:20:00.000"),
-            calls: 1,
-          },
-        ]),
-      );
+      expect(counts).toEqual([
+        {
+          file: own,
+          branch: "feature/sample",
+          atMs: at("01:00:00.000"),
+          lastMs: at("01:14:59.000"),
+          calls: 2,
+        },
+        {
+          file: own,
+          branch: "feature/sample",
+          atMs: at("01:15:00.000"),
+          lastMs: at("01:15:00.000"),
+          calls: 1,
+        },
+        {
+          file: own,
+          branch: "feature/other",
+          atMs: at("01:15:00.000"),
+          lastMs: at("01:16:00.000"),
+          calls: 1,
+        },
+        {
+          file: helper,
+          branch: "feature/sample",
+          atMs: at("01:15:00.000"),
+          lastMs: at("01:20:00.000"),
+          calls: 1,
+        },
+      ]);
     });
   });
 
@@ -461,16 +460,36 @@ describe("세션 기록의 색인", () => {
       const countIn = (fromMs: number) =>
         index
           .callCountsOf([before, resumed], { fromMs, toMs: SECOND_MS + 1 })
+          .sort((a, b) => a.lastMs - b.lastMs)
           .map(({ file, calls }) => ({ file, calls }));
 
-      expect(countIn(FIRST_MS)).toHaveLength(2);
-      expect(countIn(FIRST_MS)).toEqual(
-        expect.arrayContaining([
-          { file: before, calls: 1 },
-          { file: resumed, calls: 1 },
-        ]),
-      );
+      expect(countIn(FIRST_MS)).toEqual([
+        { file: before, calls: 1 },
+        { file: resumed, calls: 1 },
+      ]);
       expect(countIn(SECOND_MS)).toEqual([{ file: resumed, calls: 1 }]);
+    });
+  });
+
+  context("베낀 행동의 때가 원본과 같은 경우", () => {
+    it("색인에 든 차례와 상관없이 경로가 앞인 파일의 것으로 센다", async () => {
+      const ahead = writeLines("sess-0001", [firstCall]);
+      const behind = writeLines("sess-0002", [firstCall]);
+      const countedFiles = async (folder: string, order: string[]) => {
+        const index = await openIn(join(dataDir, folder));
+        for (const file of order) await index.refresh([file]);
+
+        return index
+          .callCountsOf(order, { fromMs: FIRST_MS, toMs: FIRST_MS + 1 })
+          .map(({ file, calls }) => ({ file, calls }));
+      };
+
+      expect(await countedFiles("forward", [ahead, behind])).toEqual([
+        { file: ahead, calls: 1 },
+      ]);
+      expect(await countedFiles("backward", [behind, ahead])).toEqual([
+        { file: ahead, calls: 1 },
+      ]);
     });
   });
 
