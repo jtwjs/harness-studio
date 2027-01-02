@@ -71,7 +71,7 @@ export const ActivityPlot = ({
                     key={line.key}
                     points={plot.pointsOf(line)}
                     inkClassName={projectInk(line.colorIndex)}
-                    hasDots={days === 7}
+                    hasDots={plot.hasDots}
                   />
                 ))}
             <Floor plot={plot} width={width} />

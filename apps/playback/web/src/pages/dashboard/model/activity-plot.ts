@@ -166,6 +166,7 @@ export const activityPlot = (
   const centerOf = (index: number) => (index + 0.5) * slotX;
   const isMostOnly = days === 30 || (days === 1 && isNarrowWindow);
   const mostIndex = totals.indexOf(most);
+  const counted = bars.filter(({ state }) => state === "counted").length;
 
   return {
     ticks: ticks.map((count) => ({ count, y: yOf(count) })),
@@ -190,6 +191,8 @@ export const activityPlot = (
         },
       ];
     }),
+    /** 점이 하나면 선이 그려지지 않는다. */
+    hasDots: days === 7 || counted === 1,
     pointsOf: ({ barCounts }: ActivityLine) =>
       barCounts.flatMap((count, index) =>
         bars[index]?.state === "counted"
