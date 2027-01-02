@@ -121,7 +121,9 @@ export const ProjectShell = ({
     currentProject !== null || (isHarness && Boolean(projects?.length));
   const unreadRuleLog =
     status.data && isOpened && unreadRuleLogWords(status.data);
-  const building = status.data && buildingWords(status.data.index);
+  const nameOf = (project: string) =>
+    projects?.find(({ key }) => key === project)?.name;
+  const building = status.data && buildingWords(status.data.index, nameOf);
 
   const failedFolders = status.isError ? undefined : null;
   const folders = status.data ? readFolders(status.data) : failedFolders;
