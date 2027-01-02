@@ -7,8 +7,10 @@ import type {
   ActionSourceResponse,
   ActivityResponse,
   ApiError,
+  ChangeAddedResponse,
   ChangeEvent,
   DayResponse,
+  FoundProjectsResponse,
   PeriodDays,
   PeriodResponse,
   ProjectsResponse,
@@ -27,6 +29,7 @@ import {
   withoutThrowing,
 } from "./index-sync.ts";
 import { createRecordReader, type Logs, measuredOf } from "./logs.ts";
+import { changeAdded, readChange, readPicks } from "./project-picks.ts";
 import { readRuleReasons } from "./reason-source.ts";
 import {
   createRuleReader,
@@ -37,7 +40,11 @@ import {
 import { readSceneSource } from "./scene-source.ts";
 import { fieldsOf, numberOf, parseJson } from "./sources/log-lines.ts";
 import { findCheckout } from "./sources/main-clone.ts";
-import { createProjectList } from "./sources/project-list.ts";
+import {
+  createProjectList,
+  type ProjectList,
+  projectListFileOf,
+} from "./sources/project-list.ts";
 import {
   createRecordWatch,
   findTouched,
@@ -68,6 +75,7 @@ type OpenedIndex = {
 type Context = Deps &
   OpenedIndex & {
     readRecords: ReturnType<typeof createRecordReader>;
+    projectList: ProjectList;
     days: ReturnType<typeof createDayReader>;
     rules: ReturnType<typeof createRuleReader>;
     watch: ReturnType<typeof createRecordWatch>;
@@ -83,6 +91,8 @@ type Body =
   | SceneSourceResponse
   | ActionSourceResponse
   | ProjectsResponse
+  | FoundProjectsResponse
+  | ChangeAddedResponse
   | SessionPlacesResponse
   | DayResponse
   | PeriodResponse
@@ -94,13 +104,14 @@ type Unmeasured =
   | Omit<RulesResponse, "measured">
   | Omit<RuleDetailResponse, "measured">
   | Omit<ProjectsResponse, "measured">
+  | Omit<FoundProjectsResponse, "measured">
   | Omit<SessionPlacesResponse, "measured">
   | Omit<DayResponse, "measured">
   | Omit<PeriodResponse, "measured">
   | Omit<ActivityResponse, "measured">
   | Omit<WorkStagesResponse, "measured">;
 
-type Asked = Context & { query: URLSearchParams };
+type Asked = Context & { query: URLSearchParams; request: Request };
 
 type Route = {
   method: "GET" | "POST";
@@ -155,7 +166,7 @@ const answerStatus = async (context: Context) =>
     folders: await readFolders(context),
     reading: context.isReading(),
     readAt: context.now().toISOString(),
-    projectListFile: join(context.config.dataDir, "projects.json"),
+    projectListFile: projectListFileOf(context.config.dataDir),
     records: {
       known: KNOWN_RECORDS_VERSION,
       found: await readRecordsVersion(context.config.harnessDir),
@@ -307,6 +318,17 @@ const answerProjects = (context: Context) =>
     projects: await context.days.readProjects(logs),
   }));
 
+const answerFound = (context: Context) =>
+  answerMeasured(context, (logs) => readPicks(logs, context.home));
+
+const answerChangeAdded = async (asked: Asked) => {
+  const change = await readChange(asked.request);
+  if (change === null) return refuse("bad-request");
+  const changed = await changeAdded(change, asked);
+
+  return typeof changed === "string" ? refuse(changed) : json(changed);
+};
+
 const answerPlaces = (context: Context) =>
   answerMeasured(context, context.days.readPlaces);
 
@@ -378,8 +400,6 @@ const answerEvents = ({ watch }: Context) => {
   );
 };
 
-const answerNotFound = () => Promise.resolve(refuse("not-found"));
-
 const ROUTES: Route[] = [
   {
     method: "GET",
@@ -445,13 +465,13 @@ const ROUTES: Route[] = [
     method: "GET",
     shape: "/api/projects/found",
     path: /^\/api\/projects\/found$/,
-    answer: answerNotFound,
+    answer: answerFound,
   },
   {
     method: "POST",
     shape: "/api/projects/added",
     path: /^\/api\/projects\/added$/,
-    answer: answerNotFound,
+    answer: answerChangeAdded,
   },
   {
     method: "GET",
@@ -500,11 +520,12 @@ const decode = (text: string) => {
 };
 
 const answerApi = async (
-  method: string,
+  request: Request,
   { pathname, searchParams }: URL,
   matched: Route[],
   prepare: () => Promise<Context>,
 ): Promise<Response> => {
+  const { method } = request;
   const route = matched.find((candidate) => candidate.method === method);
   if (route === undefined) {
     return refuse(
@@ -517,14 +538,17 @@ const answerApi = async (
 
   return params.length < encoded.length
     ? refuse("bad-request")
-    : route.answer({ ...(await prepare()), query: searchParams }, ...params);
+    : route.answer(
+        { ...(await prepare()), query: searchParams, request },
+        ...params,
+      );
 };
 
 const handle = async (
-  { url, method }: Request,
+  request: Request,
   prepare: () => Promise<Context>,
 ): Promise<Response | null> => {
-  const address = new URL(url);
+  const address = new URL(request.url);
   const { pathname } = address;
   if (!pathname.startsWith("/api/")) return null;
 
@@ -532,7 +556,7 @@ const handle = async (
   const matched = ROUTES.filter(({ path }) => path.test(pathname));
 
   try {
-    return await answerApi(method, address, matched, prepare);
+    return await answerApi(request, address, matched, prepare);
   } finally {
     const took = Math.round(performance.now() - startedAt);
     console.log(`${matched[0]?.shape ?? "/api/*"} ${took}ms`);
@@ -584,10 +608,11 @@ export const createPlayback = (
       index: opened.index,
       onSettled: async () => watch.announce(await projects.findAll()),
     });
+    const projectList = createProjectList(deps.config.dataDir);
     const readAdded = createRecordReader({
       ...deps,
       index: opened.index,
-      projectList: createProjectList(deps.config.dataDir),
+      projectList,
     });
     const readRecords = async () => {
       const logs = await readAdded();
@@ -612,6 +637,7 @@ export const createPlayback = (
       ...deps,
       ...opened,
       readRecords,
+      projectList,
       days,
       rules: createRuleReader({ ...deps, index: opened.index, days }),
       watch,

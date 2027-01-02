@@ -130,7 +130,7 @@ const changedMsOf = (path: string) =>
 const pathsOf = ({ path, helpers }: SessionFile) => [path, ...helpers];
 
 /** 고친 때가 늦은 것부터다. */
-const stampSessions = async (
+export const stampSessions = async (
   sessionFiles: Map<string, string>,
 ): Promise<SessionFile[]> => {
   const files = await mapInBatches(
