@@ -1,0 +1,34 @@
+{
+  "project": "harness-studio",
+  "phase": "one-record-reader",
+  "docs": "docs/plans/project-add-2027-01-02",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "save-answers-before",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    },
+    {
+      "step": 2,
+      "name": "split-session-places",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "read-through-one-entry",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 4,
+      "name": "compare-answers-after",
+      "status": "pending",
+      "tdd": false,
+      "kind": "measure"
+    }
+  ]
+}
