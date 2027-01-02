@@ -5,6 +5,7 @@ import { afterEach, beforeAll, beforeEach, vi } from "vitest";
 import {
   dayHandlers,
   sampleDay,
+  sampleFound,
   sampleProjects,
 } from "@/entities/day/api/day.msw.ts";
 import { periodHandlers, samplePeriod } from "@/entities/day/api/period.msw.ts";
@@ -258,6 +259,7 @@ export const prepareApp = () => {
         ...sampleProjects,
         projects: sampleProjects.projects.toReversed(),
       }),
+      dayHandlers.found(sampleFound),
       dayHandlers.day("sample-shop", LAST_DAY, sampleDay),
       serveEmptyDay("sample-shop", DAY_BEFORE),
       serveEmptyDay("sample-notes", "2026-11-28"),

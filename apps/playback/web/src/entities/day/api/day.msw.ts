@@ -6,6 +6,7 @@ import type {
   Count,
   DayAction,
   DayResponse,
+  FoundProjectsResponse,
   ProjectsResponse,
   SessionPlacesResponse,
   WorkStagesResponse,
@@ -93,6 +94,42 @@ export const sampleProjects: ProjectsResponse = {
     to: at("31:00"),
     readAt: at("31:30"),
   },
+};
+
+/** 둘은 추가했고, 추가하지 않은 둘 가운데 하나만 최근 7일에 기록이 있다. */
+export const sampleFound: FoundProjectsResponse = {
+  projects: [
+    {
+      key: PROJECT,
+      name: "sample-shop",
+      folder: "~/work/sample-shop",
+      lastDay: DAY,
+      isAdded: true,
+    },
+    {
+      key: "sample-notes",
+      name: "sample-notes",
+      folder: "~/work/sample-notes",
+      lastDay: "2026-11-28",
+      isAdded: true,
+    },
+    {
+      key: "sample-recipe",
+      name: "sample-recipe",
+      folder: "~/play/sample-recipe",
+      lastDay: "2026-11-25",
+      isAdded: false,
+    },
+    {
+      key: "sample-old",
+      name: "sample-old",
+      folder: "~/work/sample-old",
+      lastDay: "2026-11-24",
+      isAdded: false,
+    },
+  ],
+  unknownSessions: 12,
+  measured: sampleProjects.measured,
 };
 
 // 어느 네모도 없는 6분 20초는 18:40부터 25:00까지다. 앞 네모는 5분에서 잘린다.
@@ -442,6 +479,8 @@ export const dayHandlers = {
 
       return HttpResponse.json(response);
     }),
+  found: (response: FoundProjectsResponse) =>
+    http.get("/api/projects/found", () => HttpResponse.json(response)),
   places: (response: SessionPlacesResponse) =>
     http.get("/api/session-places", () => HttpResponse.json(response)),
   day: (project: string, day: string, response: DayResponse) =>
