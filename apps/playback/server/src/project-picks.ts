@@ -109,7 +109,7 @@ export const changeAdded = async (
   });
   if (typeof saved === "string") return saved;
 
-  const { projects } = withAdded(logs.found, saved);
+  const { projects } = withAdded(logs.found, saved.clones);
   sync.follow(projects);
 
   return {

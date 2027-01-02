@@ -143,7 +143,7 @@ export const createRecordReader = (
 
     return typeof added === "string"
       ? added
-      : logsOfAdded(records, added, settings);
+      : logsOfAdded(records, added.clones, settings);
   };
 };
 
