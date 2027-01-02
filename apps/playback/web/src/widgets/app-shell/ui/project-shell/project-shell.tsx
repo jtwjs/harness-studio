@@ -96,7 +96,8 @@ export const ProjectShell = ({
     [...missing, ...(problem ? ["index-problem"] : [])].join(" "),
   );
   const isListFetching =
-    useIsFetching({ queryKey: dayQueries.projects().queryKey }) > 0;
+    useIsFetching({ queryKey: dayQueries.projects().queryKey, exact: true }) >
+    0;
   const { retryRef: listRetryRef, expectRetry: expectListRetry } =
     useRetryNoteFocus({
       isFetching: isListFetching,

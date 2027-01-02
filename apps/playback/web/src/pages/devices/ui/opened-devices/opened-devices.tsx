@@ -1,7 +1,7 @@
 import type { ComponentProps } from "react";
 
 import { useChangeEvents } from "@/entities/day";
-import { ruleQueries } from "@/entities/rule";
+import { ruleQueries, useRefreshStatus } from "@/entities/rule";
 import { AsyncBoundary } from "@/shared/ui/async-boundary";
 import { Message } from "@/shared/ui/message";
 import { RetryButton } from "@/shared/ui/retry-button";
@@ -19,9 +19,11 @@ interface OpenedDevicesProps
 
 export const OpenedDevices = ({ device, ...section }: OpenedDevicesProps) => {
   const { project, days, day, search, onDevicePick } = section;
+  const refreshStatus = useRefreshStatus();
   const { isRefreshing } = useChangeEvents({
     project,
     queryKey: ruleQueries.all(),
+    onListChanged: refreshStatus,
   });
 
   return (
