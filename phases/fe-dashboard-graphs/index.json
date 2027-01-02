@@ -36,8 +36,9 @@
     {
       "step": 5,
       "name": "fix-reviewed",
-      "status": "pending",
-      "tdd": true
+      "status": "completed",
+      "tdd": true,
+      "summary": "센 칸이 하나뿐이면 점을 찍는다. 구현 fe3ca3b861ed0b2281c7cc72c145265bfce154dc · 테스트 b50001793a75cceac9152b681757e47a969a49bd. 그림의 규칙 여섯을 하나씩 깨 보니 새 테스트가 모두 잡는다"
     }
   ],
   "reviews": [
@@ -73,7 +74,7 @@
         {
           "grade": "🟡",
           "text": "cd8e1ea-1 코드: 센 칸이 하나뿐이면 프로젝트의 선이 안 보인다",
-          "fixed": "아직 안 고침"
+          "fixed": true
         },
         {
           "grade": "🟡",
