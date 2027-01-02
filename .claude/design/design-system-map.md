@@ -79,6 +79,12 @@
 | `WorkDetail`([작업]의 상세) | `Day-screen` | `pages/works/ui/work-detail/` |
 | `RunLine` · `JudgedLine`(막힌 줄 · 규칙 판정의 줄) | `Day-screen` | `pages/works/ui/work-detail/` · `pages/works/ui/judged-line/` |
 | `RefetchNote`(받는 중 · 마지막으로 받은 때) | `Line-screen` · `Day-screen` | `widgets/app-shell/ui/refetch-note/` |
+| `TotalsRow` · `TotalCell`(위 칸의 합계와 큰 수) | `Dashboard-pick-pr1` · `Dashboard-pick-pr1-720` | `pages/dashboard/ui/totals-row/` · `pages/dashboard/ui/total-cell/` |
+| `ShareBar`(비율 막대) | `Dashboard-pick-pr1` | `pages/dashboard/ui/share-bar/` |
+| `ProjectCards` · `ProjectCard`(프로젝트 카드) | `Dashboard-pick-pr1` · `Dashboard-pick-pr1-720` | `pages/dashboard/ui/project-cards/` · `pages/dashboard/ui/project-card/` |
+| `DashboardFrame`(대시보드의 본문 자리와 뼈대) | `Dashboard-pick-loading` | `pages/dashboard/ui/dashboard-frame/` |
+| `MissingTotal` · `UnreadMark`(수가 없는 까닭 · 못 읽음) | `Dashboard-pick-counting` · `Dashboard-pick-unread` | `pages/dashboard/ui/missing-total/` · `pages/dashboard/ui/unread-mark/` |
+| `DashboardFailure` · `StaleBand`(못 받음 · 옛 값의 띠) | `Dashboard-pick-error` · `Dashboard-pick-stale` | `pages/dashboard/ui/dashboard-failure/` · `pages/dashboard/ui/stale-band/` |
 
 ### 새 부품
 
@@ -91,10 +97,8 @@
 | 시간 막대 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | [작업]은 `PeriodPlot`과 `RowPlot`. 다른 화면의 것은 아직 없음 |
 | 바닥선 아래 눈금 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 합친 막힘 | | `Parts-light` · `Parts-dark` | 아직 없음 |
-| 비율(분수 · 막대 · 네모) | | `Parts-light` · `Parts-dark` | 아직 없음 |
+| 비율(분수 · 막대 · 네모) | | `Parts-light` · `Parts-dark` | 대시보드는 `ShareBar`. 다른 화면의 것은 아직 없음 |
 | 단계 띠 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
-| 프로젝트 카드 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
-| 큰 수 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 먼저 볼 것의 줄 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
 | 횟수를 견주는 가로 막대 | | `Parts-light` · `Parts-dark` | 아직 없음 |
 | 거미줄과 표 | | `Parts-light` · `Parts-dark` · `Parts-narrow` | 아직 없음 |
