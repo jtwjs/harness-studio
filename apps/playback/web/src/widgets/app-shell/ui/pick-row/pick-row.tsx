@@ -10,10 +10,11 @@ import { IconButton } from "@/shared/ui/icon-button";
 import { Tooltip } from "@/shared/ui/tooltip";
 
 import {
-  isPressApplied,
+  isGone,
   type PickedRow,
   type PickLook,
   pickLook,
+  savedWords,
 } from "../../model/project-picks";
 import { SaveFailureReason } from "../save-failure-reason";
 
@@ -57,6 +58,7 @@ interface PickRowProps extends PickedRow {
 export const PickRow = ({
   project,
   press,
+  hasRecords,
   listFile,
   onPress,
   onSaved,
@@ -64,12 +66,15 @@ export const PickRow = ({
   const [isTipOpen, setIsTipOpen] = useState(false);
   const { isSaving, error, change } = useChangeAdded();
   const { key, name, short, folder, sessions, lastDay } = project;
-  const look = pickLook({ project, press });
+  const row = { project, press, hasRecords };
+  const look = pickLook(row);
   const action = ACTIONS[look];
   const isSaved = press?.isSaved ?? false;
   // 저장됐다는 표시가 `isSaving`이 풀리는 것보다 한 번 먼저 그려진다.
   const isLocked = isSaving && !isSaved;
-  const failure = isLocked ? null : error;
+  const canChange = isLocked || !isGone(row);
+  const failure = isLocked || !canChange ? null : error;
+  const saved = isLocked ? null : savedWords(row);
 
   const changeProject = (event: MouseEvent) => {
     if (isLocked) return;
@@ -86,7 +91,11 @@ export const PickRow = ({
 
   return (
     <tr>
-      <th scope="row" className={cn(CELL, "text-left")}>
+      <th
+        scope="row"
+        colSpan={canChange ? undefined : 4}
+        className={cn(CELL, "text-left")}
+      >
         <div className="flex items-center gap-3">
           <span
             aria-hidden
@@ -110,9 +119,7 @@ export const PickRow = ({
                 className="flex shrink-0 items-center gap-1 text-label font-medium empty:absolute"
               >
                 {isLocked && "저장하는 중"}
-                {isPressApplied({ project, press }) && (
-                  <SavedNote isAdded={look === "added"} />
-                )}
+                {saved !== null && <SavedNote words={saved} />}
               </span>
               {failure && <Failure error={failure} listFile={listFile} />}
             </div>
@@ -129,39 +136,41 @@ export const PickRow = ({
           {lastDay === null ? "기록 없음" : formatMonthDay(lastDay)}
         </td>
       )}
-      <td
-        colSpan={look === "removed" ? 3 : undefined}
-        className={cn(CELL, "text-right")}
-      >
-        <Tooltip
-          side="top"
-          content={<span className="text-ink">{action.tip}</span>}
-          open={isTipOpen && action.tip !== null}
-          onOpenChange={(isOpen) => setIsTipOpen(isOpen && action.tip !== null)}
+      {canChange && (
+        <td
+          colSpan={look === "removed" ? 3 : undefined}
+          className={cn(CELL, "text-right")}
         >
-          <IconButton
-            label={action.label(name)}
-            aria-disabled={isLocked}
-            className={cn(
-              action.className,
-              isLocked && "bg-line enabled:hover:bg-line",
-            )}
-            onClick={changeProject}
+          <Tooltip
+            side="top"
+            content={<span className="text-ink">{action.tip}</span>}
+            open={isTipOpen && action.tip !== null}
+            onOpenChange={(isOpen) =>
+              setIsTipOpen(isOpen && action.tip !== null)
+            }
           >
-            {action.content}
-          </IconButton>
-        </Tooltip>
-      </td>
+            <IconButton
+              label={action.label(name)}
+              aria-disabled={isLocked}
+              className={cn(
+                action.className,
+                isLocked && "bg-line enabled:hover:bg-line",
+              )}
+              onClick={changeProject}
+            >
+              {action.content}
+            </IconButton>
+          </Tooltip>
+        </td>
+      )}
     </tr>
   );
 };
 
-const SavedNote = ({ isAdded }: { isAdded: boolean }) => (
+const SavedNote = ({ words }: { words: string }) => (
   <>
     <Check aria-hidden className="size-3 text-ink" />
-    <span className="text-ink">
-      {isAdded ? "메뉴에 추가했어요." : "뺐어요. 기록은 그대로 있어요."}
-    </span>
+    <span className="text-ink">{words}</span>
   </>
 );
 

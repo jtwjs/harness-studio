@@ -92,7 +92,7 @@ export type RulesResponse = {
   recordedFrom: PeriodResponse["recordedFrom"];
   /** 모든 훅 줄의 합이다. */
   nextCounts: NextCounts;
-  /** `inTable`은 서버의 이름 표에 있는 훅이면 `true`, `rule-log-`로 시작하는 이름이라 뺐으면 `false`다. 고른 프로젝트와 기간을 따르지 않고 모든 기록에서 센다. */
+  /** `inTable`은 서버의 이름 표에 있는 훅이면 `true`, `rule-log-`로 시작하는 이름이라 뺐으면 `false`다. 고른 프로젝트와 기간을 따르지 않고, 추가한 프로젝트의 모든 기록에서 센다. */
   offListHooks: { name: string; lines: number; inTable: boolean }[];
   rows: RuleRow[];
   judgments: { must: Judgments; recommended: Judgments };

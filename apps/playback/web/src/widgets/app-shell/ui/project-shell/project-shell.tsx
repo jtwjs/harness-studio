@@ -165,7 +165,7 @@ export const ProjectShell = ({
       : []),
     ...missing.map((value) => ({
       id: value,
-      text: `주소의 ${MISSING_WORDS[value]} 기록에서 찾지 못했다`,
+      text: `주소의 ${MISSING_WORDS[value]} 기록에서 찾지 못했어요.`,
       action: (
         <IconButton label="알림 닫기" onClick={() => closeMissing(value)}>
           <X />
@@ -176,7 +176,7 @@ export const ProjectShell = ({
       ? [
           {
             id: "stale",
-            text: "프로젝트 목록을 다시 받지 못했다. 앞의 목록이다",
+            text: "프로젝트 목록을 다시 받지 못했어요. 앞의 목록이에요.",
             action: (
               <LinkButton ref={listRetryRef} onClick={retryList}>
                 다시 시도
@@ -189,7 +189,7 @@ export const ProjectShell = ({
       ? [
           {
             id: "folders",
-            text: `기록 폴더를 받지 못했다. ${failureReason(status.error)}`,
+            text: `기록 폴더를 받지 못했어요. ${failureReason(status.error)}`,
             action: (
               <LinkButton ref={folderRetryRef} onClick={retryFolders}>
                 다시 시도
