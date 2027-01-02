@@ -8,7 +8,8 @@
       "step": 1,
       "name": "read-once-on-save",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 22acad7"
     },
     {
       "step": 2,
