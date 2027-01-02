@@ -675,7 +675,7 @@ export const createPlayback = (
       readRecords,
       projectList,
       days,
-      dashboard: createDashboardReader({ index: opened.index }),
+      dashboard: createDashboardReader({ ...deps, index: opened.index }),
       rules: createRuleReader({ ...deps, index: opened.index, days }),
       watch,
       sync,

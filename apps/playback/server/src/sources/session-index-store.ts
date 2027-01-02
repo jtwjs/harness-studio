@@ -56,6 +56,18 @@ export type CallCount = {
   lastMs: number;
   calls: number;
 };
+/** 행동 하나의 작업을 정하는 데 드는 칸이다. */
+export type CallPlace = {
+  file: string;
+  call: string;
+  branch: string | null;
+  atMs: number;
+};
+export type LastEvent = {
+  file: string;
+  kind: SessionEvent["kind"];
+  atMs: number;
+};
 type CallRange = { fromMs: number; toMs: number };
 
 const INDEX_FILE = "session-index.sqlite";
@@ -516,6 +528,20 @@ export const createIndexQueries = (db: Database) => {
      ) AS atMs FROM files
      WHERE path IN (SELECT value FROM json_each($paths)) AND atMs IS NOT NULL`,
   );
+  /** 파일의 줄 차례다. */
+  const callPlaces = db.query<CallPlace, { paths: string }>(
+    `SELECT files.path AS file, events.call, events.branch, events.at_ms AS atMs
+     FROM files CROSS JOIN events ON events.file = files.id
+     WHERE files.path IN (SELECT value FROM json_each($paths))
+       AND events.kind = 'call'
+     ORDER BY files.id, events.line_start, events.nth`,
+  );
+  const lastEvents = db.query<LastEvent, { paths: string }>(
+    `SELECT files.path AS file, events.kind, MAX(events.at_ms) AS atMs
+     FROM files CROSS JOIN events ON events.file = files.id
+     WHERE files.path IN (SELECT value FROM json_each($paths))
+     GROUP BY files.id, events.kind`,
+  );
   const callFile = db.query<{ path: string }, { call: string }>(
     `SELECT files.path FROM events JOIN files ON files.id = events.file
      WHERE events.kind = 'call' AND events.call = $call
@@ -617,6 +643,10 @@ export const createIndexQueries = (db: Database) => {
       }),
     lastCallsOf: (paths: string[]) =>
       lastCalls.all({ paths: JSON.stringify(paths) }),
+    callPlacesOf: (paths: string[]) =>
+      callPlaces.all({ paths: JSON.stringify(paths) }),
+    lastEventsOf: (paths: string[]) =>
+      lastEvents.all({ paths: JSON.stringify(paths) }),
     branchesOf: (paths: string[]) =>
       branchPairs.all({ paths: JSON.stringify(paths) }),
     filesWith: (calls: string[]) =>

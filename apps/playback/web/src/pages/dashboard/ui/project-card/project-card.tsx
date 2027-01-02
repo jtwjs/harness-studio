@@ -149,7 +149,12 @@ const CardCounts = ({
         {days !== 1 && (
           <CardCount count={`${actions.activeDays}일`} of="활동" />
         )}
-        <CardCount count={formatCount(actions.works)} of="작업" />
+        {actions.works > 0 && (
+          <CardCount count={formatCount(actions.works)} of="작업" />
+        )}
+        {actions.sessions > 0 && (
+          <CardCount count={formatCount(actions.sessions)} of="세션" />
+        )}
       </>
     )}
     {!("none" in verdicts) && (

@@ -1,22 +1,26 @@
 import type {
   DashboardProject,
   DashboardResponse,
-  DashboardWork,
   NoActionKey,
   PeriodDays,
 } from "../contract.ts";
 import type { CallCount } from "../sources/session-index-store.ts";
 import { dayKey } from "./hook-rows.ts";
-import { createCountedBranchOf } from "./works.ts";
+import { isIn, type Range } from "./range.ts";
+import {
+  branchOf,
+  createRootOf,
+  groupWorks,
+  type WorkRecords,
+} from "./works.ts";
 
 type SessionCount = CallCount & { session: string };
 export type ProjectCalls = {
   key: string;
   /** 고른 기간의 것만 있다. */
   counts: SessionCount[];
-  /** 그 프로젝트의 모든 브랜치다. 고른 기간 밖의 것도 든다. 갈래 브랜치의 앞 이름이 있는지 여기서 본다. */
-  branches: string[];
-  baseBranches: string[];
+  /** 고른 기간에 행동이 없거나 세지 못했으면 `null`이다. */
+  works: Pick<CountedActions, "works" | "sessions" | "lastWork"> | null;
   lastMs: number | null;
   /** 세션 기록을 세지 못한 까닭이다. 셌으면 `null`이다. `files`는 못 읽은 세션 기록의 수다. */
   missing: { none: "counting" } | { none: "unreadable"; files: number } | null;
@@ -57,48 +61,48 @@ const countSlots = (
   );
 };
 
-/** 기준 브랜치와 브랜치가 없는 것은 세션마다 작업 하나다. */
-const createWorkOf = ({
-  branches,
-  baseBranches,
-}: Pick<ProjectCalls, "branches" | "baseBranches">) => {
-  const countedBranchOf = createCountedBranchOf({
-    known: new Set(branches),
-    baseBranches,
-  });
+/** `calls`에는 기간 밖의 행동도 넣는다. 작업의 이름과 갈래가 그것으로 정해진다. */
+export const countWorks = (
+  records: WorkRecords,
+  range: Range,
+): ProjectCalls["works"] => {
+  const { calls } = records;
+  const last = calls.findLast((call) => isIn(range, call));
+  if (last === undefined) return null;
 
-  return (count: SessionCount): { id: string; work: DashboardWork } => {
-    const counted = countedBranchOf(count);
-    if (counted === null || counted.isBase) {
-      return {
-        id: JSON.stringify(["session", count.session]),
-        work: { kind: counted === null ? "no-branch" : "base" },
-      };
-    }
+  const { works, workOf } = groupWorks({ ...records, day: range });
+  const named = works.filter(({ kind }) => kind === "work");
+  const lastNamed = named.find(({ key }) => key === workOf.get(last.call));
 
-    return {
-      id: JSON.stringify(["branch", counted.name]),
-      work: { kind: "branch", name: counted.name },
-    };
+  return {
+    works: named.length,
+    sessions: works.length - named.length,
+    lastWork:
+      lastNamed === undefined
+        ? {
+            kind:
+              branchOf(createRootOf(calls)(last)) === null
+                ? "no-branch"
+                : "base",
+          }
+        : { kind: "work", name: lastNamed.name },
   };
 };
 
 const countActions = (calls: ProjectCalls, period: Period): Actions => {
-  const { counts } = calls;
+  const { counts, works } = calls;
   const [first, ...rest] = counts;
-  if (first === undefined) return { none: "no-record" };
+  if (first === undefined || works === null) return { none: "no-record" };
 
   const latest = rest.reduce(
     (found, count) => (count.lastMs > found.lastMs ? count : found),
     first,
   );
-  const workOf = createWorkOf(calls);
 
   return {
     slots: countSlots(counts, period),
     activeDays: new Set(counts.map(({ atMs }) => dayKey(new Date(atMs)))).size,
-    works: new Set(counts.map((count) => workOf(count).id)).size,
-    lastWork: workOf(latest).work,
+    ...works,
     lastDay: dayKey(new Date(latest.lastMs)),
   };
 };

@@ -34,6 +34,8 @@ export type AgentFile = {
   events: SessionEvent[] | null;
 };
 type ReadFile = AgentFile & { events: SessionEvent[]; lastMs: number };
+/** `lastMs`는 `lastMsOf`로 잰다. */
+type OwnerFile = Pick<ReadFile, "delegated" | "lastMs">;
 
 /** 단계는 범위 앞의 행동에서 이어받아 여기서 붙이지 않는다. */
 type RangeAction = Omit<DayAction, "stage" | "stageSource">;
@@ -74,50 +76,35 @@ export const firstBy = <Item>(items: Item[], keyOf: (item: Item) => string) =>
 const callsIn = ({ events }: ReadFile) =>
   events.filter((event) => event.kind === "call");
 
-const lastMsOf = (events: SessionEvent[]) =>
+export const lastMsOf = (events: Pick<SessionEvent, "kind" | "atMs">[]) =>
   events
     .filter(({ kind }) => kind !== "background-end")
     .reduce((latest, { atMs }) => Math.max(latest, atMs), -Infinity);
 
 /** 겹친 줄을 고를 차례다. 본 에이전트의 파일이 먼저고, 그다음은 더 늦게까지 이어진 파일이다. */
-const orderFiles = (files: AgentFile[]): ReadFile[] =>
-  files
-    .flatMap((file) => {
-      if (file.events === null) return [];
-      const { events } = file;
-
-      return [{ ...file, events, lastMs: lastMsOf(events) }];
-    })
-    .sort(
-      (a, b) =>
-        Number(a.delegated !== null) - Number(b.delegated !== null) ||
-        b.lastMs - a.lastMs,
-    );
-
-/** 때의 차례다. */
-const ownCalls = (files: ReadFile[]): OwnedCall[] => {
-  const all = files.flatMap((file) =>
-    callsIn(file).map((event) => ({
-      call: event.call,
-      session: file.session,
-      agent: file.agent,
-      delegated: file.delegated,
-      branch: event.branch,
-      atMs: event.atMs,
-      event,
-      file,
-    })),
+const orderFiles = <File extends OwnerFile>(files: File[]): File[] =>
+  files.toSorted(
+    (a, b) =>
+      Number(a.delegated !== null) - Number(b.delegated !== null) ||
+      b.lastMs - a.lastMs,
   );
 
-  return [...firstBy(all, ({ call }) => call).values()].sort(
-    (a, b) => a.atMs - b.atMs,
-  );
-};
-
-/** `calls`는 겹친 부른 번호를 하나로 줄인 것이고 때의 차례다. */
-export const gatherCalls = (files: AgentFile[], hookLines: HookLine[]) => {
+/**
+ * `calls`는 겹친 부른 번호를 하나로 줄인 것이고 때의 차례다.
+ * `callsOf`는 파일의 줄 차례로 낸다.
+ */
+export const gatherOwnCalls = <
+  File extends OwnerFile,
+  Call extends Pick<CallEvent, "call" | "atMs">,
+>(
+  files: File[],
+  callsOf: (file: File) => Call[],
+  hookLines: HookLine[],
+) => {
   const readFiles = orderFiles(files);
-  const calls = ownCalls(readFiles);
+  const calls = [
+    ...firstBy(readFiles.flatMap(callsOf), ({ call }) => call).values(),
+  ].sort((a, b) => a.atMs - b.atMs);
   const known = new Set(calls.map(({ call }) => call));
   const ownLines = hookLines.filter(
     ({ call }) => call !== null && known.has(call),
@@ -130,6 +117,27 @@ export const gatherCalls = (files: AgentFile[], hookLines: HookLine[]) => {
 
   return { readFiles, calls, ownLines, trackOfCall };
 };
+
+const withLastMs = (file: AgentFile): ReadFile[] => {
+  const { events } = file;
+
+  return events === null ? [] : [{ ...file, events, lastMs: lastMsOf(events) }];
+};
+
+const ownedCallsIn = (file: ReadFile): OwnedCall[] =>
+  callsIn(file).map((event) => ({
+    call: event.call,
+    session: file.session,
+    agent: file.agent,
+    delegated: file.delegated,
+    branch: event.branch,
+    atMs: event.atMs,
+    event,
+    file,
+  }));
+
+export const gatherCalls = (files: AgentFile[], hookLines: HookLine[]) =>
+  gatherOwnCalls(files.flatMap(withLastMs), ownedCallsIn, hookLines);
 
 export const resultsByCall = (
   files: Pick<ReadFile, "events">[],

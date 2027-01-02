@@ -485,7 +485,7 @@ export const activitySchema = matching<ActivityResponse>()(
 );
 
 const dashboardWork = z.discriminatedUnion("kind", [
-  z.object({ kind: z.literal("branch"), name: z.string() }),
+  z.object({ kind: z.literal("work"), name: z.string() }),
   z.object({ kind: z.literal("base") }),
   z.object({ kind: z.literal("no-branch") }),
 ]);
@@ -500,6 +500,7 @@ const dashboardProject = z.object({
       slots: z.array(z.number()),
       activeDays: z.number(),
       works: z.number(),
+      sessions: z.number(),
       lastWork: dashboardWork,
       lastDay: z.string(),
     }),

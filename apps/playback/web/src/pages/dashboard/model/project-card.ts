@@ -39,7 +39,7 @@ export const actionCount = ({ slots }: CountedActions): number =>
   slots.reduce((sum, slot) => sum + slot, 0);
 
 export const workWords = (work: CountedActions["lastWork"]): string => {
-  if (work.kind === "branch") return work.name;
+  if (work.kind === "work") return work.name;
 
   return work.kind === "base" ? "기준 브랜치에서 한 일" : "브랜치 없이 한 일";
 };

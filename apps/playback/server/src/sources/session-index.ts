@@ -5,10 +5,12 @@ import { mapInBatches } from "./file-memory.ts";
 import { fingerprintBefore, type PlacedLine, readLines } from "./log-lines.ts";
 import {
   type CallCount,
+  type CallPlace,
   createIndexQueries,
   type FileStamp,
   type FileUpdate,
   type IndexQueries,
+  type LastEvent,
   type LineNote,
   openIndexStore,
   type PlacedEvent,
@@ -53,6 +55,10 @@ export type SessionIndex = {
   ) => CallCount[];
   /** 파일마다 마지막 행동의 때다. 행동이 없는 파일은 없다. */
   lastCallsOf: (files: string[]) => { file: string; atMs: number }[];
+  /** 파일마다 줄의 차례다. 이어 연 세션이 베낀 것도 든다. */
+  callPlacesOf: (files: string[]) => CallPlace[];
+  /** 파일과 사건의 종류마다 마지막 때다. 없는 종류는 없다. */
+  lastEventsOf: (files: string[]) => LastEvent[];
   /** 파일마다 행동이 있던 브랜치다. 같은 짝은 한 번만 있다. */
   branchesOf: (files: string[]) => { file: string; branch: string }[];
   /** 그 부른 번호가 하나라도 든 모든 파일이다. */
@@ -337,6 +343,8 @@ export const openSessionIndex = async (
     callTimesOf: store.callTimesOf,
     callCountsOf: store.callCountsOf,
     lastCallsOf: store.lastCallsOf,
+    callPlacesOf: store.callPlacesOf,
+    lastEventsOf: store.lastEventsOf,
     branchesOf: store.branchesOf,
     filesWith: store.filesWith,
     filesSharing: store.filesSharing,

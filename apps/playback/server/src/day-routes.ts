@@ -158,7 +158,7 @@ export const stampSessions = async (
   return files.flat().sort((a, b) => b.changedMs - a.changedMs);
 };
 
-const agentsOf = async ({
+export const agentsOf = async ({
   session,
   path,
   helpers,
@@ -173,7 +173,7 @@ const agentsOf = async ({
   return [{ session, agent: session, delegated: null, path }, ...delegated];
 };
 
-const titlesOf = async (config: Config, clone: string) => {
+export const titlesOf = async (config: Config, clone: string) => {
   const { titles } = await readWorkLog(config.workLogFile);
 
   return new Map(
