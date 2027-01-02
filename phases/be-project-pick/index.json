@@ -2,13 +2,16 @@
   "project": "harness-studio",
   "phase": "be-project-pick",
   "docs": "docs/plans/project-add-2027-01-02",
-  "after": ["spec-project-pick"],
+  "after": [
+    "spec-project-pick"
+  ],
   "steps": [
     {
       "step": 1,
       "name": "store-added-projects",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 2500413"
     },
     {
       "step": 2,
