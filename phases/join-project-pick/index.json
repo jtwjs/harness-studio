@@ -6,30 +6,42 @@
   "steps": [
     {
       "step": 1,
+      "name": "read-once-on-save",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 2,
+      "name": "change-row-on-save",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
       "name": "drop-always-zero-counts",
       "status": "pending",
       "tdd": false
     },
     {
-      "step": 2,
+      "step": 4,
       "name": "open-e2e",
       "status": "pending",
       "tdd": false
     },
     {
-      "step": 3,
+      "step": 5,
       "name": "run-e2e-in-ci",
       "status": "pending",
       "tdd": false
     },
     {
-      "step": 4,
+      "step": 6,
       "name": "update-rules-and-docs",
       "status": "pending",
       "tdd": false
     },
     {
-      "step": 5,
+      "step": 7,
       "name": "try-real-records",
       "status": "pending",
       "tdd": false,
