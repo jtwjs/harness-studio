@@ -25,11 +25,11 @@ import {
   orderRows,
   type RepoOf,
   type SessionFacts,
-  splitTests,
+  withoutTests,
 } from "./model/rows.ts";
 import { buildRuleDetail } from "./model/rule-detail.ts";
 import { gatherRuleDrift } from "./model/rule-drift.ts";
-import { buildRuleRows, countViolations } from "./model/rule-rows.ts";
+import { buildRuleRows } from "./model/rule-rows.ts";
 import { buildScenes, countNexts, patternCounts } from "./model/scenes.ts";
 import { trackOf } from "./model/works.ts";
 import { mapInBatches } from "./sources/file-memory.ts";
@@ -281,32 +281,20 @@ const placeRules = async (
   { projectOf, ranges }: PlacedRanges,
   records: Records,
   { project, range }: { project: string | null; range: Range },
-): Promise<{ sources: RuleSources; noProjectViolations: number }> => {
-  const all = records.ruleLog.judgments;
-  const { real, test } = splitTests(all, records.facts);
+): Promise<RuleSources> => {
   const placed = ranges.flatMap(({ judgments }) => judgments);
-  const isPlaced = new Set(placed);
   const repoRules = await mapInBatches(ranges, (own) =>
     readProjectRules(own, projectOf, records),
   );
 
   return {
-    sources: {
-      judgments: project === null ? [...placed, ...test] : placed,
-      repoRules: repoRules.flat(),
-      repoOf: ({ session, repo }) => projectOf(session) ?? repo,
-      range,
-      drifts: ranges.flatMap(({ read }) => gatherRuleDrift(read)),
-      firstJudgedMs:
-        project === null ? records.started.judgedMs : firstMsOf(placed),
-    },
-    noProjectViolations:
-      project === null
-        ? countViolations(
-            real.filter((line) => !isPlaced.has(line)),
-            range,
-          )
-        : 0,
+    judgments: placed,
+    repoRules: repoRules.flat(),
+    repoOf: ({ session, repo }) => projectOf(session) ?? repo,
+    range,
+    drifts: ranges.flatMap(({ read }) => gatherRuleDrift(read)),
+    firstJudgedMs:
+      project === null ? records.started.judgedMs : firstMsOf(placed),
   };
 };
 
@@ -402,14 +390,13 @@ export const createRuleReader = (settings: Settings) => {
     { records, ranges, range }: Hooks,
     { project }: RuleScope,
   ) => {
-    const { sources, noProjectViolations } = await placeRules(ranges, records, {
+    const sources = await placeRules(ranges, records, {
       project,
       range,
     });
 
     return {
       sources,
-      noProjectViolations,
       rules: buildRules(records, sources),
     };
   };
@@ -465,10 +452,7 @@ export const createRuleReader = (settings: Settings) => {
       const found = await readHooks(logs, scope);
       if (typeof found === "string") return found;
       const { records, hooks } = found;
-      const { sources, noProjectViolations, rules } = await readPlacedRules(
-        found,
-        scope,
-      );
+      const { sources, rules } = await readPlacedRules(found, scope);
 
       return {
         project: scope.project,
@@ -479,8 +463,6 @@ export const createRuleReader = (settings: Settings) => {
           violations: isoOf(sources.firstJudgedMs),
         },
         nextCounts: countNextsOf(found, hooks.counted),
-        noProjectBlocks: hooks.noProjectBlocks,
-        noProjectViolations,
         offListHooks: hooks.offListHooks,
         rows: orderRows([...hooks.rows, ...rules.rows]),
         judgments: rules.totals,
@@ -507,7 +489,7 @@ export const createRuleReader = (settings: Settings) => {
         byProject: null,
         ...buildRuleDetail({
           row,
-          judgments: splitTests(sources.judgments, records.facts).real,
+          judgments: withoutTests(sources.judgments, records.facts),
           range,
           placeOf: judgedPlacesOf(ranges),
           projects: ranges.map(({ project, read }) => ({

@@ -22,10 +22,10 @@ import {
   NOT_JUDGED,
   type RowStatus,
   type SessionFacts,
-  splitTests,
   statusOf,
   sumDrifts,
   watching,
+  withoutTests,
 } from "./rows.ts";
 import { DAILY_DAYS, MIN_SESSIONS } from "./status-words.ts";
 
@@ -54,7 +54,6 @@ type HookRows = {
   rows: RuleRow[];
   /** 줄마다의 막은 횟수에 든 막힘이다. */
   counted: HookBlockRecord[];
-  noProjectBlocks: number;
   offListHooks: RulesResponse["offListHooks"];
 };
 
@@ -199,20 +198,18 @@ const countInScope = (
   startMs: number | null,
   { sessions, projectOf, scope: { range } }: RowContext,
 ) => {
-  const { real, test } = splitTests(records, sessions);
-  const isKnown = ({ session }: HookBlockRecord) => projectOf(session) !== null;
+  const known = withoutTests(records, sessions).filter(
+    ({ session }) => projectOf(session) !== null,
+  );
   const isRecorded = startMs !== null && startMs < range.toMs;
-  const inRange = isRecorded ? real.filter((line) => isIn(range, line)) : [];
-  const counted = inRange.filter(isKnown);
+  const counted = isRecorded ? known.filter((line) => isIn(range, line)) : [];
   const blocks = blocksOf(counted, sessions);
-  const noProject = inRange.filter((line) => !isKnown(line));
 
   return {
     isRecorded,
     counted,
     blocks,
-    everBlocks: blocksOf(real.filter(isKnown), sessions),
-    noProjectBlocks: blocksOf(noProject, sessions).length,
+    everBlocks: blocksOf(known, sessions),
     cells: {
       blocked: isRecorded ? { value: blocks.length } : NO_RECORD,
       blockedAt: blockedAtOf(blocks),
@@ -220,10 +217,6 @@ const countInScope = (
         lines.every(({ guessed }) => guessed),
       ).length,
       byProject: countByProject(blocks, projectOf),
-      test: {
-        blocked: test.filter((line) => isIn(range, line)).length,
-        judged: 0,
-      },
     } satisfies Partial<RuleRow>,
   };
 };
@@ -248,10 +241,9 @@ const runCells = (
   };
 };
 
-type RowBlocks = Pick<
-  ReturnType<typeof countInScope>,
-  "counted" | "noProjectBlocks"
-> & { row: RuleRow };
+type RowBlocks = Pick<ReturnType<typeof countInScope>, "counted"> & {
+  row: RuleRow;
+};
 
 const hookRow = (
   id: string,
@@ -271,7 +263,7 @@ const hookRow = (
 ): RowBlocks => {
   const { firstBlockMs, scope } = context;
   const found = countInScope(records, firstBlockMs, context);
-  const { isRecorded, counted, blocks, everBlocks, noProjectBlocks } = found;
+  const { isRecorded, counted, blocks, everBlocks } = found;
   const counts = countBlocks(blocks);
   const ever = firstBlockMs === null ? null : countBlocks(everBlocks);
   const blockCount = (value: number): Count =>
@@ -281,7 +273,6 @@ const hookRow = (
 
   return {
     counted,
-    noProjectBlocks,
     row: {
       kind: "hook",
       id,
@@ -292,7 +283,6 @@ const hookRow = (
       sessions: blockCount(counts.sessions),
       ...runCells(lines, firstRunMs, scope.range),
       ...NOT_JUDGED,
-      noSession: counted.filter(({ session }) => session === null).length,
       group: hookGroupOf({
         blocked: blocks.length,
         drifted: "part" in drifted ? drifted.part : 0,
@@ -331,7 +321,6 @@ const unnamedHookRow = (
       unseen: NO_RECORD,
       blockedRate: NO_RECORD,
       ...NOT_JUDGED,
-      noSession: 0,
       group: null,
       drifted: null,
       blockedEver: null,
@@ -416,7 +405,6 @@ export const buildRowsOfBlocks = ({
   return {
     rows: found.map(({ row }) => row),
     counted: found.flatMap(({ counted }) => counted),
-    noProjectBlocks: found.reduce((sum, row) => sum + row.noProjectBlocks, 0),
     offListHooks: [...Map.groupBy(realLines, ({ hook }) => hook)]
       .filter(([name]) => isOffList(name))
       .map(([name, lines]) => ({

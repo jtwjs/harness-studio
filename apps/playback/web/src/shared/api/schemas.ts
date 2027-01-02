@@ -91,7 +91,6 @@ const row = z.object({
   blockedRate: ratio.nullable(),
   judgments: judgments.nullable(),
   violationRate: ratio.nullable(),
-  noSession: z.number(),
   group: z
     .enum([
       "drifted",
@@ -112,7 +111,6 @@ const row = z.object({
   judgedAt: z.array(z.string()),
   judgedEver: count.nullable(),
   files: z.array(z.string()),
-  test: z.object({ blocked: z.number(), judged: z.number() }),
 });
 
 const next = z.enum([
@@ -222,8 +220,6 @@ export const rulesSchema = matching<RulesResponse>()(
     lastDay: z.string().nullable(),
     recordedFrom,
     nextCounts,
-    noProjectBlocks: z.number(),
-    noProjectViolations: z.number(),
     offListHooks: z.array(
       z.object({ name: z.string(), lines: z.number(), inTable: z.boolean() }),
     ),
