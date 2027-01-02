@@ -27,7 +27,7 @@ export const buildActivity = ({
   lastDay: string;
   /** 이 프로젝트의 것이고 부른 번호가 겹치지 않는다. */
   calls: CallTime[];
-  /** 모든 프로젝트의 가장 이른 행동의 때다. */
+  /** 추가한 모든 프로젝트의 가장 이른 행동의 때다. */
   firstCallMs: number | null;
   /** 모든 프로젝트의 막음 기록의 시작이다. 한 줄도 없으면 `null`이다. */
   firstBlockMs: number | null;
