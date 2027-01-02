@@ -12,6 +12,7 @@ import {
   type IndexQueries,
   type LastEvent,
   type LineNote,
+  type MadePr,
   openIndexStore,
   type PlacedEvent,
 } from "./session-index-store.ts";
@@ -57,6 +58,8 @@ export type SessionIndex = {
   lastCallsOf: (files: string[]) => { file: string; atMs: number }[];
   /** 파일마다 줄의 차례다. 이어 연 세션이 베낀 것도 든다. */
   callPlacesOf: (files: string[]) => CallPlace[];
+  /** 이른 것부터고, 이어 연 세션이 베낀 것은 한 번만 있다. */
+  madePrsOf: (files: string[]) => MadePr[];
   /** 파일과 사건의 종류마다 마지막 때다. 없는 종류는 없다. */
   lastEventsOf: (files: string[]) => LastEvent[];
   /** 파일마다 행동이 있던 브랜치다. 같은 짝은 한 번만 있다. */
@@ -344,6 +347,7 @@ export const openSessionIndex = async (
     callCountsOf: store.callCountsOf,
     lastCallsOf: store.lastCallsOf,
     callPlacesOf: store.callPlacesOf,
+    madePrsOf: store.madePrsOf,
     lastEventsOf: store.lastEventsOf,
     branchesOf: store.branchesOf,
     filesWith: store.filesWith,

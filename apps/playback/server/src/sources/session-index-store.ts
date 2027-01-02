@@ -68,6 +68,13 @@ export type LastEvent = {
   kind: SessionEvent["kind"];
   atMs: number;
 };
+/** 세션이 만든 PR 하나다. */
+export type MadePr = {
+  call: string;
+  /** 부른 행동의 브랜치다. 그 행동이 색인에 없어도 `null`이다. */
+  branch: string | null;
+  pr: number;
+};
 type CallRange = { fromMs: number; toMs: number };
 
 const INDEX_FILE = "session-index.sqlite";
@@ -101,6 +108,7 @@ const SCHEMA = [
     tool TEXT,
     target_name TEXT,
     made TEXT,
+    made_pr INTEGER,
     failed INTEGER,
     user_decided INTEGER,
     blocked_by TEXT,
@@ -112,6 +120,7 @@ const SCHEMA = [
   `CREATE INDEX calls_by_name ON events (call, at_ms) WHERE kind = 'call'`,
   `CREATE INDEX calls_by_time ON events (file, at_ms, call) WHERE kind = 'call'`,
   `CREATE INDEX blocked_results ON events (at_ms) WHERE blocked_by IS NOT NULL`,
+  `CREATE INDEX made_prs ON events (file, at_ms, call, made_pr) WHERE made_pr IS NOT NULL`,
   `CREATE TABLE notes (
     file INTEGER NOT NULL REFERENCES files (id) ON DELETE CASCADE,
     line_start INTEGER NOT NULL,
@@ -168,6 +177,7 @@ type EventRow =
       at_ms: number;
       call: string;
       made: string;
+      made_pr: number | null;
       failed: number;
       user_decided: number;
       blocked_by: string | null;
@@ -182,6 +192,7 @@ const NO_COLUMNS = {
   tool: null,
   target_name: null,
   made: null,
+  made_pr: null,
   failed: null,
   user_decided: null,
   blocked_by: null,
@@ -210,6 +221,7 @@ const rowOf = (event: SessionEvent): EventRow => {
         at_ms: event.atMs,
         call: event.call,
         made: writeMade(event.recorded),
+        made_pr: event.madePr,
         failed: Number(event.failed),
         user_decided: Number(event.userDecided),
         blocked_by: writeBlockedBy(event.blockedBy),
@@ -250,6 +262,7 @@ const eventOf = (row: EventRow): SessionEvent => {
         blockedBy:
           row.blocked_by === null ? null : readBlockedBy(row.blocked_by),
         recorded: readMade(row.made),
+        madePr: row.made_pr,
         background: row.background === 1,
         atMs: row.at_ms,
       };
@@ -425,9 +438,9 @@ export const createIndexQueries = (db: Database) => {
   );
   const addEvent = db.query(
     `INSERT INTO events (file, line_start, nth, kind, at_ms, call, message, tool,
-       target_name, made, failed, user_decided, blocked_by, background, branch, folder)
+       target_name, made, made_pr, failed, user_decided, blocked_by, background, branch, folder)
      VALUES ($file, $lineStart, $nth, $kind, $at_ms, $call, $message, $tool,
-       $target_name, $made, $failed, $user_decided, $blocked_by, $background, $branch, $folder)`,
+       $target_name, $made, $made_pr, $failed, $user_decided, $blocked_by, $background, $branch, $folder)`,
   );
   const addNote = db.query<null, LineNote & { file: number }>(
     `INSERT INTO notes (file, line_start, kind, value)
@@ -535,6 +548,18 @@ export const createIndexQueries = (db: Database) => {
      WHERE files.path IN (SELECT value FROM json_each($paths))
        AND events.kind = 'call'
      ORDER BY files.id, events.line_start, events.nth`,
+  );
+  const madePrs = db.query<MadePr, { paths: string }>(
+    `SELECT results.call, (
+       SELECT branch FROM events AS calls
+       WHERE calls.kind = 'call' AND calls.call = results.call
+       ORDER BY calls.at_ms LIMIT 1
+     ) AS branch, results.made_pr AS pr
+     FROM files CROSS JOIN events AS results ON results.file = files.id
+     WHERE files.path IN (SELECT value FROM json_each($paths))
+       AND results.made_pr IS NOT NULL
+     GROUP BY results.call, results.made_pr
+     ORDER BY MIN(results.at_ms), results.call`,
   );
   const lastEvents = db.query<LastEvent, { paths: string }>(
     `SELECT files.path AS file, events.kind, MAX(events.at_ms) AS atMs
@@ -645,6 +670,8 @@ export const createIndexQueries = (db: Database) => {
       lastCalls.all({ paths: JSON.stringify(paths) }),
     callPlacesOf: (paths: string[]) =>
       callPlaces.all({ paths: JSON.stringify(paths) }),
+    madePrsOf: (paths: string[]) =>
+      madePrs.all({ paths: JSON.stringify(paths) }),
     lastEventsOf: (paths: string[]) =>
       lastEvents.all({ paths: JSON.stringify(paths) }),
     branchesOf: (paths: string[]) =>

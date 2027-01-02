@@ -41,6 +41,8 @@ export type SessionEvent =
       blockedBy: BlockedBy | null;
       /** 결과에 적힌 만든 것이다. 만들었어도 안 적힌 결과가 많다. */
       recorded: readonly MadeKey[];
+      /** 결과에 적힌, 새로 만든 PR의 번호다. 합친 PR이면 `null`이다. */
+      madePr: number | null;
       /** 참이면 이 결과의 때에도 셸이 돌고 있다. 끝은 `background-end`에 있다. */
       background: boolean;
       atMs: number;
@@ -84,7 +86,7 @@ export type SessionTexts = {
 };
 
 /** 줄에서 값을 추리는 코드를 고쳐 나오는 값이 달라지면 올린다. 색인이 이 수로 다시 읽을 파일을 안다. */
-export const READER_VERSION = 4;
+export const READER_VERSION = 5;
 
 const SESSION_EXTENSION = ".jsonl";
 const HELPER_FOLDER = "subagents";
@@ -163,14 +165,28 @@ const triedOf = (tool: string, input: unknown): MadeKey[] =>
     ? madeByCommand(textOf(fieldsOf(input).command) ?? "")
     : [];
 
+const gitOperationOf = (line: Fields) =>
+  fieldsOf(fieldsOf(line.toolUseResult).gitOperation);
+
 const recordedOf = (line: Fields): MadeKey[] => {
-  const { commit, pr } = fieldsOf(fieldsOf(line.toolUseResult).gitOperation);
+  const { commit, pr } = gitOperationOf(line);
   const madePr = MADE_BY_PR_ACTION.get(textOf(fieldsOf(pr).action) ?? "");
 
   return [
     ...(isFields(commit) ? (["commit"] as const) : []),
     ...(madePr === undefined ? [] : [madePr]),
   ];
+};
+
+const madePrOf = (line: Fields): number | null => {
+  const { action, number } = fieldsOf(gitOperationOf(line).pr);
+  const isMade =
+    action === "created" &&
+    typeof number === "number" &&
+    Number.isSafeInteger(number) &&
+    number >= 1;
+
+  return isMade ? number : null;
 };
 
 const callEvent = (
@@ -236,6 +252,7 @@ const resultEvent = (
     userDecided: isUserDecided(line),
     blockedBy: failed ? readBlockedBy(resultText(block), outsidePhrases) : null,
     recorded: recordedOf(line),
+    madePr: madePrOf(line),
     background: isInBackground(line),
     atMs,
   };
