@@ -398,12 +398,20 @@ const answerEvents = ({ watch }: Context) => {
   );
 };
 
+const answerDashboard = () => Promise.resolve(refuse("not-found"));
+
 const ROUTES: Route[] = [
   {
     method: "GET",
     shape: "/api/status",
     path: /^\/api\/status$/,
     answer: answerStatus,
+  },
+  {
+    method: "GET",
+    shape: "/api/dashboard",
+    path: /^\/api\/dashboard$/,
+    answer: answerDashboard,
   },
   {
     method: "GET",

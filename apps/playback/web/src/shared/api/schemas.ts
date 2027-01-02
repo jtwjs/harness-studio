@@ -6,6 +6,7 @@ import type {
   ApiError,
   ChangeAddedResponse,
   ChangeEvent,
+  DashboardResponse,
   DayResponse,
   FoundProjectsResponse,
   PeriodResponse,
@@ -326,7 +327,7 @@ export const projectsSchema = matching<ProjectsResponse>()(
         key: z.string(),
         name: z.string(),
         short: z.string(),
-        colorIndex: z.number(),
+        colorIndex: z.number().nullable(),
         lastDay: z.string().nullable(),
       }),
     ),
@@ -479,6 +480,80 @@ export const activitySchema = matching<ActivityResponse>()(
     project: z.string(),
     firstDay: z.string().nullable(),
     days: z.array(z.object({ day: z.string(), actions: count, blocks: count })),
+    measured,
+  }),
+);
+
+const dashboardWork = z.discriminatedUnion("kind", [
+  z.object({ kind: z.literal("branch"), name: z.string() }),
+  z.object({ kind: z.literal("base") }),
+  z.object({ kind: z.literal("no-branch") }),
+]);
+
+const dashboardProject = z.object({
+  key: z.string(),
+  name: z.string(),
+  colorIndex: z.number().nullable(),
+  lastActionAt: z.union([z.object({ value: z.string() }), noCount]),
+  actions: z.union([
+    z.object({
+      slots: z.array(z.number()),
+      activeDays: z.number(),
+      works: z.number(),
+      lastWork: dashboardWork,
+      lastDay: z.string(),
+    }),
+    z.object({ none: z.enum(["no-record", "counting"]) }),
+    z.object({ none: z.literal("unreadable"), files: z.number() }),
+  ]),
+  verdicts: z.union([
+    z.object({
+      kept: z.number(),
+      violated: z.number(),
+      mostViolated: z
+        .object({ rule: z.string(), violated: z.number() })
+        .nullable(),
+    }),
+    z.object({ none: z.enum(["no-record", "unreadable", "no-harness"]) }),
+  ]),
+});
+
+const stillCounting = z.object({ none: z.literal("counting") });
+const noVerdict = z.object({ none: z.enum(["no-record", "unreadable"]) });
+
+export const dashboardSchema = matching<DashboardResponse>()(
+  z.object({
+    days: periodDays,
+    firstDay: z.string(),
+    lastDay: z.string(),
+    firstActionAt: z.string().nullable(),
+    firstVerdictAt: z.string().nullable(),
+    slotStarts: z.array(z.string()),
+    slotsPerBar: z.literal([1, 24]),
+    projects: z.array(dashboardProject),
+    totals: z.object({
+      worked: z.union([
+        z.object({
+          value: z.number(),
+          added: z.number(),
+          unread: z.number(),
+        }),
+        stillCounting,
+      ]),
+      bars: z.union([z.array(z.number()), stillCounting]),
+      judged: z.union([
+        z.object({ value: z.number(), listed: z.number() }),
+        noVerdict,
+      ]),
+      verdicts: z.union([
+        z.object({
+          kept: z.number(),
+          violated: z.number(),
+          projects: z.number(),
+        }),
+        noVerdict,
+      ]),
+    }),
     measured,
   }),
 );
