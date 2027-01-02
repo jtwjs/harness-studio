@@ -18,6 +18,7 @@ import {
   status,
   WORKS,
 } from "./test/open-app.tsx";
+import { OPEN, pickOf, serve } from "./test/project-pick.ts";
 
 const HARNESS = "/devices";
 const WIDEN = "메뉴 넓히기";
@@ -230,15 +231,16 @@ describe("넓은 창의 옆 메뉴", () => {
       });
     });
 
-    context("프로젝트가 하나도 없는 경우", () => {
-      it("묶음의 이름 없이 Harness만 보인다", async () => {
-        server.use(dayHandlers.projects({ ...sampleProjects, projects: [] }));
-        await openAt(SHOP);
-        await findScreen("playback");
+    context("추가한 프로젝트가 하나도 없는 경우", () => {
+      it("묶음의 이름 아래에 없다고 쓴다", async () => {
+        serve({ projects: [pickOf("sample-old")] });
+        await openAt("/");
+        await findScreen(OPEN);
         await press(WIDEN);
 
         expect(menuTexts()).toEqual(["Harness"]);
-        expect(within(menu()).queryByText("프로젝트")).toBeNull();
+        expect(within(menu()).getByText("프로젝트")).toBeDefined();
+        expect(within(menu()).getByText("추가한 프로젝트 없음")).toBeDefined();
       });
     });
 

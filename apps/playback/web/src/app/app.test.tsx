@@ -5,6 +5,7 @@ import {
   dayHandlers,
   sampleDay,
   samplePlaces,
+  sampleFound,
   sampleProjects,
 } from "@/entities/day/api/day.msw.ts";
 import { ruleHandlers } from "@/entities/rule/api/rule.msw.ts";
@@ -375,23 +376,11 @@ describe("프로젝트 목록", () => {
       });
     });
 
-    context("폴더는 읽혔고 프로젝트가 없는 경우", () => {
-      it("없다고 말하고, 다시 읽으면 화면이 열린다", async () => {
-        server.use(dayHandlers.noProjectsOnce());
-        await openAt("/");
-        expect(
-          await screen.findByText("읽은 기록에 프로젝트가 없다"),
-        ).toBeDefined();
-        await press("다시 읽기");
-
-        expect(await findScreen("sample-shop")).toBeDefined();
-      });
-    });
-
     context("읽은 기록 폴더가 하나도 없는 경우", () => {
       it("비어 있는 설정의 이름을 보인다", async () => {
         server.use(
           dayHandlers.projects({ ...sampleProjects, projects: [] }),
+          dayHandlers.found({ ...sampleFound, projects: [] }),
           ruleHandlers.status({
             ...status,
             folders: [
@@ -406,7 +395,7 @@ describe("프로젝트 목록", () => {
 
         expect(await screen.findByText("아직 읽은 폴더가 없다")).toBeDefined();
         expect(screen.getByText(/SAMPLE_RULE-LOG/)).toBeDefined();
-        expect(screen.queryByText("읽은 기록에 프로젝트가 없다")).toBeNull();
+        expect(screen.queryByText("프로젝트를 찾지 못했어요")).toBeNull();
       });
     });
   });

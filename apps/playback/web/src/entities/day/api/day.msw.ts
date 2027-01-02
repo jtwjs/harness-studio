@@ -434,13 +434,6 @@ export const dayHandlers = {
   /** 한 번만 답하지 않는다. */
   silentProjects: () =>
     http.get("/api/projects", () => HttpResponse.error(), ONCE),
-  /** 한 번만 프로젝트가 없다고 답한다. */
-  noProjectsOnce: () =>
-    http.get(
-      "/api/projects",
-      () => HttpResponse.json({ ...sampleProjects, projects: [] }),
-      ONCE,
-    ),
   /** `released`가 끝날 때까지 답하지 않는다. */
   heldProjects: (released: Promise<void>, response: ProjectsResponse) =>
     http.get("/api/projects", async () => {

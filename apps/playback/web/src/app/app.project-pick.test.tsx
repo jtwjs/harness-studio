@@ -1,9 +1,7 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it } from "vitest";
-import { dayHandlers, sampleFound } from "@/entities/day/api/day.msw.ts";
-import { pickServer } from "@/features/project-pick/api/project-pick.msw.ts";
-import type { FoundProjectsResponse, ProjectPick } from "@/shared/api";
+import { dayHandlers } from "@/entities/day/api/day.msw.ts";
 import { server } from "@/shared/msw/server.ts";
 import { context } from "@/shared/test/bdd.ts";
 import {
@@ -13,26 +11,13 @@ import {
   press,
   SHOP,
 } from "./test/open-app.tsx";
-
-const OPEN = "프로젝트 추가";
-const LIST_FILE = "/sample/data/projects.json";
-
-const pickOf = (key: string, over: Partial<ProjectPick> = {}): ProjectPick => ({
-  key,
-  name: key,
-  short: key.slice(-2).toUpperCase(),
-  folder: `~/work/${key}`,
-  lastDay: "2026-11-20",
-  sessions: 3,
-  isAdded: false,
-  ...over,
-});
-const serve = (over: Partial<FoundProjectsResponse> = {}) => {
-  const { state, handlers } = pickServer({ ...sampleFound, ...over });
-  server.use(...handlers);
-
-  return state;
-};
+import {
+  LIST_FILE,
+  menuNames,
+  OPEN,
+  pickOf,
+  serve,
+} from "./test/project-pick.ts";
 
 const dialog = () => screen.getByRole("dialog", { name: OPEN });
 const inDialog = () => within(dialog());
@@ -69,11 +54,6 @@ const rowOf = (name: string) => {
 
   return row;
 };
-const menuNames = () =>
-  within(screen.getByRole("navigation", { name: "프로젝트", hidden: true }))
-    .getAllByRole("link", { hidden: true })
-    .map((link) => link.getAttribute("href") ?? "")
-    .flatMap((href) => /^\/p\/([^/]+)/.exec(href)?.[1] ?? []);
 const search = (text: string) =>
   userEvent.type(
     inDialog().getByRole("textbox", { name: "이름이나 폴더로 찾기" }),
