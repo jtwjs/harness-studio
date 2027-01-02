@@ -1,11 +1,9 @@
-import { useSuspenseQuery } from "@tanstack/react-query";
 import { ChevronLeft, ChevronRight } from "lucide-react";
-import { type KeyboardEvent, type MouseEvent, useState } from "react";
+import { Fragment, type KeyboardEvent, type MouseEvent, useState } from "react";
 
-import { type ActivityLevel, dayQueries, shortDay } from "@/entities/day";
+import { type ActivityLevel, shortDay } from "@/entities/day";
 import { cn } from "@/shared/lib/cn";
 import { useElementWidth } from "@/shared/model/element-width";
-import { AsyncBoundary } from "@/shared/ui/async-boundary";
 import { IconButton } from "@/shared/ui/icon-button";
 import { LinkButton } from "@/shared/ui/link-button";
 import { Tooltip } from "@/shared/ui/tooltip";
@@ -19,6 +17,7 @@ import {
   labelIndexes,
   widthOfDays,
 } from "../../model/strip-days";
+import { useDayCounts } from "../../model/use-day-counts";
 import { useDayStrip } from "../../model/use-day-strip";
 
 const BARE_BUTTON =
@@ -156,28 +155,12 @@ export const DayStrip = ({
           >
             <ChevronRight />
           </IconButton>
-          <AsyncBoundary
+          <CountedCells
             key={`${project} ${lastShown}`}
-            pendingFallback={<Cells days={days} />}
-            rejectedFallback={({ reset, isRetrying }) => (
-              <>
-                <Cells days={days} />
-                <div
-                  role="status"
-                  className="col-span-full row-start-2 flex items-center gap-1 pt-4 text-label text-ink-mute"
-                >
-                  <span>날마다의 수를 받지 못했다</span>
-                  <RetryButton
-                    as={LinkButton}
-                    isRetrying={isRetrying}
-                    onRetry={reset}
-                  />
-                </div>
-              </>
-            )}
-          >
-            <CountedCells project={project} lastDay={lastShown} days={days} />
-          </AsyncBoundary>
+            project={project}
+            lastDay={lastShown}
+            days={days}
+          />
         </>
       )}
     </div>
@@ -191,9 +174,29 @@ interface CountedCellsProps {
 }
 
 const CountedCells = ({ project, lastDay, days }: CountedCellsProps) => {
-  const { data } = useSuspenseQuery(dayQueries.activity(project, lastDay));
+  const { counts, hasFailed, isRetrying, boundaryRef, retry } = useDayCounts({
+    project,
+    lastDay,
+  });
 
-  return <Cells days={days} levels={levelsOf(data.days, days)} />;
+  return (
+    <Fragment ref={boundaryRef}>
+      <Cells days={days} levels={counts && levelsOf(counts, days)} />
+      {hasFailed && (
+        <div
+          role="status"
+          className="col-span-full row-start-2 flex items-center gap-1 pt-4 text-label text-ink-mute"
+        >
+          <span>날마다의 수를 받지 못했다</span>
+          <RetryButton
+            as={LinkButton}
+            isRetrying={isRetrying}
+            onRetry={retry}
+          />
+        </div>
+      )}
+    </Fragment>
+  );
 };
 
 interface CellsProps {
