@@ -134,6 +134,33 @@ describe("대시보드의 활동", () => {
     });
   });
 
+  context("모든 프로젝트의 세션 기록을 못 읽은 경우", () => {
+    it("그래프 대신 못 읽음을 보인다", async () => {
+      answerProjects((projects) =>
+        projects.map((project) => ({
+          ...project,
+          actions: { none: "unreadable", files: 2 },
+        })),
+      );
+      await openAt("/");
+
+      expect(await activityText()).toContain("못읽음");
+      expect((await findActivity()).queryByRole("table")).toBeNull();
+    });
+  });
+
+  context("오늘을 14시까지 읽은 경우", () => {
+    it("15시부터는 아직 오지 않은 칸이다", async () => {
+      await openAt("/?days=1");
+
+      const hours = (await tableRows())
+        .filter(([, total]) => total === "아직 오지 않음")
+        .map(([hour]) => hour);
+      expect(hours.at(0)).toBe("15시");
+      expect(hours).toHaveLength(9);
+    });
+  });
+
   context("색인을 만드는 중인 경우", () => {
     it("그래프 대신 집계 중이라고 쓰고 읽은 만큼을 보인다", async () => {
       server.use(
