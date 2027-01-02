@@ -7,21 +7,23 @@
     {
       "step": 1,
       "name": "draw-activity",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 bfa5a2cf7d040820fcff6d047f7765433ef829f5"
+      "summary": "활동의 합계 막대와 프로젝트마다의 선, 낭독기의 표를 그린다. 구현 da58f96b22a50908e12028fce872ada1522c074b · 테스트 bfa5a2cf7d040820fcff6d047f7765433ef829f5"
     },
     {
       "step": 2,
       "name": "draw-card-graph",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 b0611274a4bbbf36c725b653a3e096a5f94143e0"
     },
     {
       "step": 3,
       "name": "fix-rate",
       "status": "pending",
-      "tdd": true
+      "tdd": true,
+      "summary": "테스트 b0611274a4bbbf36c725b653a3e096a5f94143e0"
     },
     {
       "step": 4,
