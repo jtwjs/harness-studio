@@ -8,10 +8,6 @@ const COLORS = [0, 1, 2, 3, 4, 5];
 const isColor = (value: unknown): value is number =>
   COLORS.some((color) => color === value);
 
-/**
- * 파일에서 읽은 값을 거른다. 틀린 번호와 겹친 번호는 없는 것이 된다. 겹치면 `added`의 차례로 앞의 것이 갖는다.
- * 추가하지 않은 것의 회색도 없는 것이 된다.
- */
 export const readColors = (value: unknown, added: string[]): ProjectColors => {
   const stored = new Map(Object.entries(fieldsOf(value)));
   const clones = [...new Set([...added, ...stored.keys()])];
@@ -54,7 +50,6 @@ const giveColor = (
   ]);
 };
 
-/** `added`에 번호가 없는 것이 있으면 그 차례로 채운다. */
 export const fillColors = (
   known: ProjectColors,
   added: string[],

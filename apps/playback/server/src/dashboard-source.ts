@@ -88,7 +88,6 @@ const filesToMatch = (files: SessionFile[], { fromMs }: Range): string[] =>
     .filter(({ changedMs }, order) => order === 0 || changedMs >= fromMs)
     .flatMap(pathsOf);
 
-/** 원문은 읽지 않는다. 색인에 든 것만 본다. */
 const placeCalls = async (
   index: SessionIndex,
   files: SessionFile[],
@@ -215,12 +214,10 @@ const readVerdicts = (
   );
 };
 
-/** 늦은 것부터이고 때를 모르는 것은 끝이다. 같으면 받은 차례다. */
 const latestFirst = <Item extends { lastMs: number | null }>(items: Item[]) =>
   items.toSorted((a, b) => (b.lastMs ?? 0) - (a.lastMs ?? 0));
 
 export const createDashboardReader = ({ config, index }: Settings) => ({
-  /** 색인을 만드는 동안에는 행동을 세지 않고 바로 답한다. */
   readDashboard: async (
     logs: Logs,
     { days, lastDay }: Period,
