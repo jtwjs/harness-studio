@@ -36,9 +36,9 @@
     {
       "step": 5,
       "name": "quiet-refresh-and-words",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 bcc8fe4"
+      "summary": "카드의 규칙 줄 끝이 「위반 N」이다. 저절로 받을 때 「받는 중」을 알리지 않는다. fd9305b · 590bf73, 테스트 bcc8fe4. 판정 스크립트 둘 종료 0(화면 711 · 서버 882 통과)"
     }
   ]
 }
