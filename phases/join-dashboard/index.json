@@ -32,6 +32,13 @@
       "status": "completed",
       "tdd": true,
       "summary": "카드의 작업과 세션을 작업 화면과 같은 코드로 센다. 8dce300 · bd7ad1c · 4f6b791, 테스트 2741c89 · 58c2190. 판정 스크립트 둘 종료 0. 실제 기록의 프로젝트 아홉에서 1 · 7 · 30일의 수가 작업 화면과 같다(마지막 날 둘)"
+    },
+    {
+      "step": 5,
+      "name": "quiet-refresh-and-words",
+      "status": "pending",
+      "tdd": true,
+      "summary": "테스트 bcc8fe4"
     }
   ]
 }
