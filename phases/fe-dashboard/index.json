@@ -21,9 +21,9 @@
     {
       "step": 3,
       "name": "show-project-cards",
-      "status": "pending",
+      "status": "completed",
       "tdd": true,
-      "summary": "테스트 f0eb757"
+      "summary": "프로젝트마다의 카드를 보인다. 테스트 f0eb757 · 3a62c8d · 315331c · 구현 49245fa"
     }
   ]
 }
