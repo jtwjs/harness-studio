@@ -5,12 +5,17 @@ const SERVER_REASONS = {
   "bad-request": "서버가 요청의 꼴이 틀렸다고 답했다.",
   "forbidden-origin": "서버가 이 주소에서 온 요청을 받지 않는다.",
   unreadable: "서버가 기록을 읽지 못했다.",
-  "projects-unreadable": "추가한 프로젝트의 목록 파일을 읽지 못했다.",
-  "projects-unsaved": "목록 파일에 쓰지 못했다.",
+  "projects-unreadable": "추가한 프로젝트의 목록 파일을 읽지 못했어요.",
+  "projects-unsaved": "목록 파일에 쓰지 못했어요.",
 };
 
 export const isServerSilent = (error: Error): boolean =>
   error instanceof RequestError && error.failure.kind === "no-answer";
+
+export const isListFileUnsaved = (error: Error): boolean =>
+  error instanceof RequestError &&
+  error.failure.kind === "server-error" &&
+  error.failure.key === "projects-unsaved";
 
 export const failureReason = (error: Error): string => {
   if (!(error instanceof RequestError)) {
@@ -22,5 +27,5 @@ export const failureReason = (error: Error): string => {
 
   return failure.kind === "no-answer"
     ? "서버가 답하지 않는다. apps/playback/server에서 bun run start로 서버를 켠 뒤 다시 시도한다."
-    : "서버와 화면의 판이 다르다. 서버를 다시 켠 뒤 다시 시도한다.";
+    : "서버와 화면의 버전이 다르다. 서버를 다시 켠 뒤 다시 시도한다.";
 };

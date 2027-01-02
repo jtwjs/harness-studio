@@ -1,4 +1,10 @@
-import { Cable, CircleQuestionMark, Folder, FolderGit2 } from "lucide-react";
+import {
+  Cable,
+  CircleQuestionMark,
+  Folder,
+  FolderGit2,
+  Plus,
+} from "lucide-react";
 import type { ComponentProps } from "react";
 
 import { cn } from "@/shared/lib/cn";
@@ -24,9 +30,11 @@ interface ProjectRailProps {
   /** 받는 중이면 `null`이고, 받지 못했으면 `undefined`다. */
   folders: ReadFolders | null | undefined;
   isFolderOpen: boolean;
+  isPickerOpen: boolean;
   inert?: boolean;
   onHarnessOpen: () => void;
   onProjectOpen: (key: string) => void;
+  onPickerOpen: () => void;
   onFolderOpen: () => void;
   onKeyGuideOpen: () => void;
 }
@@ -39,9 +47,11 @@ export const ProjectRail = ({
   isHarness,
   folders,
   isFolderOpen,
+  isPickerOpen,
   inert,
   onHarnessOpen,
   onProjectOpen,
+  onPickerOpen,
   onFolderOpen,
   onKeyGuideOpen,
 }: ProjectRailProps) => (
@@ -101,6 +111,14 @@ export const ProjectRail = ({
       </div>
     </nav>
     <div className="flex shrink-0 flex-col gap-1 px-2 pt-2 pb-3">
+      <RailButton
+        isWidened={isWidened}
+        icon={<Plus />}
+        name="프로젝트 추가"
+        aria-haspopup="dialog"
+        aria-expanded={isPickerOpen}
+        onClick={onPickerOpen}
+      />
       {folders === null && (
         <RailSkeleton isWidened={isWidened} bar={FOLDER_BAR} />
       )}
@@ -135,7 +153,7 @@ const OverflowLine = () => (
 
 interface RailLinkProps extends Pick<
   ComponentProps<typeof RailItem>,
-  "isWidened" | "icon" | "name" | "short" | "note"
+  "isWidened" | "icon" | "name" | "short" | "parentFolder" | "note"
 > {
   href: string;
   isCurrent: boolean;
@@ -182,7 +200,7 @@ const FolderButton = ({
     <RailButton
       isWidened={isWidened}
       icon={<Folder />}
-      name="읽은 폴더"
+      name="기록 폴더"
       shrunkName={label}
       badge={
         count > 0 ? { short: `${count}`, full: `못 읽음 ${count}` } : undefined

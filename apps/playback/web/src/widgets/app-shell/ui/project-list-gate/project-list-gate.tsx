@@ -53,7 +53,7 @@ const ReceivedList = ({
       pendingFallback={pendingBody}
       rejectedFallback={({ error, reset, isRetrying }) => (
         <LoadFailure
-          title="읽은 폴더를 받지 못했다"
+          title="기록 폴더를 받지 못했다"
           error={error}
           isRetrying={isRetrying}
           onRetry={reset}

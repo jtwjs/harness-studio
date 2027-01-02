@@ -19,6 +19,7 @@ import type { Project } from "../../model/latest-project";
 import { readFolders, unreadRuleLogWords } from "../../model/read-folders";
 import type { ScreenKey, ScreenTab } from "../../model/shell-link";
 import { useNoticeFocus } from "../../model/use-notice-focus";
+import { useParentFolders } from "../../model/use-parent-folders";
 import { AppShell } from "../app-shell";
 import { LetterKeySwitch } from "../letter-key-switch";
 import { SessionPlaces } from "../session-places";
@@ -89,6 +90,7 @@ export const ProjectShell = ({
     refetchInterval: ({ state }) =>
       state.data?.index.state === "building" && INDEX_POLL_MS,
   });
+  const parentFolders = useParentFolders(projects);
   const { isProblemClosed, onProblemClose } = useClosedNotice();
   const problem =
     status.data && !isProblemClosed && problemWords(status.data.index);
@@ -160,7 +162,7 @@ export const ProjectShell = ({
       ? [
           {
             id: "folders",
-            text: `읽은 폴더를 받지 못했다. ${failureReason(status.error)}`,
+            text: `기록 폴더를 받지 못했다. ${failureReason(status.error)}`,
             action: (
               <LinkButton ref={folderRetryRef} onClick={retryFolders}>
                 다시 시도
@@ -205,6 +207,7 @@ export const ProjectShell = ({
             key,
             name,
             short,
+            parentFolder: parentFolders.get(key),
             hasRecords: lastDay !== null,
             href: hrefOf(key),
           })) ?? null

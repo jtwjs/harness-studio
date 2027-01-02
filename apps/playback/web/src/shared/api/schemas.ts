@@ -344,8 +344,10 @@ export const foundProjectsSchema = matching<FoundProjectsResponse>()(
       z.object({
         key: z.string(),
         name: z.string(),
+        short: z.string(),
         folder: z.string(),
         lastDay: z.string().nullable(),
+        sessions: z.number(),
         isAdded: z.boolean(),
       }),
     ),

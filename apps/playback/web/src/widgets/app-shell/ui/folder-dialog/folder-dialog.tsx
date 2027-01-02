@@ -23,7 +23,7 @@ export const FolderDialog = ({
   return (
     <Dialog
       title={folderCountWords(folders)}
-      closeLabel="읽은 폴더 닫기"
+      closeLabel="기록 폴더 닫기"
       open={open}
       onOpenChange={onOpenChange}
     >

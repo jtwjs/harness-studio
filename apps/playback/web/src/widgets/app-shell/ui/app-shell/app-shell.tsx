@@ -19,6 +19,7 @@ import { useShellMenu } from "../../model/use-shell-menu";
 import { CoveringMenu } from "../covering-menu";
 import { DetailPanel } from "../detail-panel";
 import { FolderDialog } from "../folder-dialog";
+import { ProjectPicker } from "../project-picker";
 import { ProjectRail } from "../project-rail";
 import { SideMenuButton } from "../side-menu-button";
 import { ThemeButton } from "../theme-button";
@@ -41,7 +42,7 @@ interface AppShellProps {
   children: ReactNode;
   /** 받는 중이면 `null`이고, 받지 못했으면 `undefined`다. */
   folders: ReadFolders | null | undefined;
-  /** 「읽은 폴더」 창의 목록 아래 자리다. 창을 열어야 그린다. */
+  /** 「기록 폴더」 창의 목록 아래 자리다. 창을 열어야 그린다. */
   folderSlot?: ReactNode;
   /** `id`는 고른 것을 가른다. 바뀌면 닫을 때 초점이 돌아갈 자리도 바뀐다. */
   detail?: {
@@ -77,6 +78,7 @@ export const AppShell = ({
   onKeyGuideOpen,
 }: AppShellProps) => {
   const [isFolderOpen, setIsFolderOpen] = useState(false);
+  const [isPickerOpen, setIsPickerOpen] = useState(false);
   const isWide = useIsWideWindow();
   const menu = useShellMenu();
   const menuButtonRef = useMenuButtonFocus();
@@ -91,6 +93,7 @@ export const AppShell = ({
   useLetterKeys({ KeyM: isCovered ? undefined : pressMenuByKey });
 
   const openFolders = () => setIsFolderOpen(true);
+  const openPicker = () => setIsPickerOpen(true);
   const openHarnessFromMenu = () => {
     menu.close();
     onHarnessOpen();
@@ -106,6 +109,7 @@ export const AppShell = ({
     isHarness,
     folders,
     isFolderOpen,
+    isPickerOpen,
   };
 
   return (
@@ -116,6 +120,7 @@ export const AppShell = ({
         inert={isCovered}
         onHarnessOpen={onHarnessOpen}
         onProjectOpen={onProjectOpen}
+        onPickerOpen={openPicker}
         onFolderOpen={openFolders}
         onKeyGuideOpen={onKeyGuideOpen}
       />
@@ -129,10 +134,12 @@ export const AppShell = ({
           isWidened
           onHarnessOpen={openHarnessFromMenu}
           onProjectOpen={openProjectFromMenu}
+          onPickerOpen={() => menu.closeThen(openPicker)}
           onFolderOpen={() => menu.closeThen(openFolders)}
           onKeyGuideOpen={() => menu.closeThen(onKeyGuideOpen)}
         />
       </CoveringMenu>
+      <ProjectPicker open={isPickerOpen} onOpenChange={setIsPickerOpen} />
       {folders && (
         <FolderDialog
           folders={folders}
