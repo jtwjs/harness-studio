@@ -2,6 +2,7 @@ import { formatCount } from "@/shared/lib/format-count";
 
 /** 판정이 이보다 적으면 비율 대신 분수를 쓴다. */
 const LEAST_JUDGED = 5;
+const MOST_PERCENT_WITH_VIOLATION = 99;
 
 type RateWords = {
   rate: string;
@@ -19,8 +20,10 @@ export const rateWords = ({
   const judged = kept + violated;
   if (judged < LEAST_JUDGED) return { rate: `${kept}/${judged}`, counts: null };
 
+  const percent = Math.round((kept / judged) * 100);
+
   return {
-    rate: `${((kept / judged) * 100).toFixed(0)}%`,
+    rate: `${violated > 0 ? Math.min(percent, MOST_PERCENT_WITH_VIOLATION) : percent}%`,
     counts: `${formatCount(kept)} / ${formatCount(judged)}`,
   };
 };

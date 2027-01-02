@@ -8,6 +8,7 @@ import { Button } from "@/shared/ui/button";
 import { useRefetchNote } from "@/widgets/app-shell";
 
 import { DashboardFrame } from "../dashboard-frame";
+import { ProjectActivity } from "../project-activity";
 import { ProjectCards } from "../project-cards";
 import { TotalsRow } from "../totals-row";
 
@@ -36,9 +37,10 @@ export const DashboardSection = ({
         <StaleBand receivedMs={staleMs} retryRef={retryRef} onRetry={onRetry} />
       )}
       <TotalsRow dashboard={query.data} />
+      <ProjectActivity dashboard={query.data} />
       <ProjectCards
         projects={query.data.projects}
-        days={days}
+        period={query.data}
         isRetrying={isLoading}
         onRetry={onRetry}
       />

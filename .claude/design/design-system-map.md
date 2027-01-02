@@ -82,6 +82,8 @@
 | `TotalsRow` · `TotalCell`(위 칸의 합계와 큰 수) | `Dashboard-pick-pr1` · `Dashboard-pick-pr1-720` | `pages/dashboard/ui/totals-row/` |
 | `ShareBar`(비율 막대) | `Dashboard-pick-pr1` | `pages/dashboard/ui/share-bar/` |
 | `ProjectCards` · `ProjectCard`(프로젝트 카드) | `Dashboard-pick-pr1` · `Dashboard-pick-pr1-720` | `pages/dashboard/ui/project-cards/` · `pages/dashboard/ui/project-card/` |
+| `ProjectActivity` · `ActivityPlot`(활동의 칸과 이름표 · 합계 막대와 프로젝트마다의 선) | `Dashboard-pick-pr1` · `Dashboard-pick-pr1-720` | `pages/dashboard/ui/project-activity/` · `pages/dashboard/ui/activity-plot/` |
+| `CardGraph`(카드의 작은 그래프) | `Dashboard-pick-pr1` · `Dashboard-pick-1d` · `Dashboard-pick-30d` · `Dashboard-pick-since` | `pages/dashboard/ui/card-graph/` |
 | `DashboardFrame`(대시보드의 본문 자리와 뼈대) | `Dashboard-pick-loading` | `pages/dashboard/ui/dashboard-frame/` |
 | `MissingTotal` · `UnreadMark`(수가 없는 까닭 · 못 읽음) | `Dashboard-pick-counting` · `Dashboard-pick-unread` | `pages/dashboard/ui/totals-row/` · `pages/dashboard/ui/unread-mark/` |
 | `DashboardFailure` · `StaleBand`(못 받음 · 옛 값의 띠) | `Dashboard-pick-error` · `Dashboard-pick-stale` | `pages/dashboard/ui/dashboard-failure/` · `pages/dashboard/ui/dashboard-section/` |
