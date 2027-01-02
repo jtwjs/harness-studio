@@ -2,10 +2,7 @@
   "project": "harness-studio",
   "phase": "join-project-pick",
   "docs": "docs/plans/project-add-2027-01-02",
-  "after": [
-    "be-project-pick",
-    "fe-project-pick"
-  ],
+  "after": ["be-project-pick", "fe-project-pick"],
   "steps": [
     {
       "step": 1,
@@ -109,8 +106,9 @@
     {
       "step": 15,
       "name": "message-variants",
-      "status": "pending",
-      "tdd": false
+      "status": "completed",
+      "tdd": false,
+      "summary": "구현 45b708a. 판정: 테스트 무변경, 서버 824 · 화면 848 통과, 실패 0(재시도 없음, 부하 6 → 34). 앞뒤 부품을 place 셋 × className 셋으로 그려 HTML이 모두 같다(클래스의 차례는 안 봄)"
     }
   ],
   "reviews": [
