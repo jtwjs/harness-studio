@@ -259,14 +259,18 @@ describe("레포의 바뀐 파일", () => {
     it("폴더를 지운 워크트리와 브랜치 없이 연 워크트리는 건너뛴다", async () => {
       const gone = join(root, "gone-tree");
       const locked = join(root, "locked-tree");
+      const replaced = join(root, "replaced-tree");
       const detached = join(root, "detached-tree");
       repo.git(["worktree", "add", "--quiet", "-b", "feature/gone", gone]);
       repo.git(["worktree", "add", "--quiet", "-b", "feature/locked", locked]);
       repo.git(["worktree", "lock", locked]);
+      repo.git(["worktree", "add", "--quiet", "-b", "feature/file", replaced]);
       repo.git(["worktree", "add", "--quiet", "--detach", detached]);
       repo.write("detached.ts", "detached", detached);
       rmSync(gone, { recursive: true });
       rmSync(locked, { recursive: true });
+      rmSync(replaced, { recursive: true });
+      repo.write("replaced-tree", "file", root);
       repo.write("apps/store/draft.ts");
 
       const { uncommitted } = await read();
@@ -274,7 +278,29 @@ describe("레포의 바뀐 파일", () => {
       expect(uncommitted.get("main")).toEqual(["apps/store/draft.ts"]);
       expect(uncommitted.get("feature/gone") ?? []).toEqual([]);
       expect(uncommitted.get("feature/locked") ?? []).toEqual([]);
+      expect(uncommitted.get("feature/file") ?? []).toEqual([]);
       expect([...uncommitted.values()].flat()).not.toContain("detached.ts");
+    });
+  });
+
+  context("본 클론이 다른 레포의 서브모듈인 경우", () => {
+    it("커밋하지 않은 파일을 낸다", async () => {
+      const outer = createGitRepo(join(root, "outer-repo"));
+      outer.git([
+        "-c",
+        "protocol.file.allow=always",
+        "submodule",
+        "--quiet",
+        "add",
+        clone,
+        "inner",
+      ]);
+      clone = join(root, "outer-repo", "inner");
+      repo.write("apps/store/draft.ts", "draft", clone);
+
+      expect((await read()).uncommitted.get("main")).toEqual([
+        "apps/store/draft.ts",
+      ]);
     });
   });
 
