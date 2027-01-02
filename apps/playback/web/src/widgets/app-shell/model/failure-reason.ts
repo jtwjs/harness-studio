@@ -5,6 +5,8 @@ const SERVER_REASONS = {
   "bad-request": "서버가 요청의 꼴이 틀렸다고 답했다.",
   "forbidden-origin": "서버가 이 주소에서 온 요청을 받지 않는다.",
   unreadable: "서버가 기록을 읽지 못했다.",
+  "projects-unreadable": "추가한 프로젝트의 목록 파일을 읽지 못했다.",
+  "projects-unsaved": "목록 파일에 쓰지 못했다.",
 };
 
 export const isServerSilent = (error: Error): boolean =>

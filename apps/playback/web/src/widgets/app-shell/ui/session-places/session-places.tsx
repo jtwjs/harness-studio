@@ -61,15 +61,7 @@ const PlacedSessions = ({ projects }: SessionPlacesProps) => {
           <h3 className="font-semibold text-ink">
             어느 프로젝트인지 몰라 뺀 세션
           </h3>
-          <p>
-            {[
-              `세션 ${formatCount(unknown.sessions)}`,
-              `행동 ${formatCount(unknown.actions)}`,
-              ...(unknown.lastDay === null
-                ? []
-                : [`마지막 ${unknown.lastDay}`]),
-            ].join(" · ")}
-          </p>
+          <p>{`세션 ${formatCount(unknown.sessions)}`}</p>
         </section>
       )}
     </>
