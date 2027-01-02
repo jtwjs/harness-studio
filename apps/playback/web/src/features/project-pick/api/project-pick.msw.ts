@@ -16,6 +16,8 @@ export const pickServer = (found: FoundProjectsResponse) => {
     isBroken: false,
     /** 다음 저장의 답을 이것이 풀릴 때까지 붙잡는다. */
     held: Promise.resolve(),
+    /** 두 목록의 답은 부른 때의 것이고, 이것이 풀릴 때까지 붙잡는다. */
+    listsHeld: Promise.resolve(),
   };
   const change = ({ add, remove }: ChangeAddedRequest) =>
     state.projects.map((project): ProjectPick => ({
@@ -28,13 +30,19 @@ export const pickServer = (found: FoundProjectsResponse) => {
     state.isBroken
       ? HttpResponse.json({ error: "projects-unreadable" }, { status: 500 })
       : HttpResponse.json(body());
+  const answerList = async (body: () => object) => {
+    const reply = answer(body);
+    await state.listsHeld;
+
+    return reply;
+  };
   const added = () => state.projects.filter(({ isAdded }) => isAdded);
 
   return {
     state,
     handlers: [
       http.get("/api/projects", () =>
-        answer(() => ({
+        answerList(() => ({
           projects: added().map(
             ({ key, name, short, lastDay }, colorIndex) => ({
               key,
@@ -48,7 +56,7 @@ export const pickServer = (found: FoundProjectsResponse) => {
         })),
       ),
       http.get("/api/projects/found", () =>
-        answer(() => ({ ...found, projects: state.projects })),
+        answerList(() => ({ ...found, projects: state.projects })),
       ),
       http.post<never, ChangeAddedRequest>(
         "/api/projects/added",

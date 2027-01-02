@@ -4,7 +4,6 @@ import { describe, expect, it } from "vitest";
 import { server } from "@/shared/msw/server.ts";
 import { ruleHandlers } from "@/entities/rule/api/rule.msw.ts";
 import { context } from "@/shared/test/bdd.ts";
-import { FakeEventSource } from "@/shared/test/event-source.ts";
 import {
   findScreen,
   openAt,
@@ -14,8 +13,10 @@ import {
 } from "./test/open-app.tsx";
 import {
   findPicker,
+  holdLists,
   LIST_FILE,
   menuNames,
+  notifyListChanged,
   OPEN,
   pickOf,
   serve,
@@ -32,16 +33,6 @@ const TITLE = "볼 프로젝트 고르기";
 const openFirst = async () => {
   await openAt("/");
   await screen.findByText(TITLE);
-};
-const notifyListChanged = async () => {
-  await waitFor(() => {
-    expect(FakeEventSource.live).toHaveLength(1);
-  });
-  act(() =>
-    FakeEventSource.live[0]?.send(
-      JSON.stringify({ projects: [], listChanged: true }),
-    ),
-  );
 };
 
 prepareApp();
@@ -148,6 +139,28 @@ describe("추가한 프로젝트가 없는 화면", () => {
       expect(state.sent).toHaveLength(1);
 
       resolve();
+      expect(await findScreen("sample-shop")).toBeDefined();
+    });
+  });
+
+  context("저장은 됐고 목록의 답이 아직 안 온 경우", () => {
+    it("메뉴에는 바로 보이고, 단추는 화면이 열릴 때까지 잠겨 있다", async () => {
+      const state = serve({ projects: [SHOP_PICK, NOTES_PICK] });
+      await openFirst();
+      const release = holdLists(state);
+      await press("2개 모두 추가");
+
+      await waitFor(() => {
+        expect(menuNames()).toEqual(["sample-shop", "sample-notes"]);
+      });
+      expect(
+        screen
+          .getByRole("button", { name: "저장하는 중" })
+          .getAttribute("aria-disabled"),
+      ).toBe("true");
+      expect(screen.getByText(TITLE)).toBeDefined();
+
+      await release();
       expect(await findScreen("sample-shop")).toBeDefined();
     });
   });

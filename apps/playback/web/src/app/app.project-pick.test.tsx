@@ -1,19 +1,25 @@
 import { screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { http, HttpResponse } from "msw";
 import { beforeEach, describe, expect, it } from "vitest";
 import { dayHandlers } from "@/entities/day/api/day.msw.ts";
 import { server } from "@/shared/msw/server.ts";
 import { context } from "@/shared/test/bdd.ts";
 import {
   findScreen,
+  LAST_DAY,
   openAt,
   prepareApp,
   press,
+  serveEmptyDay,
   SHOP,
+  tabs,
 } from "./test/open-app.tsx";
 import {
+  holdLists,
   LIST_FILE,
   menuNames,
+  notifyListChanged,
   OPEN,
   pickOf,
   serve,
@@ -220,6 +226,131 @@ describe("프로젝트를 추가하는 창", () => {
 
       resolve();
       expect(await findButton("sample-recipe 빼기")).toBeDefined();
+    });
+  });
+
+  context("저장은 됐고 목록의 답이 아직 안 온 경우", () => {
+    it("줄과 수와 메뉴가 먼저 바뀌고, 같은 줄을 바로 다시 누를 수 있다", async () => {
+      const state = serve();
+      await openPicker();
+      const release = holdLists(state);
+      await userEvent.click(button("sample-recipe 추가"));
+      const remove = await findButton("sample-recipe 빼기");
+
+      expect(menuNames()).toEqual([
+        "sample-shop",
+        "sample-notes",
+        "sample-recipe",
+      ]);
+      expect(radioTexts()).toEqual(["추가 안 함 1", "추가함 3"]);
+      expect(
+        within(rowOf("sample-recipe")).getByRole("status").textContent,
+      ).toBe("메뉴에 추가했어요.");
+      expect(remove.getAttribute("aria-disabled")).not.toBe("true");
+
+      await userEvent.click(remove);
+      await findButton("sample-recipe 빼기 되돌리기");
+      expect(menuNames()).toEqual(["sample-shop", "sample-notes"]);
+      expect(radioTexts()).toEqual(["추가 안 함 2", "추가함 2"]);
+
+      await release();
+      expect(button("sample-recipe 빼기 되돌리기")).toBeDefined();
+      expect(menuNames()).toEqual(["sample-shop", "sample-notes"]);
+    });
+
+    it("새로 생긴 메뉴를 누르면 받는 중의 본문을 보이고, 목록이 오면 화면을 연다", async () => {
+      server.use(serveEmptyDay("sample-recipe", LAST_DAY));
+      const state = serve({
+        projects: [
+          pickOf("sample-shop", { isAdded: true, lastDay: LAST_DAY }),
+          pickOf("sample-recipe", { lastDay: LAST_DAY }),
+        ],
+      });
+      await openPicker();
+      const release = holdLists(state);
+      await userEvent.click(button("sample-recipe 추가"));
+      await findButton("sample-recipe 빼기");
+      await press("프로젝트 추가 닫기");
+      await userEvent.click(
+        screen.getByRole("link", { name: /sample-recipe/ }),
+      );
+      await waitFor(() => {
+        expect(window.location.pathname).toBe("/p/sample-recipe/timeline");
+      });
+
+      expect(screen.queryByText("추가하지 않은 프로젝트예요")).toBeNull();
+      expect(menuNames()).toEqual(["sample-shop", "sample-recipe"]);
+
+      await release();
+      expect(await findScreen("sample-recipe")).toBeDefined();
+      expect(tabs()).toContain("타임라인");
+    });
+  });
+
+  context("저장하기 전에 부른 목록의 답이 늦게 온 경우", () => {
+    it("줄과 수와 메뉴를 되돌리지 않는다", async () => {
+      const state = serve();
+      await openPicker();
+      const releaseOld = holdLists(state);
+      await notifyListChanged();
+      const releaseNew = holdLists(state);
+      await userEvent.click(button("sample-recipe 추가"));
+      await findButton("sample-recipe 빼기");
+      await releaseOld();
+
+      expect(button("sample-recipe 빼기")).toBeDefined();
+      expect(radioTexts()).toEqual(["추가 안 함 1", "추가함 3"]);
+      expect(menuNames()).toContain("sample-recipe");
+      await releaseNew();
+      expect(menuNames()).toContain("sample-recipe");
+    });
+  });
+
+  context("추가한 뒤 다른 탭에서 그것을 뺀 경우", () => {
+    it("줄과 메뉴가 서버의 목록을 따른다", async () => {
+      const state = serve();
+      await openPicker();
+      await userEvent.click(button("sample-recipe 추가"));
+      await findButton("sample-recipe 빼기");
+      await waitFor(() => {
+        expect(menuNames()).toContain("sample-recipe");
+      });
+      state.projects = state.projects.map((project) =>
+        project.key === "sample-recipe"
+          ? { ...project, isAdded: false }
+          : project,
+      );
+      await notifyListChanged();
+
+      expect(await findButton("sample-recipe 추가")).toBeDefined();
+      expect(
+        within(rowOf("sample-recipe")).getByRole("status").textContent,
+      ).toBe("");
+      await waitFor(() => {
+        expect(menuNames()).not.toContain("sample-recipe");
+      });
+    });
+  });
+
+  context("저장은 됐고 목록을 다시 받다 실패한 경우", () => {
+    it("바꾼 줄과 메뉴를 그대로 둔다", async () => {
+      await openPicker();
+      const failed = ["/api/projects", "/api/projects/found"].map((path) =>
+        http.get(path, () =>
+          HttpResponse.json({ error: "unreadable" }, { status: 500 }),
+        ),
+      );
+      server.use(...failed);
+      await userEvent.click(button("sample-recipe 추가"));
+
+      expect(await findButton("sample-recipe 빼기")).toBeDefined();
+      expect(
+        await screen.findByText(
+          "프로젝트 목록을 다시 받지 못했다. 앞의 목록이다",
+        ),
+      ).toBeDefined();
+      expect(button("sample-recipe 빼기")).toBeDefined();
+      expect(menuNames()).toContain("sample-recipe");
     });
   });
 
