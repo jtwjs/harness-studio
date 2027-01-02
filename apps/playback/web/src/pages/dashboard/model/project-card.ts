@@ -30,6 +30,9 @@ export const cardDay = (project: DashboardProject): string | undefined => {
 export const hasNoRecord = ({ actions }: DashboardProject): boolean =>
   "none" in actions && actions.none === "no-record";
 
+export const isUnreadable = ({ actions }: DashboardProject): boolean =>
+  "none" in actions && actions.none === "unreadable";
+
 export const noRecordWords = ({ lastActionAt }: DashboardProject): string =>
   "none" in lastActionAt && lastActionAt.none === "no-record"
     ? NONE_WORDS["no-record"]

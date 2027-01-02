@@ -46,6 +46,10 @@ const DashboardSkeleton = () => (
         </div>
       ))}
     </div>
+    <div className={cn(CARD, "flex h-53 flex-col gap-3 px-4 py-3")}>
+      <span className={cn(BONE, "h-4 w-3/10")} />
+      <span className={cn(BONE, "h-37")} />
+    </div>
     <div className={CARD_GRID}>
       {PROJECTS.map((project) => (
         <div
