@@ -36,7 +36,7 @@ export const DevicesPage = ({ project, search }: DevicesPageProps) => {
   const isHarness = project === null;
   const { frame, listed, openedDays } = useShellProjects({
     project,
-    isHarness,
+    isOverview: isHarness,
   });
   const { days = DEFAULT_DAYS, kind: device = "hook" } = search;
   const day = useOpenedDay({
@@ -119,7 +119,7 @@ export const DevicesPage = ({ project, search }: DevicesPageProps) => {
   return (
     <DevicesShell
       {...frame}
-      isHarness={isHarness}
+      overview={isHarness ? "harness" : undefined}
       days={search.days}
       day={day}
       headSlot={

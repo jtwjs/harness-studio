@@ -8,9 +8,10 @@ import {
 import type { ComponentProps } from "react";
 
 import { cn } from "@/shared/lib/cn";
+import { PlaybackLogo } from "@/shared/ui/playback-logo";
 import { Skeleton } from "@/shared/ui/skeleton";
 
-import { HARNESS_NAME } from "../../config/harness";
+import { type Overview, OVERVIEW_NAMES } from "../../config/overview";
 import { openInApp } from "../../lib/open-in-app";
 import { folderCountWords, type ReadFolders } from "../../model/read-folders";
 import type { ShellProject } from "../../model/shell-link";
@@ -27,14 +28,17 @@ interface ProjectRailProps {
   /** 보일 프로젝트가 없을 때 그 자리에 쓰는 글이다. */
   projectNote: string | undefined;
   currentProject: string | null;
+  dashboardHref: string;
   harnessHref: string;
-  isHarness: boolean;
+  /** 프로젝트를 고르지 않은 화면을 열었을 때만 준다. */
+  overview: Overview | undefined;
   /** 받는 중이면 `null`이고, 받지 못했으면 `undefined`다. */
   folders: ReadFolders | null | undefined;
   isFolderOpen: boolean;
   isPickerOpen: boolean;
   isPickerLocked: boolean;
   inert?: boolean;
+  onDashboardOpen: () => void;
   onHarnessOpen: () => void;
   onProjectOpen: (key: string) => void;
   onPickerOpen: () => void;
@@ -47,13 +51,15 @@ export const ProjectRail = ({
   projects,
   projectNote,
   currentProject,
+  dashboardHref,
   harnessHref,
-  isHarness,
+  overview,
   folders,
   isFolderOpen,
   isPickerOpen,
   isPickerLocked,
   inert,
+  onDashboardOpen,
   onHarnessOpen,
   onProjectOpen,
   onPickerOpen,
@@ -68,14 +74,23 @@ export const ProjectRail = ({
     )}
   >
     <nav aria-label="프로젝트" className="flex min-h-0 flex-1 flex-col pt-3">
-      <div className="flex px-2">
+      <div className="flex flex-col gap-1 px-2">
+        <RailLink
+          isWidened={isWidened}
+          icon={<PlaybackLogo />}
+          name={OVERVIEW_NAMES.dashboard}
+          href={dashboardHref}
+          isCurrent={overview === "dashboard"}
+          className="[&_svg]:size-5"
+          onOpen={onDashboardOpen}
+        />
         <RailLink
           isWidened={isWidened}
           icon={<Cable />}
-          name={HARNESS_NAME}
+          name={OVERVIEW_NAMES.harness}
           short="H"
           href={harnessHref}
-          isCurrent={isHarness}
+          isCurrent={overview === "harness"}
           onOpen={onHarnessOpen}
         />
       </div>
@@ -162,20 +177,33 @@ const OverflowLine = () => (
 
 interface RailLinkProps extends Pick<
   ComponentProps<typeof RailItem>,
-  "isWidened" | "icon" | "name" | "short" | "parentFolder" | "note"
+  | "isWidened"
+  | "icon"
+  | "name"
+  | "short"
+  | "parentFolder"
+  | "note"
+  | "className"
 > {
   href: string;
   isCurrent: boolean;
   onOpen: () => void;
 }
 
-const RailLink = ({ href, isCurrent, onOpen, ...item }: RailLinkProps) => (
+const RailLink = ({
+  href,
+  isCurrent,
+  className,
+  onOpen,
+  ...item
+}: RailLinkProps) => (
   <RailItem
     {...item}
     className={cn(
       item.note && "text-rail-mute hover:text-rail-ink",
       isCurrent &&
         "bg-rail-on font-semibold text-on-rail-on hover:bg-rail-on hover:text-on-rail-on",
+      className,
     )}
   >
     {(root) => (

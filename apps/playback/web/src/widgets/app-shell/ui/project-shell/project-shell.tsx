@@ -12,6 +12,7 @@ import { Kbd } from "@/shared/ui/kbd";
 import { LinkButton } from "@/shared/ui/link-button";
 import { NoticeBand } from "@/shared/ui/notice-band";
 
+import type { Overview } from "../../config/overview";
 import type { AddedProject } from "../../model/added-projects";
 import { useClosedNotice } from "../../model/closed-notice";
 import { failureReason, unreadableListWords } from "../../model/failure-reason";
@@ -42,9 +43,10 @@ interface ProjectShellProps {
   /** 아직 받지 못했으면 `null`이다. */
   projects: AddedProject[] | null;
   currentProject: string | null;
+  dashboardHref: string;
   harnessHref: string;
-  /** 프로젝트가 아니라 Harness를 열었다. */
-  isHarness?: boolean;
+  /** 프로젝트를 고르지 않은 화면을 열었을 때만 준다. */
+  overview?: Overview;
   /** 연 프로젝트가 없을 때만 준다. */
   unopened?: Unopened;
   tabs: ScreenTab[];
@@ -58,6 +60,7 @@ interface ProjectShellProps {
   detail?: ComponentProps<typeof AppShell>["detail"];
   children: ReactNode;
   hrefOf: (project: string) => string;
+  onDashboardOpen: () => void;
   onHarnessOpen: () => void;
   onProjectOpen: (project: string) => void;
   onTabOpen: (tab: ScreenKey) => void;
@@ -69,8 +72,9 @@ interface ProjectShellProps {
 export const ProjectShell = ({
   projects,
   currentProject,
+  dashboardHref,
   harnessHref,
-  isHarness = false,
+  overview,
   unopened,
   tabs,
   headSlot,
@@ -80,6 +84,7 @@ export const ProjectShell = ({
   detail,
   children,
   hrefOf,
+  onDashboardOpen,
   onHarnessOpen,
   onProjectOpen,
   onTabOpen,
@@ -118,7 +123,8 @@ export const ProjectShell = ({
   });
   const isListUnreadable = unopened?.reason === "unreadable";
   const isOpened =
-    currentProject !== null || (isHarness && Boolean(projects?.length));
+    currentProject !== null ||
+    (overview !== undefined && Boolean(projects?.length));
   const unreadRuleLog =
     status.data && isOpened && unreadRuleLogWords(status.data);
   const nameOf = (project: string) =>
@@ -242,8 +248,9 @@ export const ProjectShell = ({
         projectNote={unopened?.menuNote}
         isPickerLocked={isListUnreadable}
         currentProject={currentProject}
+        dashboardHref={dashboardHref}
         harnessHref={harnessHref}
-        isHarness={isHarness}
+        overview={overview}
         title={unopened?.title}
         tabs={tabs}
         headSlot={headSlot}
@@ -254,6 +261,7 @@ export const ProjectShell = ({
         folders={folders}
         folderSlot={projects && <SessionPlaces projects={projects} />}
         detail={detail}
+        onDashboardOpen={onDashboardOpen}
         onHarnessOpen={onHarnessOpen}
         onProjectOpen={onProjectOpen}
         onTabOpen={onTabOpen}

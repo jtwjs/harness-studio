@@ -2,6 +2,7 @@ export { SHELL_BLEED, SHELL_EDGE } from "./config/shell-edge";
 export { failureReason, isServerSilent } from "./model/failure-reason";
 export type { Project } from "./model/latest-project";
 export {
+  dashboardLink,
   harnessLink,
   harnessTabs,
   screenLink,
