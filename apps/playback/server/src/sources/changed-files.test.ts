@@ -44,6 +44,7 @@ describe("레포의 바뀐 파일", () => {
     root = realpathSync(mkdtempSync(join(tmpdir(), "pb-changed-files-")));
     clone = join(root, "sample-repo");
     repo = createGitRepo(clone);
+    repo.setOrigin("git@github.com:Sample/Repo.git");
     repo.commit("first", ["README.md"]);
   });
 
@@ -63,7 +64,6 @@ describe("레포의 바뀐 파일", () => {
 
     return changed;
   };
-  /** 지금 커밋에서 갈라진 브랜치를 열고 커밋한 뒤 `main`으로 돌아온다. */
   const branchWith = (branch: string, files: string[]) => {
     repo.git(["switch", "--quiet", "--create", branch]);
     repo.commit(`work on ${branch}`, files);
@@ -71,7 +71,7 @@ describe("레포의 바뀐 파일", () => {
   };
 
   context("원격 기준 브랜치에 PR을 합친 커밋이 있는 경우", () => {
-    it("제목 끝의 번호마다 바뀐 파일을 모두 더해 낸다", async () => {
+    it("원격의 레포와 제목 끝의 번호마다 바뀐 파일을 모두 더해 낸다", async () => {
       repo.commit("feat: one (#1)", ["apps/store/one.ts", "한글 이름.md"]);
       repo.commit("fix: again (#1)", ["apps/admin/two.ts"]);
       repo.commit("fix (#2) in the middle", ["middle.ts"]);
@@ -80,8 +80,8 @@ describe("레포의 바뀐 파일", () => {
 
       const { merged } = await read();
 
-      expect([...merged.keys()]).toEqual([1]);
-      expect(sorted(merged.get(1))).toEqual([
+      expect([...merged.keys()]).toEqual(["sample/repo#1"]);
+      expect(sorted(merged.get("sample/repo#1"))).toEqual([
         "apps/admin/two.ts",
         "apps/store/one.ts",
         "한글 이름.md",
@@ -95,7 +95,7 @@ describe("레포의 바뀐 파일", () => {
       repo.git(["commit", "--quiet", "--message", "refactor: move (#3)"]);
       repo.markFetched();
 
-      expect(sorted((await read()).merged.get(3))).toEqual([
+      expect(sorted((await read()).merged.get("sample/repo#3"))).toEqual([
         "apps/admin/moved.ts",
         "apps/store/moved.ts",
       ]);
@@ -202,6 +202,25 @@ describe("레포의 바뀐 파일", () => {
     });
   });
 
+  context("원격의 주소가 없거나 GitHub가 아닌 경우", () => {
+    it("합친 커밋은 비우고 브랜치는 읽는다", async () => {
+      repo.commit("merged (#7)", ["apps/admin/merged.ts"]);
+      repo.markFetched();
+      branchWith("feature/store", ["apps/store/mine.ts"]);
+
+      for (const change of [
+        ["config", "remote.origin.url", "https://example.com/sample/repo.git"],
+        ["config", "--unset", "remote.origin.url"],
+      ]) {
+        repo.git(change);
+        const { merged, branches } = await read();
+
+        expect(merged.size).toBe(0);
+        expect(branches.get("feature/store")).toEqual(["apps/store/mine.ts"]);
+      }
+    });
+  });
+
   context("기준 브랜치가 어디에도 없는 경우", () => {
     it("합친 커밋과 브랜치를 비우고 커밋 전 파일은 낸다", async () => {
       repo.write("apps/store/draft.ts");
@@ -239,17 +258,22 @@ describe("레포의 바뀐 파일", () => {
 
     it("폴더를 지운 워크트리와 브랜치 없이 연 워크트리는 건너뛴다", async () => {
       const gone = join(root, "gone-tree");
+      const locked = join(root, "locked-tree");
       const detached = join(root, "detached-tree");
       repo.git(["worktree", "add", "--quiet", "-b", "feature/gone", gone]);
+      repo.git(["worktree", "add", "--quiet", "-b", "feature/locked", locked]);
+      repo.git(["worktree", "lock", locked]);
       repo.git(["worktree", "add", "--quiet", "--detach", detached]);
       repo.write("detached.ts", "detached", detached);
       rmSync(gone, { recursive: true });
+      rmSync(locked, { recursive: true });
       repo.write("apps/store/draft.ts");
 
       const { uncommitted } = await read();
 
       expect(uncommitted.get("main")).toEqual(["apps/store/draft.ts"]);
       expect(uncommitted.get("feature/gone") ?? []).toEqual([]);
+      expect(uncommitted.get("feature/locked") ?? []).toEqual([]);
       expect([...uncommitted.values()].flat()).not.toContain("detached.ts");
     });
   });

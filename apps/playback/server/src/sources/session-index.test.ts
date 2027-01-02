@@ -395,11 +395,15 @@ describe("세션 기록의 색인", () => {
         call,
         failed: false,
         gitOperation: {
-          pr: { number, action, url: `https://example.com/pull/${number}` },
+          pr: {
+            number,
+            action,
+            url: `https://github.com/sample/repo/pull/${number}`,
+          },
         },
       });
 
-    it("다시 켜도 그 번호와 부른 행동의 브랜치를 낸다", async () => {
+    it("다시 켜도 그 레포와 번호, 그리고 부른 행동의 브랜치를 낸다", async () => {
       const file = writeLines("sess-0001", [
         firstCall,
         made("toolu_sample_0001", 12),
@@ -409,7 +413,11 @@ describe("세션 기록의 색인", () => {
       await (await openIn(dataDir)).refresh([file]);
 
       expect((await reopen()).madePrsOf([file])).toEqual([
-        { call: "toolu_sample_0001", branch: "feature/sample", pr: 12 },
+        {
+          call: "toolu_sample_0001",
+          branch: "feature/sample",
+          pr: "sample/repo#12",
+        },
       ]);
     });
 
@@ -425,7 +433,9 @@ describe("세션 기록의 색인", () => {
       const index = await openIn(dataDir);
       await index.refresh([first, second]);
 
-      expect(index.madePrsOf([second]).map(({ pr }) => pr)).toEqual([13]);
+      expect(index.madePrsOf([second]).map(({ pr }) => pr)).toEqual([
+        "sample/repo#13",
+      ]);
     });
 
     it("이어 연 세션이 베낀 줄은 한 번만 낸다", async () => {

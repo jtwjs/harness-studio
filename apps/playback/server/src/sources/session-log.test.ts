@@ -411,15 +411,23 @@ describe("세션 기록 읽기", () => {
       });
     });
 
-    context("결과에 PR의 번호가 적힌 경우", () => {
+    context("결과에 PR의 번호와 주소가 적힌 경우", () => {
+      const url = "https://github.com/Sample/Repo/pull/12";
+
       it.each([
-        ["만든 PR", { action: "created", number: 12 }, 12],
-        ["합친 PR", { action: "merged", number: 12 }, null],
-        ["번호가 0", { action: "created", number: 0 }, null],
-        ["번호가 정수가 아님", { action: "created", number: 1.5 }, null],
-        ["번호가 글자", { action: "created", number: "12" }, null],
-        ["번호가 없음", { action: "created" }, null],
-      ])("만든 PR의 번호만 낸다: %s", async (_name, pr, madePr) => {
+        ["만든 PR", { action: "created", number: 12, url }, "sample/repo#12"],
+        ["합친 PR", { action: "merged", number: 12, url }, null],
+        ["번호가 0", { action: "created", number: 0, url }, null],
+        ["번호가 정수가 아님", { action: "created", number: 1.5, url }, null],
+        ["번호가 글자", { action: "created", number: "12", url }, null],
+        ["번호가 없음", { action: "created", url }, null],
+        ["주소가 없음", { action: "created", number: 12 }, null],
+        [
+          "GitHub의 주소가 아님",
+          { action: "created", number: 12, url: "https://example.com/pull/12" },
+          null,
+        ],
+      ])("만든 PR의 레포와 번호만 낸다: %s", async (_name, pr, madePr) => {
         const file = writeLines([
           withKeys(toolResult(), { toolUseResult: { gitOperation: { pr } } }),
         ]);

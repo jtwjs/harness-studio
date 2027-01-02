@@ -54,10 +54,10 @@ describe("파일의 앱", () => {
 
 describe("작업의 앱", () => {
   type Sources = {
-    merged?: [number, string[]][];
+    merged?: [string, string[]][];
     branches?: [string, string[]][];
     uncommitted?: [string, string[]][];
-    madePrs?: { pr: number; work: string | null }[];
+    madePrs?: { pr: string; work: string | null }[];
   };
   const changedOf = ({
     merged,
@@ -124,9 +124,9 @@ describe("작업의 앱", () => {
       const placed = placeWorksInApps({
         changed: changedOf({
           merged: [
-            [1, ["apps/one/a.ts"]],
-            [2, ["apps/two/a.ts"]],
-            [3, ["apps/other/a.ts"]],
+            ["sample/repo#1", ["apps/one/a.ts"]],
+            ["sample/repo#2", ["apps/two/a.ts"]],
+            ["sample/repo#3", ["apps/other/a.ts"]],
           ],
           branches: [
             ["feature/left", ["apps/three/a.ts"]],
@@ -137,11 +137,11 @@ describe("작업의 앱", () => {
         }),
         patterns: ["apps/*"],
         madePrs: [
-          { pr: 1, work: "t:sample" },
-          { pr: 2, work: "t:sample" },
-          { pr: 3, work: "t:other" },
-          { pr: 9, work: "t:sample" },
-          { pr: 3, work: null },
+          { pr: "sample/repo#1", work: "t:sample" },
+          { pr: "sample/repo#2", work: "t:sample" },
+          { pr: "sample/repo#3", work: "t:other" },
+          { pr: "sample/repo#9", work: "t:sample" },
+          { pr: "sample/repo#3", work: null },
         ],
         workOfBranch: (branch) =>
           branch === "feature/other" ? "t:other" : "t:sample",
@@ -201,7 +201,20 @@ describe("작업의 앱", () => {
   context("PR도 브랜치도 찾지 못한 경우", () => {
     it("앱이 없고, 아직 모르는 것도 아니다", () => {
       expect(appsOf({})).toEqual(common);
-      expect(appsOf({ madePrs: [{ pr: 9, work: WORK }] })).toEqual(common);
+      expect(
+        appsOf({ madePrs: [{ pr: "sample/repo#9", work: WORK }] }),
+      ).toEqual(common);
+    });
+  });
+
+  context("다른 레포에 만든 PR의 번호가 이 레포의 것과 같은 경우", () => {
+    it("이 레포의 합친 커밋을 그 작업의 것으로 보지 않는다", () => {
+      expect(
+        appsOf({
+          merged: [["sample/repo#12", ["apps/store/a.ts"]]],
+          madePrs: [{ pr: "other/repo#12", work: WORK }],
+        }),
+      ).toEqual(common);
     });
   });
 

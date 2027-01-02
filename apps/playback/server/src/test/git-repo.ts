@@ -12,7 +12,6 @@ const ISOLATED = {
 /** git 훅이 테스트를 돌리면 이 값들이 훅의 레포를 가리킨다. */
 const HOOK_NAMES = ["GIT_DIR", "GIT_INDEX_FILE", "GIT_WORK_TREE", "GIT_PREFIX"];
 
-/** 이 컴퓨터의 git 설정과 훅의 환경을 읽지 않게 한다. 돌려준 함수를 부르면 되돌린다. */
 export const isolateGit = () => {
   const names = [...Object.keys(ISOLATED), ...HOOK_NAMES];
   const before = names.map((name) => [name, process.env[name]] as const);
@@ -27,7 +26,6 @@ export const isolateGit = () => {
   };
 };
 
-/** `folder`에 기준 브랜치가 `main`인 레포를 만든다. */
 export const createGitRepo = (folder: string) => {
   const git = (args: string[], cwd = folder) => {
     const { success, stdout, stderr } = Bun.spawnSync(["git", ...args], {
@@ -58,7 +56,9 @@ export const createGitRepo = (folder: string) => {
       git(["add", "--all"]);
       git(["commit", "--quiet", "--allow-empty", "--message", subject]);
     },
-    /** 지금 커밋까지 원격에서 받은 것으로 둔다. */
+    setOrigin: (url: string) => {
+      git(["config", "remote.origin.url", url]);
+    },
     markFetched: (branch = "main") => {
       git(["update-ref", `refs/remotes/origin/${branch}`, "HEAD"]);
     },
