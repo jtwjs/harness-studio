@@ -1,0 +1,44 @@
+{
+  "project": "harness-studio",
+  "phase": "be-dashboard",
+  "docs": "docs/plans/dashboard-2027-01-02",
+  "after": ["spec-dashboard"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "remember-project-colors",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 2,
+      "name": "answer-kept-colors",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "count-calls-in-index",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 4,
+      "name": "count-project-actions",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 5,
+      "name": "count-project-verdicts",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 6,
+      "name": "answer-dashboard",
+      "status": "pending",
+      "tdd": true
+    }
+  ]
+}

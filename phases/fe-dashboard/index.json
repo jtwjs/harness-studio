@@ -1,0 +1,26 @@
+{
+  "project": "harness-studio",
+  "phase": "fe-dashboard",
+  "docs": "docs/plans/dashboard-2027-01-02",
+  "after": ["spec-dashboard"],
+  "steps": [
+    {
+      "step": 1,
+      "name": "open-dashboard-first",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 2,
+      "name": "show-totals",
+      "status": "pending",
+      "tdd": true
+    },
+    {
+      "step": 3,
+      "name": "show-project-cards",
+      "status": "pending",
+      "tdd": true
+    }
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "project": "harness-studio",
+  "phase": "spec-dashboard",
+  "docs": "docs/plans/dashboard-2027-01-02",
+  "after": [],
+  "steps": [
+    {
+      "step": 1,
+      "name": "fix-contract",
+      "status": "pending",
+      "tdd": false
+    }
+  ]
+}
