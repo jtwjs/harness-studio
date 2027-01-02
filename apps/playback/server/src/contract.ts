@@ -292,11 +292,13 @@ export type ProjectRow = {
   lastDay: string | null;
 };
 export type ProjectsResponse = { projects: ProjectRow[]; measured: Measured };
-export type ProjectPick = Pick<ProjectRow, "key" | "name"> & {
+export type ProjectPick = Pick<ProjectRow, "key" | "name" | "short"> & {
   /** 홈은 `~`로 줄였다. */
   folder: string;
   /** 세션 파일을 마지막으로 고친 날이다. 기록이 없으면 `null`이다. */
   lastDay: string | null;
+  /** 지금 있는 세션 파일의 수다. 맡긴 에이전트의 파일은 세지 않는다. */
+  sessions: number;
   isAdded: boolean;
 };
 export type FoundProjectsResponse = {
