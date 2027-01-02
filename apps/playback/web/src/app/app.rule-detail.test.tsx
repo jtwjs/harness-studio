@@ -484,8 +484,8 @@ describe("[장치]의 규칙 상세", () => {
           server.use(ruleHandlers.failedReasons("one-place"));
           addViolation();
 
-          expect(await detail.findAllByText("까닭을 받지 못했다")).toHaveLength(
-            1,
+          await waitFor(() =>
+            expect(detail.getAllByText("까닭을 받지 못했다")).toHaveLength(1),
           );
           const [added, known] = await findItems(VIOLATED);
           expect(added).toContain(`${place}까닭을받지못했다`);
