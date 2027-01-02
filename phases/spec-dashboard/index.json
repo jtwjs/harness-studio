@@ -7,9 +7,9 @@
     {
       "step": 1,
       "name": "fix-contract",
-      "status": "pending",
+      "status": "completed",
       "tdd": false,
-      "summary": "테스트 1f7c350"
+      "summary": "계약과 답 검사를 더했다. 테스트 1f7c350 · 구현 b6da096"
     }
   ]
 }
