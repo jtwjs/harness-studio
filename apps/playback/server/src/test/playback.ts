@@ -1,7 +1,14 @@
-import { mkdtempSync } from "node:fs";
+import {
+  closeSync,
+  constants,
+  mkdirSync,
+  mkdtempSync,
+  openSync,
+  rmSync,
+} from "node:fs";
 import { rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
-import { basename, join } from "node:path";
+import { basename, dirname, join } from "node:path";
 import { findProjects } from "../found-projects.ts";
 import { createPlayback } from "../routes.ts";
 import { readHookLog } from "../sources/hook-log.ts";
@@ -54,6 +61,31 @@ export const addProjects = async (
   });
 };
 
+const asked = new Set<ReturnType<typeof createPlayback>>();
+
+/** 뒤에서 도는 색인 맞추기가 끝나기를 기다린다. 기록의 폴더를 지우기 앞에 부른다. */
+export const settlePlaybacks = async (): Promise<void> => {
+  const playbacks = [...asked];
+  asked.clear();
+  await Promise.all(playbacks.map(({ readAhead }) => readAhead()));
+};
+
+/**
+ * 쓰는 쪽이 없는 파이프를 두어, 그것을 읽는 색인 맞추기를 붙잡는다.
+ * 돌려준 함수를 부르면 놓아주고 파이프를 지운다.
+ */
+export const holdIndexing = (pipe: string): (() => Promise<void>) => {
+  mkdirSync(dirname(pipe), { recursive: true });
+  Bun.spawnSync(["mkfifo", pipe]);
+
+  return async () => {
+    const writer = openSync(pipe, constants.O_RDWR | constants.O_NONBLOCK);
+    await Bun.sleep(50);
+    closeSync(writer);
+    rmSync(pipe);
+  };
+};
+
 /** 목록 파일이 아직 없으면 첫 요청 앞에서 그때 찾은 프로젝트를 모두 추가한다. */
 export const createPlaybackWithAll = (
   deps: Deps,
@@ -68,6 +100,7 @@ export const createPlaybackWithAll = (
   };
   let added: Promise<void> | null = null;
   const addOnce = () => {
+    asked.add(playback);
     added ??= addAll();
 
     return added;

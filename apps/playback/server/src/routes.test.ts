@@ -33,7 +33,7 @@ import type {
 
 import { createPlayback } from "./routes.ts";
 import { context } from "./test/bdd.ts";
-import { createPlaybackWithAll } from "./test/playback.ts";
+import { createPlaybackWithAll, settlePlaybacks } from "./test/playback.ts";
 
 const NOW = new Date(2026, 11, 20, 12);
 
@@ -88,7 +88,8 @@ beforeEach(() => {
   log = spyOn(console, "log").mockImplementation(() => undefined);
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await settlePlaybacks();
   log.mockRestore();
   rmSync(dir, { recursive: true, force: true });
 });
@@ -144,7 +145,9 @@ describe("상태 경로", () => {
 
   context("출처가 없는 옛 줄과 출처가 적힌 줄이 섞인 경우", () => {
     it("출처가 적힌 줄은 훅의 줄과 수에서 뺀다", async () => {
-      const before = await rules();
+      const { handle, readAhead } = playbackWith();
+      await readAhead();
+      const before = await rules(handle);
       const lineFrom = (origin: string, over: Parameters<typeof hookLine>[0]) =>
         hookLine({ word: "blocked", extra: ["call-sample", origin], ...over });
       appendFileSync(
@@ -159,7 +162,7 @@ describe("상태 경로", () => {
         ].join("\n"),
       );
 
-      const after = await rules();
+      const after = await rules(handle);
       expect(after.rows).toEqual(before.rows);
       expect(after.offListHooks).toEqual(before.offListHooks);
     });
@@ -167,7 +170,9 @@ describe("상태 경로", () => {
 
   context("지운 훅의 막음 · 통과 · 거절 줄이 옛 기록에 있는 경우", () => {
     it("목록의 줄과 목록에 넣지 않은 훅에 나오지 않는다", async () => {
-      const before = await rules();
+      const { handle, readAhead } = playbackWith();
+      await readAhead();
+      const before = await rules(handle);
       appendFileSync(
         join(dirs.hookLog, "2026-12.tsv"),
         [
@@ -181,7 +186,7 @@ describe("상태 경로", () => {
         `${denyLine({ hook: "whole-read", rule: "whole-read", call: "toolu_removed" })}\n`,
       );
 
-      const after = await rules();
+      const after = await rules(handle);
       expect(after.rows).toEqual(before.rows);
       expect(after.offListHooks).toEqual(before.offListHooks);
     });

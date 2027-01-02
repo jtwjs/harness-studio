@@ -4,6 +4,7 @@ import {
   mkdirSync,
   mkdtempSync,
   rmSync,
+  utimesSync,
   writeFileSync,
 } from "node:fs";
 import { tmpdir } from "node:os";
@@ -29,9 +30,15 @@ import type {
 } from "./contract.ts";
 
 import { context } from "./test/bdd.ts";
-import { addProjects, createPlaybackWithAll } from "./test/playback.ts";
+import {
+  addProjects,
+  createPlaybackWithAll,
+  holdIndexing,
+  settlePlaybacks,
+} from "./test/playback.ts";
 
 const NOW = new Date(2026, 11, 20, 12);
+const LAST_WEEK = "days=7&lastDay=2026-12-20";
 
 let dir: string;
 let dirs: RecordDirs;
@@ -76,7 +83,8 @@ beforeEach(() => {
   log = spyOn(console, "log").mockImplementation(() => undefined);
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await settlePlaybacks();
   log.mockRestore();
   rmSync(dir, { recursive: true, force: true });
 });
@@ -142,8 +150,12 @@ describe("목록 경로", () => {
   });
 
   describe("하네스 밖의 훅의 줄", () => {
-    const blockedOf = async ({ handle }: ReturnType<typeof playbackWith>) => {
-      const { rows } = await rules(handle);
+    const blockedOf = async (
+      { handle }: ReturnType<typeof playbackWith>,
+      period = "",
+    ) => {
+      const { body } = await ask(`/api/rules?${period}`, handle);
+      const { rows } = body as RulesResponse;
 
       return rows.find(({ kind }) => kind === "hook-outside");
     };
@@ -196,11 +208,23 @@ describe("목록 경로", () => {
 
     context("막힘이 하나도 없는 경우", () => {
       it("색인을 만드는 중이면 집계 중이고, 다 만들면 0이다", async () => {
+        const owner = join(dirs.sessions, "sample-repo", "sess-slow");
+        writeFileSync(
+          `${owner}.jsonl`,
+          `${toolUse({ sessionId: "sess-slow", cwd: sampleRepo(), call: "slow", gitBranch: "feature/slow" })}\n`,
+        );
+        const pipe = join(owner, "subagents", "agent-slow.jsonl");
+        const release = holdIndexing(pipe);
+        // 요청은 물은 기간에 고친 파일과 그 브랜치의 파일을 직접 읽어, 걸리면 붙잡은 파일을 기다린다.
+        const beforePeriod = new Date(2026, 11, 1);
+        for (const file of [`${owner}.jsonl`, pipe]) {
+          utimesSync(file, beforePeriod, beforePeriod);
+        }
         const playback = playbackWith();
+        const during = await blockedOf(playback, LAST_WEEK);
+        await release();
 
-        expect(await blockedOf(playback)).toMatchObject({
-          blocked: { none: "counting" },
-        });
+        expect(during).toMatchObject({ blocked: { none: "counting" } });
         await playback.readAhead();
         expect(await blockedOf(playback)).toMatchObject({
           blocked: { value: 0 },
@@ -225,7 +249,6 @@ describe("목록 경로", () => {
 });
 
 describe("고른 기간과 프로젝트의 목록 경로", () => {
-  const LAST_WEEK = "days=7&lastDay=2026-12-20";
   const SHOP = "sample-shop";
   const NOTES = "sample-notes";
   type Turn = {

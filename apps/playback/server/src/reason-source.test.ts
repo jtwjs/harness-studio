@@ -13,7 +13,11 @@ import {
 } from "../fixtures/records.ts";
 import type { RuleDetailResponse, RuleReasonsResponse } from "./contract.ts";
 import { context } from "./test/bdd.ts";
-import { addProjects, createPlaybackWithAll } from "./test/playback.ts";
+import {
+  addProjects,
+  createPlaybackWithAll,
+  settlePlaybacks,
+} from "./test/playback.ts";
 
 const NOW = new Date(2026, 11, 20, 12);
 const REPO = "sample-repo";
@@ -29,7 +33,8 @@ beforeEach(() => {
   log = spyOn(console, "log").mockImplementation(() => undefined);
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await settlePlaybacks();
   log.mockRestore();
   rmSync(dir, { recursive: true, force: true });
 });

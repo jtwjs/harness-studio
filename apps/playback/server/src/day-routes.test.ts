@@ -3,7 +3,6 @@ import {
   appendFileSync,
   chmodSync,
   closeSync,
-  constants,
   copyFileSync,
   mkdirSync,
   mkdtempSync,
@@ -57,7 +56,12 @@ import {
 } from "./sources/project-list.ts";
 import { openSessionIndex } from "./sources/session-index.ts";
 import { context } from "./test/bdd.ts";
-import { addProjects, createPlaybackWithAll } from "./test/playback.ts";
+import {
+  addProjects,
+  createPlaybackWithAll,
+  holdIndexing,
+  settlePlaybacks,
+} from "./test/playback.ts";
 
 const NOW = new Date(2026, 11, 20, 12);
 const DAY = "2026-12-19";
@@ -157,7 +161,8 @@ beforeEach(() => {
   log = spyOn(console, "log").mockImplementation(() => undefined);
 });
 
-afterEach(() => {
+afterEach(async () => {
+  await settlePlaybacks();
   log.mockRestore();
   chmodSync(dirs.sessions, 0o755);
   rmSync(dir, { recursive: true, force: true });
@@ -949,21 +954,6 @@ describe("날마다의 수 경로", () => {
     });
   });
 
-  context("전체 색인을 만들기 전인 경우", () => {
-    it("하루를 열어 일부만 읽었어도 0이 아니라 집계 중이라고 한다", async () => {
-      const handler = handlerWith();
-      await dayOf(SHOP_DAY, handler);
-      const { firstDay, days } = await activityOf("sample-shop", handler);
-
-      expect(firstDay).toBeNull();
-      expect(days.at(-2)).toEqual({
-        day: DAY,
-        actions: { none: "counting" },
-        blocks: { none: "counting" },
-      });
-    });
-  });
-
   context("날의 꼴이 틀리거나 모르는 프로젝트인 경우", () => {
     it("저마다 잘못된 요청과 없다고 답한다", async () => {
       for (const day of ["2026-13-01", "2026-02-30", "yesterday"]) {
@@ -1683,13 +1673,13 @@ describe("저장한 색인", () => {
   });
 
   context("전체 색인을 만드는 중인 경우", () => {
-    it("하루와 목록은 기다리지 않고 답하고, 상태는 만드는 중이라고 낸다", async () => {
+    it("하루와 목록은 기다리지 않고 답하고, 날마다의 수는 0이 아니라 집계 중이고, 상태는 만드는 중이라고 낸다", async () => {
       const pipe = sessionFile("sample-notes", "slow").replace(
         "slow.jsonl",
         join("day-0009", "subagents", "agent-slow.jsonl"),
       );
       const owner = sessionFile("sample-notes", "day-0009");
-      mkdirSync(join(pipe, ".."), { recursive: true });
+      const release = holdIndexing(pipe);
       writeFileSync(
         owner,
         `${toolUse({
@@ -1701,7 +1691,6 @@ describe("저장한 색인", () => {
       );
       const old = new Date(2026, 11, 1, 10);
       utimesSync(owner, old, old);
-      Bun.spawnSync(["mkfifo", pipe]);
       utimesSync(pipe, old, old);
       const { handle, readAhead } = playbackWith();
       const ahead = readAhead();
@@ -1710,19 +1699,27 @@ describe("저장한 색인", () => {
         Promise.all([
           dayOf(SHOP_DAY, handle),
           projectsOf(handle),
-          statusOf(handle),
-        ]),
+          ask<ActivityResponse>(
+            `/api/projects/sample-shop/activity/${DAY}`,
+            handle,
+          ),
+        ]).then(
+          async (answers) => [...answers, await statusOf(handle)] as const,
+        ),
         Bun.sleep(3000).then(() => null),
       ]);
-      const writer = openSync(pipe, constants.O_RDWR | constants.O_NONBLOCK);
-      await Bun.sleep(50);
-      closeSync(writer);
-      rmSync(pipe);
+      await release();
       await ahead;
 
-      const [day, projects, status] = during ?? [];
+      const [day, projects, activity, status] = during ?? [];
       expect(day?.actions.length).toBeGreaterThan(0);
       expect(projects).toHaveLength(2);
+      expect(activity?.body.firstDay).toBeNull();
+      expect(activity?.body.days.at(-1)).toEqual({
+        day: DAY,
+        actions: { none: "counting" },
+        blocks: { none: "counting" },
+      });
       expect(status).toMatchObject({
         reading: true,
         index: {
