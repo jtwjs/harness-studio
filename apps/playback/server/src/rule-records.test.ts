@@ -182,14 +182,14 @@ describe("목록 경로", () => {
         });
       });
 
-      it("임시 폴더에서 시작한 세션의 막힘은 시험으로 센다", async () => {
+      it("임시 폴더에서 시작한 세션의 막힘은 어느 수에도 넣지 않는다", async () => {
         writeOwnBlocks();
         const playback = playbackWith([sampleRepo()]);
         await playback.readAhead();
 
         expect(await blockedOf(playback)).toMatchObject({
-          blocked: { value: 0 },
-          test: { blocked: 3 },
+          blocked: { none: "no-record" },
+          test: { blocked: 0 },
         });
       });
     });
@@ -1030,7 +1030,7 @@ describe("고른 기간과 프로젝트의 목록 경로", () => {
             judgeLine({
               t: december(18, 0).toISOString(),
               repo: NOTES,
-              session: undefined,
+              session: "notes-a",
               branch: "feature/gone",
               call: "agent-gone",
               rule: "rule-notes",
@@ -1520,7 +1520,7 @@ describe("상세 경로", () => {
   context(
     "같이 막힌 호출과 세션 번호가 없는 거절과 시험의 거절이 섞인 경우",
     () => {
-      it("프로젝트를 모르는 거절을 뺀 직후 결과마다의 수를 더하면 막은 횟수와 같다", async () => {
+      it("시험과 세션 없는 거절을 뺀 직후 결과마다의 수를 더하면 막은 횟수와 같다", async () => {
         const TEMP_ROOT = "/sample-temp";
         const writeSession = (sessionId: string, lines: string[]) => {
           writeFileSync(
@@ -1576,7 +1576,7 @@ describe("상세 경로", () => {
 
         expect(row).toMatchObject({
           blocked: { value: 2 },
-          test: { blocked: 1 },
+          test: { blocked: 0 },
         });
         expect(nextCounts).toEqual([
           { next: "success", blocked: 1 },

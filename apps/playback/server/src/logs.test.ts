@@ -128,7 +128,13 @@ describe("추가한 프로젝트만 남긴 기록", () => {
         judgeLine({ session, t: `2026-12-0${at + 3}T10:00:00+09:00` }),
         loadLine({ session, t: `2026-12-0${at + 3}T09:00:00+09:00` }),
       ]),
-      hookLog: [...sessions.map((session) => hookLine({ session })), "깨진 줄"],
+      hookLog: [
+        ...sessions.flatMap((session) => [
+          hookLine({ session, call: "toolu_blocked" }),
+          hookLine({ session, origin: "gate" }),
+        ]),
+        "깨진 줄",
+      ],
       sessions: [
         startedIn("shop-1", cloneOf(SHOP)),
         startedIn("notes-1", cloneOf(NOTES)),

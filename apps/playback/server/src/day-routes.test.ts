@@ -484,7 +484,7 @@ describe("하루 경로", () => {
       expect(actions.flatMap(({ blocks }) => blocks)).toHaveLength(3);
     });
 
-    it("적힌 레포 이름보다 세션의 프로젝트를 따르고, 세션이 없을 때만 이름을 본다", async () => {
+    it("적힌 레포 이름보다 세션의 프로젝트를 따르고, 세션이 없는 판정은 내지 않는다", async () => {
       const records = dayRecords(NOW, join(dir, "repos"));
       const judged = (rule: string, session: string | undefined) =>
         judgeLine({
@@ -509,7 +509,7 @@ describe("하루 경로", () => {
           ({ rule }) => rule,
         );
 
-      expect(await rulesOf("sample-shop")).toEqual(["in-shop", "no-session"]);
+      expect(await rulesOf("sample-shop")).toEqual(["in-shop"]);
       expect(await rulesOf("sample-notes")).toEqual(["in-notes"]);
     });
   });
