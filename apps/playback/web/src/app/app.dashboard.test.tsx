@@ -164,6 +164,32 @@ describe("대시보드의 위 칸", () => {
     });
   });
 
+  context("규칙 파일을 못 읽은 프로젝트가 있는 경우", () => {
+    it("판정된 규칙만 못 읽음이고 규칙 파일을 읽지 못했다고 쓴다", async () => {
+      answerTotals({ judged: { none: "unreadable" } });
+      await openAt("/");
+
+      const judged = await totalText("판정된 규칙");
+      expect(judged).toContain("못읽음");
+      expect(judged).toContain("규칙파일을읽지못했어요");
+      expect(await totalText("규칙 준수율")).toContain("86%");
+    });
+  });
+
+  context("규칙 기록을 못 읽은 경우", () => {
+    it("두 칸에 규칙 기록을 읽지 못했다고 쓴다", async () => {
+      answerTotals({
+        judged: { none: "unreadable" },
+        verdicts: { none: "unreadable" },
+      });
+      await openAt("/");
+
+      for (const name of ["판정된 규칙", "규칙 준수율"]) {
+        expect(await totalText(name)).toContain("규칙기록을읽지못했어요");
+      }
+    });
+  });
+
   context("규칙 기록이 30일의 중간에 시작된 경우", () => {
     it("규칙 준수율에 시작된 날을 쓰고, 하루에는 쓰지 않는다", async () => {
       server.use(
